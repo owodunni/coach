@@ -6,7 +6,8 @@ import Timer.Format exposing (Format)
 
 
 type alias Workout =
-    { name : String
+    { id : String
+    , name : String
     , company : Company
     , format : Format
     , movements : List Movement
@@ -18,8 +19,6 @@ type Company
     | WithPartner
 
 
-{-| The dose is how much to do, in the words a coach would write on the board.
--}
 type alias Movement =
     { dose : String
     , exercise : Exercise

@@ -13,7 +13,7 @@ suite =
     Test.describe "Clock.Timeline"
         [ Test.fuzz Fuzzers.format "lasts as long as the format, after ten seconds to get ready" <|
             \format ->
-                Timeline.end (Timeline.fromFormat format)
+                Timeline.durationMillis (Timeline.fromFormat format)
                     |> Expect.equal ((10 + Format.totalSeconds format) * 1000)
         , Test.fuzz2 Fuzzers.format (Fuzz.floatRange 0 0.999) "there is always a segment that contains the time, until the end" <|
             \format fraction ->
@@ -24,10 +24,10 @@ suite =
 
                     time : Int
                     time =
-                        floor (fraction * toFloat (Timeline.end timeline))
+                        floor (fraction * toFloat (Timeline.durationMillis timeline))
                 in
-                Timeline.at time timeline
-                    |> Maybe.map (\segment -> segment.startsAt <= time && time < segment.endsAt)
+                Timeline.segmentAt time timeline
+                    |> Maybe.map (\segment -> segment.startMillis <= time && time < segment.endMillis)
                     |> Expect.equal (Just True)
         , Test.fuzz Fuzzers.format "is over at the end, with a cue" <|
             \format ->
@@ -36,8 +36,8 @@ suite =
                     timeline =
                         Timeline.fromFormat format
                 in
-                ( Timeline.at (Timeline.end timeline) timeline
-                , Timeline.cueBetween 0 (Timeline.end timeline) timeline
+                ( Timeline.segmentAt (Timeline.durationMillis timeline) timeline
+                , Timeline.latestCueBetween 0 (Timeline.durationMillis timeline) timeline
                 )
                     |> Expect.equal ( Nothing, Just Finished )
         , Test.test "beeps through the last five seconds, then says what comes next" <|
@@ -54,7 +54,7 @@ suite =
         , Test.test "an EMOM goes again every minute without a rest" <|
             \() ->
                 [ 10, 70, 129 ]
-                    |> List.filterMap (\second -> Timeline.at (second * 1000) (Timeline.fromFormat (Emom { rounds = 2 })))
+                    |> List.filterMap (\second -> Timeline.segmentAt (second * 1000) (Timeline.fromFormat (Emom { rounds = 2 })))
                     |> List.map (\segment -> ( segment.phase, segment.round ))
                     |> Expect.equal [ ( Work, 1 ), ( Work, 2 ), ( Work, 2 ) ]
         ]
@@ -72,9 +72,9 @@ cuesBySecond format =
         timeline =
             Timeline.fromFormat format
     in
-    List.range 1 (Timeline.end timeline // 1000)
+    List.range 1 (Timeline.durationMillis timeline // 1000)
         |> List.filterMap
             (\second ->
-                Timeline.cueBetween ((second - 1) * 1000) (second * 1000) timeline
+                Timeline.latestCueBetween ((second - 1) * 1000) (second * 1000) timeline
                     |> Maybe.map (Tuple.pair second)
             )

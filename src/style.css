@@ -14,7 +14,6 @@
   --color-on-accent: #ffffff;
   --color-rest: #1d4f91;
   --color-on-rest: #ffffff;
-  --color-problem: #a8321a;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -28,7 +27,6 @@
     --color-on-accent: #10231a;
     --color-rest: #9cc3f5;
     --color-on-rest: #0f2038;
-    --color-problem: #f29a84;
   }
 }
 

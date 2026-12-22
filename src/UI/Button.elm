@@ -1,4 +1,4 @@
-module UI.Button exposing (link, primary, secondary)
+module UI.Button exposing (disabled, link, primary, secondary)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -13,6 +13,16 @@ primary =
 secondary : { label : String, onPress : msg } -> Html msg
 secondary =
     button "border border-line bg-card text-ink"
+
+
+disabled : String -> Html msg
+disabled label =
+    Html.button
+        [ Attr.type_ "button"
+        , Attr.class "min-h-12 rounded-lg bg-accent px-4 font-semibold text-on-accent opacity-50"
+        , Attr.disabled True
+        ]
+        [ Html.text label ]
 
 
 link : { label : String, href : String } -> Html msg

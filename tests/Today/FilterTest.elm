@@ -1,13 +1,12 @@
 module Today.FilterTest exposing (suite)
 
+import Date exposing (Date)
 import Exercises.Equipment as Equipment
 import Expect
 import Fuzz exposing (Fuzzer)
 import Fuzzers
 import Test exposing (Test)
-import Time
 import Timer.Format as Format
-import Today.Day as Day exposing (Day)
 import Today.Filter as Filter exposing (Filter, TimeLimit(..))
 import Workouts.Workout as Workout exposing (Company(..))
 
@@ -15,25 +14,25 @@ import Workouts.Workout as Workout exposing (Company(..))
 suite : Test
 suite =
     Test.describe "Today.Filter"
-        [ Test.fuzz3 day filter Fuzzers.entries "finds a workout exactly when one fits, and it is one that fits" <|
-            \today chosen entries ->
-                case Filter.workoutOfTheDay today chosen entries of
-                    Just entry ->
-                        Expect.equal True (List.member entry entries && Filter.matches chosen entry.workout)
+        [ Test.fuzz3 date filter Fuzzers.workouts "finds a workout exactly when one fits, and it is one that fits" <|
+            \today chosen workouts ->
+                case Filter.workoutOfTheDay today chosen workouts of
+                    Just workout ->
+                        Expect.equal True (List.member workout workouts && Filter.matches chosen workout)
 
                     Nothing ->
-                        entries
-                            |> List.filter (.workout >> Filter.matches chosen)
+                        workouts
+                            |> List.filter (Filter.matches chosen)
                             |> Expect.equal []
-        , Test.fuzz2 filter Fuzzers.entries "goes through every workout that fits before repeating one" <|
-            \chosen entries ->
+        , Test.fuzz2 filter Fuzzers.workouts "goes through every workout that fits before repeating one" <|
+            \chosen workouts ->
                 let
                     fitting : List String
                     fitting =
-                        entries |> List.filter (.workout >> Filter.matches chosen) |> List.map .id
+                        workouts |> List.filter (Filter.matches chosen) |> List.map .id
                 in
                 List.range 1 (List.length fitting)
-                    |> List.filterMap (\number -> Filter.workoutOfTheDay (dayNumber number) chosen entries)
+                    |> List.filterMap (\number -> Filter.workoutOfTheDay (Date.fromRataDie number) chosen workouts)
                     |> List.map .id
                     |> List.sort
                     |> Expect.equal (List.sort fitting)
@@ -77,11 +76,6 @@ filter =
         (Fuzz.oneOfValues [ Solo, WithPartner ])
 
 
-day : Fuzzer Day
-day =
-    Fuzz.intRange 0 50000 |> Fuzz.map dayNumber
-
-
-dayNumber : Int -> Day
-dayNumber number =
-    Day.fromTime Time.utc (Time.millisToPosix (number * 24 * 60 * 60 * 1000))
+date : Fuzzer Date
+date =
+    Fuzz.intRange 700000 800000 |> Fuzz.map Date.fromRataDie

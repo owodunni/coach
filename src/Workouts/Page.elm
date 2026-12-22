@@ -8,16 +8,15 @@ import Timer.Format as Format
 import UI.Button as Button
 import UI.RowList as RowList
 import UI.Screen as Screen
-import Workouts.Library exposing (Library)
 import Workouts.Workout as Workout exposing (Company(..), Workout)
 
 
-viewList : Library -> Html msg
-viewList library =
+viewList : List Workout -> Html msg
+viewList workouts =
     Screen.view "Workouts"
         [ Button.link { label = "Import a workout", href = Route.toHref Route.Import }
-        , library.workouts
-            |> List.map (\{ id, workout } -> { title = workout.name, detail = detail workout, href = Route.toHref (Route.Workout id) })
+        , workouts
+            |> List.map (\workout -> { title = workout.name, detail = detail workout, href = Route.toHref (Route.Workout workout.id) })
             |> RowList.links
         ]
 

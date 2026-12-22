@@ -13,8 +13,7 @@ Remove a task when it is done.
   and what happens when the app is in the background.
 - **Remember your filters.** The equipment you own should be set once. Needs
   storage in Rust, which the next tasks also use.
-- **Save imported workouts** on the phone, with a name. For now an import can
-  only be started.
+- **Save your own workouts** on the phone.
 - **Check that saved workouts survive a reinstall.** Android should back them
   up to the owner's Google Drive by itself; try it on a phone.
 - **Ask before leaving a running clock.** Android's back button now ends the
@@ -40,6 +39,8 @@ Remove a task when it is done.
 - **Publish an imported workout** to the shared library, for admins.
 - **More workouts.** With no equipment and little time, the same ones soon come
   back, partner workouts most of all.
+- **Let the library decide which equipment exists.** It is a fixed list in
+  `Exercises.Equipment` now; it should come with the library from the server.
 - **More equipment and exercises**: rower, bike, rings, wall ball, bands.
 - **A chosen video for each exercise**, instead of a YouTube search.
 - **Search and filter** the workouts and exercises. Reuse `Today.Filter`.
@@ -47,6 +48,10 @@ Remove a task when it is done.
 
 ## Import
 
+The screen is there but switched off.
+
+- **Decide how workouts get in**: a language model on the server, or Claude Code
+  adding them to the library. See "To decide" in [server.md](server.md).
 - **Let a workout hold what real boards say.** Boards from a Swedish box
   showed what is missing. The model import needs this first:
 
@@ -63,7 +68,7 @@ Remove a task when it is done.
   server in [server.md](server.md). Test it on boards in Swedish and English,
   with misspellings, and pasted as one long line. Do not commit a box's own
   text: the repository is public.
-- **Add the exercises those boards use**, with Swedish names as aliases:
+- **Add the exercises those boards use**:
   V-ups, front squat, bent-over row, push press, power and squat snatch,
   rower and ski, ring row, burpee box jump, burpee to plate, Copenhagen hold,
   Cossack squat, farmer carry, drag rope, handstand hold.

@@ -15,7 +15,7 @@ it.
 4. **It works from across the room.** You can read the clock from the floor and
    follow it by ear, with sweaty hands and a high heart rate.
 5. **Your box comes along.** A workout from your box, or anywhere else, can be
-   pasted in and run like any other.
+   pasted in and run like any other. Not built yet.
 
 ## What a class is, and where the app stands
 
@@ -40,11 +40,8 @@ it.
   five seconds of every part. You tap when a round is done if the clock cannot
   know. Ends with your result.
 - **Workouts**: every workout in the library, and the way to import.
-- **Import**: paste a workout as text and see how the app read it. It reads one
-  workout, in English: a line for the format (AMRAP, EMOM, Tabata, for time,
-  a number of rounds, or 21-15-9) and a line for each exercise in the library. It
-  lists the lines it did not understand rather than guessing. A workout for time
-  without a cap gets 30 minutes.
+- **Import**: a place for pasting a workout as text. It is switched off until
+  something can read real boards.
 - **Timer**: the same clock, set by hand, for anything else.
 - **Exercises**: every exercise the app knows, with how to do it and a link to
   videos.
@@ -65,8 +62,8 @@ it.
 
 ## Who it is for
 
-Anyone, without an account. You get the shared library, and what you import or
-save yourself stays on your phone. Admins publish to the shared library. Reading
+Anyone, without an account. You get the shared library, and what you save
+yourself stays on your phone. Admins publish to the shared library. Reading
 messy boards with a language model costs money for every import, so it is for
 admins and paying users.
 

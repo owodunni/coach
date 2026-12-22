@@ -1,9 +1,5 @@
 module Route exposing (Route(..), fromUrl, toHref)
 
-{-| The screens, as addresses. They live in the URL so that Android's back
-button works, and after the `#` because the app has no server to answer paths.
--}
-
 import Url exposing (Url)
 
 
@@ -22,33 +18,33 @@ toHref : Route -> String
 toHref route =
     case route of
         Today ->
-            "#/"
+            "/"
 
         Workouts ->
-            "#/workouts"
+            "/workouts"
 
         Workout id ->
-            "#/workouts/" ++ id
+            "/workouts/" ++ id
 
         Import ->
-            "#/import"
+            "/import"
 
         Exercises ->
-            "#/exercises"
+            "/exercises"
 
         Exercise id ->
-            "#/exercises/" ++ id
+            "/exercises/" ++ id
 
         Timer ->
-            "#/timer"
+            "/timer"
 
         Clock ->
-            "#/clock"
+            "/clock"
 
 
 fromUrl : Url -> Route
 fromUrl url =
-    case url.fragment |> Maybe.withDefault "" |> String.split "/" of
+    case url.path |> String.split "/" of
         [ "", "workouts" ] ->
             Workouts
 

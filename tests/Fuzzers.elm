@@ -1,10 +1,9 @@
-module Fuzzers exposing (entries, format, workout)
+module Fuzzers exposing (format, workout, workouts)
 
 import Exercises.Equipment as Equipment
 import Exercises.Exercise exposing (Exercise)
 import Fuzz exposing (Fuzzer)
 import Timer.Format exposing (Format(..))
-import Workouts.Library exposing (Entry)
 import Workouts.Workout exposing (Company(..), Movement, Workout)
 
 
@@ -30,7 +29,7 @@ secondCount =
 
 workout : Fuzzer Workout
 workout =
-    Fuzz.map3 (Workout "Test workout")
+    Fuzz.map3 (Workout "test" "Test workout")
         (Fuzz.oneOfValues [ Solo, WithPartner ])
         format
         (Fuzz.listOfLengthBetween 1 3 movement)
@@ -46,11 +45,11 @@ exercise =
     Fuzz.listOfLengthBetween 0 2 (Fuzz.oneOfValues Equipment.all)
         |> Fuzz.map
             (\equipment ->
-                { id = "test", name = "Tests", aliases = [], equipment = equipment, summary = "", steps = [] }
+                { id = "test", name = "Tests", equipment = equipment, summary = "", steps = [] }
             )
 
 
-entries : Fuzzer (List Entry)
-entries =
+workouts : Fuzzer (List Workout)
+workouts =
     Fuzz.listOfLengthBetween 0 8 workout
-        |> Fuzz.map (List.indexedMap (\index found -> { id = String.fromInt index, workout = found }))
+        |> Fuzz.map (List.indexedMap (\index found -> { found | id = String.fromInt index }))

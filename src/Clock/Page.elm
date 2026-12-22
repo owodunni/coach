@@ -14,17 +14,15 @@ type alias Model =
     { format : Format
     , movements : List Movement
     , timeline : Timeline
-    , elapsed : Int
+    , elapsedMillis : Int
     , state : State
     , roundsDone : Int
     }
 
 
-{-| Running remembers the last tick, to add the time that really passed even
-when ticks come late.
--}
 type State
-    = Running (Maybe Time.Posix)
+    = WaitingForFirstTick
+    | Running { lastTick : Time.Posix }
     | Paused
     | Over
 
@@ -48,8 +46,8 @@ init format movements =
     { format = format
     , movements = movements
     , timeline = Timeline.fromFormat format
-    , elapsed = 0
-    , state = Running Nothing
+    , elapsedMillis = 0
+    , state = WaitingForFirstTick
     , roundsDone = 0
     }
 
@@ -57,6 +55,9 @@ init format movements =
 isTicking : Model -> Bool
 isTicking model =
     case model.state of
+        WaitingForFirstTick ->
+            True
+
         Running _ ->
             True
 
@@ -70,14 +71,24 @@ isTicking model =
 update : Msg -> Model -> ( Model, Effect )
 update msg model =
     case ( msg, model.state ) of
-        ( Ticked now, Running lastTick ) ->
-            tick now lastTick model
+        ( Ticked now, WaitingForFirstTick ) ->
+            ( { model | state = Running { lastTick = now } }, NoEffect )
 
-        ( PausePressed, Running _ ) ->
-            ( { model | state = Paused }, NoEffect )
+        ( Ticked now, Running { lastTick } ) ->
+            advance (max 0 (Time.posixToMillis now - Time.posixToMillis lastTick))
+                { model | state = Running { lastTick = now } }
+
+        ( PausePressed, _ ) ->
+            ( if isTicking model then
+                { model | state = Paused }
+
+              else
+                model
+            , NoEffect
+            )
 
         ( ResumePressed, Paused ) ->
-            ( { model | state = Running Nothing }, NoEffect )
+            ( { model | state = WaitingForFirstTick }, NoEffect )
 
         ( RoundDone, _ ) ->
             countRound model
@@ -89,29 +100,23 @@ update msg model =
             ( model, NoEffect )
 
 
-tick : Time.Posix -> Maybe Time.Posix -> Model -> ( Model, Effect )
-tick now lastTick model =
+advance : Int -> Model -> ( Model, Effect )
+advance passedMillis model =
     let
-        passed : Int
-        passed =
-            lastTick
-                |> Maybe.map (\last -> max 0 (Time.posixToMillis now - Time.posixToMillis last))
-                |> Maybe.withDefault 0
+        end : Int
+        end =
+            Timeline.durationMillis model.timeline
 
         elapsed : Int
         elapsed =
-            min (Timeline.end model.timeline) (model.elapsed + passed)
+            min end (model.elapsedMillis + passedMillis)
     in
-    ( { model
-        | elapsed = elapsed
-        , state =
-            if elapsed == Timeline.end model.timeline then
-                Over
+    ( if elapsed == end then
+        { model | elapsedMillis = elapsed, state = Over }
 
-            else
-                Running (Just now)
-      }
-    , Timeline.cueBetween model.elapsed elapsed model.timeline
+      else
+        { model | elapsedMillis = elapsed }
+    , Timeline.latestCueBetween model.elapsedMillis elapsed model.timeline
         |> Maybe.map PlayCue
         |> Maybe.withDefault NoEffect
     )
@@ -122,38 +127,43 @@ countRound model =
     if not (canCountRound model) then
         ( model, NoEffect )
 
-    else if roundsLeft model == Just 1 then
+    else if roundsLeftIncludingCurrent model == Just 1 then
         ( { model | roundsDone = model.roundsDone + 1, state = Over }, PlayCue Finished )
 
     else
         ( { model | roundsDone = model.roundsDone + 1 }, NoEffect )
 
 
-{-| Only the athlete knows when a round is done, unless the clock sets the pace.
--}
 canCountRound : Model -> Bool
 canCountRound model =
     isTicking model
-        && (Timeline.at model.elapsed model.timeline |> Maybe.map .phase |> (==) (Just Work))
-        && (case model.format of
-                ForTime _ ->
-                    True
-
-                Amrap _ ->
-                    True
-
-                Emom _ ->
-                    False
-
-                Intervals _ ->
-                    False
-           )
+        && (currentSegment model |> Maybe.map .phase |> (==) (Just Work))
+        && athleteDecidesWhenRoundIsDone model.format
 
 
-{-| Including the one being done. Nothing when there is no fixed number.
--}
-roundsLeft : Model -> Maybe Int
-roundsLeft model =
+athleteDecidesWhenRoundIsDone : Format -> Bool
+athleteDecidesWhenRoundIsDone format =
+    case format of
+        ForTime _ ->
+            True
+
+        Amrap _ ->
+            True
+
+        Emom _ ->
+            False
+
+        Intervals _ ->
+            False
+
+
+currentSegment : Model -> Maybe Segment
+currentSegment model =
+    Timeline.segmentAt model.elapsedMillis model.timeline
+
+
+roundsLeftIncludingCurrent : Model -> Maybe Int
+roundsLeftIncludingCurrent model =
     case model.format of
         ForTime { rounds } ->
             Just (rounds - model.roundsDone)
@@ -170,7 +180,7 @@ roundsLeft model =
 
 pacedRoundsDone : Model -> Int
 pacedRoundsDone model =
-    case Timeline.at model.elapsed model.timeline of
+    case currentSegment model of
         Just segment ->
             if segment.phase == Rest then
                 segment.round
@@ -184,7 +194,7 @@ pacedRoundsDone model =
 
 view : Model -> Html Msg
 view model =
-    case ( model.state, Timeline.at model.elapsed model.timeline ) of
+    case ( model.state, currentSegment model ) of
         ( Over, _ ) ->
             viewOver model
 
@@ -217,7 +227,7 @@ viewSegment segment model =
             [ if canCountRound model then
                 Button.secondary
                     { label =
-                        if roundsLeft model == Just 1 then
+                        if roundsLeftIncludingCurrent model == Just 1 then
                             "Finish"
 
                         else
@@ -286,7 +296,7 @@ phaseName phase =
 
 roundsText : Model -> String
 roundsText model =
-    case roundsLeft model of
+    case roundsLeftIncludingCurrent model of
         Just 1 ->
             "Last round"
 
@@ -313,12 +323,12 @@ secondsShown segment model =
             workedSeconds model
 
         _ ->
-            (segment.endsAt - model.elapsed + 999) // 1000
+            (segment.endMillis - model.elapsedMillis + 999) // 1000
 
 
 workedSeconds : Model -> Int
 workedSeconds model =
-    (model.elapsed - Timeline.end model.timeline) // 1000 + Format.totalSeconds model.format
+    (model.elapsedMillis - Timeline.durationMillis model.timeline) // 1000 + Format.totalSeconds model.format
 
 
 overTitle : Model -> String

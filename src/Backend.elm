@@ -1,13 +1,18 @@
-port module Backend exposing (greetingAnswered, requestGreeting)
+port module Backend exposing (libraryAnswered, playCue, requestLibrary)
 
-{-| Everything the app asks of Rust, and the answers. `backend.ts` is the
-other side of these ports.
+{-| Everything the app asks of the world outside Elm. `backend.ts` answers for
+Rust and `sound.ts` plays the cues.
 -}
 
+import Json.Decode as Decode
 
-port requestGreeting : String -> Cmd msg
+
+port requestLibrary : () -> Cmd msg
 
 
-{-| Nothing when Rust could not answer.
+{-| Null when Rust could not answer.
 -}
-port greetingAnswered : (Maybe String -> msg) -> Sub msg
+port libraryAnswered : (Decode.Value -> msg) -> Sub msg
+
+
+port playCue : String -> Cmd msg

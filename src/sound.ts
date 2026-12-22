@@ -1,0 +1,37 @@
+import type { Cue, Ports } from "./Main.elm";
+
+const tones: Record<Cue, { readonly hertz: number; readonly seconds: number }> =
+  {
+    countdown: { hertz: 660, seconds: 0.15 },
+    go: { hertz: 1320, seconds: 0.7 },
+    rest: { hertz: 440, seconds: 0.7 },
+    finished: { hertz: 1320, seconds: 1.5 },
+  };
+
+export function connectSound(ports: Ports): void {
+  // Created at the first cue: browsers keep audio silent until a tap.
+  let context: AudioContext | undefined;
+
+  ports.playCue.subscribe((cue) => {
+    context ??= new AudioContext();
+    // Android suspends audio when the app goes to the background.
+    void context.resume();
+    beep(context, tones[cue]);
+  });
+}
+
+function beep(
+  context: AudioContext,
+  { hertz, seconds }: { hertz: number; seconds: number },
+): void {
+  const oscillator = context.createOscillator();
+  const volume = context.createGain();
+  const end = context.currentTime + seconds;
+  oscillator.frequency.value = hertz;
+  // Fading out avoids a click when the tone stops.
+  volume.gain.setValueAtTime(0.8, end - 0.05);
+  volume.gain.linearRampToValueAtTime(0, end);
+  oscillator.connect(volume).connect(context.destination);
+  oscillator.start();
+  oscillator.stop(end);
+}

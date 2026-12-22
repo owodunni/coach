@@ -1,14 +1,35 @@
-module UI.Button exposing (submit)
+module UI.Button exposing (link, primary, secondary)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
+import Html.Events as Events
 
 
-submit : { label : String, enabled : Bool } -> Html msg
-submit { label, enabled } =
+primary : { label : String, onPress : msg } -> Html msg
+primary =
+    button "bg-accent text-on-accent"
+
+
+secondary : { label : String, onPress : msg } -> Html msg
+secondary =
+    button "border border-line bg-card text-ink"
+
+
+link : { label : String, href : String } -> Html msg
+link { label, href } =
+    Html.a
+        [ Attr.href href
+        , Attr.class "flex min-h-12 items-center justify-center rounded-lg bg-accent px-4 font-semibold text-on-accent"
+        ]
+        [ Html.text label ]
+
+
+button : String -> { label : String, onPress : msg } -> Html msg
+button colours { label, onPress } =
     Html.button
-        [ Attr.type_ "submit"
-        , Attr.disabled (not enabled)
-        , Attr.class "min-h-12 cursor-pointer rounded-lg bg-accent px-4 font-semibold text-on-accent disabled:cursor-default disabled:opacity-50"
+        [ Attr.type_ "button"
+        , Attr.class "min-h-12 cursor-pointer rounded-lg px-4 font-semibold"
+        , Attr.class colours
+        , Events.onClick onPress
         ]
         [ Html.text label ]

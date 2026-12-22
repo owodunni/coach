@@ -12,6 +12,8 @@
   --color-line: #7d8580;
   --color-accent: #1f6b4a;
   --color-on-accent: #ffffff;
+  --color-rest: #1d4f91;
+  --color-on-rest: #ffffff;
   --color-problem: #a8321a;
 }
 
@@ -24,6 +26,8 @@
     --color-line: #7d8580;
     --color-accent: #7dcfa6;
     --color-on-accent: #10231a;
+    --color-rest: #9cc3f5;
+    --color-on-rest: #0f2038;
     --color-problem: #f29a84;
   }
 }
@@ -35,7 +39,7 @@
 
   /* Android draws the app behind its status and navigation bars. */
   body {
-    @apply bg-surface text-ink;
+    @apply flex h-dvh flex-col bg-surface text-ink;
     padding: env(safe-area-inset-top) env(safe-area-inset-right)
       env(safe-area-inset-bottom) env(safe-area-inset-left);
   }

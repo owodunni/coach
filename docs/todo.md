@@ -84,9 +84,6 @@ The screen is there but switched off.
 
 - **Update the screens without a new APK**: signed builds and a native API
   level, as in [server.md](server.md).
-- **Sign releases with a private key.** `src-tauri/debug.keystore` is public,
-  so anyone can sign an update with it. Phones with a debug build must
-  reinstall once.
 - **Publish on Google Play**: store page, privacy policy, and a check of the
   rules on downloaded code.
 - **Accounts and payment** for importing with the language model. Everything

@@ -14,15 +14,21 @@ the only target built in CI.
 
 CI builds an APK for arm64 phones:
 
-- **main:** [download the latest build](https://github.com/owodunni/coach/releases/download/main-latest/coach-debug.apk).
+- **main:** [download the latest build](https://github.com/owodunni/coach/releases/download/main-latest/coach.apk).
   The link always serves the newest one and needs no sign-in.
 - **Pull requests:** a comment on the PR links to its APK and is updated when
   the app changes. GitHub requires you to be signed in to download it.
 
 Open the file and allow installs from your browser if Android asks.
 
-Builds are signed with `src-tauri/debug.keystore`, so a new APK installs over
-the old one. That key is public: use it for debug builds only, never a release.
+Pull request and local builds are debug builds. They install beside the real app
+as `com.owodunni.coach.debug`, and are signed with `src-tauri/debug.keystore`.
+That key is public: never sign a release with it.
+
+Builds of main are signed with a private key. It is kept in the `release`
+environment on GitHub, which only main can use, as `ANDROID_KEYSTORE_BASE64` and
+`ANDROID_KEYSTORE_PASSWORD`. Keep a backup: without that key, nobody can update
+an installed app.
 
 ## Develop
 

@@ -1,4 +1,4 @@
-module Ui.Button exposing (submit)
+module UI.Button exposing (submit)
 
 import Html exposing (Html)
 import Html.Attributes as Attr

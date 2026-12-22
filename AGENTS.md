@@ -25,6 +25,8 @@ list in the same change.
 
 ## Architecture
 
+Code is grouped by feature, not by layer: what changes together lives together.
+
 ```
 src/
   Main.elm          wires pages to the browser and the backend, nothing else

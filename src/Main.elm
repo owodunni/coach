@@ -2,6 +2,9 @@ module Main exposing (main)
 
 import Browser
 import Browser.Navigation as Nav
+import Builds.Banner as Banner
+import Builds.Notice exposing (Notice)
+import Builds.Shell as Shell
 import Clock.Page as Clock
 import Clock.Sound as Sound
 import Date exposing (Date)
@@ -31,6 +34,7 @@ type alias Model =
     , today : Today.Model
     , timer : Timer.Model
     , clock : Maybe Clock.Model
+    , notice : Maybe Notice
     }
 
 
@@ -43,6 +47,9 @@ type Msg
     | TodayMsg Today.Msg
     | TimerMsg Timer.Msg
     | ClockMsg Clock.Msg
+    | NoticeReceived (Maybe Notice)
+    | NoticeClosed
+    | PreviewLeft
 
 
 main : Program () Model Msg
@@ -68,6 +75,7 @@ init url key =
                 , today = Today.init
                 , timer = Timer.init
                 , clock = Nothing
+                , notice = Nothing
                 }
     in
     ( model, Cmd.batch [ showRoute, readDate ] )
@@ -83,6 +91,7 @@ subscriptions model =
     Sub.batch
         [ -- Android keeps the app alive overnight, and tomorrow has its own workout.
           Time.every (60 * 1000) (\_ -> DateMayHaveChanged)
+        , Shell.notices NoticeReceived
         , if model.clock |> Maybe.map Clock.isTicking |> Maybe.withDefault False then
             Time.every 100 (Clock.Ticked >> ClockMsg)
 
@@ -129,6 +138,15 @@ update msg model =
 
                 Nothing ->
                     ( model, Cmd.none )
+
+        NoticeReceived notice ->
+            ( { model | notice = notice }, Cmd.none )
+
+        NoticeClosed ->
+            ( { model | notice = Nothing }, Cmd.none )
+
+        PreviewLeft ->
+            ( model, Shell.leavePreview )
 
 
 {-| The clock's address means nothing without a clock, as after a reload.
@@ -187,7 +205,10 @@ view model =
             Html.text ""
 
           else
-            viewTabs model.route
+            Html.div []
+                [ Banner.view { onClose = NoticeClosed, onLeavePreview = PreviewLeft } model.notice
+                , viewTabs model.route
+                ]
         ]
     }
 

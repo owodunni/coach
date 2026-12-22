@@ -1,24 +1,25 @@
 # Server
 
-A proposal, not built yet. It covers three things: reading pasted workouts with
-a language model, keeping the library, and updating the app's screens without a
-new APK. Limits were checked in December 2026.
+It covers three things: reading pasted workouts with a language model, keeping
+the library, and updating the app's screens without a new APK. Only the updates
+are built; the rest is a proposal. Limits were checked in December 2026.
 
 ## Shape
 
 One Cloudflare Worker in TypeScript, in `server/`, with a folder for each feature
-as in `src/`: `server/import/`, `server/workouts/`, `server/builds/`.
+as in `src/`: `server/import/`, `server/workouts/`. It only answers `/health` so
+far. Cloudflare Pages serves the builds of the web code, without the Worker.
 
-| Need                        | Use                  | Why                                                             |
-| --------------------------- | -------------------- | --------------------------------------------------------------- |
-| Endpoints                   | Worker               | Free up to 100,000 requests a day                               |
-| Workouts, exercises         | D1 (SQLite)          | Rows we filter by equipment and time                            |
-| Every build of the web code | R2 (files, as in S3) | Old builds must stay available to old APKs                      |
-| Reading a pasted workout    | OpenRouter           | Change model without changing code; the key stays on the Worker |
+| Need                     | Use         | Why                                                             |
+| ------------------------ | ----------- | --------------------------------------------------------------- |
+| Endpoints                | Worker      | Free up to 100,000 requests a day                               |
+| Workouts, exercises      | D1 (SQLite) | Rows we filter by equipment and time                            |
+| Builds of the web code   | Pages       | An address for each pull request and each native level          |
+| Reading a pasted workout | OpenRouter  | Change model without changing code; the key stays on the Worker |
 
 Not Durable Objects: they are for state that several people change at the same
-moment. They would suit one clock shared by two phones. Not only R2: it cannot
-be searched.
+moment. They would suit one clock shared by two phones. Not R2 for
+the library: it cannot be searched.
 
 The free plan allows 10 ms of CPU per request. Waiting for OpenRouter does not
 count as CPU. OpenRouter is then the only running cost.
@@ -75,36 +76,97 @@ of imports for each, and a spending limit on the OpenRouter key.
 ## Updating the screens
 
 The APK keeps a copy of the web code, so it always starts. In the background it
-asks the Worker for a newer build, checks it, and uses it from the next start.
-It never changes under a running clock.
+asks Pages for a newer build, checks it, and uses it from the next start. It
+never changes under a running clock.
 
-Not the simpler way, opening the Worker's address in the app: then the app does
-not start without a network, and whatever that address serves can call Rust.
+Not the simpler way, opening the address of the site in the app: then the app
+does not start without a network, and whatever that address serves can call Rust.
+
+`.github/workflows/cloudflare.yml` deploys each build to these addresses:
+
+| Address                             | Holds                                             |
+| ----------------------------------- | ------------------------------------------------- |
+| `coach-owodunni.pages.dev`          | The newest build of main                          |
+| `apk.coach-owodunni.pages.dev`      | Only the `build.json` of the newest published APK |
+| `native-1.coach-owodunni.pages.dev` | The newest build that level 1 can run             |
+| `pr-12.coach-owodunni.pages.dev`    | The newest build of pull request 12               |
+
+The others have the site itself, `build.json` with the build's time and native
+level, and `bundle.json` with all its files, signed.
 
 - **Signed.** CI signs each build with a key kept as a GitHub secret, and Rust
-  checks it with the public key. Web code can call Rust, so an unsigned build is
-  never used. `src-tauri/debug.keystore` is public and must not be used for this.
+  checks it with `src-tauri/builds.pub`. Web code can call Rust, so an unsigned
+  build is never used.
 - **Reversible.** A new build reports that it started. If it does not, the next
-  start goes back to the one before.
-- Tauri's `Context::set_assets` makes this possible. `tauri-plugin-hotswap` does
-  signing and going back already, but is at 0.0.x: try it, read its code, and
-  write our own if it falls short.
+  start goes back to the one before, and that build is not tried again.
+- Not `tauri-plugin-hotswap`, which does this too: it is at 0.0.x, and brings its
+  own network and TLS code. The web code downloads instead, and Rust only checks,
+  keeps and serves: `src-tauri/src/builds.rs`.
 - Google Play forbids downloading native code. Web code in a WebView is reported
   to be allowed; read the policy itself before publishing there.
 
+### A new APK
+
+The app offers the newest APK when `src-tauri/` has changed on main since its own
+was built. An APK that differs only in its web code is not worth installing.
+`.github/workflows/android.yml` publishes the APK first and its `build.json` after,
+so what the app offers is there to download.
+
+The APK of a pull request is a debug build that installs beside the real app. It
+never updates itself, so it keeps showing its pull request.
+
+### Previews of pull requests
+
+A comment on the pull request links to a page that opens `coach://preview/12`. The
+app downloads that build and shows it until you leave it or the app is closed.
+
+- Any web page can open such a link, so it holds only a number. The app works out
+  the addresses of the build and the APK itself; an APK address in the link could
+  lead to a fake Coach.
+- Forks and Dependabot get no preview, since they get no secrets.
+
 ## Which Rust the web code can count on
 
-One whole number, the **native API level**, compiled into the APK.
+One whole number, the **native level**, in `src-tauri/native-level.txt`. It is
+compiled into the APK and written into each build.
 
-- Adding a command raises it by one. A released command is never changed or
-  removed; a changed one gets a new name.
-- Each build states the lowest level it needs. The app is offered the newest
-  build its level can run, so an old APK stops at the last one that fits.
-- When a newer build needs a higher level, the app says that there is a new APK.
+- Raise it by one when the web code starts to use a new command. A released
+  command is never changed or removed; a changed one gets a new name.
+- An old APK stops at the last build of its own level. A preview that needs a
+  higher level offers the APK of its pull request.
 
 Keep Rust small, so that this seldom happens. It does what a web page cannot:
 storage, keeping the screen on, installing builds. The web code calls the Worker
 itself, so a new endpoint needs no new APK.
+
+## Setting it up
+
+Once. Until the account ID is set, CI skips Cloudflare. Without `builds.pub` the
+app refuses every download.
+
+1. Create the key for web builds, with a password, outside the repository:
+   `pnpm tauri signer generate -w ~/coach-builds.key`. Copy
+   `~/coach-builds.key.pub` over `src-tauri/builds.pub` and commit that.
+2. Keep a copy of the key and its password somewhere safe. Without it, phones need
+   a new APK to get updates.
+3. In Cloudflare, open Workers & Pages once, so that the account gets its
+   `workers.dev` address. Create an API token that may edit Cloudflare Pages and
+   Workers Scripts.
+4. In GitHub, under Settings, Secrets and variables, Actions, add the variable
+   `CLOUDFLARE_ACCOUNT_ID` and these secrets. Dependabot has its own list, which
+   stays empty.
+
+   | Secret                        | Content                  |
+   | ----------------------------- | ------------------------ |
+   | `CLOUDFLARE_API_TOKEN`        | The token                |
+   | `BUILDS_PRIVATE_KEY`          | `cat ~/coach-builds.key` |
+   | `BUILDS_PRIVATE_KEY_PASSWORD` | Its password             |
+
+5. The first run creates the Pages project. If Cloudflare gives it another address
+   than `coach-owodunni.pages.dev`, the name was taken: choose another in
+   `wrangler.json`, which the app and CI read.
+6. Install the new APK by hand. Older ones cannot update themselves, and one signed
+   with the debug key must be uninstalled first.
 
 ## Order
 
@@ -114,8 +176,7 @@ itself, so a new endpoint needs no new APK.
 3. The Worker with `POST /import` for admins, and the import screen using it.
 4. The library in D1, with publishing for admins. Equipment moves there too, so
    that adding some needs no new build.
-5. The native API level and signed builds from R2.
-6. Publish on Google Play. Then accounts and payment.
+5. Publish on Google Play. Then accounts and payment.
 
 The tasks are in [todo.md](todo.md).
 

@@ -4,7 +4,7 @@ A CrossFit coach for training at home: a workout of the day that fits your time,
 equipment and company, and a clock that takes you through it.
 [docs/product.md](docs/product.md) says what it should become,
 [docs/todo.md](docs/todo.md) what to build next, and
-[docs/server.md](docs/server.md) proposes a server, which does not exist yet.
+[docs/server.md](docs/server.md) how it updates itself, and the server it needs.
 
 It is a [Tauri 2](https://tauri.app) app with its UI in
 [Elm](https://elm-lang.org) and [Tailwind](https://tailwindcss.com). Android is
@@ -16,14 +16,16 @@ CI builds an APK for arm64 phones:
 
 - **main:** [download the latest build](https://github.com/owodunni/coach/releases/download/main-latest/coach.apk).
   The link always serves the newest one and needs no sign-in.
-- **Pull requests:** a comment on the PR links to its APK and is updated when
-  the app changes. GitHub requires you to be signed in to download it.
+- **Pull requests:** one comment links to the APK, and another opens the web code
+  in the Coach you already have.
 
-Open the file and allow installs from your browser if Android asks.
+Open the file and allow installs from your browser if Android asks. The app from
+main then updates its screens by itself, and says when it needs a new APK.
 
-Pull request and local builds are debug builds. They install beside the real app
-as `com.owodunni.coach.debug`, and are signed with `src-tauri/debug.keystore`.
-That key is public: never sign a release with it.
+Pull request and local builds are debug builds, which never update themselves.
+They install beside the real app as "coach debug" (`com.owodunni.coach.debug`),
+and are signed with `src-tauri/debug.keystore`. That key is public: never sign a
+release with it.
 
 Builds of main are signed with a private key. It is kept in the `release`
 environment on GitHub, which only main can use, as `ANDROID_KEYSTORE_BASE64` and

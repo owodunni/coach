@@ -82,8 +82,9 @@ The screen is there but switched off.
 
 ## Release to everyone
 
-- **Update the screens without a new APK**: signed builds and a native API
-  level, as in [server.md](server.md).
+- **Turn on updates and previews**: follow "Setting it up" in
+  [server.md](server.md), then try them on a phone: an update, a preview from a
+  pull request, and the way to a new APK.
 - **Publish on Google Play**: store page, privacy policy, and a check of the
   rules on downloaded code.
 - **Accounts and payment** for importing with the language model. Everything

@@ -1,0 +1,5 @@
+# The app reads these from its own address, tauri.localhost.
+/build.json
+  Access-Control-Allow-Origin: *
+/bundle.json
+  Access-Control-Allow-Origin: *

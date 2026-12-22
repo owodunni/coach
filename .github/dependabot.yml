@@ -11,6 +11,10 @@ updates:
     groups:
       npm:
         patterns: ["*"]
+  - package-ecosystem: rust-toolchain
+    directory: /
+    schedule:
+      interval: weekly
   - package-ecosystem: cargo
     directory: /src-tauri
     schedule:

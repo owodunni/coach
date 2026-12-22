@@ -11,7 +11,7 @@ file=$(node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=
 [[ -f "$file" ]] || exit 0
 PATH="$PWD/node_modules/.bin:$PATH"
 if ! command -v elm-format >/dev/null; then
-  echo "Dependencies are not installed: run npm run setup" >&2
+  echo "Dependencies are not installed: run pnpm run setup" >&2
   exit 2
 fi
 fail() {

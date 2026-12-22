@@ -1,12 +1,14 @@
 name: Setup
-description: Install Node, dependencies, the Playwright headless shell, and cached Elm and Go packages.
+description: Install Node, pnpm, Rust, dependencies, the Playwright headless shell, and cached Elm and Go packages.
 runs:
   using: composite
   steps:
+    - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
     - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version-file: .nvmrc
-        cache: npm
+        cache: pnpm
 
     - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
@@ -23,12 +25,20 @@ runs:
         key: go-${{ runner.os }}-${{ hashFiles('package.json') }}
         restore-keys: go-${{ runner.os }}-
 
-    - run: npm ci --no-audit --no-fund
+    # Rust as pinned in rust-toolchain.toml.
+    - run: rustup toolchain install
+      shell: bash
+
+    - uses: Swatinem/rust-cache@v2
+      with:
+        workspaces: src-tauri
+
+    - run: pnpm install --frozen-lockfile
       shell: bash
 
     # Headless tests run in Chromium's headless shell, so the full browser is
     # not needed. The runner image already has the shared libraries it links
     # against, so `--with-deps` (a slow apt-get) is not needed either. The
     # shell downloads in about as long as a cache would take to restore it.
-    - run: npx playwright install --only-shell chromium
+    - run: pnpm exec playwright install --only-shell chromium
       shell: bash

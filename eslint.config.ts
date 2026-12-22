@@ -1,11 +1,12 @@
 import js from "@eslint/js";
 import playwright from "eslint-plugin-playwright";
-import { defineConfig, includeIgnoreFile } from "eslint/config";
+import { defineConfig, globalIgnores, includeIgnoreFile } from "eslint/config";
 import { fileURLToPath } from "node:url";
 import tseslint from "typescript-eslint";
 
 export default defineConfig(
   includeIgnoreFile(fileURLToPath(new URL(".gitignore", import.meta.url))),
+  globalIgnores(["src-tauri/target"]),
   {
     linterOptions: {
       reportUnusedDisableDirectives: "error",

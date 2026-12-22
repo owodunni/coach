@@ -6,6 +6,8 @@ import type { Ports } from "../Main.elm";
 /** `Status` in `src-tauri/src/builds.rs`. */
 interface Status {
   readonly apkChangedAt: number;
+  /** The one this APK was built from, or null for main and local builds. */
+  readonly apkPullRequest: number | null;
   readonly followsMain: boolean;
   readonly nativeLevel: number;
   readonly newestKnown: number;
@@ -39,6 +41,13 @@ async function start(ports: Ports): Promise<void> {
   // Only now, so that a build that does not get this far is undone.
   await invoke("confirm_build");
 
+  const { apkPullRequest } = status;
+  if (apkPullRequest !== null) {
+    ports.acceptUpdate.subscribe(() => {
+      void openBuild(ports, apkPullRequest, "update_now");
+    });
+  }
+
   if (status.preview !== null) {
     ports.buildNotices.send({
       kind: "showingPreview",
@@ -50,7 +59,11 @@ async function start(ports: Ports): Promise<void> {
   const link = (await getCurrent())?.[0];
   if (link !== undefined && link !== sessionStorage.getItem(handledLinkKey)) {
     await openLink(ports, link);
-  } else if (status.followsMain && status.preview === null) {
+  } else if (status.preview !== null) {
+    return;
+  } else if (apkPullRequest !== null) {
+    await offerUpdate(ports, status, apkPullRequest);
+  } else if (status.followsMain) {
     await Promise.allSettled([
       installNewestRelease(status),
       tellAboutNewApp(ports, status),
@@ -65,16 +78,43 @@ async function openLink(ports: Ports, link: string | undefined): Promise<void> {
     return;
   }
   sessionStorage.setItem(handledLinkKey, link);
-  const preview = Number(number);
+  await openBuild(ports, Number(number), "start_preview");
+}
+
+async function openBuild(
+  ports: Ports,
+  preview: number,
+  command: "start_preview" | "update_now",
+): Promise<void> {
   ports.buildNotices.send({ kind: "openingPreview", preview });
   try {
-    const signed = await download(`pr-${number}.`, "bundle.json");
-    await invoke("start_preview", { signed: await signed.text() });
+    const signed = await download(pullRequestChannel(preview), "bundle.json");
+    await invoke(command, { signed: await signed.text() });
     showChosenBuild();
   } catch (error) {
     const kind = error === "needsNewApp" ? "needsNewApp" : "previewFailed";
     ports.buildNotices.send({ kind, preview });
   }
+}
+
+/** Asks first, so that what someone is testing never changes under them. */
+async function offerUpdate(
+  ports: Ports,
+  status: Status,
+  preview: number,
+): Promise<void> {
+  const newest = await downloadInfo(pullRequestChannel(preview));
+  if (newest.builtAt > status.newestKnown) {
+    const kind =
+      newest.nativeChangedAt > status.apkChangedAt
+        ? "needsNewApp"
+        : "updateReady";
+    ports.buildNotices.send({ kind, preview });
+  }
+}
+
+function pullRequestChannel(number: number): string {
+  return `pr-${String(number)}.`;
 }
 
 /** Each native level has its own address, which keeps the last build it can run. */

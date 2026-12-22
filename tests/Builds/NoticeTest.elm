@@ -13,13 +13,14 @@ suite =
     Test.describe "Builds.Notice"
         [ Test.fuzz (Fuzz.intRange 1 9999) "reads what is told about a pull request" <|
             \number ->
-                [ "openingPreview", "showingPreview", "previewFailed", "needsNewApp" ]
+                [ "openingPreview", "showingPreview", "previewFailed", "needsNewApp", "updateReady" ]
                     |> List.map (\kind -> decode kind (Encode.int number))
                     |> Expect.equal
                         [ Just (OpeningPreview number)
                         , Just (ShowingPreview number)
                         , Just (PreviewFailed number)
                         , Just (NeedsNewApp (OfPullRequest number))
+                        , Just (UpdateReady number)
                         ]
         , Test.test "reads that a release needs a new app" <|
             \_ ->

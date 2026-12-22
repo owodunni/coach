@@ -10,6 +10,7 @@ type Notice
     | ShowingPreview Int
     | PreviewFailed Int
     | NeedsNewApp Apk
+    | UpdateReady Int
 
 
 type Apk
@@ -53,6 +54,9 @@ decoder =
 
                     ( "needsNewApp", Nothing ) ->
                         Decode.succeed (NeedsNewApp Latest)
+
+                    ( "updateReady", Just number ) ->
+                        Decode.succeed (UpdateReady number)
 
                     ( kind, _ ) ->
                         Decode.fail ("Unknown notice: " ++ kind)

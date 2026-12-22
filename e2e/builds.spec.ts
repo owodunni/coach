@@ -6,6 +6,7 @@ const newestApk = "https://apk.coach-owodunni.pages.dev";
 const preview = "https://pr-12.coach-owodunni.pages.dev";
 
 interface Shell {
+  readonly apkPullRequest?: number;
   readonly debugApk?: boolean;
   readonly link?: string;
   readonly preview?: number;
@@ -19,6 +20,7 @@ async function openInApp(page: Page, shell: Shell = {}): Promise<void> {
     const answers: Record<string, () => unknown> = {
       build_status: () => ({
         apkChangedAt: 100,
+        apkPullRequest: shell.apkPullRequest ?? null,
         followsMain: shell.debugApk !== true,
         nativeLevel: 1,
         newestKnown: 100,
@@ -38,7 +40,10 @@ async function openInApp(page: Page, shell: Shell = {}): Promise<void> {
       "plugin:deep-link|get_current": () =>
         shell.link === undefined ? null : [shell.link],
     };
-    const calls: string[] = [];
+    // Kept over a reload, which is how the app shows another build.
+    const calls = JSON.parse(
+      sessionStorage.getItem("calls") ?? "[]",
+    ) as string[];
     Object.assign(window, {
       isTauri: true,
       calls,
@@ -48,6 +53,7 @@ async function openInApp(page: Page, shell: Shell = {}): Promise<void> {
           calls.push(
             args?.signed === undefined ? command : `${command} ${args.signed}`,
           );
+          sessionStorage.setItem("calls", JSON.stringify(calls));
           return Promise.resolve().then(() => answers[command]?.());
         },
       },
@@ -85,7 +91,7 @@ test("installs a newer release for the next start", async ({ page }) => {
     );
 });
 
-test("leaves the APK of a pull request as it is", async ({ page }) => {
+test("does not update a local debug build", async ({ page }) => {
   const asked: string[] = [];
   page.on("request", (request) => asked.push(request.url()));
   await openInApp(page, { debugApk: true });
@@ -95,6 +101,42 @@ test("leaves the APK of a pull request as it is", async ({ page }) => {
   // Any request the app made on its own comes before this one.
   await page.evaluate(() => fetch("/build.json"));
   expect(asked.filter((url) => url.includes("pages.dev"))).toEqual([]);
+});
+
+test("offers a pull request's APK the newer builds of that pull request", async ({
+  page,
+}) => {
+  await serve(page, `${preview}/build.json`, {
+    builtAt: 200,
+    nativeChangedAt: 100,
+  });
+  await serve(page, `${preview}/bundle.json`, "newest");
+  await openInApp(page, { debugApk: true, apkPullRequest: 12 });
+  await expect(
+    page.getByText("There is a newer build of pull request 12."),
+  ).toBeVisible();
+  expect(await calls(page)).not.toContain('update_now "newest"');
+
+  await page.getByRole("button", { name: "Update now" }).click();
+  await expect
+    .poll(async () =>
+      (await calls(page)).filter((call) => /^(update|confirm)/.test(call)),
+    )
+    .toEqual(["confirm_build", 'update_now "newest"', "confirm_build"]);
+});
+
+test("offers a pull request's APK a new one when the native code changed", async ({
+  page,
+}) => {
+  await serve(page, `${preview}/build.json`, {
+    builtAt: 200,
+    nativeChangedAt: 200,
+  });
+  await openInApp(page, { debugApk: true, apkPullRequest: 12 });
+  await expect(page.getByRole("link", { name: "Download it" })).toHaveAttribute(
+    "href",
+    /previews\/coach-pr-12\.apk$/,
+  );
 });
 
 test("does not offer an APK that differs only in its web code", async ({

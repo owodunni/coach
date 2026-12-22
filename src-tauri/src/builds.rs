@@ -35,6 +35,7 @@ pub struct Builds {
 #[serde(rename_all = "camelCase")]
 pub struct Status {
     apk_changed_at: u64,
+    apk_pull_request: Option<u32>,
     follows_main: bool,
     native_level: u32,
     newest_known: u64,
@@ -53,7 +54,7 @@ impl Builds {
     }
 
     fn load(&mut self, folder: PathBuf) {
-        let mut store = Store::new(folder, self.in_apk.built_at);
+        let mut store = Store::new(folder, self.in_apk.clone());
         self.release = store.start(&self.verifier).map(Arc::new);
         self.store = Some(store);
     }
@@ -66,7 +67,8 @@ impl Builds {
     fn status(&self) -> Status {
         Status {
             apk_changed_at: self.in_apk.native_changed_at,
-            // The APK of a pull request must keep showing that pull request.
+            apk_pull_request: self.in_apk.preview,
+            // A debug build is for trying other code than main's.
             follows_main: !cfg!(debug_assertions),
             native_level: self.verifier.native_level,
             newest_known: self.store.as_ref().map_or(self.in_apk.built_at, |store| {
@@ -92,6 +94,13 @@ impl Builds {
             .as_mut()
             .ok_or(Rejected::NoStorage)?
             .install(signed, &self.verifier)
+    }
+
+    fn update_now(&mut self, signed: &str) -> Result<(), Rejected> {
+        let store = self.store.as_mut().ok_or(Rejected::NoStorage)?;
+        store.install(signed, &self.verifier)?;
+        self.release = store.start(&self.verifier).map(Arc::new);
+        Ok(())
     }
 
     fn start_preview(&mut self, signed: &str) -> Result<(), Rejected> {
@@ -208,6 +217,11 @@ pub fn install_update(builds: TheBuilds<'_>, signed: &str) -> Result<(), Rejecte
 }
 
 #[tauri::command(async)]
+pub fn update_now(builds: TheBuilds<'_>, signed: &str) -> Result<(), Rejected> {
+    lock(builds.0).update_now(signed)
+}
+
+#[tauri::command(async)]
 pub fn start_preview(builds: TheBuilds<'_>, signed: &str) -> Result<(), Rejected> {
     lock(builds.0).start_preview(signed)
 }
@@ -252,6 +266,30 @@ mod tests {
 
         let status = builds(&signer, &folder).status();
         assert_eq!((status.apk_changed_at, status.newest_known), (10, 20));
+    }
+
+    #[test]
+    fn an_accepted_update_shows_at_once_and_stays_when_it_starts() {
+        let (signer, folder) = (Signer::new(), tempfile::tempdir().unwrap());
+        let shown = |builds: &Builds| builds.shown().map(|bundle| bundle.info.built_at);
+
+        let mut first_start = builds(&signer, &folder);
+        first_start
+            .update_now(&signer.sign(&Signer::release(20)))
+            .unwrap();
+        assert_eq!(shown(&first_start), Some(20));
+        first_start.confirm().unwrap();
+        assert_eq!(shown(&builds(&signer, &folder)), Some(20));
+    }
+
+    #[test]
+    fn an_accepted_update_that_never_started_is_undone() {
+        let (signer, folder) = (Signer::new(), tempfile::tempdir().unwrap());
+        builds(&signer, &folder)
+            .update_now(&signer.sign(&Signer::release(20)))
+            .unwrap();
+
+        assert!(builds(&signer, &folder).shown().is_none());
     }
 
     #[test]

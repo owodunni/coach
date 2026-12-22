@@ -50,6 +50,7 @@ type Msg
     | NoticeReceived (Maybe Notice)
     | NoticeClosed
     | PreviewLeft
+    | UpdateAccepted
 
 
 main : Program () Model Msg
@@ -148,6 +149,9 @@ update msg model =
         PreviewLeft ->
             ( model, Shell.leavePreview )
 
+        UpdateAccepted ->
+            ( model, Shell.updateNow )
+
 
 {-| The clock's address means nothing without a clock, as after a reload.
 -}
@@ -206,7 +210,7 @@ view model =
 
           else
             Html.div []
-                [ Banner.view { onClose = NoticeClosed, onLeavePreview = PreviewLeft } model.notice
+                [ Banner.view { onClose = NoticeClosed, onLeavePreview = PreviewLeft, onUpdate = UpdateAccepted } model.notice
                 , viewTabs model.route
                 ]
         ]

@@ -81,7 +81,9 @@ jobs:
         env:
           # Leave out Rust debug info, which makes the APK many times larger.
           CARGO_PROFILE_DEV_DEBUG: "0"
+          NUMBER: ${{ github.event.pull_request.number }}
         run: |
+          if [ -n "$NUMBER" ]; then export PULL_REQUEST="$NUMBER"; fi
           export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
           pnpm run tauri android build --ci --debug --apk --target aarch64
           mv src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk "$APK"

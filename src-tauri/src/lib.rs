@@ -17,6 +17,7 @@ pub fn run() {
             builds::build_status,
             builds::confirm_build,
             builds::install_update,
+            builds::update_now,
             builds::start_preview,
             builds::leave_preview,
         ])

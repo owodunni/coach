@@ -1,21 +1,21 @@
 use std::{fs, path::PathBuf};
 
-use super::bundle::{Bundle, Rejected, Verifier};
+use super::bundle::{BuildInfo, Bundle, Rejected, Verifier};
 
-/// The downloaded releases on the phone. A new one is on trial at the next
+/// The builds downloaded to replace the one in the APK. A new one is on trial at the next
 /// start: it replaces the current one when it says that it started, and is
 /// dropped for good when the start after that finds it never did.
 pub struct Store {
     folder: PathBuf,
-    in_apk_built_at: u64,
+    in_apk: BuildInfo,
     on_trial: bool,
 }
 
 impl Store {
-    pub fn new(folder: PathBuf, in_apk_built_at: u64) -> Self {
+    pub fn new(folder: PathBuf, in_apk: BuildInfo) -> Self {
         Self {
             folder,
-            in_apk_built_at,
+            in_apk,
             on_trial: false,
         }
     }
@@ -49,7 +49,7 @@ impl Store {
             return Err(Rejected::NotConfirmed);
         }
         let bundle = verifier.open(signed)?;
-        if bundle.info.preview.is_some() {
+        if bundle.info.preview != self.in_apk.preview {
             return Err(Rejected::WrongKind);
         }
         if bundle.info.built_at <= self.newest_known(verifier) {
@@ -73,7 +73,7 @@ impl Store {
             .filter_map(|file| self.usable(file, verifier))
             .map(|bundle| bundle.info.built_at)
             .chain(failed)
-            .fold(self.in_apk_built_at, u64::max)
+            .fold(self.in_apk.built_at, u64::max)
     }
 
     fn drop_failed(&self, verifier: &Verifier) {
@@ -85,10 +85,11 @@ impl Store {
     }
 
     /// Checked at every start: a new APK can be newer than what was downloaded,
-    /// or have another key.
+    /// come from another pull request, or have another key.
     fn usable(&self, file: &PathBuf, verifier: &Verifier) -> Option<Bundle> {
         let bundle = verifier.open(&fs::read_to_string(file).ok()?).ok()?;
-        (bundle.info.built_at > self.in_apk_built_at).then_some(bundle)
+        (bundle.info.preview == self.in_apk.preview && bundle.info.built_at > self.in_apk.built_at)
+            .then_some(bundle)
     }
 
     fn current(&self) -> PathBuf {
@@ -113,7 +114,7 @@ mod tests {
     use tempfile::TempDir;
 
     use super::{
-        super::bundle::{Rejected, testing::Signer},
+        super::bundle::{BuildInfo, Rejected, testing::Signer},
         Store,
     };
 
@@ -133,11 +134,11 @@ mod tests {
         }
 
         fn start(&self) -> (Store, Option<u64>) {
-            self.start_with_apk(IN_APK)
+            self.start_with_apk(&Signer::release(IN_APK))
         }
 
-        fn start_with_apk(&self, built_at: u64) -> (Store, Option<u64>) {
-            let mut store = Store::new(self.folder.path().join("builds"), built_at);
+        fn start_with_apk(&self, in_apk: &BuildInfo) -> (Store, Option<u64>) {
+            let mut store = Store::new(self.folder.path().join("builds"), in_apk.clone());
             let shown = store.start(&self.signer.verifier());
             (store, shown.map(|bundle| bundle.info.built_at))
         }
@@ -185,7 +186,7 @@ mod tests {
         phone.install(&mut phone.start().0, 20).unwrap();
         phone.start().0.confirm().unwrap();
 
-        assert_eq!(phone.start_with_apk(30).1, None);
+        assert_eq!(phone.start_with_apk(&Signer::release(30)).1, None);
     }
 
     #[test]
@@ -201,6 +202,35 @@ mod tests {
             ),
             Err(Rejected::WrongKind)
         );
+    }
+
+    #[test]
+    fn the_apk_of_a_pull_request_takes_only_builds_of_that_pull_request() {
+        let phone = Phone::new();
+        let (mut store, _) = phone.start_with_apk(&Signer::preview(IN_APK, 12));
+        let mut install =
+            |info: &BuildInfo| store.install(&phone.signer.sign(info), &phone.signer.verifier());
+
+        assert_eq!(install(&Signer::release(20)), Err(Rejected::WrongKind));
+        assert_eq!(install(&Signer::preview(20, 13)), Err(Rejected::WrongKind));
+        assert_eq!(install(&Signer::preview(20, 12)), Ok(()));
+    }
+
+    #[test]
+    fn the_apk_of_another_pull_request_drops_what_was_downloaded() {
+        let phone = Phone::new();
+        let first = Signer::preview(IN_APK, 12);
+        phone
+            .start_with_apk(&first)
+            .0
+            .install(
+                &phone.signer.sign(&Signer::preview(20, 12)),
+                &phone.signer.verifier(),
+            )
+            .unwrap();
+
+        assert_eq!(phone.start_with_apk(&Signer::preview(15, 13)).1, None);
+        assert_eq!(phone.start_with_apk(&first).1, Some(20));
     }
 
     #[test]

@@ -5,14 +5,16 @@ is Rust.
 
 ## Working here
 
-- Run `npm run check` before every commit; it must pass. CI runs exactly this.
-  `npm run format` fixes formatting. `npm run setup` installs everything.
+- Run `pnpm run check` before every commit; it must pass. CI runs exactly this.
+  `pnpm run format` fixes formatting. `pnpm run setup` installs everything.
 - Never weaken a check to get green (disabling a rule, adding an ignore,
   loosening a config, skipping a test). Fix the code.
 - Name things so the code explains itself instead of adding comments. Comment
   only what the code cannot say: a why, a constraint, a workaround.
-- Add Elm packages with `npx elm install <package>`; never edit `elm.json` by
+- Add Elm packages with `pnpm exec elm install <package>`; never edit `elm.json` by
   hand.
+- Clippy runs at its pedantic level against the Android target, so it needs no
+  desktop libraries. `rust-toolchain.toml` pins the Rust version.
 - If Elm fails with "PROBLEM DOWNLOADING PACKAGE" (sandboxes that block
   GitHub zipballs), `git clone --depth 1 --branch <version>` the package's
   repo into `~/.elm/0.19.3/packages/<author>/<name>/<version>` instead.

@@ -1,0 +1,68 @@
+name: Android
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add aarch64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: npm ci
+
+      # Gradle signs debug builds with this key. Runners would otherwise create
+      # a new one each time, and Android refuses updates signed by another key.
+      - name: Use the shared debug key
+        run: install -D -m 600 src-tauri/debug.keystore ~/.android/debug.keystore
+
+      - name: Build APK
+        env:
+          # Leave out Rust debug info, which makes the APK many times larger.
+          CARGO_PROFILE_DEV_DEBUG: "0"
+        run: |
+          export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          npm run tauri -- android build --ci --debug --apk --target aarch64
+
+      - name: Check signature and rename
+        run: |
+          mv src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk coach-debug.apk
+          ls -lh coach-debug.apk
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs coach-debug.apk
+          keytool -list -keystore src-tauri/debug.keystore -storepass android
+
+      - uses: actions/upload-artifact@v7
+        with:
+          path: coach-debug.apk
+          archive: false
+          if-no-files-found: error

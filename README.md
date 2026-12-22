@@ -1,8 +1,13 @@
 # coach
 
-A [Tauri 2](https://tauri.app) app with its UI in [Elm](https://elm-lang.org)
-and [Tailwind](https://tailwindcss.com), currently a hello world. Android is the
-only target built in CI.
+A CrossFit coach for training at home: a workout of the day that fits your time,
+equipment and company, and a clock that takes you through it.
+[docs/product.md](docs/product.md) says what it should become and
+[docs/todo.md](docs/todo.md) what to build next.
+
+It is a [Tauri 2](https://tauri.app) app with its UI in
+[Elm](https://elm-lang.org) and [Tailwind](https://tailwindcss.com). Android is
+the only target built in CI.
 
 ## Install on a phone
 
@@ -28,7 +33,7 @@ Android SDK and NDK. The checks also need Go and ShellCheck.
 pnpm run setup               # dependencies and the test browser
 pnpm run tauri android dev   # device or emulator
 pnpm run tauri dev           # desktop window
-pnpm run dev                 # UI only, in a browser, without the Rust backend
+pnpm run dev                 # UI only, in a browser: no Rust, so only the timer works
 pnpm run check               # every lint, build and test, as in CI
 pnpm run format              # fix formatting
 ```

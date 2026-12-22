@@ -1,19 +1,22 @@
 // Types for what vite-plugin-elm exports from an .elm import.
 declare module "*.elm" {
+  export type Cue = "countdown" | "go" | "rest" | "finished";
+
   export interface Ports {
-    readonly requestGreeting: {
-      subscribe: (callback: (name: string) => void) => void;
+    readonly requestLibrary: {
+      subscribe: (callback: () => void) => void;
     };
-    readonly greetingAnswered: {
-      send: (greeting: string | null) => void;
+    readonly libraryAnswered: {
+      send: (library: unknown) => void;
+    };
+    readonly playCue: {
+      subscribe: (callback: (cue: Cue) => void) => void;
     };
   }
 
   export const Elm: {
     readonly Main: {
-      init: (options: { readonly node: HTMLElement | null }) => {
-        readonly ports: Ports;
-      };
+      init: () => { readonly ports: Ports };
     };
   };
 }

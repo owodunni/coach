@@ -1,0 +1,43 @@
+module Timer.PageTest exposing (suite)
+
+import Expect
+import Fuzzers
+import Html.Attributes as Attr
+import Test exposing (Test)
+import Test.Html.Event as Event
+import Test.Html.Query as Query
+import Test.Html.Selector as Selector
+import Timer.Format as Format exposing (Format(..))
+import Timer.Page as Page exposing (Effect(..), Msg(..))
+
+
+suite : Test
+suite =
+    Test.describe "Timer.Page"
+        [ Test.fuzz Fuzzers.format "starts the clock that was set" <|
+            \format ->
+                Page.init
+                    |> Page.update (FormatSet format)
+                    |> Tuple.first
+                    |> Page.update StartPressed
+                    |> Tuple.second
+                    |> Expect.equal (StartClock format)
+        , Test.test "adds time a minute at a time" <|
+            \() ->
+                Page.view (Amrap { seconds = 60 })
+                    |> Query.fromHtml
+                    |> Query.find [ Selector.attribute (Attr.attribute "aria-label" "More") ]
+                    |> Event.simulate Event.click
+                    |> Event.expect (FormatSet (Amrap { seconds = 120 }))
+        , Test.test "cannot go below one round" <|
+            \() ->
+                Page.view (Emom { rounds = 1 })
+                    |> Query.fromHtml
+                    |> Query.find [ Selector.attribute (Attr.attribute "aria-label" "Less") ]
+                    |> Query.has [ Selector.disabled True ]
+        , Test.test "shows the total without a rest at the end" <|
+            \() ->
+                Page.view Format.tabata
+                    |> Query.fromHtml
+                    |> Query.has [ Selector.text "Total 3:50" ]
+        ]

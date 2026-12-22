@@ -1,7 +1,8 @@
 # Agent guide
 
 Coach is a Tauri 2 app for Android: the UI is Elm and Tailwind, the backend
-is Rust.
+is Rust. `docs/product.md` says what it is for; `docs/todo.md` lists what to
+build next. Take a finished task off the list in the same change.
 
 ## Working here
 
@@ -26,29 +27,37 @@ is Rust.
 ```
 src/
   Main.elm          wires pages to the browser and the backend, nothing else
+  Route.elm         the screens and their addresses
   Backend.elm       every port, the only port module
-  backend.ts        the other side of the ports, the only caller of Rust
+  Backend/          decoders for what the ports receive
+  backend.ts        the ports to Rust, the only caller of Rust
+  sound.ts          the port that plays the clock's beeps
   <Feature>/        one folder per feature, named after what it is about
     Page.elm        its Model, Msg, update and view
     <Concept>.elm   its rules, free of Html, Cmd and JSON
   UI/               controls that know nothing about any feature
   style.css         the theme
 src-tauri/src/      Rust commands
+src-tauri/library.json  the workouts and exercises the app comes with
 tests/              mirrors src/: src/A/B.elm is tested by tests/A/BTest.elm;
                     UI/ is tested through the pages that use it
 e2e/                what someone using the app sees
 ```
 
 - Dependencies point one way: `Main` → `<Feature>.Page` → `<Feature>.<Concept>`.
-  Pages may use `UI`. Only `Main` imports `Backend`; it may also import a
-  concept, to turn it into what a port takes.
-- A page's `update` returns its own `Effect`, not a `Cmd`; `Main.perform`
-  turns it into one. This lets tests see what a page asked for.
+  Pages may use `UI`, `Route` and the concepts of other features, but never
+  another page: they link to it, or return an effect. Only `Main` imports
+  `Backend`; it may also import a concept, to turn it into what a port takes.
+- A page's `update` returns its own `Effect`, not a `Cmd`; `Main` turns it into
+  one. This lets tests see what a page asked for. A page without effects returns
+  only its model, and one without state is only a view.
+- `Clock.Page` runs every clock. Start one from a `Timer.Format`; do not build a
+  second timer.
 - Make impossible states impossible: a custom type instead of several flags,
   and an opaque type with a `from...` function for a value that has rules
-  (like `Greeting.Name`).
+  (like `Today.Day`).
 - No check compares the two sides of a Rust call. Change the command,
-  `backend.ts`, `elm.d.ts`, `Backend.elm` and `e2e/fakeBackend.ts` together, and
+  `Backend/`, `backend.ts`, `elm.d.ts`, `Backend.elm` and `e2e/fakeBackend.ts` together, and
   try it in the app. Every request to Rust gets an answer, failure included.
 - Split a module when it holds a second concept, not when it gets long.
 

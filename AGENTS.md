@@ -2,7 +2,8 @@
 
 Coach is a Tauri 2 app for Android: the UI is Elm and Tailwind, the backend
 is Rust. `docs/product.md` says what it is for; `docs/todo.md` lists what to
-build next. Take a finished task off the list in the same change.
+build next; `docs/server.md` proposes the server. Take a finished task off the
+list in the same change.
 
 ## Working here
 

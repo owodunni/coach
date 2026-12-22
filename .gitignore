@@ -22,3 +22,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Elm
+elm-stuff
+
+# Playwright
+playwright-report
+test-results

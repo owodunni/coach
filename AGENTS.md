@@ -1,0 +1,68 @@
+# Agent guide
+
+Coach is a Tauri 2 app for Android: the UI is Elm and Tailwind, the backend
+is Rust.
+
+## Working here
+
+- Run `npm run check` before every commit; it must pass. CI runs exactly this.
+  `npm run format` fixes formatting. `npm run setup` installs everything.
+- Never weaken a check to get green (disabling a rule, adding an ignore,
+  loosening a config, skipping a test). Fix the code.
+- Name things so the code explains itself instead of adding comments. Comment
+  only what the code cannot say: a why, a constraint, a workaround.
+- Add Elm packages with `npx elm install <package>`; never edit `elm.json` by
+  hand.
+- If Elm fails with "PROBLEM DOWNLOADING PACKAGE" (sandboxes that block
+  GitHub zipballs), `git clone --depth 1 --branch <version>` the package's
+  repo into `~/.elm/0.19.3/packages/<author>/<name>/<version>` instead.
+
+## Architecture
+
+```
+src/
+  Main.elm          wires pages to the browser and the backend, nothing else
+  Backend.elm       every port, the only port module
+  backend.ts        the other side of the ports, the only caller of Rust
+  <Feature>/        one folder per feature, named after what it is about
+    Page.elm        its Model, Msg, update and view
+    <Concept>.elm   its rules, free of Html, Cmd and JSON
+  Ui/               controls that know nothing about any feature
+  style.css         the theme
+src-tauri/src/      Rust commands
+tests/              mirrors src/: src/A/B.elm is tested by tests/A/BTest.elm
+e2e/                what someone using the app sees
+```
+
+- Dependencies point one way: `Main` → `<Feature>.Page` → `<Feature>.<Concept>`.
+  Pages may use `Ui`. Only `Main` imports `Backend`.
+- A page's `update` returns its own `Effect`, not a `Cmd`; `Main.perform`
+  turns it into one. This lets tests see what a page asked for.
+- Make impossible states impossible: a custom type instead of several flags,
+  and an opaque type with a `from...` function for a value that has rules
+  (like `Greeting.Name`).
+- A port has a type in `src/elm.d.ts`; change both together. Every request to
+  Rust gets an answer, failure included.
+- Split a module when it holds a second concept, not when it gets long.
+
+## Styling
+
+- Tailwind utilities go in the Elm views. Markup used twice becomes a function
+  in `Ui/`, not a CSS class.
+- Colours come from the theme in `src/style.css`, each with a dark value.
+- Write class names out in full: Tailwind cannot find ones built from pieces.
+- Design for a phone first; touch targets are at least 44px (`min-h-11`).
+
+## Testing
+
+- Every new behaviour gets a test: `tests/` (elm-test) for logic and views,
+  `e2e/` (Playwright) for what someone using the app sees.
+- Write a property (`Test.fuzz`) when a rule needs no particular input: round
+  trips, order not mattering, nothing lost, a rule that holds after any run of
+  messages. Use an example test for a specific expected output.
+- Shared fuzzers live in `tests/Fuzzers.elm`; one module's fuzzers stay in its
+  test.
+- A counterexample that is a bug: fix it and keep the shrunk case as an example
+  test.
+- The e2e tests run in a browser without Rust; `e2e/fakeBackend.ts` answers in
+  its place.

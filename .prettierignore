@@ -1,0 +1,4 @@
+package-lock.json
+elm.json
+src-tauri/gen
+src-tauri/target

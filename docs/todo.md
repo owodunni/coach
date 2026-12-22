@@ -19,6 +19,9 @@ Remove a task when it is done.
 - **Ask before leaving a running clock.** Android's back button now ends the
   workout without a question.
 - **Hide Android's status and navigation bars** behind the clock.
+- **Go back to where you were in a list.** Going back from an exercise or a
+  workout now lands at the top. Save the scroll position when leaving a screen
+  and restore it on the way back, with `Browser.Dom`; no router package needed.
 
 ## Coach more
 

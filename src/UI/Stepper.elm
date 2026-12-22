@@ -1,8 +1,5 @@
 module UI.Stepper exposing (view)
 
-{-| Without a message, that side has reached its limit.
--}
-
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Html.Events as Events

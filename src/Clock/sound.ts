@@ -1,4 +1,4 @@
-import type { Cue, Ports } from "./Main.elm";
+import type { Cue, Ports } from "../Main.elm";
 
 const tones: Record<Cue, { readonly hertz: number; readonly seconds: number }> =
   {

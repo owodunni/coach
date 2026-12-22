@@ -34,7 +34,6 @@ without an account.
 |                                         | No account | Paying | Admin |
 | --------------------------------------- | ---------- | ------ | ----- |
 | Use the shared library, timer and clock | yes        | yes    | yes   |
-| Import with the reader inside the app   | yes        | yes    | yes   |
 | Save workouts on the phone              | yes        | yes    | yes   |
 | Import with the language model          |            | yes    | yes   |
 | Publish a workout to the shared library |            |        | yes   |
@@ -66,9 +65,8 @@ without an account.
   always see what was read before you start or save it.
 - Text on the board is data. It cannot make the Worker do anything but answer
   with a workout.
-- The reader in `Import.Board` stays, for people without access to the model and
-  for when there is no network. Keep it simple: one workout, one line for each
-  exercise. Messy boards are the model's job.
+- The app has no reader of its own. An earlier one, built on rules, misread real
+  boards too easily.
 
 The address of the Worker is public, so without protection anyone could spend
 our OpenRouter credit. Three limits: only admins and paying users, a daily number
@@ -114,7 +112,8 @@ itself, so a new endpoint needs no new APK.
    answer.
 2. Save imported workouts on the phone.
 3. The Worker with `POST /import` for admins, and the import screen using it.
-4. The library in D1, with publishing for admins.
+4. The library in D1, with publishing for admins. Equipment moves there too, so
+   that adding some needs no new build.
 5. The native API level and signed builds from R2.
 6. Publish on Google Play. Then accounts and payment.
 
@@ -122,5 +121,7 @@ The tasks are in [todo.md](todo.md).
 
 ## To decide
 
+- Whether the app needs this import at all. The library is Elm code, so Claude
+  Code can already add a workout from a pasted board, and the next build has it.
 - Which model: compare a few cheap ones on real boards before choosing.
 - What paying costs, and whether it buys more than the import.

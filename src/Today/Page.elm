@@ -1,18 +1,17 @@
 module Today.Page exposing (Model, Msg(..), init, update, view)
 
+import Date exposing (Date)
 import Exercises.Equipment as Equipment exposing (Equipment)
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Route
 import Timer.Format as Format
-import Today.Day exposing (Day)
 import Today.Filter as Filter exposing (Filter, TimeLimit(..))
 import UI.Button as Button
 import UI.Choice as Choice
 import UI.RowList as RowList
 import UI.Screen as Screen
-import Workouts.Library exposing (Entry, Library)
-import Workouts.Workout as Workout exposing (Company(..))
+import Workouts.Workout as Workout exposing (Company(..), Workout)
 
 
 type alias Model =
@@ -43,26 +42,26 @@ update msg model =
             { model | company = company }
 
 
-view : Day -> Library -> Model -> Html Msg
-view day library model =
+view : Date -> List Workout -> Model -> Html Msg
+view date workouts model =
     Screen.view "Workout of the day"
         [ viewFilter model
-        , case Filter.workoutOfTheDay day model library.workouts of
-            Just entry ->
-                viewWorkout entry
+        , case Filter.workoutOfTheDay date model workouts of
+            Just workout ->
+                viewWorkout workout
 
             Nothing ->
                 Screen.message "No workout fits. Allow more time or add equipment."
         ]
 
 
-viewWorkout : Entry -> Html msg
-viewWorkout { id, workout } =
+viewWorkout : Workout -> Html msg
+viewWorkout workout =
     Screen.card
         [ Html.h2 [ Attr.class "text-2xl font-bold" ] [ Html.text workout.name ]
         , Html.p [ Attr.class "text-ink-soft" ] [ Html.text (Format.describe workout.format) ]
         , RowList.amounts (Workout.doses workout.movements)
-        , Button.link { label = "Start workout", href = Route.toHref (Route.Workout id) }
+        , Button.link { label = "Start workout", href = Route.toHref (Route.Workout workout.id) }
         ]
 
 

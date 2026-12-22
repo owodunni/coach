@@ -34,7 +34,7 @@ Android SDK and NDK. The checks also need Go and ShellCheck.
 pnpm run setup               # dependencies and the test browser
 pnpm run tauri android dev   # device or emulator
 pnpm run tauri dev           # desktop window
-pnpm run dev                 # UI only, in a browser: no Rust, so only the timer works
+pnpm run dev                 # in a browser, without the Android shell
 pnpm run check               # every lint, build and test, as in CI
 pnpm run format              # fix formatting
 ```

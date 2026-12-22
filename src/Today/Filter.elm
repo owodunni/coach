@@ -1,9 +1,8 @@
 module Today.Filter exposing (Filter, TimeLimit(..), init, matches, toggleEquipment, workoutOfTheDay)
 
+import Date exposing (Date)
 import Exercises.Equipment exposing (Equipment)
 import Timer.Format as Format
-import Today.Day as Day exposing (Day)
-import Workouts.Library exposing (Entry)
 import Workouts.Workout as Workout exposing (Company(..), Workout)
 
 
@@ -50,15 +49,13 @@ fitsIn limit workout =
             Format.totalSeconds workout.format <= minutes * 60
 
 
-{-| The same all day for the same filter, and the next one tomorrow.
--}
-workoutOfTheDay : Day -> Filter -> List Entry -> Maybe Entry
-workoutOfTheDay day filter entries =
+workoutOfTheDay : Date -> Filter -> List Workout -> Maybe Workout
+workoutOfTheDay date filter workouts =
     let
-        fitting : List Entry
+        fitting : List Workout
         fitting =
-            List.filter (.workout >> matches filter) entries
+            List.filter (matches filter) workouts
     in
     fitting
-        |> List.drop (modBy (max 1 (List.length fitting)) (Day.toInt day))
+        |> List.drop (modBy (max 1 (List.length fitting)) (Date.toRataDie date))
         |> List.head

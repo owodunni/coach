@@ -1,20 +1,17 @@
-module Clock.Timeline exposing (Cue(..), Phase(..), Segment, Timeline, at, cueBetween, end, fromFormat)
+module Clock.Timeline exposing (Cue(..), Phase(..), Segment, Timeline, durationMillis, fromFormat, latestCueBetween, segmentAt)
 
 import Timer.Format exposing (Format(..))
 
 
-{-| What the clock goes through, in order and without gaps. Times are in
-milliseconds since the clock started.
--}
 type Timeline
-    = Timeline (List Segment)
+    = ConsecutiveSegments (List Segment)
 
 
 type alias Segment =
     { phase : Phase
     , round : Int
-    , startsAt : Int
-    , endsAt : Int
+    , startMillis : Int
+    , endMillis : Int
     }
 
 
@@ -36,7 +33,7 @@ fromFormat format =
     (( GetReady, 1, 10 ) :: work format)
         |> List.foldl append []
         |> List.reverse
-        |> Timeline
+        |> ConsecutiveSegments
 
 
 work : Format -> List ( Phase, Int, Int )
@@ -60,31 +57,26 @@ work format =
 append : ( Phase, Int, Int ) -> List Segment -> List Segment
 append ( phase, round, seconds ) before =
     let
-        startsAt : Int
-        startsAt =
-            before |> List.head |> Maybe.map .endsAt |> Maybe.withDefault 0
+        startMillis : Int
+        startMillis =
+            before |> List.head |> Maybe.map .endMillis |> Maybe.withDefault 0
     in
-    { phase = phase, round = round, startsAt = startsAt, endsAt = startsAt + seconds * 1000 } :: before
+    { phase = phase, round = round, startMillis = startMillis, endMillis = startMillis + seconds * 1000 } :: before
 
 
-end : Timeline -> Int
-end (Timeline segments) =
-    segments |> List.map .endsAt |> List.maximum |> Maybe.withDefault 0
+durationMillis : Timeline -> Int
+durationMillis (ConsecutiveSegments segments) =
+    segments |> List.map .endMillis |> List.maximum |> Maybe.withDefault 0
 
 
-{-| Nothing when the clock has run out.
--}
-at : Int -> Timeline -> Maybe Segment
-at time (Timeline segments) =
-    segments |> List.filter (\segment -> time < segment.endsAt) |> List.head
+segmentAt : Int -> Timeline -> Maybe Segment
+segmentAt time (ConsecutiveSegments segments) =
+    segments |> List.filter (\segment -> time < segment.endMillis) |> List.head
 
 
-{-| The cue to play when the clock moves from one time to a later one. After a
-long jump, as when the phone slept, only the latest cue still matters.
--}
-cueBetween : Int -> Int -> Timeline -> Maybe Cue
-cueBetween before after (Timeline segments) =
-    (List.concatMap segmentCues segments ++ [ ( end (Timeline segments), Finished ) ])
+latestCueBetween : Int -> Int -> Timeline -> Maybe Cue
+latestCueBetween before after (ConsecutiveSegments segments) =
+    (List.concatMap segmentCues segments ++ [ ( durationMillis (ConsecutiveSegments segments), Finished ) ])
         |> List.filter (\( time, _ ) -> before < time && time <= after)
         |> List.reverse
         |> List.head
@@ -97,15 +89,15 @@ segmentCues segment =
         countdown : List ( Int, Cue )
         countdown =
             [ 5, 4, 3, 2, 1 ]
-                |> List.map (\secondsLeft -> ( segment.endsAt - secondsLeft * 1000, Countdown ))
-                |> List.filter (\( time, _ ) -> time > segment.startsAt)
+                |> List.map (\secondsLeft -> ( segment.endMillis - secondsLeft * 1000, Countdown ))
+                |> List.filter (\( time, _ ) -> time > segment.startMillis)
     in
     case segment.phase of
         GetReady ->
             countdown
 
         Work ->
-            ( segment.startsAt, Go ) :: countdown
+            ( segment.startMillis, Go ) :: countdown
 
         Rest ->
-            ( segment.startsAt, RestNow ) :: countdown
+            ( segment.startMillis, RestNow ) :: countdown

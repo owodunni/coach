@@ -16,8 +16,6 @@ tabata =
     Intervals { rounds = 8, workSeconds = 20, restSeconds = 10 }
 
 
-{-| The longest it can take. There is no rest after the last interval.
--}
 totalSeconds : Format -> Int
 totalSeconds format =
     case format of

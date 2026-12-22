@@ -5,19 +5,21 @@ is Rust.
 
 ## Working here
 
-- Run `pnpm run check` before every commit; it must pass. CI runs exactly this.
-  `pnpm run format` fixes formatting. `pnpm run setup` installs everything.
+- Run `pnpm run check` before every commit; it must pass. CI runs it too, and
+  fails if it changes or creates files. `pnpm run format` fixes formatting.
+- `pnpm run setup` installs the dependencies and the test browser. `README.md`
+  lists what you need first.
 - Never weaken a check to get green (disabling a rule, adding an ignore,
   loosening a config, skipping a test). Fix the code.
 - Name things so the code explains itself instead of adding comments. Comment
   only what the code cannot say: a why, a constraint, a workaround.
 - Add Elm packages with `pnpm exec elm install <package>`; never edit `elm.json` by
   hand.
-- Clippy runs at its pedantic level against the Android target, so it needs no
-  desktop libraries. `rust-toolchain.toml` pins the Rust version.
+- Clippy runs at its pedantic level against the Android target. The Rust tests
+  run on your computer, so on Linux they need Tauri's desktop libraries.
 - If Elm fails with "PROBLEM DOWNLOADING PACKAGE" (sandboxes that block
-  GitHub zipballs), `git clone --depth 1 --branch <version>` the package's
-  repo into `~/.elm/0.19.3/packages/<author>/<name>/<version>` instead.
+  GitHub zipballs), delete `~/.elm/0.19.3/packages/<author>/<name>/<version>`,
+  `git clone --depth 1 --branch <version>` the package's repo there, and retry.
 
 ## Architecture
 
@@ -32,19 +34,22 @@ src/
   UI/               controls that know nothing about any feature
   style.css         the theme
 src-tauri/src/      Rust commands
-tests/              mirrors src/: src/A/B.elm is tested by tests/A/BTest.elm
+tests/              mirrors src/: src/A/B.elm is tested by tests/A/BTest.elm;
+                    UI/ is tested through the pages that use it
 e2e/                what someone using the app sees
 ```
 
 - Dependencies point one way: `Main` → `<Feature>.Page` → `<Feature>.<Concept>`.
-  Pages may use `UI`. Only `Main` imports `Backend`.
+  Pages may use `UI`. Only `Main` imports `Backend`; it may also import a
+  concept, to turn it into what a port takes.
 - A page's `update` returns its own `Effect`, not a `Cmd`; `Main.perform`
   turns it into one. This lets tests see what a page asked for.
 - Make impossible states impossible: a custom type instead of several flags,
   and an opaque type with a `from...` function for a value that has rules
   (like `Greeting.Name`).
-- A port has a type in `src/elm.d.ts`; change both together. Every request to
-  Rust gets an answer, failure included.
+- No check compares the two sides of a Rust call. Change the command,
+  `backend.ts`, `elm.d.ts`, `Backend.elm` and `e2e/fakeBackend.ts` together, and
+  try it in the app. Every request to Rust gets an answer, failure included.
 - Split a module when it holds a second concept, not when it gets long.
 
 ## Styling
@@ -58,7 +63,8 @@ e2e/                what someone using the app sees
 ## Testing
 
 - Every new behaviour gets a test: `tests/` (elm-test) for logic and views,
-  `e2e/` (Playwright) for what someone using the app sees.
+  `e2e/` (Playwright) for what someone using the app sees, and a `tests` module
+  beside the code for Rust.
 - Write a property (`Test.fuzz`) when a rule needs no particular input: round
   trips, order not mattering, nothing lost, a rule that holds after any run of
   messages. Use an example test for a specific expected output.

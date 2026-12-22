@@ -10,8 +10,8 @@ CI builds an APK for arm64 phones:
 
 - **main:** [download the latest build](https://github.com/owodunni/coach/releases/download/main-latest/coach-debug.apk).
   The link always serves the newest one and needs no sign-in.
-- **Pull requests:** a comment on the PR links to its APK and is updated on
-  every push. GitHub requires you to be signed in to download it.
+- **Pull requests:** a comment on the PR links to its APK and is updated when
+  the app changes. GitHub requires you to be signed in to download it.
 
 Open the file and allow installs from your browser if Android asks.
 
@@ -20,7 +20,7 @@ the old one. That key is public: use it for debug builds only, never a release.
 
 ## Develop
 
-Needs Node 24, pnpm, Rust and the
+Needs Node 24, pnpm, Rust through [rustup](https://rustup.rs) and the
 [Tauri prerequisites](https://tauri.app/start/prerequisites/), including the
 Android SDK and NDK. The checks also need Go and ShellCheck.
 

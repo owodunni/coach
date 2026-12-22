@@ -10,7 +10,7 @@ export default defineConfig({
   reporter: process.env["CI"] === undefined ? "list" : [["list"], ["github"]],
   use: { baseURL: url, trace: "off" },
   webServer: {
-    command: `vite preview --host 127.0.0.1 --port ${String(port)} --strictPort`,
+    command: `vite build && vite preview --host 127.0.0.1 --port ${String(port)} --strictPort`,
     url,
   },
   projects: [

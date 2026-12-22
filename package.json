@@ -28,9 +28,11 @@
     "lint:shell": "shellcheck --severity=style .claude/hooks/*.sh",
     "lint:actions": "go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12",
     "lint:unused": "knip",
-    "test": "elm-test",
+    "test": "run-s test:*",
+    "test:elm": "elm-test",
+    "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml --locked",
     "test:e2e": "playwright test",
-    "check": "run-s lint build test test:e2e"
+    "check": "run-s lint test"
   },
   "dependencies": {
     "@tauri-apps/api": "2.13.0"

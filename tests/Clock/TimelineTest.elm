@@ -42,7 +42,7 @@ suite =
                     |> Expect.equal ( Nothing, Just Finished )
         , Test.test "beeps through the last five seconds, then says what comes next" <|
             \() ->
-                cues (Intervals { rounds = 2, workSeconds = 20, restSeconds = 10 })
+                cuesBySecond (Intervals { rounds = 2, workSeconds = 20, restSeconds = 10 })
                     |> Expect.equal
                         (List.concat
                             [ countdownTo 10 ++ [ ( 10, Go ) ]
@@ -65,10 +65,8 @@ countdownTo second =
     List.range (second - 5) (second - 1) |> List.map (\time -> ( time, Countdown ))
 
 
-{-| The second each cue sounds at.
--}
-cues : Format -> List ( Int, Cue )
-cues format =
+cuesBySecond : Format -> List ( Int, Cue )
+cuesBySecond format =
     let
         timeline : Timeline
         timeline =

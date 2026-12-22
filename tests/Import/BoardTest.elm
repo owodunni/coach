@@ -6,7 +6,7 @@ import Fuzz
 import Import.Board as Board
 import Test exposing (Test)
 import Timer.Format as Format exposing (Format(..))
-import Workouts.Workout exposing (Company(..))
+import Workouts.Workout as Workout exposing (Company(..))
 
 
 suite : Test
@@ -21,6 +21,7 @@ suite =
              , ( "3 rounds for time (15 min cap)", ForTime { rounds = 3, capSeconds = 900 } )
              , ( "5 RFT, cap 20", ForTime { rounds = 5, capSeconds = 1200 } )
              , ( "For time", ForTime { rounds = 1, capSeconds = 1800 } )
+             , ( "For time (15:00 cap)", ForTime { rounds = 1, capSeconds = 900 } )
              , ( "4 rounds", ForTime { rounds = 4, capSeconds = 1800 } )
              ]
                 |> List.map
@@ -32,6 +33,22 @@ suite =
                                         [ .workout >> Maybe.map .format >> Expect.equal (Just format)
                                         , .unread >> Expect.equal []
                                         ]
+                    )
+            )
+        , Test.describe "says so instead of misreading"
+            ([ ( "AMRAP 90 sec\n10 burpees", [ "AMRAP 90 sec" ] )
+             , ( "EMOM 90 sec x 8\n5 burpees", [ "EMOM 90 sec x 8" ] )
+             , ( "AMRAP 7:30\n10 burpees", [ "AMRAP 7:30" ] )
+             , ( "2025-11-06\nAMRAP 10\nburpees", [ "2025-11-06" ] )
+             , ( "AMRAP 10\n10 burpees\n2-3 min rest between rounds", [ "2-3 min rest between rounds" ] )
+             , ( "3 rounds\nAMRAP 5\n10 burpees", [ "AMRAP 5" ] )
+             , ( "Tabata\n4 rounds\nburpees", [ "4 rounds" ] )
+             , ( "AMRAP 10\n10 burpees\nEMOM 5 burpees", [ "EMOM 5 burpees" ] )
+             , ( "3 rounds for time\n400 m run (cap 3 min)", [ "400 m run (cap 3 min)" ] )
+             ]
+                |> List.map
+                    (\( board, unread ) ->
+                        Test.test board <| \() -> Board.read exercises board |> .unread |> Expect.equal unread
                     )
             )
         , Test.test "reads movements by name or alias, keeping the amount" <|
@@ -94,9 +111,8 @@ doses : String -> List ( String, String )
 doses text =
     Board.read exercises text
         |> .workout
-        |> Maybe.map .movements
+        |> Maybe.map (.movements >> Workout.doses)
         |> Maybe.withDefault []
-        |> List.map (\movement -> ( movement.dose, movement.exercise.name ))
 
 
 exercises : List Exercise

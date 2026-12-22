@@ -1,11 +1,9 @@
-module UI.RowList exposing (links, pairs)
+module UI.RowList exposing (amounts, links)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
 
 
-{-| Rows that each lead to a screen of their own.
--}
 links : List { title : String, detail : String, href : String } -> Html msg
 links rows =
     Html.ul [ Attr.class "flex flex-col gap-3" ]
@@ -22,10 +20,8 @@ links rows =
         )
 
 
-{-| Lines with an amount in bold before what it is an amount of.
--}
-pairs : List ( String, String ) -> Html msg
-pairs rows =
+amounts : List ( String, String ) -> Html msg
+amounts rows =
     Html.ul [ Attr.class "flex flex-col gap-1 text-lg" ]
         (List.map
             (\( amount, name ) ->

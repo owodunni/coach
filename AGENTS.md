@@ -29,7 +29,7 @@ Code is grouped by feature, not by layer: what changes together lives together.
 
 ```
 src/
-  Main.elm          wires pages to the browser and the backend, nothing else
+  Main.elm          wires pages to the browser and the backend, and draws the tabs
   Route.elm         the screens and their addresses
   Backend.elm       every port, the only port module
   Backend/          decoders for what the ports receive
@@ -48,14 +48,20 @@ e2e/                what someone using the app sees
 ```
 
 - Dependencies point one way: `Main` → `<Feature>.Page` → `<Feature>.<Concept>`.
-  Pages may use `UI`, `Route` and the concepts of other features, but never
-  another page: they link to it, or return an effect. Only `Main` imports
-  `Backend`; it may also import a concept, to turn it into what a port takes.
+  Pages may use `UI` and `Route`. Pages and concepts may use the concepts of
+  other features, without cycles. No page uses another page: it links to it, or
+  returns an effect. Only `Main` imports `Backend` and its decoders; both may use
+  concepts, to turn them into what a port takes and back.
 - A page's `update` returns its own `Effect`, not a `Cmd`; `Main` turns it into
   one. This lets tests see what a page asked for. A page without effects returns
   only its model, and one without state is only a view.
 - `Clock.Page` runs every clock. Start one from a `Timer.Format`; do not build a
   second timer.
+- Workouts and exercises are data in `src-tauri/library.json`; a movement names
+  its exercise by `id`. New equipment also goes in `library.rs`,
+  `Exercises/Equipment.elm` and `Backend/LibraryJson.elm`; a new format in
+  `library.rs`, `Timer/Format.elm` and `Backend/LibraryJson.elm`, and the compiler
+  finds the rest.
 - Make impossible states impossible: a custom type instead of several flags,
   and an opaque type with a `from...` function for a value that has rules
   (like `Today.Day`).

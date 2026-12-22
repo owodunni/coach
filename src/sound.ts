@@ -28,6 +28,7 @@ function beep(
   const volume = context.createGain();
   const end = context.currentTime + seconds;
   oscillator.frequency.value = hertz;
+  volume.gain.value = 0.8;
   // Fading out avoids a click when the tone stops.
   volume.gain.setValueAtTime(0.8, end - 0.05);
   volume.gain.linearRampToValueAtTime(0, end);

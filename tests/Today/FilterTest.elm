@@ -37,11 +37,12 @@ suite =
                     |> List.map .id
                     |> List.sort
                     |> Expect.equal (List.sort fitting)
-        , Test.fuzz2 filter Fuzzers.workout "never asks for more time or equipment than you have" <|
+        , Test.fuzz2 filter Fuzzers.workout "never asks for more time, equipment or company than you have" <|
             \chosen workout ->
                 if Filter.matches chosen workout then
                     Expect.all
-                        [ \() -> Workout.equipment workout |> List.filter (\item -> not (List.member item chosen.equipment)) |> Expect.equal []
+                        [ \() -> workout.company |> Expect.equal chosen.company
+                        , \() -> Workout.equipment workout |> List.filter (\item -> not (List.member item chosen.equipment)) |> Expect.equal []
                         , \() ->
                             case chosen.time of
                                 Minutes minutes ->

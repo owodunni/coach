@@ -9,7 +9,7 @@ import Timer.Format as Format
 import UI.Button as Button
 import UI.RowList as RowList
 import UI.Screen as Screen
-import Workouts.Workout exposing (Workout)
+import Workouts.Workout as Workout exposing (Workout)
 
 
 type alias Model =
@@ -70,9 +70,9 @@ viewReading { workout, unread } =
     [ viewUnread unread
     , case workout of
         Just found ->
-            Html.section [ Attr.class "flex flex-col gap-4 rounded-xl border border-line bg-card p-5" ]
+            Screen.card
                 [ Html.h2 [ Attr.class "text-xl font-bold" ] [ Html.text (Format.describe found.format) ]
-                , RowList.pairs (List.map (\movement -> ( movement.dose, movement.exercise.name )) found.movements)
+                , RowList.amounts (Workout.doses found.movements)
                 , Button.primary { label = "Start the clock", onPress = StartPressed found }
                 ]
 

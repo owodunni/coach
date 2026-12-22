@@ -1,4 +1,4 @@
-module Workouts.Page exposing (viewList, viewWorkout)
+module Workouts.Page exposing (viewBriefing, viewList)
 
 import Exercises.Equipment as Equipment
 import Html exposing (Html)
@@ -37,10 +37,8 @@ detail workout =
         |> String.join " · "
 
 
-{-| What a coach goes through at the whiteboard before the clock starts.
--}
-viewWorkout : { onStart : msg } -> Workout -> Html msg
-viewWorkout { onStart } workout =
+viewBriefing : { onStart : msg } -> Workout -> Html msg
+viewBriefing { onStart } workout =
     Screen.view workout.name
         [ Html.div [ Attr.class "flex flex-col gap-1" ]
             [ Html.p [ Attr.class "font-semibold" ] [ Html.text (detail workout) ]

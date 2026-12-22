@@ -1,7 +1,6 @@
 module UI.Stepper exposing (view)
 
-{-| A number changed by tapping less or more. Without a message, that side has
-reached its limit.
+{-| Without a message, that side has reached its limit.
 -}
 
 import Html exposing (Html)

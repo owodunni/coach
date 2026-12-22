@@ -279,7 +279,7 @@ viewScreen model =
                 \library ->
                     case Library.workout id library of
                         Just workout ->
-                            Workouts.viewWorkout { onStart = WorkoutStarted workout } workout
+                            Workouts.viewBriefing { onStart = WorkoutStarted workout } workout
 
                         Nothing ->
                             viewNotFound

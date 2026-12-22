@@ -2,7 +2,6 @@ use std::num::NonZeroU32;
 
 use serde::{Deserialize, Serialize};
 
-/// The workouts and exercises the app knows.
 #[derive(Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Library {

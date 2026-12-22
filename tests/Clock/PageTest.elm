@@ -39,6 +39,10 @@ suite =
                     |> shows [ "1:00", "2 rounds done" ]
         , Test.test "shows rest and the rounds left after it" <|
             \() -> after 32 Format.tabata |> shows [ "Rest", "0:08", "7 rounds left" ]
+        , Test.fuzz Fuzzers.workout "shows what to do" <|
+            \{ format, movements } ->
+                Page.init format movements
+                    |> shows (List.concatMap (\{ dose, exercise } -> [ dose, exercise.name ]) movements)
         , Test.test "time does not pass while paused" <|
             \() ->
                 after 20 fran

@@ -94,9 +94,13 @@ does not start without a network, and whatever that address serves can call Rust
 The others have the site itself, `build.json` with the build's time and native
 level, and `bundle.json` with all its files, signed.
 
-- **Signed.** CI signs each build with a key kept as a GitHub secret, and Rust
-  checks it with `src-tauri/builds.pub`. Web code can call Rust, so an unsigned
-  build is never used.
+- **Signed.** CI signs each build, and Rust checks it. Web code can call Rust, so
+  an unsigned build is never used.
+- **Two keys.** The code of a pull request can read the secrets its own workflow
+  gets, before anyone reviewed it. So main signs with a key that only main can use
+  (`src-tauri/releases.pub`), and pull requests with another
+  (`src-tauri/previews.pub`). What that one signs is only ever shown as a preview,
+  and never installed as an update of Coach.
 - **Reversible.** A new build reports that it started. If it does not, the next
   start goes back to the one before, and that build is not tried again.
 - Not `tauri-plugin-hotswap`, which does this too: it is at 0.0.x, and brings its
@@ -142,26 +146,33 @@ itself, so a new endpoint needs no new APK.
 
 ## Setting it up
 
-Once. Until the account ID is set, CI skips Cloudflare. Without `builds.pub` the
+Once. Until the account ID is set, CI skips Cloudflare. Without the `.pub` files the
 app refuses every download.
 
-1. Create the key for web builds, with a password, outside the repository:
-   `pnpm tauri signer generate -w ~/coach-builds.key`. Copy
-   `~/coach-builds.key.pub` over `src-tauri/builds.pub` and commit that.
-2. Keep a copy of the key and its password somewhere safe. Without it, phones need
+1. Create two keys for web builds, each with its own password, outside the
+   repository: `pnpm tauri signer generate -w ~/coach-releases.key` and
+   `pnpm tauri signer generate -w ~/coach-previews.key`. Copy
+   `~/coach-releases.key.pub` over `src-tauri/releases.pub` and
+   `~/coach-previews.key.pub` over `src-tauri/previews.pub`, and commit those.
+2. Keep a copy of both keys and passwords somewhere safe. Without them, phones need
    a new APK to get updates.
 3. In Cloudflare, open Workers & Pages once, so that the account gets its
-   `workers.dev` address. Create an API token that may edit Cloudflare Pages and
-   Workers Scripts.
-4. In GitHub, under Settings, Secrets and variables, Actions, add the variable
-   `CLOUDFLARE_ACCOUNT_ID` and these secrets. Dependabot has its own list, which
-   stays empty.
+   `workers.dev` address. Create two API tokens: one that may edit Cloudflare Pages
+   and Workers Scripts, and one that may only edit Cloudflare Pages.
+4. In GitHub, under Settings, Secrets and variables, Actions, add the repository
+   variable `CLOUDFLARE_ACCOUNT_ID`. Then, under Settings, Environments, add these
+   secrets to `release`, which only main can use, and to a new environment
+   `preview`, which any branch can use. Add none of them as repository secrets:
+   every branch can read those.
 
-   | Secret                        | Content                  |
-   | ----------------------------- | ------------------------ |
-   | `CLOUDFLARE_API_TOKEN`        | The token                |
-   | `BUILDS_PRIVATE_KEY`          | `cat ~/coach-builds.key` |
-   | `BUILDS_PRIVATE_KEY_PASSWORD` | Its password             |
+   | Secret                        | In `release`               | In `preview`               |
+   | ----------------------------- | -------------------------- | -------------------------- |
+   | `CLOUDFLARE_API_TOKEN`        | The token for both         | The token for only Pages   |
+   | `BUILDS_PRIVATE_KEY`          | `cat ~/coach-releases.key` | `cat ~/coach-previews.key` |
+   | `BUILDS_PRIVATE_KEY_PASSWORD` | Its password               | Its password               |
+
+   Cloudflare cannot limit a token to one Pages project. With the preview token, a
+   branch could still replace the site or stop updates, but not forge one.
 
 5. The first run creates the Pages project. If Cloudflare gives it another address
    than `coach-owodunni.pages.dev`, the name was taken: choose another in

@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const port = 4173;
+const port = 4183;
 const url = `http://127.0.0.1:${String(port)}/`;
 
 export default defineConfig({

@@ -1,0 +1,24 @@
+name: Close preview
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Delete the pull request's APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          APK: coach-pr-${{ github.event.pull_request.number }}.apk
+        run: |
+          assets=$(gh api "repos/$GH_REPO/releases/tags/previews" --jq '.assets[].name' || true)
+          if grep -Fxq "$APK" <<< "$assets"; then
+            gh release delete-asset previews "$APK" --yes
+          fi

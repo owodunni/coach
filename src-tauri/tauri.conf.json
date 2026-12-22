@@ -35,5 +35,16 @@
     "android": {
       "debugApplicationIdSuffix": ".debug"
     }
+  },
+  "plugins": {
+    "deep-link": {
+      "mobile": [
+        {
+          "scheme": ["coach"],
+          "host": "preview",
+          "appLink": false
+        }
+      ]
+    }
   }
 }

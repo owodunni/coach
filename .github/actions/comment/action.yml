@@ -1,0 +1,28 @@
+name: Comment
+description: "Write a comment on the pull request, or replace the one written before. Needs `pull-requests: write`."
+inputs:
+  marker:
+    description: What tells this comment from the others the workflows write.
+    required: true
+  body:
+    description: The comment, in Markdown.
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PR: ${{ github.event.pull_request.number }}
+        MARKER: "<!-- ${{ inputs.marker }} -->"
+        BODY: ${{ inputs.body }}
+      run: |
+        body="$MARKER
+        $BODY"
+        id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
+          --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$MARKER\"))) | .id" | head -n 1)
+        if [ -n "$id" ]; then
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body" --silent
+        else
+          gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$body" --silent
+        fi

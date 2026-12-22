@@ -2,8 +2,8 @@
 
 Coach is a Tauri 2 app for Android: the UI is Elm and Tailwind, the backend
 is Rust. `docs/product.md` says what it is for; `docs/todo.md` lists what to
-build next; `docs/server.md` proposes the server. Take a finished task off the
-list in the same change.
+build next; `docs/server.md` covers updates and the server. Take a finished task off
+the list in the same change.
 
 ## Working here
 
@@ -35,10 +35,13 @@ src/
     Page.elm        its Model, Msg, update and view
     <Concept>.elm   its rules, free of Html, Cmd and JSON
     Library.elm     the workouts or exercises the app comes with
-  Clock/Sound.elm   the only port, played by Clock/sound.ts
+  Clock/Sound.elm   a port, played by Clock/sound.ts
+  Builds/           updates and previews; Shell.elm is the port to updates.ts
   UI/               controls that know nothing about any feature
   style.css         the theme
-src-tauri/src/      the Android shell; it has no commands yet
+src-tauri/src/      the Android shell; builds.rs picks the web code to show
+server/             the Cloudflare Worker, tested beside the code
+cloudflare/         signs a web build and lays it out for Cloudflare Pages
 tests/              mirrors src/: src/A/B.elm is tested by tests/A/BTest.elm;
                     UI/ is tested through the pages that use it
 e2e/                what someone using the app sees, one spec per feature;
@@ -61,6 +64,9 @@ e2e/                what someone using the app sees, one spec per feature;
 - Make impossible states impossible: a custom type instead of several flags,
   and an opaque type with a `from...` function for a value that has rules
   (like `Clock.Timeline`).
+- When the web code starts to use a new Rust command, raise
+  `src-tauri/native-level.txt` by one. Never change or remove a released command:
+  downloaded web code runs on older and newer APKs.
 - No check compares the two sides of a port. Change the Elm module, its `.ts` file
   and `elm.d.ts` together, and try it in the app.
 - Split a module when it holds a second concept, not when it gets long.
@@ -76,8 +82,8 @@ e2e/                what someone using the app sees, one spec per feature;
 ## Testing
 
 - Every new behaviour gets a test: `tests/` (elm-test) for logic and views,
-  `e2e/` (Playwright) for what someone using the app sees, and a `tests` module
-  beside the code for Rust.
+  `e2e/` (Playwright) for what someone using the app sees, a `tests` module
+  beside the code for Rust, and `*.test.ts` beside it for the Worker.
 - Write a property (`Test.fuzz`) when a rule needs no particular input: round
   trips, order not mattering, nothing lost, a rule that holds after any run of
   messages. Use an example test for a specific expected output.

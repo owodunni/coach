@@ -2,7 +2,20 @@
 declare module "*.elm" {
   export type Cue = "countdown" | "go" | "rest" | "finished";
 
+  export interface Notice {
+    readonly kind:
+      "openingPreview" | "showingPreview" | "previewFailed" | "needsNewApp";
+    /** The number of the pull request, or null when it is about a release. */
+    readonly preview: number | null;
+  }
+
   export interface Ports {
+    readonly buildNotices: {
+      send: (notice: Notice) => void;
+    };
+    readonly closePreview: {
+      subscribe: (callback: () => void) => void;
+    };
     readonly playCue: {
       subscribe: (callback: (cue: Cue) => void) => void;
     };

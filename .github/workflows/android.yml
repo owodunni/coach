@@ -20,12 +20,12 @@ jobs:
   apk:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    outputs:
-      url: ${{ steps.upload.outputs.artifact-url }}
     env:
       APK: ${{ github.ref == 'refs/heads/main' && 'coach-unsigned.apk' || 'coach-debug.apk' }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # vite.config.ts looks for the last native change
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
@@ -102,32 +102,47 @@ jobs:
       - name: Link APK in run summary
         run: echo "[Download $APK](${{ steps.upload.outputs.artifact-url }})" >> "$GITHUB_STEP_SUMMARY"
 
-  comment:
+      - uses: actions/upload-artifact@v7
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: dist/build.json
+          archive: false
+          if-no-files-found: error
+
+  preview:
     needs: apk
-    # Pull requests from forks get a read-only token and cannot comment.
+    # Pull requests from forks get a read-only token and cannot publish.
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     permissions:
+      contents: write
       pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      # Builds.Notice in the app knows these names too.
+      TAG: previews
+      APK: coach-pr-${{ github.event.pull_request.number }}.apk
     steps:
-      - name: Link APK on the pull request
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
-          SHA: ${{ github.event.pull_request.head.sha }}
-          URL: ${{ needs.apk.outputs.url }}
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: coach-debug.apk
+          skip-decompress: true # an APK is itself a zip
+      # A release, because downloading an artifact needs a sign-in.
+      - name: Add the APK to the previews prerelease
         run: |
-          marker='<!-- android-apk -->'
-          body="$marker
-          ### [Download APK]($URL)
-          Built from $SHA. Sign in to GitHub in your browser first."
-          id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
-            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -n 1)
-          if [ -n "$id" ]; then
-            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body" --silent
-          else
-            gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$body" --silent
-          fi
+          gh release view "$TAG" >/dev/null 2>&1 ||
+            gh release create "$TAG" --prerelease --target main \
+              --title "Pull request previews" --notes "Debug APKs of open pull requests."
+          mv coach-debug.apk "$APK"
+          gh release upload "$TAG" "$APK" --clobber
+      - uses: ./.github/actions/comment
+        with:
+          marker: android-apk
+          body: |
+            ### [Download APK](https://github.com/${{ github.repository }}/releases/download/previews/coach-pr-${{ github.event.pull_request.number }}.apk)
+            It installs beside Coach, as "coach debug". Built from ${{ github.event.pull_request.head.sha }}.
 
   publish:
     needs: apk
@@ -172,3 +187,27 @@ jobs:
               --title "Latest main build" --notes "Signed APK of the newest commit on main. Replaced on every build."
           fi
           gh release upload "$TAG" coach.apk --clobber
+
+  # Only once the APK can be downloaded, so that the app never offers the one before.
+  announce:
+    needs: publish
+    if: vars.CLOUDFLARE_ACCOUNT_ID != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: install -D cloudflare/_headers deploy/_headers
+      - uses: actions/download-artifact@v8
+        with:
+          name: build.json
+          path: deploy
+      - run: cloudflare/deploy.sh apk
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

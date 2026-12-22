@@ -2,7 +2,7 @@ name: Android
 
 on:
   push:
-    branches: [main, claude/fervent-tesla-wv2a3c] # branch is temporary, for timing
+    branches: [main]
     paths-ignore: ["**.md"]
   pull_request:
     paths-ignore: ["**.md"]

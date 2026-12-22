@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+@source "./**/*.elm";
+
+/* Every colour the app uses. Utilities such as bg-surface and text-ink come
+   from these, dark mode included. */
+@theme {
+  --color-surface: #f7f7f5;
+  --color-card: #ffffff;
+  --color-ink: #1c1f1d;
+  --color-ink-soft: #565d59;
+  --color-line: #7d8580;
+  --color-accent: #1f6b4a;
+  --color-on-accent: #ffffff;
+  --color-problem: #a8321a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-surface: #151816;
+    --color-card: #1f2421;
+    --color-ink: #eef1ef;
+    --color-ink-soft: #b0b8b3;
+    --color-line: #7d8580;
+    --color-accent: #7dcfa6;
+    --color-on-accent: #10231a;
+    --color-problem: #f29a84;
+  }
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+  }
+
+  /* Android draws the app behind its status and navigation bars. */
+  body {
+    @apply bg-surface text-ink;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right)
+      env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+
+  :focus-visible {
+    @apply outline-3 outline-offset-2 outline-accent;
+  }
+}

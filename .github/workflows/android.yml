@@ -195,6 +195,7 @@ jobs:
     needs: publish
     if: vars.CLOUDFLARE_ACCOUNT_ID != ''
     runs-on: ubuntu-24.04
+    environment: release
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7

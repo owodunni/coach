@@ -58,28 +58,35 @@ struct Payload {
     files: HashMap<String, String>,
 }
 
+/// The branch of a pull request can read the preview key, but not the release key.
 pub struct Verifier {
     pub native_level: u32,
-    key: Option<PublicKey>,
+    release_key: Option<PublicKey>,
+    preview_key: Option<PublicKey>,
 }
 
 impl Verifier {
-    /// Without a key in `builds.pub`, every downloaded build is refused.
+    /// Without a key in its file, every downloaded build of that kind is refused.
     pub fn of_this_apk() -> Self {
         Self {
             native_level: include_str!("../../native-level.txt")
                 .trim()
                 .parse()
                 .expect("native-level.txt holds a whole number"),
-            key: decode_text(include_str!("../../builds.pub"))
-                .and_then(|key| PublicKey::decode(&key).ok()),
+            release_key: decode_key(include_str!("../../releases.pub")),
+            preview_key: decode_key(include_str!("../../previews.pub")),
         }
     }
 
     pub fn open(&self, signed: &str) -> Result<Bundle, Rejected> {
         let signed: Signed = serde_json::from_str(signed).map_err(|_| Rejected::Unreadable)?;
-        self.check_signature(&signed)
-            .ok_or(Rejected::BadSignature)?;
+        let is_preview = if signed.is_by(self.release_key.as_ref()) {
+            false
+        } else if signed.is_by(self.preview_key.as_ref()) {
+            true
+        } else {
+            return Err(Rejected::BadSignature);
+        };
 
         let payload: Payload =
             serde_json::from_str(&signed.payload).map_err(|_| Rejected::Unreadable)?;
@@ -96,19 +103,28 @@ impl Verifier {
             .get(BUILD_INFO)
             .and_then(|json| serde_json::from_slice(json).ok())
             .ok_or(Rejected::Unreadable)?;
+        if info.preview.is_some() != is_preview {
+            return Err(Rejected::BadSignature);
+        }
         if info.native_level > self.native_level {
             return Err(Rejected::NeedsNewApp);
         }
         Ok(Bundle { info, files })
     }
+}
 
-    fn check_signature(&self, signed: &Signed) -> Option<()> {
-        let signature = Signature::decode(&decode_text(&signed.signature)?).ok()?;
-        self.key
-            .as_ref()?
-            .verify(signed.payload.as_bytes(), &signature, false)
-            .ok()
+impl Signed {
+    fn is_by(&self, key: Option<&PublicKey>) -> bool {
+        let signature = decode_text(&self.signature).and_then(|text| Signature::decode(&text).ok());
+        key.zip(signature).is_some_and(|(key, signature)| {
+            key.verify(self.payload.as_bytes(), &signature, false)
+                .is_ok()
+        })
     }
+}
+
+fn decode_key(file: &str) -> Option<PublicKey> {
+    PublicKey::decode(&decode_text(file)?).ok()
 }
 
 /// `tauri signer` wraps minisign's text files in base64.
@@ -129,17 +145,26 @@ pub mod testing {
 
     pub const NATIVE_LEVEL: u32 = 3;
 
-    pub struct Signer(KeyPair);
+    pub struct Signer {
+        release: KeyPair,
+        preview: KeyPair,
+    }
 
     impl Signer {
         pub fn new() -> Self {
-            Self(KeyPair::generate_unencrypted_keypair(KeyAlgorithm::Ed25519).unwrap())
+            let key = || KeyPair::generate_unencrypted_keypair(KeyAlgorithm::Ed25519).unwrap();
+            Self {
+                release: key(),
+                preview: key(),
+            }
         }
 
         pub fn verifier(&self) -> Verifier {
+            let public = |key: &KeyPair| PublicKey::from_base64(&key.pk.to_base64()).ok();
             Verifier {
                 native_level: NATIVE_LEVEL,
-                key: Some(PublicKey::from_base64(&self.0.pk.to_base64()).unwrap()),
+                release_key: public(&self.release),
+                preview_key: public(&self.preview),
             }
         }
 
@@ -160,20 +185,42 @@ pub mod testing {
         }
 
         pub fn sign(&self, info: &BuildInfo) -> String {
-            self.sign_files(&[
-                ("/index.html", "<!doctype html>"),
-                (BUILD_INFO, &serde_json::to_string(info).unwrap()),
-            ])
+            let key = match info.preview {
+                None => &self.release,
+                Some(_) => &self.preview,
+            };
+            Self::sign_info(key, info)
         }
 
-        pub fn sign_files(&self, files: &[(&str, &str)]) -> String {
+        pub fn sign_with_the_other_key(&self, info: &BuildInfo) -> String {
+            let key = match info.preview {
+                None => &self.preview,
+                Some(_) => &self.release,
+            };
+            Self::sign_info(key, info)
+        }
+
+        pub fn sign_release_files(&self, files: &[(&str, &str)]) -> String {
+            Self::sign_files(&self.release, files)
+        }
+
+        fn sign_info(key: &KeyPair, info: &BuildInfo) -> String {
+            Self::sign_files(
+                key,
+                &[
+                    ("/index.html", "<!doctype html>"),
+                    (BUILD_INFO, &serde_json::to_string(info).unwrap()),
+                ],
+            )
+        }
+
+        fn sign_files(key: &KeyPair, files: &[(&str, &str)]) -> String {
             let files: HashMap<_, _> = files
                 .iter()
                 .map(|(path, content)| ((*path).to_owned(), BASE64_STANDARD.encode(content)))
                 .collect();
             let payload = serde_json::to_string(&Payload { files }).unwrap();
-            let signature =
-                minisign::sign(None, &self.0.sk, payload.as_bytes(), None, None).unwrap();
+            let signature = minisign::sign(None, &key.sk, payload.as_bytes(), None, None).unwrap();
             serde_json::to_string(&Signed {
                 payload,
                 signature: BASE64_STANDARD.encode(signature.into_string()),
@@ -216,6 +263,20 @@ mod tests {
     }
 
     #[test]
+    fn refuses_a_release_signed_as_a_preview_and_the_other_way_round() {
+        let signer = Signer::new();
+        for info in [Signer::release(20), Signer::preview(20, 12)] {
+            assert_eq!(
+                signer
+                    .verifier()
+                    .open(&signer.sign_with_the_other_key(&info))
+                    .unwrap_err(),
+                Rejected::BadSignature
+            );
+        }
+    }
+
+    #[test]
     fn refuses_a_changed_build() {
         let signer = Signer::new();
         let changed = signer
@@ -232,7 +293,8 @@ mod tests {
         let signed = Signer::new().sign(&Signer::release(20));
         let verifier = Verifier {
             native_level: NATIVE_LEVEL,
-            key: None,
+            release_key: None,
+            preview_key: None,
         };
         assert_eq!(verifier.open(&signed).unwrap_err(), Rejected::BadSignature);
     }
@@ -263,7 +325,7 @@ mod tests {
             assert_eq!(
                 signer
                     .verifier()
-                    .open(&signer.sign_files(&files))
+                    .open(&signer.sign_release_files(&files))
                     .unwrap_err(),
                 Rejected::Unreadable
             );

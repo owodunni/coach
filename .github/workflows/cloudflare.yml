@@ -19,7 +19,8 @@ env:
   CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
 
 jobs:
-  pages:
+  # Without secrets, since it runs code from every dependency.
+  build:
     # Off until docs/server.md's setup is done. Forks and Dependabot get no secrets.
     if: >-
       vars.CLOUDFLARE_ACCOUNT_ID != '' &&
@@ -29,9 +30,6 @@ jobs:
       github.actor != 'dependabot[bot]'))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    permissions:
-      contents: read
-      pull-requests: write
     steps:
       - uses: actions/checkout@v7
         with:
@@ -52,14 +50,49 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - name: Build and sign
+      - name: Build
+        env:
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          if [ -n "$NUMBER" ]; then export PULL_REQUEST="$NUMBER"; fi
+          pnpm run build
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: web-build
+          path: dist
+          if-no-files-found: error
+
+  pages:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # Both hold secrets of the same names. Only main can use those of release.
+    environment: ${{ github.ref == 'refs/heads/main' && 'release' || 'preview' }}
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: web-build
+          path: dist
+
+      - name: Sign
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.BUILDS_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.BUILDS_PRIVATE_KEY_PASSWORD }}
           NUMBER: ${{ github.event.pull_request.number }}
         run: |
           if [ -n "$NUMBER" ]; then export PULL_REQUEST="$NUMBER"; fi
-          pnpm run build
           pnpm run bundle
 
       # The app looks for its updates at the address of its native level, so an
@@ -87,6 +120,7 @@ jobs:
   worker:
     if: vars.CLOUDFLARE_ACCOUNT_ID != '' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
+    environment: release
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7

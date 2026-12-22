@@ -4,8 +4,8 @@ import Greeting.Name as Name exposing (Name)
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Html.Events as Events
-import Ui.Button as Button
-import Ui.TextField as TextField
+import UI.Button as Button
+import UI.TextField as TextField
 
 
 type alias Model =

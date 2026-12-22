@@ -1,4 +1,4 @@
-module Ui.TextField exposing (view)
+module UI.TextField exposing (view)
 
 import Html exposing (Html)
 import Html.Attributes as Attr

@@ -29,7 +29,7 @@ src/
   <Feature>/        one folder per feature, named after what it is about
     Page.elm        its Model, Msg, update and view
     <Concept>.elm   its rules, free of Html, Cmd and JSON
-  Ui/               controls that know nothing about any feature
+  UI/               controls that know nothing about any feature
   style.css         the theme
 src-tauri/src/      Rust commands
 tests/              mirrors src/: src/A/B.elm is tested by tests/A/BTest.elm
@@ -37,7 +37,7 @@ e2e/                what someone using the app sees
 ```
 
 - Dependencies point one way: `Main` → `<Feature>.Page` → `<Feature>.<Concept>`.
-  Pages may use `Ui`. Only `Main` imports `Backend`.
+  Pages may use `UI`. Only `Main` imports `Backend`.
 - A page's `update` returns its own `Effect`, not a `Cmd`; `Main.perform`
   turns it into one. This lets tests see what a page asked for.
 - Make impossible states impossible: a custom type instead of several flags,
@@ -50,7 +50,7 @@ e2e/                what someone using the app sees
 ## Styling
 
 - Tailwind utilities go in the Elm views. Markup used twice becomes a function
-  in `Ui/`, not a CSS class.
+  in `UI/`, not a CSS class.
 - Colours come from the theme in `src/style.css`, each with a dark value.
 - Write class names out in full: Tailwind cannot find ones built from pieces.
 - Design for a phone first; touch targets are at least 44px (`min-h-11`).

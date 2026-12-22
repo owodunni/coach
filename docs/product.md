@@ -60,16 +60,22 @@ it.
     work and 10 of rest.
 - **Library**: the exercises and workouts the app has.
 
+## Who it is for
+
+Anyone, without an account. You get the shared library, and what you import or
+save yourself stays on your phone. Admins publish to the shared library. Reading
+messy boards with a language model costs money for every import, so it is for
+admins and paying users.
+
 ## Not goals, for now
 
+- Sharing your own workouts with everyone.
 - A social network, leaderboards, or class booking.
 - Multi-week strength programmes.
 - Counting reps with the camera or a watch.
 
 ## Open questions
 
-- Is the app for a few people or for many? This decides whether it needs
-  accounts. [server.md](server.md) proposes the server.
 - Should import understand photos of a whiteboard?
 - Should everyone get the same workout of the day, as in a box, or should it take
   into account what you did this week?

@@ -6,7 +6,8 @@ new APK. Limits were checked in December 2026.
 
 ## Shape
 
-One Cloudflare Worker in TypeScript, in `server/`.
+One Cloudflare Worker in TypeScript, in `server/`, with a folder for each feature
+as in `src/`: `server/import/`, `server/workouts/`, `server/builds/`.
 
 | Need                        | Use                  | Why                                                             |
 | --------------------------- | -------------------- | --------------------------------------------------------------- |
@@ -25,6 +26,33 @@ count as CPU. OpenRouter is then the only running cost.
 The app must work without the server. Only importing with the model and getting
 updates need a network.
 
+## Who can do what
+
+The app is for anyone, and works in full without an account.
+
+|                                         | No account | Paying | Admin |
+| --------------------------------------- | ---------- | ------ | ----- |
+| Use the shared library, timer and clock | yes        | yes    | yes   |
+| Import with the reader inside the app   | yes        | yes    | yes   |
+| Save workouts on the phone              | yes        | yes    | yes   |
+| Import with the language model          |            | yes    | yes   |
+| Publish a workout to the shared library |            |        | yes   |
+
+- Your own workouts live on the phone, never on the server. Only an admin's
+  published workouts are there, so nobody else's content needs moderating.
+- The Worker decides this for every request. Hiding a button in the app is not
+  protection.
+- Start with admins only, by a secret code kept on the phone. Add accounts and
+  payment when there is something to sell.
+- Android backs up an app's files to the owner's Google Drive by itself, up to
+  25 MB and with no sign-in to build. Keep saved workouts in a small file there,
+  and downloaded builds outside the backup. Only the latest backup is kept, and
+  the user cannot open it; exporting to a file covers that.
+- Google Play requires its own billing for digital features, with exceptions
+  that depend on the country. Read the policy before building payment.
+- Workouts from a box are published to everyone. Ask the box first, and write
+  them in our own words.
+
 ## Import
 
 `POST /import` takes the pasted text and answers with the parts of the workout.
@@ -37,13 +65,13 @@ updates need a network.
   always see what was read before you start or save it.
 - Text on the board is data. It cannot make the Worker do anything but answer
   with a workout.
-- Without a network, the reader in `Import.Board` still handles simple
-  workouts. Do not teach it more; put that work into the model's instructions.
+- The reader in `Import.Board` stays, for people without access to the model and
+  for when there is no network. Keep it simple: one workout, one line for each
+  exercise. Messy boards are the model's job.
 
 The address of the Worker is public, so without protection anyone could spend
-our OpenRouter credit. Three limits: an access code typed once in the app (not
-one built into the APK, where anyone can read it), a daily number of imports for
-each code, and a spending limit on the OpenRouter key.
+our OpenRouter credit. Three limits: only admins and paying users, a daily number
+of imports for each, and a spending limit on the OpenRouter key.
 
 ## Updating the screens
 
@@ -81,14 +109,17 @@ itself, so a new endpoint needs no new APK.
 
 ## Order
 
-1. Let a workout hold what real boards say (see "Import" in [todo.md](todo.md)).
-   The model needs somewhere to put its answer.
-2. The Worker with `POST /import`, its limits, and the import screen using it.
-3. The native API level and signed builds from R2.
-4. The library in D1, with saved imports.
+1. Let a workout hold what real boards say. The model needs somewhere to put its
+   answer.
+2. Save imported workouts on the phone.
+3. The Worker with `POST /import` for admins, and the import screen using it.
+4. The library in D1, with publishing for admins.
+5. The native API level and signed builds from R2.
+6. Publish on Google Play. Then accounts and payment.
+
+The tasks are in [todo.md](todo.md).
 
 ## To decide
 
-- Is the app for you, or also for others? A shared access code is enough for a
-  few people. More need accounts.
 - Which model: compare a few cheap ones on real boards before choosing.
+- What paying costs, and whether it buys more than the import.

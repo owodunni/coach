@@ -13,8 +13,10 @@ Remove a task when it is done.
       and what happens when the app is in the background.
 - [ ] **Remember your filters.** The equipment you own should be set once. Needs
       storage in Rust, which the next tasks also use.
-- [ ] **Save imported workouts** to the library, with a name. For now an import
-      can only be started.
+- [ ] **Save imported workouts** on the phone, with a name. For now an import can
+      only be started.
+- [ ] **Check that saved workouts survive a reinstall.** Android should back them
+      up to the owner's Google Drive by itself; try it on a phone.
 - [ ] **Ask before leaving a running clock.** Android's back button now ends the
       workout without a question.
 - [ ] **Hide Android's status and navigation bars** behind the clock.
@@ -35,6 +37,7 @@ Remove a task when it is done.
 
 - [ ] **Move the library to the server** (see [server.md](server.md)), with a
       copy on the phone for when there is no network.
+- [ ] **Publish an imported workout** to the shared library, for admins.
 - [ ] **More workouts.** There are 21. With no equipment and little time, the same
       ones soon come back, partner workouts most of all.
 - [ ] **More equipment and exercises**: rower, bike, rings, wall ball, bands.
@@ -55,10 +58,10 @@ Remove a task when it is done.
   - notes, equipment and Rx variants, kept beside the work and not read as more
     work
 
-- [ ] **Read workouts with a language model**, on the server in
-      [server.md](server.md). Test it on boards in Swedish and English, with
-      misspellings, and pasted as one long line. Do not commit a box's own text:
-      the repository is public.
+- [ ] **Read workouts with a language model**, for admins only at first, on the
+      server in [server.md](server.md). Test it on boards in Swedish and English,
+      with misspellings, and pasted as one long line. Do not commit a box's own
+      text: the repository is public.
 - [ ] **Add the exercises those boards use**, with Swedish names as aliases:
       V-ups, front squat, bent-over row, push press, power and squat snatch,
       rower and ski, ring row, burpee box jump, burpee to plate, Copenhagen hold,
@@ -68,10 +71,18 @@ Remove a task when it is done.
 - [ ] **Share text to Coach** from another Android app.
 - [ ] **Import from a photo or a link.**
 
-## Updates
+## Release to everyone
 
 - [ ] **Update the screens without a new APK**: signed builds and a native API
       level, as in [server.md](server.md).
+- [ ] **Sign releases with a private key.** `src-tauri/debug.keystore` is public,
+      so anyone can sign an update with it. Phones with a debug build must
+      reinstall once.
+- [ ] **Publish on Google Play**: store page, privacy policy, and a check of the
+      rules on downloaded code.
+- [ ] **Accounts and payment** for importing with the language model. Everything
+      else stays free and needs no account.
+- [ ] **Export and import your own workouts** as a file.
 
 ## Look back
 

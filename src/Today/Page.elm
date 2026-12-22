@@ -12,7 +12,7 @@ import UI.Choice as Choice
 import UI.RowList as RowList
 import UI.Screen as Screen
 import Workouts.Library exposing (Entry, Library)
-import Workouts.Workout exposing (Company(..))
+import Workouts.Workout as Workout exposing (Company(..))
 
 
 type alias Model =
@@ -58,10 +58,10 @@ view day library model =
 
 viewWorkout : Entry -> Html msg
 viewWorkout { id, workout } =
-    Html.section [ Attr.class "flex flex-col gap-4 rounded-xl border border-line bg-card p-5" ]
+    Screen.card
         [ Html.h2 [ Attr.class "text-2xl font-bold" ] [ Html.text workout.name ]
         , Html.p [ Attr.class "text-ink-soft" ] [ Html.text (Format.describe workout.format) ]
-        , RowList.pairs (List.map (\movement -> ( movement.dose, movement.exercise.name )) workout.movements)
+        , RowList.amounts (Workout.doses workout.movements)
         , Button.link { label = "Start workout", href = Route.toHref (Route.Workout id) }
         ]
 

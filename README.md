@@ -2,8 +2,9 @@
 
 A CrossFit coach for training at home: a workout of the day that fits your time,
 equipment and company, and a clock that takes you through it.
-[docs/product.md](docs/product.md) says what it should become and
-[docs/todo.md](docs/todo.md) what to build next.
+[docs/product.md](docs/product.md) says what it should become,
+[docs/todo.md](docs/todo.md) what to build next, and
+[docs/server.md](docs/server.md) proposes a server, which does not exist yet.
 
 It is a [Tauri 2](https://tauri.app) app with its UI in
 [Elm](https://elm-lang.org) and [Tailwind](https://tailwindcss.com). Android is

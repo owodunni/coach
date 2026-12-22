@@ -14,8 +14,7 @@ async function skip(page: Page, milliseconds: number): Promise<void> {
   await page.clock.runFor(200);
 }
 
-// The pitch of every beep so far.
-async function listen(page: Page): Promise<() => Promise<number[]>> {
+async function recordBeepPitches(page: Page): Promise<() => Promise<number[]>> {
   await page.addInitScript(() => {
     const beeps: number[] = [];
     Object.assign(window, { beeps });
@@ -61,7 +60,7 @@ test("the filter decides which workout you get", async ({ page }) => {
 
 test("beeps through a workout and says when to rest", async ({ page }) => {
   await page.clock.install();
-  const beeps = await listen(page);
+  const beeps = await recordBeepPitches(page);
   await open(page, "workouts/squat-tabata");
   await page.getByRole("button", { name: "Start the clock" }).click();
   await skip(page, 4_000);

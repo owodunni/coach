@@ -1,8 +1,5 @@
 module UI.Choice exposing (view)
 
-{-| A titled group of buttons that are each on or off.
--}
-
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Html.Events as Events

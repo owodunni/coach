@@ -7,7 +7,7 @@ import Time
 import Timer.Format as Format exposing (Format(..))
 import UI.Button as Button
 import UI.RowList as RowList
-import Workouts.Workout exposing (Movement)
+import Workouts.Workout as Workout exposing (Movement)
 
 
 type alias Model =
@@ -69,41 +69,24 @@ isTicking model =
 
 update : Msg -> Model -> ( Model, Effect )
 update msg model =
-    case msg of
-        Ticked now ->
-            case model.state of
-                Running lastTick ->
-                    tick now lastTick model
+    case ( msg, model.state ) of
+        ( Ticked now, Running lastTick ) ->
+            tick now lastTick model
 
-                Paused ->
-                    ( model, NoEffect )
+        ( PausePressed, Running _ ) ->
+            ( { model | state = Paused }, NoEffect )
 
-                Over ->
-                    ( model, NoEffect )
+        ( ResumePressed, Paused ) ->
+            ( { model | state = Running Nothing }, NoEffect )
 
-        PausePressed ->
-            ( if isTicking model then
-                { model | state = Paused }
-
-              else
-                model
-            , NoEffect
-            )
-
-        ResumePressed ->
-            ( if model.state == Paused then
-                { model | state = Running Nothing }
-
-              else
-                model
-            , NoEffect
-            )
-
-        RoundDone ->
+        ( RoundDone, _ ) ->
             countRound model
 
-        LeavePressed ->
+        ( LeavePressed, _ ) ->
             ( model, Leave )
+
+        _ ->
+            ( model, NoEffect )
 
 
 tick : Time.Posix -> Maybe Time.Posix -> Model -> ( Model, Effect )
@@ -229,7 +212,7 @@ viewSegment segment model =
         , detail = roundsText model
         , seconds = secondsShown segment model
         }
-        [ RowList.pairs (List.map (\movement -> ( movement.dose, movement.exercise.name )) model.movements)
+        [ RowList.amounts (Workout.doses model.movements)
         , Html.div [ Attr.class "flex w-full flex-col gap-3" ]
             [ if canCountRound model then
                 Button.secondary
@@ -267,8 +250,6 @@ viewOver model =
         [ Button.primary { label = "Done", onPress = LeavePressed } ]
 
 
-{-| The time above the controls, or beside them when the phone lies on its side.
--}
 screen : { colours : String, title : String, detail : String, seconds : Int } -> List (Html msg) -> Html msg
 screen { colours, title, detail, seconds } controls =
     Html.main_
@@ -325,9 +306,6 @@ roundsDoneText model =
         String.fromInt model.roundsDone ++ " rounds done"
 
 
-{-| Down to the end of the segment, except for time, where the clock counts up
-to your result.
--}
 secondsShown : Segment -> Model -> Int
 secondsShown segment model =
     case ( model.format, segment.phase ) of
@@ -345,11 +323,16 @@ workedSeconds model =
 
 overTitle : Model -> String
 overTitle model =
-    if roundsLeft model == Just 0 || not (isForTime model.format) then
-        "Well done!"
+    case model.format of
+        ForTime { rounds } ->
+            if model.roundsDone == rounds then
+                "Well done!"
 
-    else
-        "Time cap"
+            else
+                "Time cap"
+
+        _ ->
+            "Well done!"
 
 
 resultText : Model -> String
@@ -366,13 +349,3 @@ resultText model =
 
         Intervals { rounds } ->
             String.fromInt rounds ++ " rounds"
-
-
-isForTime : Format -> Bool
-isForTime format =
-    case format of
-        ForTime _ ->
-            True
-
-        _ ->
-            False

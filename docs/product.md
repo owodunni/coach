@@ -36,12 +36,15 @@ it.
 - **Workout**, the briefing: the format, what it means, and the movements, each
   linking to its exercise. Starts the clock.
 - **Clock**, full screen: ten seconds to get ready, then the time, the rounds
-  left, and work or rest by colour. Beeps through the last five seconds of every
-  part. You tap when a round is done if the clock cannot know. Ends with your
-  result.
+  left (or done, in an AMRAP), and work or rest by colour. Beeps through the last
+  five seconds of every part. You tap when a round is done if the clock cannot
+  know. Ends with your result.
 - **Workouts**: every workout in the library, and the way to import.
-- **Import**: paste a workout as text and see how the app read it. It lists the
-  lines it did not understand rather than guessing.
+- **Import**: paste a workout as text and see how the app read it. It reads one
+  workout, in English: a line for the format (AMRAP, EMOM, Tabata, for time,
+  a number of rounds, or 21-15-9) and a line for each exercise in the library. It
+  lists the lines it did not understand rather than guessing. A workout for time
+  without a cap gets 30 minutes.
 - **Timer**: the same clock, set by hand, for anything else.
 - **Exercises**: every exercise the app knows, with how to do it and a link to
   videos.

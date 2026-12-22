@@ -26,6 +26,16 @@ type alias Notes =
     }
 
 
+type alias Timing =
+    { style : Maybe Style
+    , rounds : Maybe Int
+    , minutes : Maybe Int
+    , scheme : Maybe String
+    , withPartner : Bool
+    , isFullyRead : Bool
+    }
+
+
 type Style
     = ForTimeStyle
     | AmrapStyle
@@ -39,8 +49,9 @@ read exercises text =
         notes : Notes
         notes =
             text
+                |> String.replace ": " "\n"
+                |> String.replace ", " "\n"
                 |> String.lines
-                |> List.concatMap (String.replace ": " "\n" >> String.replace ", " "\n" >> String.lines)
                 |> List.map String.trim
                 |> List.filter (not << String.isEmpty)
                 |> List.foldl (readLine exercises) blankNotes
@@ -94,9 +105,7 @@ toFormat notes =
             Maybe.map (\minutes -> Amrap { seconds = minutes * 60 }) notes.minutes
 
         Just EmomStyle ->
-            [ notes.minutes, notes.rounds ]
-                |> List.filterMap identity
-                |> List.head
+            firstJust [ notes.minutes, notes.rounds ]
                 |> Maybe.map (\rounds -> Emom { rounds = rounds })
 
         Just TabataStyle ->
@@ -119,25 +128,24 @@ forTime notes =
 
 readLine : List Exercise -> String -> Notes -> Notes
 readLine exercises line notes =
-    case findMovement exercises line of
-        Just movement ->
-            case readTiming Nothing line notes of
-                Just timed ->
-                    { timed | unread = line :: timed.unread }
+    let
+        unread : Notes
+        unread =
+            { notes | unread = line :: notes.unread }
+    in
+    case ( findMovement exercises line, findTiming line ) of
+        ( Just movement, Nothing ) ->
+            { notes | movements = movement :: notes.movements }
 
-                Nothing ->
-                    { notes | movements = movement :: notes.movements }
+        ( Nothing, Just timing ) ->
+            addTiming timing notes |> Maybe.withDefault unread
 
-        Nothing ->
-            readTiming (findScheme line) line notes
-                |> Maybe.withDefault { notes | unread = line :: notes.unread }
+        _ ->
+            unread
 
 
-{-| Nothing when the line says nothing about timing, or contradicts an earlier
-line, as when the board has two workouts on it.
--}
-readTiming : Maybe String -> String -> Notes -> Maybe Notes
-readTiming scheme line notes =
+findTiming : String -> Maybe Timing
+findTiming line =
     let
         words : List String
         words =
@@ -147,14 +155,16 @@ readTiming scheme line notes =
         style =
             findStyle words
 
+        scheme : Maybe String
+        scheme =
+            findScheme line
+
         rounds : Maybe Int
         rounds =
-            case scheme of
-                Just reps ->
-                    Just (List.length (String.split "-" reps))
-
-                Nothing ->
-                    numberBefore [ "round", "rounds", "rft" ] words
+            firstJust
+                [ Maybe.map roundsInScheme scheme
+                , numberBefore [ "round", "rounds", "rft" ] words
+                ]
 
         minutes : Maybe Int
         minutes =
@@ -169,32 +179,75 @@ readTiming scheme line notes =
 
         withPartner : Bool
         withPartner =
-            List.any (\word -> List.member word words) [ "partner", "partners", "pair", "pairs" ]
-
-        contradicts : (Notes -> Maybe a) -> Maybe a -> Bool
-        contradicts earlier found =
-            found /= Nothing && earlier notes /= Nothing
+            containsAny [ "partner", "partners", "pair", "pairs" ] words
     in
     if style == Nothing && rounds == Nothing && minutes == Nothing && not withPartner then
         Nothing
 
-    else if contradicts .style style || contradicts .rounds rounds || contradicts .minutes minutes then
-        Nothing
-
     else
+        let
+            numbersRead : Int
+            numbersRead =
+                [ firstJust [ Maybe.map roundsInScheme scheme, Maybe.map (\_ -> 1) rounds ]
+                , Maybe.map (\_ -> 1) minutes
+                ]
+                    |> List.filterMap identity
+                    |> List.sum
+        in
         Just
+            { style = style
+            , rounds = rounds
+            , minutes = minutes
+            , scheme = scheme
+            , withPartner = withPartner
+            , isFullyRead =
+                (List.length (List.filterMap String.toInt words) == numbersRead)
+                    && not (containsAny [ "sec", "secs", "second", "seconds" ] words)
+            }
+
+
+{-| Nothing when it contradicts an earlier line, as when the board has two
+workouts on it, or says something a format cannot hold.
+-}
+addTiming : Timing -> Notes -> Maybe Notes
+addTiming timing notes =
+    let
+        contradicts : Maybe a -> Maybe a -> Bool
+        contradicts earlier found =
+            found /= Nothing && earlier /= Nothing
+
+        combined : Notes
+        combined =
             { notes
-                | style = firstJust [ style, notes.style ]
-                , rounds = firstJust [ rounds, notes.rounds ]
-                , minutes = firstJust [ minutes, notes.minutes ]
-                , scheme = firstJust [ scheme, notes.scheme ]
+                | style = firstJust [ timing.style, notes.style ]
+                , rounds = firstJust [ timing.rounds, notes.rounds ]
+                , minutes = firstJust [ timing.minutes, notes.minutes ]
+                , scheme = firstJust [ timing.scheme, notes.scheme ]
                 , company =
-                    if withPartner then
+                    if timing.withPartner then
                         WithPartner
 
                     else
                         notes.company
             }
+
+        hasUnusableRounds : Bool
+        hasUnusableRounds =
+            List.member combined.style [ Just AmrapStyle, Just TabataStyle ]
+                && (combined.rounds /= Nothing)
+                && (combined.scheme == Nothing)
+    in
+    if
+        not timing.isFullyRead
+            || contradicts notes.style timing.style
+            || contradicts notes.rounds timing.rounds
+            || contradicts notes.minutes timing.minutes
+            || hasUnusableRounds
+    then
+        Nothing
+
+    else
+        Just combined
 
 
 findStyle : List String -> Maybe Style
@@ -217,12 +270,26 @@ findStyle words =
         |> Maybe.map Tuple.second
 
 
-{-| The reps of each round, as in "21-15-9". Only a line that starts with them
-counts, since "24-20 kg" further on is a weight.
+{-| The reps of each round, as in "21-15-9". Beside anything else, such as in
+"2-3 min rest", the numbers mean something different.
 -}
 findScheme : String -> Maybe String
 findScheme line =
-    line |> String.words |> List.take 1 |> List.filter isScheme |> List.head
+    case String.words line of
+        first :: others ->
+            if isScheme first && List.all (\word -> List.member word [ "reps", "rounds", "for", "time", "rft", "of" ]) (List.concatMap timingWords others) then
+                Just first
+
+            else
+                Nothing
+
+        [] ->
+            Nothing
+
+
+roundsInScheme : String -> Int
+roundsInScheme scheme =
+    List.length (String.split "-" scheme)
 
 
 isScheme : String -> Bool
@@ -232,7 +299,14 @@ isScheme word =
             False
 
         parts ->
-            List.all (\part -> positive part /= Nothing) parts
+            List.all (\part -> positive part /= Nothing && not (isYear part)) parts
+
+
+{-| Boards are often headed by a date, such as 2025-11-06.
+-}
+isYear : String -> Bool
+isYear part =
+    String.length part == 4
 
 
 numberBefore : List String -> List String -> Maybe Int
@@ -256,11 +330,13 @@ positive word =
             )
 
 
-{-| Lower case, with numbers and units apart: "12min" and "12-min" are the same.
+{-| Lower case, with numbers and units apart: "12min", "12-min" and "12:00 min"
+are the same.
 -}
 timingWords : String -> List String
 timingWords line =
     line
+        |> String.replace ":00" ""
         |> String.toLower
         |> String.foldl
             (\char ( previousIsDigit, result ) ->
@@ -290,16 +366,14 @@ findMovement exercises line =
         |> List.sortBy (\( _, name ) -> -(List.length (nameWords name)))
         |> List.filterMap
             (\( exercise, name ) ->
-                around (nameWords name) (splitHyphens line)
+                withoutName (nameWords name) (splitHyphens line)
                     |> Maybe.map (\dose -> { dose = dose, exercise = exercise })
             )
         |> List.head
 
 
-{-| What is left of the line without the name, or Nothing when it is not there.
--}
-around : List String -> List String -> Maybe String
-around name words =
+withoutName : List String -> List String -> Maybe String
+withoutName name words =
     let
         length : Int
         length =
@@ -347,7 +421,7 @@ singular word =
         letters =
             word |> String.toLower |> String.filter (\char -> Char.isAlphaNum char || char == '&')
     in
-    if String.endsWith "es" letters && (String.endsWith "sses" letters || String.endsWith "ches" letters) then
+    if String.endsWith "sses" letters || String.endsWith "ches" letters then
         String.dropRight 2 letters
 
     else if String.endsWith "s" letters && not (String.endsWith "ss" letters) then
@@ -355,6 +429,11 @@ singular word =
 
     else
         letters
+
+
+containsAny : List String -> List String -> Bool
+containsAny wanted =
+    List.any (\word -> List.member word wanted)
 
 
 firstJust : List (Maybe a) -> Maybe a

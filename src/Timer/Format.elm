@@ -1,6 +1,6 @@
 module Timer.Format exposing (Format(..), clockTime, describe, explain, tabata, totalSeconds)
 
-{-| How a workout is timed. Every number is at least 1.
+{-| Every number is at least 1.
 -}
 
 

@@ -1,4 +1,4 @@
-module Workouts.Workout exposing (Company(..), Movement, Workout, equipment)
+module Workouts.Workout exposing (Company(..), Movement, Workout, doses, equipment)
 
 import Exercises.Equipment as Equipment exposing (Equipment)
 import Exercises.Exercise exposing (Exercise)
@@ -24,6 +24,11 @@ type alias Movement =
     { dose : String
     , exercise : Exercise
     }
+
+
+doses : List Movement -> List ( String, String )
+doses =
+    List.map (\{ dose, exercise } -> ( dose, exercise.name ))
 
 
 equipment : Workout -> List Equipment

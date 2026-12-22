@@ -10,7 +10,7 @@ import Today.Day as Day
 suite : Test
 suite =
     Test.describe "Today.Day"
-        [ Test.fuzz moment "24 hours later is the next day" <|
+        [ Test.fuzz minutesSince1970 "24 hours later is the next day" <|
             \time ->
                 dayAfter (24 * 60) time
                     |> Expect.equal (dayAfter 0 time + 1)
@@ -23,10 +23,8 @@ suite =
         ]
 
 
-{-| In minutes since 1970, up to the year 2100.
--}
-moment : Fuzzer Int
-moment =
+minutesSince1970 : Fuzzer Int
+minutesSince1970 =
     Fuzz.intRange 0 (130 * 365 * 24 * 60)
 
 

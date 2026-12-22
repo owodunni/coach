@@ -28,7 +28,8 @@ updates need a network.
 
 ## Who can do what
 
-The app is for anyone, and works in full without an account.
+The app is for anyone. Everything but the language model and publishing works
+without an account.
 
 |                                         | No account | Paying | Admin |
 | --------------------------------------- | ---------- | ------ | ----- |

@@ -1,5 +1,6 @@
 module Today.PageTest exposing (suite)
 
+import Exercises.Equipment as Equipment
 import Expect
 import Fuzz
 import Fuzzers
@@ -9,6 +10,7 @@ import Test.Html.Query as Query
 import Test.Html.Selector as Selector
 import Time
 import Today.Day as Day
+import Today.Filter exposing (TimeLimit(..))
 import Today.Page as Page exposing (Msg(..))
 import Workouts.Library exposing (Library)
 import Workouts.Workout exposing (Company(..))
@@ -27,12 +29,25 @@ suite =
                     |> Query.find [ Selector.tag "button", Selector.containing [ Selector.exactText label ] ]
                     |> Event.simulate Event.click
                     |> Event.expect (CompanyChosen company)
-        , Test.fuzz Fuzzers.workout "a chosen filter shows workouts for that company" <|
+        , Test.fuzz2 (Fuzz.oneOfValues [ Minutes 10, Minutes 30, AnyTime ]) (Fuzz.oneOfValues Equipment.all) "what you choose ends up in the filter" <|
+            \time item ->
+                [ TimeChosen time, EquipmentToggled item, CompanyChosen WithPartner ]
+                    |> List.foldl Page.update Page.init
+                    |> Expect.equal { time = time, equipment = [ item ], company = WithPartner }
+        , Test.fuzz Fuzzers.workout "shows a workout for the company you chose" <|
             \workout ->
                 Page.init
-                    |> Page.update (CompanyChosen workout.company)
-                    |> .company
-                    |> Expect.equal workout.company
+                    |> Page.update (CompanyChosen WithPartner)
+                    |> view
+                        (Library []
+                            [ { id = "solo", workout = { workout | name = "Alone", company = Solo, movements = [] } }
+                            , { id = "partner", workout = { workout | name = "Together", company = WithPartner, movements = [] } }
+                            ]
+                        )
+                    |> Expect.all
+                        [ Query.has [ Selector.text "Together" ]
+                        , Query.hasNot [ Selector.text "Alone" ]
+                        ]
         ]
 
 

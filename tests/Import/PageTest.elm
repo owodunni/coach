@@ -1,12 +1,14 @@
 module Import.PageTest exposing (suite)
 
+import Exercises.Exercise exposing (Exercise)
 import Expect
-import Fuzzers
 import Import.Page as Page exposing (Effect(..), Msg(..))
 import Test exposing (Test)
 import Test.Html.Event as Event
 import Test.Html.Query as Query
 import Test.Html.Selector as Selector
+import Timer.Format exposing (Format(..))
+import Workouts.Workout exposing (Company(..))
 
 
 suite : Test
@@ -27,9 +29,27 @@ suite =
                     |> Page.view []
                     |> Query.fromHtml
                     |> Query.has [ Selector.text "Not understood", Selector.text "10 cartwheels" ]
-        , Test.fuzz Fuzzers.workout "starts the workout it read" <|
-            \workout ->
-                Page.update (StartPressed workout) Page.init
-                    |> Tuple.second
-                    |> Expect.equal (StartClock workout)
+        , Test.test "starts the workout it read" <|
+            \() ->
+                Page.view [ burpees ] { text = "AMRAP 12\n10 burpees" }
+                    |> Query.fromHtml
+                    |> Query.find [ Selector.tag "button" ]
+                    |> Event.simulate Event.click
+                    |> Event.toResult
+                    |> Result.map (\msg -> Page.update msg Page.init |> Tuple.second)
+                    |> Expect.equal
+                        (Ok
+                            (StartClock
+                                { name = "Imported workout"
+                                , company = Solo
+                                , format = Amrap { seconds = 720 }
+                                , movements = [ { dose = "10", exercise = burpees } ]
+                                }
+                            )
+                        )
         ]
+
+
+burpees : Exercise
+burpees =
+    { id = "burpee", name = "Burpees", aliases = [], equipment = [], summary = "", steps = [] }

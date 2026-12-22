@@ -1,5 +1,5 @@
 name: Setup
-description: Install Node, pnpm, Rust, dependencies, the Playwright headless shell, and cached Elm and Go packages.
+description: Install Node, pnpm, Rust, desktop libraries, dependencies, the Playwright headless shell, and cached Elm and Go packages.
 runs:
   using: composite
   steps:
@@ -32,6 +32,12 @@ runs:
     - uses: Swatinem/rust-cache@v2
       with:
         workspaces: src-tauri
+
+    # `test:rust` runs on this machine, where Tauri links against WebKitGTK.
+    - run: |
+        sudo apt-get update
+        sudo apt-get install --yes --no-install-recommends libwebkit2gtk-4.1-dev
+      shell: bash
 
     - run: pnpm install --frozen-lockfile
       shell: bash

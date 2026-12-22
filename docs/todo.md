@@ -30,12 +30,11 @@ Remove a task when it is done.
 - [ ] **Scaling**: a lighter version or a replacement for each movement, chosen in
       the briefing. Then filters can swap a movement you lack equipment for
       instead of leaving the workout out.
-- [ ] **Several parts in one workout**, such as strength before conditioning.
 
 ## Library
 
-- [ ] **Decide where the library lives** (see the open questions in product.md),
-      then move it from `src-tauri/library.json` to a database.
+- [ ] **Move the library to the server** (see [server.md](server.md)), with a
+      copy on the phone for when there is no network.
 - [ ] **More workouts.** There are 21. With no equipment and little time, the same
       ones soon come back, partner workouts most of all.
 - [ ] **More equipment and exercises**: rower, bike, rings, wall ball, bands.
@@ -45,13 +44,34 @@ Remove a task when it is done.
 
 ## Import
 
-- [ ] **Try real workouts from your box** and add what the reader misses to
-      `tests/Import/BoardTest.elm`. Known gaps: E2MOM, own work and rest times,
-      timing and exercise on one line, strength sets such as 5x5.
+- [ ] **Let a workout hold what real boards say.** Boards from a Swedish box
+      showed what is missing. The model import needs this first:
+
+  - several parts on one board, such as strength, metcon and accessory
+  - an interval of any length: E2M x4, E90s x8, every 4 min x 5
+  - numbered lines that take turns (1:, 2:, 3: in an EMOM 15), or that cover
+    some of the sets (sets 1-3, 4-6, 7-9); the clock shows whose turn it is
+  - rest between rounds for time ("3 set på tid, 2 min vila")
+  - notes, equipment and Rx variants, kept beside the work and not read as more
+    work
+
+- [ ] **Read workouts with a language model**, on the server in
+      [server.md](server.md). Test it on boards in Swedish and English, with
+      misspellings, and pasted as one long line. Do not commit a box's own text:
+      the repository is public.
+- [ ] **Add the exercises those boards use**, with Swedish names as aliases:
+      V-ups, front squat, bent-over row, push press, power and squat snatch,
+      rower and ski, ring row, burpee box jump, burpee to plate, Copenhagen hold,
+      Cossack squat, farmer carry, drag rope, handstand hold.
 - [ ] **Fix what was misread by hand** before starting or saving.
 - [ ] **Offer to add an unknown exercise** instead of leaving it out.
 - [ ] **Share text to Coach** from another Android app.
 - [ ] **Import from a photo or a link.**
+
+## Updates
+
+- [ ] **Update the screens without a new APK**: signed builds and a native API
+      level, as in [server.md](server.md).
 
 ## Look back
 

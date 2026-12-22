@@ -68,9 +68,8 @@ it.
 
 ## Open questions
 
-- Where does the library live once it grows: shipped inside the app as now, or on
-  a server that the app syncs from? This decides whether the app needs accounts.
-- Should import understand photos of a whiteboard and free prose? That needs a
-  language model, so a server or a key.
+- Is the app for a few people or for many? This decides whether it needs
+  accounts. [server.md](server.md) proposes the server.
+- Should import understand photos of a whiteboard?
 - Should everyone get the same workout of the day, as in a box, or should it take
   into account what you did this week?

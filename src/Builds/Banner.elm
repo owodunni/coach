@@ -6,8 +6,8 @@ import Html.Attributes as Attr
 import UI.Button as Button
 
 
-view : { onClose : msg, onLeavePreview : msg } -> Maybe Notice -> Html msg
-view { onClose, onLeavePreview } notice =
+view : { onClose : msg, onLeavePreview : msg, onUpdate : msg } -> Maybe Notice -> Html msg
+view { onClose, onLeavePreview, onUpdate } notice =
     -- Always there, because screen readers only announce changes inside it.
     Html.div [ Attr.attribute "aria-live" "polite" ]
         (case notice of
@@ -34,9 +34,16 @@ view { onClose, onLeavePreview } notice =
                             "There is a new version of Coach to install."
 
                         OfPullRequest number ->
-                            "The preview of " ++ pullRequest number ++ " needs its own version of Coach. It installs beside this one, as “coach debug”."
+                            "The newest build of " ++ pullRequest number ++ " needs its own app. It installs as “coach debug”, beside Coach."
                     )
                     [ Button.externalLink { label = "Download it", href = Notice.apkUrl apk }
+                    , Button.secondary { label = "Not now", onPress = onClose }
+                    ]
+                ]
+
+            Just (UpdateReady number) ->
+                [ viewNotice ("There is a newer build of " ++ pullRequest number ++ ".")
+                    [ Button.secondary { label = "Update now", onPress = onUpdate }
                     , Button.secondary { label = "Not now", onPress = onClose }
                     ]
                 ]

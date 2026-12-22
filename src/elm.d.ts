@@ -4,7 +4,11 @@ declare module "*.elm" {
 
   export interface Notice {
     readonly kind:
-      "openingPreview" | "showingPreview" | "previewFailed" | "needsNewApp";
+      | "openingPreview"
+      | "showingPreview"
+      | "previewFailed"
+      | "needsNewApp"
+      | "updateReady";
     /** The number of the pull request, or null when it is about a release. */
     readonly preview: number | null;
   }
@@ -12,6 +16,9 @@ declare module "*.elm" {
   export interface Ports {
     readonly buildNotices: {
       send: (notice: Notice) => void;
+    };
+    readonly acceptUpdate: {
+      subscribe: (callback: () => void) => void;
     };
     readonly closePreview: {
       subscribe: (callback: () => void) => void;

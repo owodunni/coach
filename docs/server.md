@@ -113,7 +113,8 @@ was built. An APK that differs only in its web code is not worth installing.
 so what the app offers is there to download.
 
 The APK of a pull request is a debug build that installs beside the real app. It
-never updates itself, so it keeps showing its pull request.
+looks only at its own pull request, and asks before it changes, so what you are
+testing stays the same until you say so. A local debug build never updates.
 
 ### Previews of pull requests
 

@@ -22,10 +22,10 @@ CI builds an APK for arm64 phones:
 Open the file and allow installs from your browser if Android asks. The app from
 main then updates its screens by itself, and says when it needs a new APK.
 
-Pull request and local builds are debug builds, which never update themselves.
-They install beside the real app as "coach debug" (`com.owodunni.coach.debug`),
-and are signed with `src-tauri/debug.keystore`. That key is public: never sign a
-release with it.
+Pull request and local builds are debug builds. One from a pull request offers its
+newer builds, and changes only when you accept. They install beside the real app
+as "coach debug" (`com.owodunni.coach.debug`), and are signed with
+`src-tauri/debug.keystore`. That key is public: never sign a release with it.
 
 Builds of main are signed with a private key. It is kept in the `release`
 environment on GitHub, which only main can use, as `ANDROID_KEYSTORE_BASE64` and

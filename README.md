@@ -5,12 +5,14 @@ template. Android is the only target built in CI.
 
 ## Install on a phone
 
-Every push builds an APK for arm64 phones:
+CI builds an APK for arm64 phones:
 
-1. Sign in to GitHub on the phone and open the latest run of the **Android**
-   workflow under the Actions tab.
-2. Download `coach-debug.apk` from the run's artifacts.
-3. Open it, and allow installs from your browser if Android asks.
+- **main:** [download the latest build](https://github.com/owodunni/coach/releases/download/main-latest/coach-debug.apk).
+  The link always serves the newest one and needs no sign-in.
+- **Pull requests:** a comment on the PR links to its APK and is updated on
+  every push. GitHub requires you to be signed in to download it.
+
+Open the file and allow installs from your browser if Android asks.
 
 Builds are signed with `src-tauri/debug.keystore`, so a new APK installs over
 the old one. That key is public: use it for debug builds only, never a release.

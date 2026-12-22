@@ -2,6 +2,10 @@ name: Android
 
 on:
   push:
+    branches: [main, claude/fervent-tesla-wv2a3c] # branch is temporary, for timing
+    paths-ignore: ["**.md"]
+  pull_request:
+    paths-ignore: ["**.md"]
   workflow_dispatch:
 
 permissions:
@@ -9,12 +13,15 @@ permissions:
 
 concurrency:
   group: android-${{ github.ref }}
-  cancel-in-progress: true
+  # Let main builds finish, so they always save caches and publish.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   apk:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 30
+    outputs:
+      url: ${{ steps.upload.outputs.artifact-url }}
     steps:
       - uses: actions/checkout@v7
 
@@ -27,24 +34,34 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-          cache: gradle
+
+      # Not setup-java's cache: that has no fallback, so any change to a build
+      # file would download everything again.
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('src-tauri/gen/android/**/*.gradle*', 'src-tauri/gen/android/**/*.properties', 'src-tauri/gen/android/buildSrc/src/**', 'src-tauri/Cargo.lock') }}
+          restore-keys: gradle-${{ runner.os }}-
 
       - name: Install Rust
         run: |
-          rustup toolchain install stable --profile minimal
+          rustup toolchain install stable --profile minimal --target aarch64-linux-android
           rustup default stable
-          rustup target add aarch64-linux-android
 
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
 
-      - run: npm ci
+      - run: npm ci --prefer-offline --no-audit --no-fund
 
       # Gradle signs debug builds with this key. Runners would otherwise create
       # a new one each time, and Android refuses updates signed by another key.
-      - name: Use the shared debug key
-        run: install -D -m 600 src-tauri/debug.keystore ~/.android/debug.keystore
+      - name: Set up debug key and Gradle
+        run: |
+          install -D -m 600 src-tauri/debug.keystore ~/.android/debug.keystore
+          install -D .github/skip-rust-rebuild.init.gradle ~/.gradle/init.d/skip-rust-rebuild.init.gradle
 
       - name: Build APK
         env:
@@ -54,15 +71,71 @@ jobs:
           export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
           npm run tauri -- android build --ci --debug --apk --target aarch64
 
-      - name: Check signature and rename
+      - name: Check APK
         run: |
           mv src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk coach-debug.apk
           ls -lh coach-debug.apk
+          unzip -l coach-debug.apk | grep lib/arm64-v8a/libcoach_lib.so
           "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs coach-debug.apk
-          keytool -list -keystore src-tauri/debug.keystore -storepass android
 
       - uses: actions/upload-artifact@v7
+        id: upload
         with:
           path: coach-debug.apk
           archive: false
           if-no-files-found: error
+
+      - name: Link APK in run summary
+        run: echo "[Download coach-debug.apk](${{ steps.upload.outputs.artifact-url }})" >> "$GITHUB_STEP_SUMMARY"
+
+  comment:
+    needs: apk
+    # Pull requests from forks get a read-only token and cannot comment.
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Link APK on the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          URL: ${{ needs.apk.outputs.url }}
+        run: |
+          marker='<!-- android-apk -->'
+          body="$marker
+          ### [Download APK]($URL)
+          Built from $SHA. Sign in to GitHub in your browser first."
+          id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body" --silent
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$body" --silent
+          fi
+
+  publish:
+    needs: apk
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: main-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: coach-debug.apk
+          skip-decompress: true # an APK is itself a zip
+      - name: Update the main-latest prerelease
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/$TAG" -f sha="$GITHUB_SHA" -F force=true --silent
+          else
+            gh release create "$TAG" --prerelease --target "$GITHUB_SHA" \
+              --title "Latest main build" --notes "Debug APK of the newest commit on main. Replaced on every build."
+          fi
+          gh release upload "$TAG" coach-debug.apk --clobber

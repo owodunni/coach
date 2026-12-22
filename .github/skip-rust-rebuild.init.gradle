@@ -1,0 +1,8 @@
+// CI only. `tauri android build` compiles the Rust library before it starts
+// Gradle, and the generated Gradle project then compiles it a second time.
+// Skip that second build: the library is already linked into jniLibs.
+allprojects {
+    tasks.configureEach { task ->
+        if (task.name.startsWith("rustBuild")) task.enabled = false
+    }
+}

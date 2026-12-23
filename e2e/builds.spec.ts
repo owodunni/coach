@@ -118,11 +118,17 @@ test("offers a pull request's APK the newer builds of that pull request", async 
   expect(await calls(page)).not.toContain('update_now "newest"');
 
   await page.getByRole("button", { name: "Update now" }).click();
-  await expect
-    .poll(async () =>
-      (await calls(page)).filter((call) => /^(update|confirm)/.test(call)),
-    )
-    .toEqual(["confirm_build", 'update_now "newest"', "confirm_build"]);
+  // Not `poll`, which gives up when the app reloads while it asks.
+  await expect(async () => {
+    const updates = (await calls(page)).filter((call) =>
+      /^(update|confirm)/.test(call),
+    );
+    expect(updates).toEqual([
+      "confirm_build",
+      'update_now "newest"',
+      "confirm_build",
+    ]);
+  }).toPass({ timeout: 5000 });
 });
 
 test("offers a pull request's APK a new one when the native code changed", async ({

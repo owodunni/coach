@@ -20,13 +20,15 @@ suite =
                 Attempt.start (\_ -> Nothing) block
                     |> Expect.all
                         [ Attempt.rating >> Expect.equal "Rx"
-                        , .block >> Expect.equal block
+                        , Attempt.prescriptionWithChanges >> Expect.equal block.prescription
                         ]
         , Test.test "a substitute makes it scaled, and leaves the load behind" <|
             \() ->
                 Attempt.start (choose Exercises.cleanAndJerk (SubstituteWith Exercises.dumbbellSnatch)) block21
                     |> Expect.all
                         [ Attempt.rating >> Expect.equal "Scaled"
+                        , .block >> Expect.equal block21
+                        , .changes >> Expect.equal [ ( Exercises.cleanAndJerk, SubstituteWith Exercises.dumbbellSnatch ) ]
                         , sets >> Expect.equal [ Set.reps 21 Exercises.dumbbellSnatch, Set.reps 21 Exercises.toesToBar ]
                         ]
         , Test.test "a scaling is noted beside the exercise" <|
@@ -37,7 +39,7 @@ suite =
                     |> Expect.equal [ "Clean and jerks, lighter", "Toes-to-bar" ]
         , Test.test "offers a lighter load only where there is one in kilograms" <|
             \() ->
-                Attempt.options block21
+                Attempt.changeableExercises block21
                     |> List.filter (\( _, changes ) -> List.member (Scale "lighter") changes)
                     |> List.map (Tuple.first >> .name)
                     |> Expect.equal [ "Clean and jerks" ]
@@ -55,7 +57,7 @@ choose exercise change candidate =
 
 sets : Attempt -> List Set
 sets attempt =
-    Prescription.allSets attempt.block.prescription
+    Prescription.allSets (Attempt.prescriptionWithChanges attempt)
 
 
 block21 : Block

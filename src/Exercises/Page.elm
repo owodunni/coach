@@ -63,7 +63,7 @@ viewUnlessEmpty title viewItems items =
 viewScalings : List String -> Html msg
 viewScalings scalings =
     Html.ul [ Attr.class "flex list-disc flex-col gap-2 pl-6" ]
-        (List.map (\scaling -> Html.li [] [ Html.text scaling ]) scalings)
+        (List.map (\scaling -> Html.li [] [ Html.text (Exercise.scalingTitle scaling) ]) scalings)
 
 
 videoSearch : Exercise -> String

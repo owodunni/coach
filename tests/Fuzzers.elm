@@ -59,8 +59,8 @@ mainKind =
 attempt : Fuzzer Attempt
 attempt =
     Fuzz.map2 Attempt
-        (Fuzz.map2 Block (Fuzz.oneOf [ Fuzz.oneOfValues [ WarmUp, Skill ], Fuzz.map Main mainKind ]) prescription)
-        (Fuzz.listOfLengthBetween 0 1 (Fuzz.constant (Scale "lighter")))
+        (Fuzz.map2 Block (Fuzz.oneOf [ Fuzz.oneOfValues [ WarmUp, SkillBlock ], Fuzz.map Main mainKind ]) prescription)
+        (Fuzz.listOfLengthBetween 0 1 (Fuzz.map (\changed -> ( changed, Scale "lighter" )) exercise))
 
 
 prescription : Fuzzer Prescription

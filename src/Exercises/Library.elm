@@ -67,7 +67,7 @@ pushUp =
         , "Press up without letting your hips sag."
         ]
     , skills = []
-    , scalings = [ "Drop to your knees." ]
+    , scalings = [ "on your knees" ]
     , substitutes = []
     }
 
@@ -203,7 +203,7 @@ pullUp =
         , "Lower with control."
         ]
     , skills = [ Skill scapPullUp ]
-    , scalings = [ "Loop a band over the bar and stand in it.", "Jump up and lower yourself slowly." ]
+    , scalings = [ "with a band to stand in", "jumping up and lowering slowly" ]
     , substitutes = []
     }
 
@@ -220,7 +220,7 @@ toesToBar =
         , "Lower your legs with control, without swinging."
         ]
     , skills = [ Skill hangingKneeRaise ]
-    , scalings = [ "Bring your knees to your chest instead." ]
+    , scalings = [ "only knees to chest" ]
     , substitutes = [ Substitute sitUp ]
     }
 
@@ -237,7 +237,7 @@ doubleUnder =
         , "Land softly on the balls of your feet."
         ]
     , skills = [ Skill singleUnder ]
-    , scalings = [ "Do twice as many single-unders." ]
+    , scalings = [ "as twice as many single-unders" ]
     , substitutes = [ Substitute jumpingJack ]
     }
 
@@ -254,7 +254,7 @@ boxJump =
         , "Stand tall, then step down."
         ]
     , skills = []
-    , scalings = [ "Step up instead of jumping." ]
+    , scalings = [ "stepping up" ]
     , substitutes = []
     }
 

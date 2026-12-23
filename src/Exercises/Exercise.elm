@@ -1,4 +1,4 @@
-module Exercises.Exercise exposing (Exercise, Skill(..), Substitute(..), skills, substitutes)
+module Exercises.Exercise exposing (Exercise, Skill(..), Substitute(..), scalingTitle, skills, substitutes)
 
 import Exercises.Equipment exposing (Equipment)
 
@@ -15,14 +15,10 @@ type alias Exercise =
     }
 
 
-{-| A smaller exercise that prepares for this one.
--}
 type Skill
     = Skill Exercise
 
 
-{-| An exercise that does a similar job with other equipment, or none.
--}
 type Substitute
     = Substitute Exercise
 
@@ -35,3 +31,8 @@ skills exercise =
 substitutes : Exercise -> List Exercise
 substitutes exercise =
     exercise.substitutes |> List.map (\(Substitute substitute) -> substitute)
+
+
+scalingTitle : String -> String
+scalingTitle scaling =
+    String.toUpper (String.left 1 scaling) ++ String.dropLeft 1 scaling

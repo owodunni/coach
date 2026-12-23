@@ -80,7 +80,7 @@ suite =
                             , countdownTo 60 ++ [ ( 60, Finished ) ]
                             ]
                         )
-        , Test.test "an EMOM starts its rounds at a fixed time, without a rest" <|
+        , Test.test "an EMOM starts its rounds at a fixed time, and cannot know when the rest begins" <|
             \() ->
                 [ 10, 129, 130, 249 ]
                     |> List.filterMap (\second -> Timeline.segmentAt (second * 1000) (Timeline.fromFormat (Emom { rounds = 2, everySeconds = 120 })))

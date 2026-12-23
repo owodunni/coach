@@ -53,12 +53,28 @@ suite =
                         [ Query.has [ Selector.text "Together" ]
                         , Query.hasNot [ Selector.text "Alone" ]
                         ]
+        , Test.fuzz Fuzzers.workout "says which exercise belongs to which round" <|
+            \workout ->
+                Page.init
+                    |> view [ { workout | company = Solo, warmUp = Nothing, mainBlocks = ( alternating, [] ) } ]
+                    |> Query.has [ Selector.text "Round 1", Selector.text "Round 2" ]
         ]
+
+
+alternating : MainBlock
+alternating =
+    { skillBlocks = []
+    , kind = Metcon
+    , prescription =
+        { format = Emom { rounds = 10, everySeconds = 60 }
+        , rounds = ( ( Set.reps 10 Exercises.airSquat, [] ), [ ( Set.reps 10 Exercises.burpee, [] ) ] )
+        }
+    }
 
 
 airSquats : MainBlock
 airSquats =
-    { skills = []
+    { skillBlocks = []
     , kind = Metcon
     , prescription = { format = Amrap { seconds = 60 }, rounds = ( ( Set.reps 10 Exercises.airSquat, [] ), [] ) }
     }

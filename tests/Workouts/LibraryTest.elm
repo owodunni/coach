@@ -33,7 +33,7 @@ suite =
                     |> List.concatMap blocks
                     |> List.filter
                         (\{ prescription } ->
-                            Format.roundCount prescription.format
+                            Format.fixedRoundCount prescription.format
                                 |> Maybe.map (\count -> List.length (NonEmpty.toList prescription.rounds) > count)
                                 |> Maybe.withDefault False
                         )
@@ -62,7 +62,7 @@ skillsNothingNeeds =
         (\block { needed, unneeded } ->
             { needed = List.concatMap Exercise.skills (exercises block) ++ needed
             , unneeded =
-                if block.kind == Skill then
+                if block.kind == SkillBlock then
                     List.filter (\exercise -> not (List.member exercise needed)) (exercises block) ++ unneeded
 
                 else

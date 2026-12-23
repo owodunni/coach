@@ -12,6 +12,6 @@ suite =
         [ Test.fuzz2 Fuzz.int (Fuzz.list Fuzz.int) "gets every item in order, then starts over" <|
             \first others ->
                 List.range 0 (2 * List.length others + 1)
-                    |> List.map (\index -> NonEmpty.get index ( first, others ))
+                    |> List.map (\index -> NonEmpty.getCycling index ( first, others ))
                     |> Expect.equal ((first :: others) ++ (first :: others))
         ]

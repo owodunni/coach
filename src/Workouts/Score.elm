@@ -17,12 +17,11 @@ type alias Progress =
     { rounds : Int, extraReps : Int }
 
 
-{-| What a block is scored by.
--}
 type Measure
-    = ByTime { rounds : Int }
+    = ByTime
     | ByRounds
-    | ByLoad
+    | ByFinishing
+    | ByLoad { withoutLoad : Measure }
     | ByCompletion
 
 
@@ -32,12 +31,12 @@ measure { kind, prescription } =
         WarmUp ->
             ByCompletion
 
-        Skill ->
+        SkillBlock ->
             ByCompletion
 
         Main Strength ->
             if Prescription.allSets prescription |> List.any (\set -> set.load /= Nothing) then
-                ByLoad
+                ByLoad { withoutLoad = measureFormat prescription.format }
 
             else
                 measureFormat prescription.format
@@ -49,14 +48,14 @@ measure { kind, prescription } =
 measureFormat : Format -> Measure
 measureFormat format =
     case format of
-        ForTime { rounds } ->
-            ByTime { rounds = rounds }
+        ForTime _ ->
+            ByTime
 
         Amrap _ ->
             ByRounds
 
         RoundsWithRest _ ->
-            ByCompletion
+            ByFinishing
 
         Emom _ ->
             ByCompletion

@@ -12,7 +12,7 @@ import UI.Choice as Choice
 import UI.RowList as RowList
 import UI.Screen as Screen
 import Workouts.Block as Block exposing (Block)
-import Workouts.Prescription as Prescription
+import Workouts.Prescription as Prescription exposing (Overview(..), Row)
 import Workouts.Workout as Workout exposing (Company(..), Workout)
 
 
@@ -71,12 +71,26 @@ viewBlock : Block -> Html msg
 viewBlock { kind, prescription } =
     Html.div [ Attr.class "flex flex-col gap-1" ]
         [ Html.h3 [ Attr.class "font-semibold" ] [ Html.text (Block.kindName kind) ]
-        , Prescription.overview prescription
-            |> NonEmpty.toList
-            |> List.concat
-            |> List.map (\{ amount, name } -> ( amount, name ))
-            |> RowList.amounts
+        , case Prescription.overview prescription of
+            EveryRound rows ->
+                viewRows rows
+
+            RoundByRound rounds ->
+                Html.div [ Attr.class "flex flex-col gap-2" ] (NonEmpty.toList rounds |> List.indexedMap viewNumberedRound)
         ]
+
+
+viewNumberedRound : Int -> List Row -> Html msg
+viewNumberedRound index rows =
+    Html.div []
+        [ Html.p [ Attr.class "text-ink-soft" ] [ Html.text ("Round " ++ String.fromInt (index + 1)) ]
+        , viewRows rows
+        ]
+
+
+viewRows : List Row -> Html msg
+viewRows =
+    List.map (\{ amount, name } -> ( amount, name )) >> RowList.amounts
 
 
 viewFilter : Model -> Html Msg

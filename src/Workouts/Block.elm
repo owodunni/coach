@@ -1,4 +1,4 @@
-module Workouts.Block exposing (Block, Kind(..), MainBlock, MainKind(..), kindName, withSkills)
+module Workouts.Block exposing (Block, Kind(..), MainBlock, MainKind(..), kindName, withSkillBlocks)
 
 import NonEmpty exposing (NonEmpty)
 import Workouts.Prescription exposing (Prescription)
@@ -12,14 +12,12 @@ type alias Block =
 
 type Kind
     = WarmUp
-    | Skill
+    | SkillBlock
     | Main MainKind
 
 
-{-| What the workout is about, after the skill blocks that lead up to it.
--}
 type alias MainBlock =
-    { skills : List Prescription
+    { skillBlocks : List Prescription
     , kind : MainKind
     , prescription : Prescription
     }
@@ -30,14 +28,14 @@ type MainKind
     | Metcon
 
 
-withSkills : MainBlock -> NonEmpty Block
-withSkills { skills, kind, prescription } =
+withSkillBlocks : MainBlock -> NonEmpty Block
+withSkillBlocks { skillBlocks, kind, prescription } =
     let
         main : Block
         main =
             { kind = Main kind, prescription = prescription }
     in
-    case List.map (Block Skill) skills of
+    case List.map (Block SkillBlock) skillBlocks of
         first :: others ->
             ( first, others ++ [ main ] )
 
@@ -51,7 +49,7 @@ kindName kind =
         WarmUp ->
             "Warm-up"
 
-        Skill ->
+        SkillBlock ->
             "Skill"
 
         Main Strength ->

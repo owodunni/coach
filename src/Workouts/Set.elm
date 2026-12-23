@@ -1,4 +1,4 @@
-module Workouts.Set exposing (Load(..), Set, Target(..), amount, doing, lifting, name, reps, withNote)
+module Workouts.Set exposing (Load(..), Set, Target(..), amountInEachRound, differOnlyInAmount, doing, isWeighed, lifting, name, reps, withNote)
 
 import Exercises.Exercise exposing (Exercise)
 
@@ -49,12 +49,26 @@ name set =
     set.exercise.name :: List.filterMap identity [ set.note ] |> String.join ", "
 
 
-{-| The targets and loads of the same exercise, round by round: "21-15-9 at 43/30 kg".
--}
-amount : List Set -> String
-amount sets =
+isWeighed : Set -> Bool
+isWeighed { load } =
+    case load of
+        Just (Kilograms _) ->
+            True
+
+        _ ->
+            False
+
+
+differOnlyInAmount : Set -> Set -> Bool
+differOnlyInAmount one other =
+    (name one == name other)
+        && (one.load == other.load || (isWeighed one && isWeighed other))
+
+
+amountInEachRound : List Set -> String
+amountInEachRound sets =
     [ sets |> List.map (.target >> targetName) |> inTurn
-    , sets |> List.filterMap .load |> List.map loadName |> inTurn
+    , sets |> List.filterMap .load |> loadsName
     ]
         |> List.filter ((/=) "")
         |> String.join " "
@@ -93,11 +107,29 @@ targetName target =
             "Max"
 
 
-loadName : Load -> String
-loadName load =
+loadsName : List Load -> String
+loadsName loads =
+    if List.isEmpty loads then
+        ""
+
+    else
+        let
+            weights : List String
+            weights =
+                List.filterMap weight loads
+        in
+        if List.isEmpty weights then
+            "heavy"
+
+        else
+            "at " ++ inTurn weights ++ " kg"
+
+
+weight : Load -> Maybe String
+weight load =
     case load of
         Kilograms { men, women } ->
-            "at " ++ String.fromInt men ++ "/" ++ String.fromInt women ++ " kg"
+            Just (String.fromInt men ++ "/" ++ String.fromInt women)
 
         Heavy ->
-            "heavy"
+            Nothing

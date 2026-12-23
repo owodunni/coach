@@ -8,7 +8,7 @@ import Html.Events as Events
 view : { title : Html msg, options : List { label : String, chosen : Bool, onPress : msg } } -> Html msg
 view { title, options } =
     Html.fieldset []
-        [ Html.legend [ Attr.class "mb-2 font-medium" ] [ title ]
+        [ Html.legend [ Attr.class "mb-2 font-label" ] [ title ]
         , Html.div [ Attr.class "flex flex-wrap gap-2" ] (List.map viewOption options)
         ]
 

@@ -23,7 +23,7 @@ viewTitle title =
 
 viewBelow : Html msg -> List (Html msg) -> Html msg
 viewBelow top content =
-    Html.main_ [ Attr.class "mx-auto flex w-full max-w-md flex-col gap-6 px-4 py-8" ] (top :: content)
+    Html.main_ [ Attr.class "mx-auto flex w-full max-w-page flex-col gap-6 px-4 py-8" ] (top :: content)
 
 
 card : List (Html msg) -> Html msg

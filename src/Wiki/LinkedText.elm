@@ -33,4 +33,4 @@ viewWord links { title } shownAs =
 
 viewLink : List (Html.Attribute msg) -> Route -> String -> Html msg
 viewLink attributes route text =
-    Html.a (Attr.href (Route.toHref route) :: Attr.class "underline decoration-1 underline-offset-4" :: attributes) [ Html.text text ]
+    Html.a (Attr.href (Route.toHref route) :: Attr.class "link-word" :: attributes) [ Html.text text ]

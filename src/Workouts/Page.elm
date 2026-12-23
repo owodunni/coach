@@ -100,7 +100,7 @@ needs workout =
 viewBriefing : Links Route -> Workout -> Model -> Html Msg
 viewBriefing links workout model =
     Screen.view (Html.text workout.name)
-        [ Html.p [ Attr.class "font-semibold" ] (Html.text (Workout.describe workout) :: viewNeeds links workout)
+        [ Html.p [ Attr.class "font-strong" ] (Html.text (Workout.describe workout) :: viewNeeds links workout)
         , Html.div [ Attr.class "flex flex-col gap-8" ]
             (numberedBlocks workout
                 |> NonEmpty.toList
@@ -146,7 +146,7 @@ viewBlock links toPlace attempt model =
     Html.section [ Attr.class "flex flex-col gap-3" ]
         [ Html.div [ Attr.class "flex flex-col gap-1" ]
             [ Html.h2 [ Attr.class "text-section" ] [ LinkedText.viewWord links (WordFor.kind block.kind) (Block.kindName block.kind) ]
-            , Html.p [ Attr.class "font-medium" ] [ LinkedText.viewWord links (WordFor.format format) (Format.describe format) ]
+            , Html.p [ Attr.class "font-label" ] [ LinkedText.viewWord links (WordFor.format format) (Format.describe format) ]
             , Html.p [ Attr.class "text-ink-soft" ] (LinkedText.view links (Format.explain format))
             ]
         , viewRounds (Attempt.prescriptionWithChanges attempt)
@@ -157,7 +157,7 @@ viewBlock links toPlace attempt model =
             changeable ->
                 Html.details [ Attr.class "material-card rounded-row px-4" ]
                     [ Html.summary [ Attr.class "min-h-11 cursor-pointer py-3" ]
-                        [ Html.span [ Attr.class "font-semibold" ] [ Html.text (Attempt.ratingName (Attempt.rating attempt)) ]
+                        [ Html.span [ Attr.class "font-strong" ] [ Html.text (Attempt.ratingName (Attempt.rating attempt)) ]
                         , Html.span [ Attr.class "text-ink-soft" ] [ Html.text " · Change an exercise" ]
                         ]
                     , Html.div [ Attr.class "flex flex-col gap-5 pt-2 pb-4" ]
@@ -217,7 +217,7 @@ viewRounds prescription =
 viewNumberedRound : Int -> List Row -> Html msg
 viewNumberedRound index rows =
     Html.div [ Attr.class "flex flex-col gap-2" ]
-        [ Html.h3 [ Attr.class "font-medium" ] [ Html.text ("Round " ++ String.fromInt (index + 1)) ]
+        [ Html.h3 [ Attr.class "font-label" ] [ Html.text ("Round " ++ String.fromInt (index + 1)) ]
         , viewRows rows
         ]
 

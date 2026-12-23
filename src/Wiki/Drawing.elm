@@ -57,7 +57,7 @@ view links picture =
 
 onField : Html msg -> Html msg
 onField drawing =
-    Html.div [ Attr.class "rounded-card bg-field p-4 text-on-field" ] [ drawing ]
+    Html.div [ Attr.class "rounded-card bg-hero p-4 text-on-hero" ] [ drawing ]
 
 
 type Fill
@@ -69,26 +69,26 @@ type Fill
     | NotNeeded
 
 
-fillClass : Fill -> String
-fillClass fill =
+fillOf : Fill -> Html.Attribute msg
+fillOf fill =
     case fill of
         Bright ->
-            "bg-on-field text-field"
+            Attr.class "bg-on-hero text-hero"
 
         Faint ->
-            "bg-on-field/15"
+            Attr.class "bg-hero-faint"
 
         WarmUpFill ->
-            "bg-warm-up text-on-warm-up"
+            Attr.class "bg-warm-up text-on-warm-up"
 
         SetFill ->
-            "bg-set text-on-set"
+            Attr.class "bg-set text-on-set"
 
         RestFill ->
-            "bg-rest-soft text-on-rest-soft"
+            Attr.class "bg-rest-soft text-on-rest-soft"
 
         NotNeeded ->
-            "border-2 border-dashed"
+            Attr.class "material-empty"
 
 
 type alias Piece =
@@ -106,8 +106,8 @@ viewBar links pieces =
         (List.map
             (\{ fill, size, word, title, detail } ->
                 viewLinkedBox (Links.find word.title links)
-                    [ Attr.class "flex min-h-16 min-w-0 basis-0 flex-col items-center justify-center rounded-piece p-0.5 text-center text-xs leading-tight font-semibold"
-                    , Attr.class (fillClass fill)
+                    [ Attr.class "flex min-h-16 min-w-0 basis-0 flex-col items-center justify-center rounded-drawing p-0.5 text-center text-drawing"
+                    , fillOf fill
                     , Attr.style "flex-grow" (String.fromFloat size)
                     ]
                     [ Html.span [] [ Html.text title ]
@@ -241,14 +241,14 @@ viewLevel : Links Route -> String -> String -> Html msg
 viewLevel links title detail =
     Html.p [ Attr.class "mb-1.5 flex flex-wrap items-baseline gap-x-2" ]
         [ Html.strong [ Attr.class "text-subsection" ] (LinkedText.view links title)
-        , Html.span [ Attr.class "text-sm" ] (LinkedText.view links detail)
+        , Html.span [ Attr.class "text-detail" ] (LinkedText.view links detail)
         ]
 
 
 viewBeam : { from : Float, to : Float } -> Html msg
 viewBeam { from, to } =
     Html.div
-        [ Attr.class "h-7 bg-on-field/20"
+        [ Attr.class "h-7 bg-hero-beam"
         , Attr.style "clip-path" ("polygon(" ++ String.fromFloat from ++ "% 0, " ++ String.fromFloat to ++ "% 0, 100% 100%, 0 100%)")
         ]
         []
@@ -256,10 +256,10 @@ viewBeam { from, to } =
 
 viewBlocks : Links Route -> Workout -> Html msg
 viewBlocks links workout =
-    Html.div [ Attr.class "flex flex-col gap-2 rounded-card border-2 border-line p-3" ]
+    Html.div [ Attr.class "flex flex-col gap-2 rounded-card material-outline p-3" ]
         (Html.p [ Attr.class "flex flex-wrap items-baseline justify-between gap-x-2" ]
             [ Html.strong [ Attr.class "text-subsection" ] (LinkedText.view links workout.name)
-            , Html.span [ Attr.class "text-sm" ] [ Html.text (minutes (Workout.totalSeconds workout)) ]
+            , Html.span [ Attr.class "text-detail" ] [ Html.text (minutes (Workout.totalSeconds workout)) ]
             ]
             :: (Workout.blocks workout |> NonEmpty.toList |> List.map (viewBlock links))
         )
@@ -274,15 +274,15 @@ viewBlock links { kind, prescription } =
                 "bg-warm-up text-on-warm-up"
 
              else
-                "bg-card"
+                "bg-raised"
             )
         ]
         [ Html.p [ Attr.class "flex flex-wrap items-baseline justify-between gap-x-2" ]
-            [ Html.strong [ Attr.class "font-bold" ] [ LinkedText.viewWord links (WordFor.kind kind) (Block.kindName kind) ]
-            , Html.span [ Attr.class "text-sm" ] (LinkedText.view links (Format.describe prescription.format))
+            [ Html.strong [] [ LinkedText.viewWord links (WordFor.kind kind) (Block.kindName kind) ]
+            , Html.span [ Attr.class "text-detail" ] (LinkedText.view links (Format.describe prescription.format))
             ]
         , Format.fixedRoundCount prescription.format |> Maybe.map viewTicks |> Maybe.withDefault (Html.text "")
-        , Html.p [ Attr.class "text-sm" ]
+        , Html.p [ Attr.class "text-detail" ]
             (LinkedText.view links (Prescription.roundRows 1 prescription |> List.map (\{ amount, name } -> amount ++ " " ++ name) |> String.join ", "))
         ]
 
@@ -290,7 +290,7 @@ viewBlock links { kind, prescription } =
 viewTicks : Int -> Html msg
 viewTicks count =
     Html.div [ Attr.class "flex gap-0.5", Attr.attribute "aria-hidden" "true" ]
-        (List.repeat count (Html.div [ Attr.class "h-3 flex-1 rounded-piece bg-accent" ] []))
+        (List.repeat count (Html.div [ Attr.class "h-3 flex-1 rounded-drawing bg-accent" ] []))
 
 
 viewRounds : Links Route -> Prescription -> Html msg
@@ -300,7 +300,7 @@ viewRounds links prescription =
         count =
             Format.fixedRoundCount prescription.format |> Maybe.withDefault 1
     in
-    Html.ol [ Attr.class "flex flex-col gap-1.5 rounded-card border-2 border-line p-3" ]
+    Html.ol [ Attr.class "flex flex-col gap-1.5 rounded-card material-outline p-3" ]
         (List.range 1 count |> List.map (\number -> viewRound links (hasRestAfter number prescription.format) number prescription))
 
 
@@ -310,9 +310,9 @@ viewRound links restFollows number prescription =
         ( first, others ) =
             NonEmpty.getCycling (number - 1) prescription.rounds
     in
-    Html.li [ Attr.class "flex items-center gap-1 text-sm" ]
+    Html.li [ Attr.class "flex items-center gap-1 text-detail" ]
         [ Html.span [ Attr.class "w-16 shrink-0" ] [ Html.text ("Round " ++ String.fromInt number) ]
-        , Html.div [ Attr.class "flex min-w-0 flex-1 flex-wrap gap-0.5 text-center text-xs leading-tight font-semibold" ]
+        , Html.div [ Attr.class "flex min-w-0 flex-1 flex-wrap gap-0.5 text-center text-drawing" ]
             (List.map (\{ target, exercise } -> viewStretch links SetFill { name = exercise.name, shownAs = Set.targetName target ++ " " ++ exercise.name }) (first :: others)
                 ++ (if restFollows then
                         [ viewStretch links RestFill { name = (Word.definition Glossary.rest).title, shownAs = "Rest" } ]
@@ -327,8 +327,8 @@ viewRound links restFollows number prescription =
 viewStretch : Links Route -> Fill -> { name : String, shownAs : String } -> Html msg
 viewStretch links fill { name, shownAs } =
     viewLinkedBox (Links.find name links)
-        [ Attr.class "flex min-h-11 min-w-14 flex-1 items-center justify-center rounded-piece p-0.5"
-        , Attr.class (fillClass fill)
+        [ Attr.class "flex min-h-11 min-w-14 flex-1 items-center justify-center rounded-drawing p-0.5"
+        , fillOf fill
         ]
         [ Html.text shownAs ]
 
@@ -361,8 +361,8 @@ viewPace format =
             |> List.map
                 (\( fill, size ) ->
                     Html.div
-                        [ Attr.class "basis-0 rounded-piece"
-                        , Attr.class (fillClass fill)
+                        [ Attr.class "basis-0 rounded-drawing"
+                        , fillOf fill
                         , Attr.style "flex-grow" (String.fromFloat size)
                         ]
                         []
@@ -372,12 +372,12 @@ viewPace format =
 
 viewPaceLegend : Links Route -> Html msg
 viewPaceLegend links =
-    Html.ul [ Attr.class "flex flex-wrap gap-x-4 gap-y-1 text-sm" ]
+    Html.ul [ Attr.class "flex flex-wrap gap-x-4 gap-y-1 text-detail" ]
         ([ ( Bright, "Work" ), ( RestFill, "Rest" ), ( Faint, "Unfinished round" ), ( NotNeeded, "Time left" ) ]
             |> List.map
                 (\( fill, label ) ->
                     Html.li [ Attr.class "flex items-center gap-1.5" ]
-                        [ Html.span [ Attr.class "size-4 rounded-piece", Attr.class (fillClass fill) ] []
+                        [ Html.span [ Attr.class "size-4 rounded-drawing", fillOf fill ] []
                         , Html.span [] (LinkedText.view links label)
                         ]
                 )
@@ -419,10 +419,10 @@ paceOf format =
 
 viewResult : Links Route -> BlockResult -> Html msg
 viewResult links { attempt, score } =
-    Html.div [ Attr.class "flex flex-col gap-3 rounded-card border-2 border-line p-4" ]
+    Html.div [ Attr.class "flex flex-col gap-3 rounded-card material-outline p-4" ]
         [ Html.p [ Attr.class "flex items-center justify-between gap-2" ]
-            [ Html.strong [ Attr.class "text-2xl font-bold tabular-nums" ] [ Html.text (Score.describe score) ]
-            , Html.span [ Attr.class "rounded-piece bg-warm-up px-2 py-1 font-bold text-on-warm-up" ]
+            [ Html.strong [ Attr.class "text-score tabular-nums" ] [ Html.text (Score.describe score) ]
+            , Html.strong [ Attr.class "rounded-drawing bg-warm-up px-2 py-1 text-on-warm-up" ]
                 (LinkedText.view links (Attempt.ratingName (Attempt.rating attempt)))
             ]
         , viewLines links
@@ -439,7 +439,7 @@ viewResult links { attempt, score } =
             Html.text ""
 
           else
-            Html.p [ Attr.class "text-sm font-semibold" ]
+            Html.p [ Attr.class "text-detail font-strong" ]
                 (LinkedText.view links
                     ("Changed: "
                         ++ (attempt.changes
@@ -453,18 +453,18 @@ viewResult links { attempt, score } =
 
 viewLines : Links Route -> List String -> Html msg
 viewLines links lines =
-    Html.ul [ Attr.class "flex flex-col divide-y divide-line/40" ]
+    Html.ul [ Attr.class "flex flex-col separated" ]
         (List.map (\line -> Html.li [ Attr.class "py-1.5" ] (LinkedText.view links line)) lines)
 
 
 viewScores : Links Route -> List ( String, Block ) -> Html msg
 viewScores links blocks =
-    Html.dl [ Attr.class "flex flex-col divide-y divide-line/40 rounded-card border-2 border-line px-4 py-2" ]
+    Html.dl [ Attr.class "flex flex-col separated rounded-card material-outline px-4 py-2" ]
         (List.map
             (\( title, block ) ->
                 Html.div [ Attr.class "py-2" ]
-                    [ Html.dt [ Attr.class "font-semibold" ] (LinkedText.view links title)
-                    , Html.dd [ Attr.class "text-sm" ] (LinkedText.view links (Exercise.scalingTitle (scoredBy (Score.measure block))))
+                    [ Html.dt [ Attr.class "font-strong" ] (LinkedText.view links title)
+                    , Html.dd [ Attr.class "text-detail" ] (LinkedText.view links (Exercise.scalingTitle (scoredBy (Score.measure block))))
                     ]
             )
             blocks
@@ -501,10 +501,10 @@ viewWaysToFit links exercise =
 
 viewWay : Links Route -> String -> List String -> String -> Html msg
 viewWay links title examples explanation =
-    Html.div [ Attr.class "rounded-row bg-pale p-4" ]
-        [ Html.dt [ Attr.class "text-sm font-semibold" ] (LinkedText.view links title)
-        , Html.dd [ Attr.class "text-xl font-bold" ] (LinkedText.view links (String.join ", " examples))
-        , Html.dd [ Attr.class "text-sm" ] (LinkedText.view links explanation)
+    Html.div [ Attr.class "rounded-row bg-accent-soft p-4" ]
+        [ Html.dt [ Attr.class "text-detail font-strong" ] (LinkedText.view links title)
+        , Html.dd [ Attr.class "text-value" ] (LinkedText.view links (String.join ", " examples))
+        , Html.dd [ Attr.class "text-detail" ] (LinkedText.view links explanation)
         ]
 
 

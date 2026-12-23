@@ -13,10 +13,10 @@ view { label, shownLabel, value, less, more } =
         , Attr.attribute "role" "group"
         , Attr.attribute "aria-label" label
         ]
-        [ Html.span [ Attr.class "font-medium" ] [ shownLabel ]
+        [ Html.span [ Attr.class "font-label" ] [ shownLabel ]
         , Html.div [ Attr.class "flex items-center gap-2" ]
             [ step { icon = Icon.less, label = "Less", onPress = less }
-            , Html.output [ Attr.class "w-16 text-center text-xl font-bold tabular-nums" ] [ Html.text value ]
+            , Html.output [ Attr.class "w-16 text-center text-value tabular-nums" ] [ Html.text value ]
             , step { icon = Icon.more, label = "More", onPress = more }
             ]
         ]
@@ -28,7 +28,7 @@ step { icon, label, onPress } =
         [ Attr.type_ "button"
         , Attr.attribute "aria-label" label
         , Attr.disabled (onPress == Nothing)
-        , Attr.class "material-control size-control cursor-pointer rounded-step text-2xl disabled:cursor-default disabled:opacity-disabled"
+        , Attr.class "material-control size-control cursor-pointer rounded-stepper text-icon-large disabled:cursor-default disabled:opacity-disabled"
         , onPress |> Maybe.map Events.onClick |> Maybe.withDefault (Attr.class "")
         ]
         [ icon ]

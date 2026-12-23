@@ -1,19 +1,19 @@
 module UI.Icon exposing (book, calendar, clipboard, close, down, dumbbell, gear, less, more, stopwatch)
 
 import Html exposing (Html)
-import Html.Attributes
+import Html.Attributes as Attributes
 import Svg exposing (Svg)
 import Svg.Attributes as Attr
 
 
 book : Html msg
 book =
-    view [ line "M12 7v13M12 7c-2-2-5-2.5-9-2.5V17c4 0 7 .8 9 3 2-2.2 5-3 9-3V4.5c-4 0-7 .5-9 2.5" ]
+    view "book" [ line "M12 7v13M12 7c-2-2-5-2.5-9-2.5V17c4 0 7 .8 9 3 2-2.2 5-3 9-3V4.5c-4 0-7 .5-9 2.5" ]
 
 
 calendar : Html msg
 calendar =
-    view
+    view "calendar"
         [ Svg.rect [ Attr.x "4", Attr.y "5", Attr.width "16", Attr.height "16", Attr.rx "2" ] []
         , line "M4 10h16M8 3v4M16 3v4"
         , Svg.circle [ Attr.cx "12", Attr.cy "15.5", Attr.r "1.5", Attr.fill "currentColor" ] []
@@ -22,7 +22,7 @@ calendar =
 
 clipboard : Html msg
 clipboard =
-    view
+    view "clipboard"
         [ line "M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"
         , Svg.rect [ Attr.x "9", Attr.y "3", Attr.width "6", Attr.height "4", Attr.rx "1" ] []
         , line "M9 12h6M9 16h6"
@@ -31,7 +31,7 @@ clipboard =
 
 stopwatch : Html msg
 stopwatch =
-    view
+    view "stopwatch"
         [ Svg.circle [ Attr.cx "12", Attr.cy "14", Attr.r "7.5" ] []
         , line "M12 14v-4M10 2.5h4M12 2.5v4M18 7l1.5-1.5"
         ]
@@ -39,12 +39,12 @@ stopwatch =
 
 dumbbell : Html msg
 dumbbell =
-    view [ line "M7 6v12M17 6v12M3.5 9v6M20.5 9v6M7 12h10" ]
+    view "dumbbell" [ line "M7 6v12M17 6v12M3.5 9v6M20.5 9v6M7 12h10" ]
 
 
 gear : Html msg
 gear =
-    view
+    view "gear"
         [ Svg.circle [ Attr.cx "12", Attr.cy "12", Attr.r "3" ] []
         , Svg.circle [ Attr.cx "12", Attr.cy "12", Attr.r "7" ] []
         , viewTeeth
@@ -53,29 +53,29 @@ gear =
 
 close : Html msg
 close =
-    character "icon-close"
+    character "close" (Attributes.class "icon-close")
 
 
 less : Html msg
 less =
-    character "icon-less"
+    character "less" (Attributes.class "icon-less")
 
 
 more : Html msg
 more =
-    character "icon-more"
+    character "more" (Attributes.class "icon-more")
 
 
 down : Html msg
 down =
-    character "icon-down"
+    character "down" (Attributes.class "icon-down")
 
 
 {-| The style sheet says which character, so that a platform can have its own.
 -}
-character : String -> Html msg
-character class =
-    Html.span [ Html.Attributes.class class, Html.Attributes.attribute "aria-hidden" "true" ] []
+character : String -> Html.Attribute msg -> Html msg
+character name image =
+    Html.span [ image, called name, Attributes.attribute "aria-hidden" "true" ] []
 
 
 {-| Eight dashes around a circle.
@@ -102,15 +102,18 @@ line path =
 
 {-| Screen readers skip it, so whatever holds an icon needs a name of its own.
 -}
-view : List (Svg msg) -> Html msg
-view =
+view : String -> List (Svg msg) -> Html msg
+view name =
     Svg.svg
         [ Attr.viewBox "0 0 24 24"
-        , Attr.class "size-6"
-        , Attr.fill "none"
-        , Attr.stroke "currentColor"
-        , Attr.strokeWidth "2"
-        , Attr.strokeLinecap "round"
-        , Attr.strokeLinejoin "round"
-        , Html.Attributes.attribute "aria-hidden" "true"
+        , Attr.class "size-icon icon-lines"
+        , called name
+        , Attributes.attribute "aria-hidden" "true"
         ]
+
+
+{-| Lets the style sheet of a platform put its own image in place of this one.
+-}
+called : String -> Html.Attribute msg
+called =
+    Attributes.attribute "data-icon"

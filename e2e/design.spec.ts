@@ -33,3 +33,44 @@ test("a platform can restyle the app by giving the roles other values", async ({
     pseudo: "before",
   });
 });
+
+test("a platform can put its own image in place of an icon", async ({
+  page,
+}) => {
+  await page.goto("/timer");
+  const more = page.locator("[data-icon=more]").first();
+  const stopwatch = page.locator("[data-icon=stopwatch]");
+  await expect(stopwatch).toBeVisible();
+
+  await page.evaluate(() => {
+    document.documentElement.dataset["platform"] = "test";
+  });
+  await page.addStyleTag({
+    content: `:root[data-platform="test"] {
+      --color-ink: rgb(1 2 3);
+      --color-accent: rgb(4 5 6);
+      --icon-more: "";
+
+      [data-icon="more"], [data-icon="stopwatch"] {
+        background: currentColor;
+        mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'><path d='M0 0h1v1H0z'/></svg>") center / contain no-repeat;
+
+        > * {
+          display: none;
+        }
+      }
+
+      [data-icon="more"] {
+        display: inline-block;
+        width: 1em;
+        height: 1em;
+      }
+    }`,
+  });
+
+  await expect(more).toHaveCSS("background-color", "rgb(1, 2, 3)");
+  await expect(more).toHaveCSS("width", "24px");
+  await expect(stopwatch).toHaveCSS("background-color", "rgb(4, 5, 6)");
+  await expect(stopwatch).toHaveCSS("width", "24px");
+  await expect(stopwatch.locator("circle")).toBeHidden();
+});

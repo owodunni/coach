@@ -12,8 +12,8 @@ links =
 link : { title : String, detail : String, href : String } -> Html msg
 link { title, detail, href } =
     Html.a [ Attr.href href, Attr.class "flex min-h-11 flex-col gap-1 material-card rounded-row p-4" ]
-        [ Html.span [ Attr.class "font-semibold" ] [ Html.text title ]
-        , Html.span [ Attr.class "text-sm text-ink-soft" ] [ Html.text detail ]
+        [ Html.span [ Attr.class "font-strong" ] [ Html.text title ]
+        , Html.span [ Attr.class "text-detail text-ink-soft" ] [ Html.text detail ]
         ]
 
 
@@ -30,7 +30,7 @@ amounts =
 
 labelled : List { label : Html msg, content : List (Html msg) } -> Html msg
 labelled rows =
-    Html.ul [ Attr.class "flex flex-col gap-1 text-lg" ]
+    Html.ul [ Attr.class "flex flex-col gap-1 text-lead" ]
         (List.map
             (\{ label, content } ->
                 Html.li [] (Html.strong [] [ label ] :: Html.text " " :: content)

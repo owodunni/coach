@@ -58,7 +58,7 @@ viewZoomedIn links workout =
     viewHero titleOfIntroduction
         [ paragraph links "These are the words this app is built on. Each one here is a closer look at the one before."
         , Drawing.viewZoom links workout
-        , Html.p [ Attr.class "text-sm" ]
+        , Html.p [ Attr.class "text-detail" ]
             (LinkedText.view links "A round takes time. A set has no length: you do your repetitions and stop. Only a set with a time as its target has one. So the widths of the sets are only a sketch.")
         ]
 
@@ -74,7 +74,7 @@ viewPaths links articles paths =
                         |> List.filter (\{ definition } -> List.member definition path)
                         |> List.sortBy (\{ definition } -> positionIn path definition)
                         |> List.map viewConnections
-                        |> List.intersperse (Html.p [ Attr.class "text-center text-xl leading-none" ] [ Icon.down ])
+                        |> List.intersperse (Html.p [ Attr.class "text-center text-icon" ] [ Icon.down ])
                         |> Html.div [ Attr.class "flex flex-col gap-2" ]
                 )
                 paths
@@ -92,9 +92,9 @@ positionIn path definition =
 
 viewConnections : Article -> Html msg
 viewConnections { definition, parts } =
-    Html.div [ Attr.class "flex flex-col gap-1 rounded-card border-2 border-line p-3" ]
+    Html.div [ Attr.class "flex flex-col gap-1 rounded-card material-outline p-3" ]
         [ Html.h3 []
-            [ Html.a [ Attr.href (hrefOf definition), Attr.class "flex min-h-11 items-center text-subsection underline underline-offset-4" ] [ Html.text definition.title ] ]
+            [ Html.a [ Attr.href (hrefOf definition), Attr.class "flex min-h-11 items-center text-subsection link-title" ] [ Html.text definition.title ] ]
         , parts |> List.filterMap connection |> viewChips
         ]
 
@@ -122,10 +122,10 @@ viewChips chips =
         (List.map
             (\( definition, addition ) ->
                 Html.li []
-                    [ Html.a [ Attr.href (hrefOf definition), Attr.class "flex min-h-11 items-center rounded-row bg-pale px-3" ]
+                    [ Html.a [ Attr.href (hrefOf definition), Attr.class "flex min-h-11 items-center rounded-row bg-accent-soft px-3" ]
                         [ Html.span []
-                            [ Html.span [ Attr.class "font-semibold" ] [ Html.text definition.title ]
-                            , Html.span [ Attr.class "text-sm" ] [ Html.text addition ]
+                            [ Html.span [ Attr.class "font-strong" ] [ Html.text definition.title ]
+                            , Html.span [ Attr.class "text-detail" ] [ Html.text addition ]
                             ]
                         ]
                     ]
@@ -163,7 +163,7 @@ viewRx links { asPrescribed, scaled } =
         , Drawing.viewResult links asPrescribed
         , Html.h3 [ Attr.class "text-subsection" ] [ Html.text "Another athlete’s result" ]
         , Drawing.viewResult links scaled
-        , Html.p [ Attr.class "text-sm text-ink-soft" ] [ Html.text "43/30 kg means 43 for men and 30 for women." ]
+        , Html.p [ Attr.class "text-detail text-ink-soft" ] [ Html.text "43/30 kg means 43 for men and 30 for women." ]
         , viewFact links "Rx is for the block, not the whole workout" "You can do the strength Rx and scale the metcon."
         , viewFact links "A change has a reason" "A scaling says it was your level, a substitute that it was your equipment. Either way, the block is scaled."
         ]
@@ -225,7 +225,7 @@ viewScored links text measure =
     Html.p []
         (LinkedText.view links text
             ++ [ Html.text " "
-               , Html.strong [ Attr.class "font-semibold text-on-field-score" ]
+               , Html.strong [ Attr.class "font-strong text-on-hero-score" ]
                     (LinkedText.view links ("Score: " ++ Drawing.scoredBy measure ++ "."))
                ]
         )
@@ -245,8 +245,8 @@ viewFromLibraryToResult links =
              ]
                 |> List.indexedMap
                     (\index definition ->
-                        Html.li [ Attr.class "flex gap-3 border-t-2 border-line pt-3" ]
-                            [ Html.span [ Attr.class "w-6 shrink-0 text-2xl leading-tight font-bold", Attr.attribute "aria-hidden" "true" ] [ Html.text (String.fromInt (index + 1)) ]
+                        Html.li [ Attr.class "flex gap-3 separated-above pt-3" ]
+                            [ Html.span [ Attr.class "w-6 shrink-0 text-score", Attr.attribute "aria-hidden" "true" ] [ Html.text (String.fromInt (index + 1)) ]
                             , Html.div []
                                 [ Html.h3 [ Attr.class "text-subsection" ] (LinkedText.view links definition.title)
                                 , paragraph (Links.without (Article.route definition) links) definition.summary
@@ -286,8 +286,8 @@ viewArticle contents { definition, parts, picture } =
             Contents.links contents |> Links.without (Article.route definition)
     in
     Html.main_ []
-        [ viewHero definition.title [ Html.p [ Attr.class "text-lg" ] (LinkedText.view links definition.summary) ]
-        , Html.div [ Attr.class "mx-auto flex max-w-md flex-col gap-6 px-4 py-8" ]
+        [ viewHero definition.title [ Html.p [ Attr.class "text-lead" ] (LinkedText.view links definition.summary) ]
+        , Html.div [ Attr.class "mx-auto flex max-w-page flex-col gap-6 px-4 py-8" ]
             (List.map (paragraph links) definition.details
                 ++ [ viewScreens contents.introduction definition
                    , picture |> Maybe.map (Drawing.view links >> viewPart "For example") |> Maybe.withDefault (Html.text "")
@@ -361,7 +361,7 @@ viewParts links =
                     RowList.link { title = definition.title ++ quantityName quantity, detail = definition.summary, href = hrefOf definition }
 
                 Plain title ->
-                    Html.p [ Attr.class "px-4 py-1 font-semibold" ] (LinkedText.view links (title ++ quantityName quantity))
+                    Html.p [ Attr.class "px-4 py-1 font-strong" ] (LinkedText.view links (title ++ quantityName quantity))
         )
         >> RowList.view
 
@@ -422,13 +422,13 @@ viewGround ground content =
                     "bg-surface"
 
                 Pale ->
-                    "bg-pale"
+                    "bg-accent-soft"
 
                 Field ->
-                    "bg-field text-on-field"
+                    "bg-hero text-on-hero"
             )
         ]
-        [ Html.div [ Attr.class "mx-auto flex max-w-md flex-col gap-5 px-4 py-8" ] content ]
+        [ Html.div [ Attr.class "mx-auto flex max-w-page flex-col gap-5 px-4 py-8" ] content ]
 
 
 viewFact : Links Route -> String -> String -> Html msg

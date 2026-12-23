@@ -8,12 +8,12 @@ import UI.Icon as Icon
 
 primary : { label : String, onPress : msg } -> Html msg
 primary =
-    button "material-primary"
+    button (Attr.class "material-primary")
 
 
 secondary : { label : String, onPress : msg } -> Html msg
 secondary =
-    button "material-control"
+    button (Attr.class "material-control")
 
 
 {-| A cross. The label is for screen readers.
@@ -23,7 +23,7 @@ close { label, onPress } =
     Html.button
         [ Attr.type_ "button"
         , Attr.attribute "aria-label" label
-        , Attr.class "min-h-11 min-w-11 cursor-pointer rounded-button text-xl text-ink-soft"
+        , Attr.class "min-h-11 min-w-11 cursor-pointer rounded-button text-icon text-ink-soft"
         , Events.onClick onPress
         ]
         [ Icon.close ]
@@ -61,12 +61,12 @@ anchor attributes { label, href } =
         [ Html.text label ]
 
 
-button : String -> { label : String, onPress : msg } -> Html msg
+button : Html.Attribute msg -> { label : String, onPress : msg } -> Html msg
 button material { label, onPress } =
     Html.button
         [ Attr.type_ "button"
         , Attr.class "min-h-control cursor-pointer rounded-button px-4 text-button"
-        , Attr.class material
+        , material
         , Events.onClick onPress
         ]
         [ Html.text label ]

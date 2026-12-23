@@ -18,11 +18,10 @@ function addressOf(preview: string): string {
 }
 
 /**
- * Says when the native code of the newest APK changed. Not the link to the APK
- * itself, which is in Notice.elm and which a web page may not read.
+ * Describes the APKs. Not the links to them, which are in Notice.elm and which a
+ * web page may not read.
  */
-const newestApkDescription =
-  "https://api.github.com/repos/owodunni/coach/releases/tags/main-latest";
+const releases = "https://api.github.com/repos/owodunni/coach/releases/tags";
 
 const handledLinkKey = "handledPreviewLink";
 
@@ -113,8 +112,25 @@ async function openBuild(
     const signed = await download(addressOf(preview), "bundle.json");
     await show(await signed.text());
   } catch (error) {
-    const kind = error === "needsNewApp" ? "needsNewApp" : "previewFailed";
-    ports.buildNotices.send({ kind, preview });
+    if (error === "needsNewApp") {
+      const apk = (await hasNoApk(preview)) ? null : preview;
+      ports.buildNotices.send({ kind: "needsNewApp", preview: apk });
+    } else {
+      ports.buildNotices.send({ kind: "previewFailed", preview });
+    }
+  }
+}
+
+/** Then it leaves the native code alone, and the newest release can show it. */
+async function hasNoApk(preview: string): Promise<boolean> {
+  try {
+    const response = await fetch(`${releases}/previews`);
+    const { assets } = (await response.json()) as {
+      readonly assets: readonly { readonly name: string }[];
+    };
+    return !assets.some(({ name }) => name === `coach-${preview}.apk`);
+  } catch {
+    return false;
   }
 }
 
@@ -148,7 +164,7 @@ async function installNewestRelease(status: Status): Promise<void> {
 
 /** Most APKs differ only in their web code, which updates without them. */
 async function tellAboutNewApp(ports: Ports, status: Status): Promise<void> {
-  const response = await fetch(newestApkDescription);
+  const response = await fetch(`${releases}/main-latest`);
   const release = (await response.json()) as { readonly body: string };
   const changedAt = /nativeChangedAt: (\d+)/.exec(release.body)?.[1];
   if (Number(changedAt ?? 0) > status.apk.nativeChangedAt) {

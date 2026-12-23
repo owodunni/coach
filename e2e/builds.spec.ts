@@ -4,6 +4,8 @@ import { expect, test, type Page } from "@playwright/test";
 const release = "https://coach.jardoole.xyz";
 const newestApk =
   "https://api.github.com/repos/owodunni/coach/releases/tags/main-latest";
+const previewApks =
+  "https://api.github.com/repos/owodunni/coach/releases/tags/previews";
 const preview = "https://fix-timer.coach.jardoole.xyz";
 
 interface Shell {
@@ -204,6 +206,7 @@ test("opens a preview from its link, and leaves it", async ({ page }) => {
 
 test("offers the APK of a preview that needs one", async ({ page }) => {
   await serve(page, `${preview}/bundle.json`, "preview");
+  await serve(page, previewApks, { assets: [{ name: "coach-fix-timer.apk" }] });
   await openInApp(page, {
     link: "coach://preview/fix-timer",
     rejection: "needsNewApp",
@@ -211,6 +214,22 @@ test("offers the APK of a preview that needs one", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Download it" })).toHaveAttribute(
     "href",
     /previews\/coach-fix-timer\.apk$/,
+  );
+});
+
+test("offers the newest release when a preview has no APK of its own", async ({
+  page,
+}) => {
+  await serve(page, `${preview}/bundle.json`, "preview");
+  await serve(page, previewApks, { assets: [{ name: "coach-other.apk" }] });
+  await openInApp(page, {
+    link: "coach://preview/fix-timer",
+    debugApk: true,
+    rejection: "needsNewApp",
+  });
+  await expect(page.getByRole("link", { name: "Download it" })).toHaveAttribute(
+    "href",
+    /main-latest\/coach\.apk$/,
   );
 });
 

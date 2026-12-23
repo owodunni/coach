@@ -1,0 +1,82 @@
+import { invoke, isTauri } from "@tauri-apps/api/core";
+import { serverAddress } from "../Builds/updates.ts";
+import type { Ports, Saved } from "../Main.elm";
+
+/** The library as it was downloaded, and where from: a preview has its own. */
+interface Download {
+  readonly from: string;
+  readonly library: unknown;
+}
+
+const nothingOwn = { lastId: 0, exercises: [], blocks: [], workouts: [] };
+
+/** What was saved before, for the app to start with. */
+export async function loadSaved(): Promise<Saved> {
+  const [address, library, own, choices] = await Promise.all([
+    serverAddress().catch(() => null),
+    load("library").catch(() => null),
+    // Null when it cannot be read, so that Elm does not save over it.
+    load("own").then(
+      (saved) => saved ?? nothingOwn,
+      () => null,
+    ),
+    load("choices").catch(() => null),
+  ]);
+  return {
+    library: (library as Download | null)?.from === address ? library : null,
+    own,
+    choices,
+  };
+}
+
+export function connectStorage(ports: Ports): void {
+  ports.save.subscribe(({ name, content }) => {
+    save(name, JSON.stringify(content)).catch(() => {
+      ports.saveFailures.send(null);
+    });
+  });
+  void downloadLibrary(ports);
+  // Android keeps the app alive for days.
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      void downloadLibrary(ports);
+    }
+  });
+}
+
+/** Without a network, or a server that has one, the app keeps what it has. */
+async function downloadLibrary(ports: Ports): Promise<void> {
+  try {
+    const from = await serverAddress();
+    if (from === null) {
+      return;
+    }
+    // The browser sends the ETag, and answers from its cache when nothing changed.
+    const response = await fetch(`${from}/v1/library`, { cache: "no-cache" });
+    if (response.ok) {
+      const library = (await response.json()) as unknown;
+      ports.libraryDownloads.send({ from, library } satisfies Download);
+    }
+  } catch {
+    return;
+  }
+}
+
+async function load(name: string): Promise<unknown> {
+  const text = isTauri()
+    ? await invoke<string | null>("load_saved", { name })
+    : localStorage.getItem(browserKey(name));
+  return text === null ? null : (JSON.parse(text) as unknown);
+}
+
+async function save(name: string, text: string): Promise<void> {
+  if (isTauri()) {
+    await invoke("save", { name, text });
+  } else {
+    localStorage.setItem(browserKey(name), text);
+  }
+}
+
+function browserKey(name: string): string {
+  return `saved-${name}`;
+}

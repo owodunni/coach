@@ -1,4 +1,4 @@
-module Fuzzers exposing (attempt, filter, format, prescription, workout, workouts)
+module Fuzzers exposing (attempt, block, blocks, exercise, filter, format, prescription, workout, workoutOf, workouts)
 
 import Exercises.Equipment as Equipment
 import Exercises.Exercise exposing (Exercise)
@@ -6,11 +6,11 @@ import Fuzz exposing (Fuzzer)
 import NonEmpty exposing (NonEmpty)
 import Timer.Format exposing (Format(..))
 import Workouts.Attempt exposing (Attempt, Change(..))
-import Workouts.Block exposing (Block, Kind(..), MainBlock, MainKind(..))
+import Workouts.Block exposing (Block, Company(..), Kind(..), MainKind(..))
 import Workouts.Filter exposing (Filter, TimeLimit(..))
 import Workouts.Prescription exposing (Prescription, Round)
 import Workouts.Set exposing (Load(..), Set, Target(..))
-import Workouts.Workout exposing (Company(..), Workout)
+import Workouts.Workout as Workout exposing (Workout)
 
 
 format : Fuzzer Format
@@ -36,10 +36,49 @@ secondCount =
 
 workout : Fuzzer Workout
 workout =
-    Fuzz.map3 (Workout "test" "Test workout")
+    workoutOf (block exercise)
+
+
+{-| With the blocks in an order that makes a workout.
+-}
+workoutOf : Fuzzer Block -> Fuzzer Workout
+workoutOf someBlock =
+    Fuzz.map3
+        (\warmUp others main ->
+            { id = "test"
+            , name = "Test workout"
+            , blocks =
+                List.filter (.kind >> (/=) WarmUp) others
+                    ++ [ { main | kind = Main Metcon } ]
+                    |> List.append (warmUp |> Maybe.map (\found -> [ { found | kind = WarmUp } ]) |> Maybe.withDefault [])
+                    |> Workout.arrange
+                    |> Result.withDefault ( main, [] )
+            }
+        )
+        (Fuzz.maybe someBlock)
+        (Fuzz.listOfLengthBetween 0 3 someBlock)
+        someBlock
+
+
+blocks : Fuzzer (List Block)
+blocks =
+    Fuzz.listOfLengthBetween 0 8 (block exercise)
+        |> Fuzz.map (List.indexedMap (\index found -> { found | id = String.fromInt index }))
+
+
+block : Fuzzer Exercise -> Fuzzer Block
+block someExercise =
+    Fuzz.map5 (Block "test")
+        (Fuzz.constant "Test block")
+        kind
         (Fuzz.oneOfValues [ Solo, WithPartner ])
-        (Fuzz.maybe prescription)
-        (nonEmpty mainBlock)
+        (prescription someExercise)
+        (Fuzz.listOfLengthBetween 0 3 (Fuzz.intRange 0 8 |> Fuzz.map String.fromInt))
+
+
+kind : Fuzzer Kind
+kind =
+    Fuzz.oneOfValues [ WarmUp, SkillBlock, Main Strength, Main Metcon ]
 
 
 nonEmpty : Fuzzer a -> Fuzzer (NonEmpty a)
@@ -47,35 +86,25 @@ nonEmpty item =
     Fuzz.pair item (Fuzz.listOfLengthBetween 0 2 item)
 
 
-mainBlock : Fuzzer MainBlock
-mainBlock =
-    Fuzz.map3 MainBlock (Fuzz.listOfLengthBetween 0 2 prescription) mainKind prescription
-
-
-mainKind : Fuzzer MainKind
-mainKind =
-    Fuzz.oneOfValues [ Strength, Metcon ]
-
-
 attempt : Fuzzer Attempt
 attempt =
     Fuzz.map2 Attempt
-        (Fuzz.map2 Block (Fuzz.oneOf [ Fuzz.oneOfValues [ WarmUp, SkillBlock ], Fuzz.map Main mainKind ]) prescription)
+        (block exercise)
         (Fuzz.listOfLengthBetween 0 1 (Fuzz.map (\changed -> ( changed, Scale "lighter" )) exercise))
 
 
-prescription : Fuzzer Prescription
-prescription =
-    Fuzz.map2 Prescription format (nonEmpty round)
+prescription : Fuzzer Exercise -> Fuzzer Prescription
+prescription someExercise =
+    Fuzz.map2 Prescription format (nonEmpty (round someExercise))
 
 
-round : Fuzzer Round
-round =
-    nonEmpty set
+round : Fuzzer Exercise -> Fuzzer Round
+round someExercise =
+    nonEmpty (set someExercise)
 
 
-set : Fuzzer Set
-set =
+set : Fuzzer Exercise -> Fuzzer Set
+set someExercise =
     Fuzz.map4 Set
         (Fuzz.oneOf
             [ Fuzz.map Reps (Fuzz.intRange 1 100)
@@ -86,7 +115,7 @@ set =
             ]
         )
         (Fuzz.maybe (Fuzz.oneOfValues [ Heavy, Kilograms { men = 43, women = 30 } ]))
-        exercise
+        someExercise
         (Fuzz.maybe (Fuzz.oneOfValues [ "slow", "shared" ]))
 
 

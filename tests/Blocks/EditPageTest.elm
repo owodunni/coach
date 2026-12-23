@@ -1,0 +1,106 @@
+module Blocks.EditPageTest exposing (suite)
+
+import Blocks.EditPage as Page exposing (Effect(..), Msg(..))
+import Exercises.Library as Exercises
+import Expect
+import Fuzz exposing (Fuzzer)
+import Fuzzers
+import Html.Attributes as Attr
+import NonEmpty
+import Test exposing (Test)
+import Test.Html.Event as Event
+import Test.Html.Query as Query
+import Test.Html.Selector as Selector
+import Timer.Format as Format
+import Wiki.Links as Links
+import Workouts.Block exposing (Block)
+
+
+suite : Test
+suite =
+    Test.describe "Blocks.EditPage"
+        [ Test.fuzz2 (Fuzzers.block (Fuzz.oneOfValues Exercises.all)) (Fuzz.listOfLengthBetween 1 6 button) "the clock reaches every round that you add" <|
+            \block buttons ->
+                List.foldl press (Page.init { block | prescription = squats.prescription }) buttons
+                    |> .block
+                    |> roundsBeyondFormat
+                    |> Expect.equal 0
+        , Test.test "adds a round to a format that had only one" <|
+            \() ->
+                Page.init squats
+                    |> press "For time"
+                    |> press "Add a different round"
+                    |> .block
+                    |> Expect.all
+                        [ .prescription >> .rounds >> NonEmpty.length >> Expect.equal 2
+                        , roundsBeyondFormat >> Expect.equal 0
+                        ]
+        , Test.test "cannot be saved without a name" <|
+            \() ->
+                Page.init squats
+                    |> view
+                    |> Query.find [ Selector.tag "button", Selector.containing [ Selector.exactText "Save" ] ]
+                    |> Query.has [ Selector.disabled True ]
+        , Test.fuzz (Fuzzers.block (Fuzz.oneOfValues Exercises.all)) "saves what you see" <|
+            \block ->
+                Page.init { block | name = " Mine " }
+                    |> Page.update SavePressed
+                    |> Tuple.second
+                    |> Expect.equal (Save { block | name = "Mine" })
+        , Test.test "asks before it deletes" <|
+            \() ->
+                Page.init { squats | name = "Mine" }
+                    |> press "Delete"
+                    |> view
+                    |> Query.has [ Selector.text "Delete Mine for good?" ]
+        , Test.test "cannot be deleted while a workout uses it" <|
+            \() ->
+                Page.view (Links.fromNames []) { title = "Edit", canDelete = True, usedBy = [ "My workout" ] } { exercises = [], blocks = [] } (Page.init squats)
+                    |> Query.fromHtml
+                    |> Expect.all
+                        [ Query.has [ Selector.text "used by My workout" ]
+                        , Query.hasNot [ Selector.exactText "Delete" ]
+                        ]
+        ]
+
+
+squats : Block
+squats =
+    Page.blank Exercises.airSquat
+
+
+button : Fuzzer String
+button =
+    Fuzz.oneOfValues [ "Add a different round", "Add a set", "For time", "EMOM", "Intervals", "AMRAP", "Remove round 2", "Less" ]
+
+
+{-| The first button with that name, if there is one.
+-}
+press : String -> Page.Model -> Page.Model
+press name model =
+    [ Selector.containing [ Selector.exactText name ], Selector.attribute (Attr.attribute "aria-label" name) ]
+        |> List.filterMap
+            (\isNamed ->
+                view model
+                    |> Query.findAll [ Selector.tag "button", isNamed ]
+                    |> Query.first
+                    |> Event.simulate Event.click
+                    |> Event.toResult
+                    |> Result.toMaybe
+            )
+        |> List.head
+        |> Maybe.map (\msg -> Page.update msg model |> Tuple.first)
+        |> Maybe.withDefault model
+
+
+view : Page.Model -> Query.Single Msg
+view model =
+    Page.view (Links.fromNames []) { title = "Edit", canDelete = True, usedBy = [] } { exercises = Exercises.all, blocks = [] } model
+        |> Query.fromHtml
+
+
+roundsBeyondFormat : Block -> Int
+roundsBeyondFormat { prescription } =
+    Format.fixedRoundCount prescription.format
+        |> Maybe.map (\count -> max 0 (NonEmpty.length prescription.rounds - count))
+        |> Maybe.withDefault 0

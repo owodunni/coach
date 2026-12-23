@@ -128,7 +128,7 @@ viewRunning links actions running =
             List.filterMap identity
                 [ Maybe.map (viewPreview actions) preview
                 , viewOtherPreviews actions otherPreviews
-                , Just (viewBuild "Web app" (LinkedText.view links "The screens and the workouts. Updates by itself.") webApp [])
+                , Just (viewBuild "Web app" (LinkedText.view links "The screens. They update by themselves, and so do the workouts.") webApp [])
                 , Maybe.map viewApk apk
                 ]
 

@@ -2,6 +2,7 @@ module Workouts.ListPage exposing (Effect(..), Model, Msg, found, init, update, 
 
 import Html exposing (Html)
 import Html.Attributes as Attr
+import Library.Own as Own
 import NonEmpty exposing (NonEmpty)
 import Route exposing (Route)
 import UI.Button as Button
@@ -77,13 +78,17 @@ view links filter workouts model =
                 [] ->
                     Html.text ""
             ]
+        , Html.div [ Attr.class "grid grid-cols-2 gap-2" ]
+            [ Button.secondaryLink { label = "New workout", href = Route.toHref Route.NewWorkout }
+            , Button.secondaryLink { label = "All blocks", href = Route.toHref Route.Blocks }
+            ]
         , viewSummary links filter (List.length shown)
         , if List.isEmpty shown then
             Screen.message (LinkedText.view links (nothingFound filter model))
 
           else
             shown
-                |> List.map (\workout -> { title = workout.name, detail = Workout.describeWithNeeds workout, href = Route.toHref (Route.Workout workout.id) })
+                |> List.map (\workout -> { title = workout.name, detail = Own.sayWhenOwn workout (Workout.describeWithNeeds workout), href = Route.toHref (Route.Workout workout.id) })
                 |> RowList.links
         ]
 

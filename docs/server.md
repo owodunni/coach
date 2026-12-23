@@ -1,7 +1,8 @@
 # Server
 
 One Cloudflare Worker, `coach`, described in `cloudflare.config.ts`. It serves the
-web app at `coach.jardoole.xyz`, and has no code of its own yet.
+web app at `coach.jardoole.xyz`, and the [library](#the-library) under `/v1`. The code
+is in `server/`.
 
 ## Deploys
 
@@ -61,18 +62,125 @@ The dashboard cannot give production and previews different values.
 `--production-settings-environment-variables` and
 `--previews-base-config-environment-variables`.
 
-## Later: workouts and exercises
+## The library
 
-Not built. Limits were checked in December 2026.
+The exercises, blocks and workouts that everyone gets are in D1, Cloudflare's SQLite.
+Anyone can read them. Publishing needs a key, and is mostly done by Claude Code, with
+the skill in `.claude/skills/publish/`.
 
-- **D1** (SQLite) holds them, because we filter by equipment and time. R2 cannot be
-  searched.
-- The phone keeps a copy. The app must work without the server.
-- Everyone can read the shared library. Only an admin can publish to it, and the
-  Worker checks that for every request. A secret code on the phone is enough to
-  start with.
-- Your own workouts stay on the phone, never on the server, so nobody else's content
-  needs moderating. Android backs up the app's files, up to 25 MB.
-- Workouts from a box are published to everyone. Ask the box first, and write them in
-  our own words.
-- The free plan allows 100,000 requests a day, and 10 ms of CPU for each.
+### A ledger
+
+It works like a bank's books: you never edit a balance, you post a transaction. The
+only way to change the library is to add a **publication**. It adds a new version of
+each item it is about, and the old versions stay. A mistake is undone by a
+**reversal**, which is a publication too.
+
+| Request                                | Key | Does                                                  |
+| -------------------------------------- | --- | ----------------------------------------------------- |
+| `GET /v1/library`                      |     | Everything, in its newest version. What the app reads |
+| `GET /v1/workouts`                     |     | One collection. Also `exercises` and `blocks`         |
+| `GET /v1/workouts/{id}`                |     | The newest version of one item                        |
+| `GET /v1/workouts/{id}/versions`       | yes | Every version, newest first                           |
+| `GET /v1/publications`                 | yes | The ledger, 20 at a time, newest first                |
+| `POST /v1/publications`                | yes | Publishes                                             |
+| `GET /v1/publications/{id}`            | yes | One publication                                       |
+| `POST /v1/publications/{id}/reversals` | yes | Puts back what it replaced                            |
+
+There is no `PUT`, `PATCH` or `DELETE`.
+
+```http
+POST /v1/publications
+Authorization: Bearer coach_…
+Idempotency-Key: 5f0c2f6e-3a52-4d0b-9f43-0b7a3c1f7a55
+
+{
+  "description": "A short strength workout",
+  "entries": [
+    {
+      "collection": "workouts",
+      "id": "heavy-only",
+      "replaces": null,
+      "status": "active",
+      "content": {
+        "id": "heavy-only",
+        "name": "Heavy only",
+        "blocks": ["hinge-practice", "heavy-deadlifts"]
+      }
+    }
+  ]
+}
+```
+
+- **All of it or nothing.** A new exercise, a block with it and a workout with that
+  block go in one publication, of at most 50 entries.
+- **`replaces`** is the version you changed, or null for something new. If someone else
+  was first, the answer is 409: read it again.
+- **`Idempotency-Key`** makes it safe to try again. The same key and body publish once,
+  and the second answer has `Idempotency-Replayed: true`.
+- **To retire** an item, send `"status": "retired"` without a `content`. The app stops
+  offering it, and still has it for whatever uses it.
+- **Errors** are `application/problem+json` ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)).
+  Go by the `type`, and read the `detail`.
+- **The Worker reads every publication with the app's own Elm code**
+  (`src/Library/Check.elm`), and refuses what the app could not read or run.
+
+### When a key leaks
+
+Whoever has it can add publications, up to 200 entries a day, until you revoke it. They
+cannot change or delete anything: the Worker has no code for it, and triggers in the
+database refuse it. Revoke the key, and reverse what it published:
+
+```sql
+UPDATE keys SET revoked_at = datetime('now') WHERE name = 'claude-code'
+```
+
+A key says who published. The database has only its hash. This does not protect against
+a leaked Cloudflare token, which can delete the database itself. D1's Time Travel can
+bring back an earlier state, but not a deleted database.
+
+### Set it up
+
+A deploy creates the two databases, `coach-library` for main and
+`coach-library-previews` for every preview, so that the code of a branch never
+touches the real one. The build token in Cloudflare needs permission to edit D1.
+Then, for each of them:
+
+```sh
+pnpm exec cf d1 list                                                  # the ids
+pnpm exec cf d1 migrations apply <database-id> --dir server/migrations
+pnpm run key:new claude-code                                          # and run what it prints
+```
+
+Give the key to Claude Code as a network secret for the host, never in a chat. A new
+migration has to be applied by hand too, before the code that needs it is on main.
+
+Until a database is set up, `/v1/library` fails and the app keeps the library it has.
+That is also how `pnpm run dev` starts.
+
+### On the phone
+
+The app works without the server. It starts with the library that is compiled in
+(`Workouts/Library.elm`, `Exercises/Library.elm`), downloads the newest at every start
+and when you come back to it, and saves that. An item that this version of the app
+cannot read is left out, with what is made of it. An APK built on a computer keeps the
+library of its own code.
+
+Rust saves three files (`src-tauri/src/saved.rs`), and a browser uses its local storage:
+
+- `library`: the last download.
+- `own`: your own workouts, blocks and exercises. They never leave the phone, so nobody
+  else's content needs moderating. Android backs up the app's files, up to 25 MB. An
+  item that the app cannot read is kept as it is, for a version that can.
+- `choices`: which workouts today's is picked from. They are chosen once a day, so that
+  a download does not change the workout of the day.
+
+Your own ids start with `own-`, and the server refuses those.
+
+### Limits
+
+Checked in December 2026. The free plan allows 100,000 requests a day, and 10 ms of CPU
+for each. Reading the library is cheap when nothing changed: the answer is a 304.
+Publishing runs the Elm check on the whole library, and is the first to outgrow this.
+
+Workouts from a box are published to everyone. Ask the box first, and write them in our
+own words.

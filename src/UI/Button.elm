@@ -1,4 +1,4 @@
-module UI.Button exposing (close, disabled, externalLink, icon, iconWithCount, link, primary, quiet, secondary, secondaryIcon)
+module UI.Button exposing (close, disabled, externalLink, icon, iconWithCount, link, primary, quiet, secondary, secondaryIcon, secondaryLink)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -87,21 +87,27 @@ disabled label =
 
 link : { label : String, href : String } -> Html msg
 link =
-    anchor []
+    anchor (Attr.class "material-primary") []
+
+
+secondaryLink : { label : String, href : String } -> Html msg
+secondaryLink =
+    anchor (Attr.class "material-control") []
 
 
 {-| Opens in the browser instead of the app.
 -}
 externalLink : { label : String, href : String } -> Html msg
 externalLink =
-    anchor [ Attr.target "_blank", Attr.rel "noreferrer" ]
+    anchor (Attr.class "material-primary") [ Attr.target "_blank", Attr.rel "noreferrer" ]
 
 
-anchor : List (Html.Attribute msg) -> { label : String, href : String } -> Html msg
-anchor attributes { label, href } =
+anchor : Html.Attribute msg -> List (Html.Attribute msg) -> { label : String, href : String } -> Html msg
+anchor material attributes { label, href } =
     Html.a
         (Attr.href href
-            :: Attr.class "flex material-primary min-h-control items-center justify-center rounded-button px-5 text-button"
+            :: Attr.class "flex min-h-control items-center justify-center rounded-button px-5 text-center text-button"
+            :: material
             :: attributes
         )
         [ Html.text label ]

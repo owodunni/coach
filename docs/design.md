@@ -8,8 +8,9 @@ place, and later give iOS its own look. Views say what a thing is, not how it lo
 1. **Use a function from `UI/`** if one fits:
    - `Button`: `primary` for the one thing to do next, `secondary` for the rest,
      `secondaryIcon` for one beside a button or a field, `quiet` for a small one beside a
-     title or a text, `close`, `icon`, `iconWithCount`, `disabled`, and `link` or
-     `externalLink` for a link that looks like a button
+     title or a text, `close`, `icon`, `iconWithCount`, `disabled`, and `link`,
+     `secondaryLink` or `externalLink` for a link that looks like a button. `DeleteButton`
+     asks once more, and `SaveButton` says why something cannot be saved yet
    - `Screen`: `view` for a page with its title, `viewWithActions` for one that ends in a
      wide button, which stays at the bottom, `viewTitle` for a page that draws the rest
      itself, `section`, `sectionUnlessEmpty`, `card` and `message`. `Main` puts the way
@@ -22,7 +23,8 @@ place, and later give iOS its own look. Views say what a thing is, not how it lo
    - `Sheet`: what comes up from the bottom, over the screen, and goes when you swipe it
      down. `Main` opens it with an address of its own, so that Android's back button
      closes it
-   - `Choice`, `Stepper`, `NumberField` and `SearchField` for input
+   - `Choice`, `Stepper`, `NumberField`, `TextField` and `SearchField` for input, `Select`
+     for more options than `Choice` has room for, and `Picker` to choose several
    - `Icon`, and `Link`: `icon` for an icon to tap, `external` for another site
 2. **Otherwise combine a material, a shape and a size**, as in
    `material-card rounded-card p-5`. Markup used twice becomes a function in `UI/`.

@@ -1,4 +1,5 @@
 mod builds;
+mod saved;
 
 /// # Panics
 ///
@@ -12,6 +13,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_deep_link::init())
         .plugin(builds::assets::load_downloaded(builds.clone()))
+        .plugin(saved::open_folder())
         .manage(builds)
         .invoke_handler(tauri::generate_handler![
             builds::build_status,
@@ -19,6 +21,8 @@ pub fn run() {
             builds::install_update,
             builds::start_preview,
             builds::show_installed,
+            saved::load_saved,
+            saved::save,
         ])
         .run(context)
         .expect("error while running tauri application");

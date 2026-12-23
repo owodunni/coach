@@ -1,9 +1,11 @@
 module Library.Page exposing (Model, Msg(..), init, update, view)
 
+import Exercises.Exercise as Exercises
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Library.Entry as Entry exposing (Entry, Topic(..))
 import Route
+import UI.Button as Button
 import UI.Choice as Choice
 import UI.RowList as RowList
 import UI.Screen as Screen
@@ -41,8 +43,8 @@ update msg model =
             { model | onlyAbout = topic }
 
 
-view : Contents -> Model -> Html Msg
-view contents model =
+view : Contents -> List Exercises.Exercise -> Model -> Html Msg
+view contents exercises model =
     Screen.view (LinkedText.viewWord (Contents.links contents) (Word.definition Glossary.library) "Library")
         [ SearchField.view { label = "Search exercises and words", value = model.search, onInput = SearchTyped }
         , Choice.viewUntitled
@@ -51,12 +53,15 @@ view contents model =
                 [ ( "All", Nothing ), ( "Exercises", Just Exercise ), ( "Words", Just Word ) ]
                     |> List.map (\( label, topic ) -> { label = label, chosen = model.onlyAbout == topic, onPress = TopicChosen topic })
             }
-        , if String.trim model.search == "" && model.onlyAbout /= Just Exercise then
-            viewIntroduction
+        , if String.trim model.search /= "" then
+            Html.text ""
+
+          else if model.onlyAbout == Just Exercise then
+            Button.secondaryLink { label = "New exercise", href = Route.toHref Route.NewExercise }
 
           else
-            Html.text ""
-        , case Entry.all contents |> List.filter (isShown model.onlyAbout) |> Entry.search model.search of
+            viewIntroduction
+        , case Entry.all exercises contents |> List.filter (isShown model.onlyAbout) |> Entry.search model.search of
             [] ->
                 Screen.message [ Html.text (nothingFound model.onlyAbout) ]
 

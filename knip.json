@@ -1,5 +1,5 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": ["cloudflare.config.ts"],
+  "entry": ["cloudflare.config.ts", "server/worker.ts"],
   "ignoreBinaries": ["go", "shellcheck"]
 }

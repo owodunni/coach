@@ -35,6 +35,8 @@ The wiki links a word wherever it is mentioned, so use each word in one meaning 
 | Performance log               | Result             | Plainer                               |
 | Skill level                   | Level              | A skill is a small exercise           |
 | Scaling, for lack of kit      | Substitute         | It depends on equipment, not on level |
+| Link, match, between blocks   | Pairing            | A link leads to another page          |
+| Generated, random             | Composed           | It follows the pairings               |
 | WOD                           | Workout of the day | Spell it out                          |
 | Box, for the equipment        | Plyo box           | A box is a gym                        |
 

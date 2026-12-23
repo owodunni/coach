@@ -13,7 +13,7 @@ import Wiki.Links as Links
 import Workouts.Attempt as Attempt
 import Workouts.Library
 import Workouts.Page as Page exposing (Effect(..), Model, Msg)
-import Workouts.Workout as Workout exposing (Workout)
+import Workouts.Workout exposing (Workout)
 
 
 suite : Test
@@ -24,7 +24,7 @@ suite =
                 Page.init
                     |> press "Start the clock" workout
                     |> Tuple.second
-                    |> Expect.equal (StartClock (Workout.blocks workout |> NonEmpty.map (Attempt.start (\_ -> Nothing))))
+                    |> Expect.equal (StartClock (workout.blocks |> NonEmpty.map (Attempt.start (\_ -> Nothing))))
         , Test.test "says that one block is Rx, but only counts several" <|
             \() ->
                 Expect.all
@@ -57,7 +57,7 @@ suite =
 
 cindy : Workout
 cindy =
-    Workouts.Library.find "cindy" |> Maybe.withDefault heavyFives
+    Workouts.Library.all |> List.filter (.id >> (==) "cindy") |> List.head |> Maybe.withDefault heavyFives
 
 
 heavyFives : Workout

@@ -6,31 +6,24 @@ import Expect
 import NonEmpty
 import Test exposing (Test)
 import Timer.Format as Format
-import Workouts.Block exposing (Block, Kind(..))
+import Workouts.Block as Block exposing (Block, Kind(..))
 import Workouts.Library as Library
 import Workouts.Prescription as Prescription
-import Workouts.Workout as Workout exposing (Workout)
+import Workouts.Workout exposing (Workout)
 
 
 suite : Test
 suite =
     Test.describe "Workouts.Library"
-        [ Test.test "finds every workout by its own id" <|
+        [ Test.test "every exercise can be looked up" <|
             \() ->
-                Library.all
-                    |> List.filterMap (.id >> Library.find)
-                    |> Expect.equal Library.all
-        , Test.test "every exercise can be looked up" <|
-            \() ->
-                Library.all
-                    |> List.concatMap blocks
+                Library.blocks
                     |> List.concatMap exercises
-                    |> List.filter (\exercise -> Exercises.find exercise.id /= Just exercise)
+                    |> List.filter (\exercise -> not (List.member exercise Exercises.all))
                     |> Expect.equal []
         , Test.test "no block has rounds that its format never reaches" <|
             \() ->
-                Library.all
-                    |> List.concatMap blocks
+                Library.blocks
                     |> List.filter
                         (\{ prescription } ->
                             Format.fixedRoundCount prescription.format
@@ -43,12 +36,35 @@ suite =
                 Library.all
                     |> List.concatMap (blocks >> skillsNothingNeeds)
                     |> Expect.equal []
+        , Test.test "every workout is made of blocks that can be looked up" <|
+            \() ->
+                Library.all
+                    |> List.concatMap blocks
+                    |> List.filter (\block -> not (List.member block Library.blocks))
+                    |> Expect.equal []
+        , Test.test "every pairing is with a block that can be looked up" <|
+            \() ->
+                Library.blocks
+                    |> List.concatMap .pairings
+                    |> List.filter (\id -> not (List.any (\block -> block.id == id) Library.blocks))
+                    |> Expect.equal []
+        , Test.test "a skill block is paired only with blocks that need its skill" <|
+            \() ->
+                Library.blocks
+                    |> List.filter (.kind >> (==) SkillBlock)
+                    |> List.concatMap
+                        (\skillBlock ->
+                            Library.blocks
+                                |> List.filter (Block.arePaired skillBlock)
+                                |> List.concatMap (\block -> skillsNothingNeeds [ skillBlock, block ])
+                        )
+                    |> Expect.equal []
         ]
 
 
 blocks : Workout -> List Block
 blocks =
-    Workout.blocks >> NonEmpty.toList
+    .blocks >> NonEmpty.toList
 
 
 exercises : Block -> List Exercise

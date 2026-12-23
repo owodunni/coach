@@ -25,6 +25,13 @@ declare module "*.elm" {
     readonly theme: string | null;
   }
 
+  /** `Library/Storage.elm` reads them. */
+  export interface Saved {
+    readonly library: unknown;
+    readonly own: unknown;
+    readonly choices: unknown;
+  }
+
   export interface Ports {
     readonly buildNotices: {
       send: (notice: Notice) => void;
@@ -67,11 +74,50 @@ declare module "*.elm" {
         }) => void,
       ) => void;
     };
+    readonly save: {
+      subscribe: (
+        callback: (file: {
+          readonly name: string;
+          readonly content: unknown;
+        }) => void,
+      ) => void;
+    };
+    readonly saveFailures: {
+      send: (nothing: null) => void;
+    };
+    readonly libraryDownloads: {
+      send: (download: unknown) => void;
+    };
   }
 
   export const Elm: {
     readonly Main: {
-      init: (options: { readonly flags: LookIds }) => { readonly ports: Ports };
+      init: (options: {
+        readonly flags: { readonly look: LookIds; readonly saved: Saved };
+      }) => {
+        readonly ports: Ports;
+      };
+    };
+    /** Compiled by itself, for the server. */
+    readonly Library: {
+      readonly Check: {
+        init: () => {
+          readonly ports: {
+            readonly libraries: { send: (library: unknown) => void };
+            readonly problems: {
+              subscribe: (
+                callback: (
+                  problems: readonly {
+                    readonly collection: string;
+                    readonly id: string;
+                    readonly detail: string;
+                  }[],
+                ) => void,
+              ) => void;
+            };
+          };
+        };
+      };
     };
   };
 }

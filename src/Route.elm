@@ -7,8 +7,16 @@ type Route
     = Today
     | Workouts
     | Workout String
+    | NewWorkout
+    | EditWorkout String
+    | Blocks
+    | Block String
+    | NewBlock
+    | EditBlock String
     | Library
     | Exercise String
+    | NewExercise
+    | EditExercise String
     | Timer
     | Wiki
     | Article String
@@ -28,11 +36,35 @@ toHref route =
         Workout id ->
             "/workouts/" ++ id
 
+        NewWorkout ->
+            "/workouts/new"
+
+        EditWorkout id ->
+            "/workouts/" ++ id ++ "/edit"
+
+        Blocks ->
+            "/blocks"
+
+        Block id ->
+            "/blocks/" ++ id
+
+        NewBlock ->
+            "/blocks/new"
+
+        EditBlock id ->
+            "/blocks/" ++ id ++ "/edit"
+
         Library ->
             "/library"
 
         Exercise id ->
             "/exercises/" ++ id
+
+        NewExercise ->
+            "/exercises/new"
+
+        EditExercise id ->
+            "/exercises/" ++ id ++ "/edit"
 
         Timer ->
             "/timer"
@@ -74,14 +106,38 @@ fromUrl url =
         [ "", "workouts" ] ->
             Workouts
 
+        [ "", "workouts", "new" ] ->
+            NewWorkout
+
+        [ "", "workouts", id, "edit" ] ->
+            EditWorkout id
+
         [ "", "workouts", id ] ->
             Workout id
+
+        [ "", "blocks" ] ->
+            Blocks
+
+        [ "", "blocks", "new" ] ->
+            NewBlock
+
+        [ "", "blocks", id, "edit" ] ->
+            EditBlock id
+
+        [ "", "blocks", id ] ->
+            Block id
 
         [ "", "library" ] ->
             Library
 
         [ "", "exercises" ] ->
             Library
+
+        [ "", "exercises", "new" ] ->
+            NewExercise
+
+        [ "", "exercises", id, "edit" ] ->
+            EditExercise id
 
         [ "", "exercises", id ] ->
             Exercise id

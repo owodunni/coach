@@ -16,7 +16,7 @@ suite =
             \chosen workout ->
                 if Filter.matches chosen workout then
                     Expect.all
-                        [ \() -> workout.company |> Expect.equal chosen.company
+                        [ \() -> Workout.company workout |> Expect.equal chosen.company
                         , \() -> Workout.equipment workout |> List.filter (\item -> not (List.member item chosen.equipment)) |> Expect.equal []
                         , \() ->
                             case chosen.time of

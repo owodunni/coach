@@ -1,0 +1,84 @@
+module Library.Collection exposing (Collection, Items, blockUsers, exerciseUsers, findBlock, findExercise, findWorkout, known, withOwn)
+
+import Exercises.Exercise as Exercise exposing (Exercise)
+import NonEmpty
+import Workouts.Block exposing (Block)
+import Workouts.Prescription as Prescription
+import Workouts.Workout exposing (Workout)
+
+
+type alias Items =
+    { exercises : List Exercise
+    , blocks : List Block
+    , workouts : List Workout
+    }
+
+
+{-| What is retired is for the exercises, blocks and workouts that still need it.
+-}
+type alias Collection =
+    { exercises : List Exercise
+    , blocks : List Block
+    , workouts : List Workout
+    , retired : Items
+    }
+
+
+withOwn : Items -> Collection -> Collection
+withOwn own collection =
+    { collection
+        | exercises = own.exercises ++ collection.exercises
+        , blocks = own.blocks ++ collection.blocks
+        , workouts = own.workouts ++ collection.workouts
+    }
+
+
+{-| Everything, with what is retired.
+-}
+known : Collection -> Items
+known { exercises, blocks, workouts, retired } =
+    { exercises = exercises ++ retired.exercises
+    , blocks = blocks ++ retired.blocks
+    , workouts = workouts ++ retired.workouts
+    }
+
+
+findExercise : String -> Collection -> Maybe Exercise
+findExercise id =
+    known >> .exercises >> find id
+
+
+findBlock : String -> Collection -> Maybe Block
+findBlock id =
+    known >> .blocks >> find id
+
+
+findWorkout : String -> Collection -> Maybe Workout
+findWorkout id =
+    .workouts >> find id
+
+
+find : String -> List { a | id : String } -> Maybe { a | id : String }
+find id =
+    List.filter (\item -> item.id == id) >> List.head
+
+
+{-| The names of what would be incomplete without the exercise.
+-}
+exerciseUsers : String -> Collection -> List String
+exerciseUsers id { exercises, blocks } =
+    let
+        isIt : Exercise -> Bool
+        isIt exercise =
+            exercise.id == id
+    in
+    (exercises |> List.filter (\exercise -> List.any isIt (Exercise.skills exercise ++ Exercise.substitutes exercise)) |> List.map .name)
+        ++ (blocks |> List.filter (.prescription >> Prescription.allSets >> List.any (.exercise >> isIt)) |> List.map .name)
+
+
+{-| The workouts that would be incomplete without the block.
+-}
+blockUsers : String -> Collection -> List Workout
+blockUsers id { workouts } =
+    workouts
+        |> List.filter (.blocks >> NonEmpty.toList >> List.any (\block -> block.id == id))

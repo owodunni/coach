@@ -1,6 +1,7 @@
 module Library.Entry exposing (Entry, Topic(..), all, search)
 
 import Exercises.Exercise exposing (Exercise)
+import Library.Own as Own
 import Route exposing (Route)
 import Search
 import Wiki.Article as Article exposing (Article)
@@ -20,16 +21,18 @@ type Topic
     | Word
 
 
-all : Contents -> List Entry
-all contents =
-    List.map fromExercise contents.exercises
+{-| The exercises can be more than those the wiki knows: your own are among them.
+-}
+all : List Exercise -> Contents -> List Entry
+all exercises contents =
+    List.map fromExercise exercises
         ++ List.map fromArticle (Contents.articles contents)
         |> List.sortBy (.title >> String.toLower)
 
 
 fromExercise : Exercise -> Entry
-fromExercise { id, name, summary } =
-    { title = name, summary = summary, topic = Exercise, route = Route.Exercise id }
+fromExercise ({ id, name, summary } as exercise) =
+    { title = name, summary = Own.sayWhenOwn exercise summary, topic = Exercise, route = Route.Exercise id }
 
 
 fromArticle : Article -> Entry

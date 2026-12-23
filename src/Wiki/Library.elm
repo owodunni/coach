@@ -12,14 +12,14 @@ import Wiki.Glossary as Glossary
 import Wiki.Parts exposing (Parts, anyNumber, both, called, endOneOf, endRecord, field, inWords, knownAs, madeWith, notShown, numberOf, one, oneOf, oneOrMore, optional, or, record, secondsOf, with)
 import Wiki.Picture exposing (Picture(..))
 import Workouts.Attempt exposing (Attempt, Change(..), Rating(..))
-import Workouts.Block exposing (Block, Kind(..), MainBlock, MainKind(..))
+import Workouts.Block exposing (Block, Company(..), Kind(..), MainKind(..))
 import Workouts.BlockResult exposing (BlockResult)
 import Workouts.Filter exposing (Filter, TimeLimit(..))
 import Workouts.Library
 import Workouts.Prescription exposing (Prescription)
 import Workouts.Score exposing (Measure(..), Score(..))
 import Workouts.Set exposing (Load(..), Set, Target(..))
-import Workouts.Workout exposing (Company(..), Workout)
+import Workouts.Workout exposing (Workout)
 
 
 all : List Article
@@ -56,19 +56,23 @@ thePlan =
         (record Workout
             |> field .id notShown
             |> field .name (called "Name")
-            |> field .company (one Glossary.company)
-            |> field .warmUp (optional (one Glossary.prescription |> knownAs Glossary.warmUp))
-            |> field .mainBlocks (oneOrMore (one Glossary.mainBlock))
+            |> field .blocks (oneOrMore (one Glossary.block))
             |> endRecord
         )
         |> Article.withPicture (Zoom Examples.introduction.zoomedIn)
     , Article.about Glossary.block
         (record Block
+            |> field .id notShown
+            |> field .name (called "Name")
             |> field .kind (one Glossary.kind)
+            |> field .company (one Glossary.company)
             |> field .prescription (one Glossary.prescription)
+            |> field .pairings (anyNumber (one Glossary.pairing))
             |> endRecord
         )
         |> Article.withPicture (Blocks Workouts.Library.heavyFives)
+    , Article.about Glossary.pairing
+        inWords
     , Article.about Glossary.kind
         (oneOf
             (\warmUp skillBlock main value ->
@@ -82,25 +86,20 @@ thePlan =
                     Main _ ->
                         main
             )
-            |> or (one Glossary.kind |> knownAs Glossary.warmUp)
-            |> or (one Glossary.kind |> knownAs Glossary.skillBlock)
-            |> or (one Glossary.kind |> knownAs Glossary.mainBlock)
+            |> or (one Glossary.warmUp)
+            |> or (one Glossary.skillBlock)
+            |> or (one Glossary.mainBlock)
             |> endOneOf
         )
         |> Article.withPicture (Blocks Workouts.Library.heavyFives)
     , Article.about Glossary.warmUp
-        (madeWith (Block WarmUp) |> with (one Glossary.prescription))
+        (madeWith WarmUp)
         |> Article.withPicture (Blocks Workouts.Library.heavyFives)
     , Article.about Glossary.skillBlock
-        (madeWith (Block SkillBlock) |> with (one Glossary.prescription))
+        (madeWith SkillBlock)
         |> Article.withPicture (Blocks Workouts.Library.heavyFives)
     , Article.about Glossary.mainBlock
-        (record MainBlock
-            |> field .skillBlocks (anyNumber (one Glossary.prescription |> knownAs Glossary.skillBlock))
-            |> field .kind strengthOrMetcon
-            |> field .prescription (one Glossary.prescription)
-            |> endRecord
-        )
+        (madeWith Main |> with strengthOrMetcon)
         |> Article.withPicture (Blocks Workouts.Library.heavyFives)
     , Article.about Glossary.strength
         (madeWith Strength)
@@ -454,6 +453,7 @@ aroundTheWorkout =
     [ Article.idea Glossary.athlete
     , Article.idea Glossary.box
     , Article.idea Glossary.library
+    , Article.idea Glossary.ownWorkout
     , Article.about Glossary.filter
         (record Filter
             |> field .time timeLimit
@@ -462,6 +462,7 @@ aroundTheWorkout =
             |> endRecord
         )
     , Article.idea Glossary.workoutOfTheDay
+    , Article.idea Glossary.composedWorkout
     , Article.idea Glossary.briefing
     , Article.idea Glossary.wiki
     ]

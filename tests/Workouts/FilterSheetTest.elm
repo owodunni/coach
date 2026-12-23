@@ -10,9 +10,9 @@ import Test.Html.Event as Event
 import Test.Html.Query as Query
 import Test.Html.Selector as Selector exposing (Selector)
 import Wiki.Links as Links
+import Workouts.Block exposing (Company(..))
 import Workouts.Filter as Filter exposing (Filter, TimeLimit(..))
 import Workouts.FilterSheet as FilterSheet exposing (Msg(..))
-import Workouts.Workout exposing (Company(..))
 
 
 suite : Test

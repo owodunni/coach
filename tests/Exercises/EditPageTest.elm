@@ -1,0 +1,55 @@
+module Exercises.EditPageTest exposing (suite)
+
+import Exercises.EditPage as Page exposing (Effect(..), Msg(..))
+import Exercises.Library as Exercises
+import Expect
+import Fuzz
+import Test exposing (Test)
+import Test.Html.Query as Query
+import Test.Html.Selector as Selector
+import Wiki.Links as Links
+
+
+suite : Test
+suite =
+    Test.describe "Exercises.EditPage"
+        [ Test.fuzz (Fuzz.oneOfValues Exercises.all) "saves an exercise as it was when nothing changed" <|
+            \exercise ->
+                Page.init exercise
+                    |> Page.update SavePressed
+                    |> Tuple.second
+                    |> Expect.equal (Save exercise)
+        , Test.test "makes a step of every line that says something" <|
+            \() ->
+                Page.init Exercises.airSquat
+                    |> Page.update (StepsTyped "Sit down. \n\n  Stand up.\n")
+                    |> Tuple.first
+                    |> Page.update SavePressed
+                    |> Tuple.second
+                    |> Expect.equal (Save (withSteps [ "Sit down.", "Stand up." ] Exercises.airSquat))
+        , Test.test "does not offer an exercise that needs this one" <|
+            \() ->
+                view [] (Page.init Exercises.hipHinge)
+                    |> Expect.all
+                        [ Query.hasNot [ Selector.tag "option", Selector.exactText Exercises.deadlift.name ]
+                        , Query.has [ Selector.tag "option", Selector.exactText Exercises.airSquat.name ]
+                        ]
+        , Test.test "cannot be deleted while something uses it" <|
+            \() ->
+                view [ "Mine" ] (Page.init Exercises.airSquat)
+                    |> Expect.all
+                        [ Query.has [ Selector.text "used by Mine" ]
+                        , Query.hasNot [ Selector.exactText "Delete" ]
+                        ]
+        ]
+
+
+withSteps : List String -> { a | steps : List String } -> { a | steps : List String }
+withSteps steps exercise =
+    { exercise | steps = steps }
+
+
+view : List String -> Page.Model -> Query.Single Msg
+view usedBy model =
+    Page.view (Links.fromNames []) { title = "Edit", canDelete = True, usedBy = usedBy } Exercises.all model
+        |> Query.fromHtml

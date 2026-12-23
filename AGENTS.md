@@ -1,7 +1,7 @@
 # Agent guide
 
 Coach is a Tauri 2 app for Android: the UI is Elm and Tailwind, the backend
-is Rust. `docs/product.md` says what it is for;
+is Rust. A Cloudflare Worker serves the library. `docs/product.md` says what it is for;
 `src/Wiki/Glossary.elm` defines the words we use; `docs/todo.md` lists what to
 build next; `docs/server.md` covers updates and the server; `docs/design.md`
 explains the design system. Take a finished task
@@ -72,12 +72,15 @@ src/
     Library.elm     the workouts, exercises or wiki articles the app comes with
   Library/          the Library tab: lists and searches the exercises and words
   Clock/Sound.elm   a port, played by Clock/sound.ts
+  Library/          the library and your own, as they are saved and downloaded;
+                    Storage.elm is the port to storage.ts, and Check.elm runs on the server
   Builds/           updates and previews; Shell.elm is the port to updates.ts
   Settings/         light, dark and the themes, put on by wear.ts, and which
                     commits are running
   UI/               controls that know nothing about any feature
   style.css         the design system
 src-tauri/src/      the Android shell; builds.rs picks the web app to run
+server/             the Worker with the library, and the migrations of its database
 .cloudflare/        names previews, and signs the web build for the app
 tests/              mirrors src/: src/A/B.elm is tested by tests/A/BTest.elm;
                     UI/ is tested through the pages that use it
@@ -90,7 +93,7 @@ e2e/                what someone using the app sees, one spec per feature;
 - Dependencies point one way: `Main` → `<Feature>.Page` → `<Feature>.<Concept>`.
   Pages may use `UI` and `Route`. Pages and concepts may use the concepts of
   other features, without cycles. No page uses another page: it links to it, or
-  returns an effect. Only `Main` uses ports and the libraries, and hands pages
+  returns an effect. Only `Main` uses ports and the libraries (and `Library.Check` its own), and hands pages
   the workouts, exercises and wiki links they show. A library may use another library.
 - What two pages share belongs to `Main`, which hands it to both: `Workouts.FilterSheet`
   holds the filter for Today and for the list of workouts, and `Main` draws it over them.
@@ -100,13 +103,14 @@ e2e/                what someone using the app sees, one spec per feature;
 - `Clock.Page` runs every clock. Start one from a `Timer.Format`; do not build a
   second timer.
 - The words nest as the types do: `Workout`, `Block`, `Prescription`, `Set`, each a
-  module in `Workouts/`. A prescription is the plan and never changes; what the
+  module in `Workouts/`. Many workouts can have the same block. `Workout.arrange` says
+  which blocks make a workout, and `Workouts.Composer` makes new ones. A prescription is the plan and never changes; what the
   athlete does with a block is an `Attempt`, and how it went a `BlockResult`.
 - The clock runs one attempt at a time. When the athlete ends a round, the
   `Clock.Timeline` is cut there.
 - `NonEmpty` is for lists that make no sense when empty, such as the sets of a round.
-- Workouts are data in `Workouts/Library.elm`, and exercises in
-  `Exercises/Library.elm`. Add a new exercise or piece of equipment to the `all`
+- To add to the library, publish (`docs/server.md`). `Workouts/Library.elm` and
+  `Exercises/Library.elm` are what a new install starts with. When you change those, add a new exercise or piece of equipment to the `all`
   list beside it too; the compiler finds the rest, also for a new format or kind
   of block.
 - Make impossible states impossible: a custom type instead of several flags,
@@ -115,6 +119,11 @@ e2e/                what someone using the app sees, one spec per feature;
 - When the web app starts to use a new Rust command, raise
   `NATIVE_API_VERSION` in `src-tauri/src/builds.rs` by one. Never change or remove a released command:
   a downloaded web app runs on older and newer APKs.
+- The library in the database has to stay readable: when `Workouts/Json.elm` or
+  `Exercises/Json.elm` changes, read the old form too. Released apps read what is
+  published, and your own workouts are saved in it.
+- The server only adds. Never write code or a migration that changes or deletes what is
+  published.
 - No check compares the two sides of a port. Change the Elm module, its `.ts` file
   and `elm.d.ts` together, and try it in the app.
 - Split a module when it holds a second concept, not when it gets long.
@@ -137,7 +146,7 @@ e2e/                what someone using the app sees, one spec per feature;
 
 - Every new behaviour gets a test: `tests/` (elm-test) for logic and views,
   `e2e/` (Playwright) for what someone using the app sees, a `tests` module
-  beside the code for Rust, `*.test.ts` beside it in `.cloudflare/`, and
+  beside the code for Rust, `*.test.ts` beside it in `.cloudflare/` and `server/`, and
   `review/tests/` for our own lint rules.
 - Write a property (`Test.fuzz`) when a rule needs no particular input: round
   trips, order not mattering, nothing lost, a rule that holds after any run of

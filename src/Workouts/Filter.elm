@@ -1,7 +1,10 @@
-module Workouts.Filter exposing (Filter, TimeLimit(..), choiceCount, describe, init, matches, nothingFits, timeName, toggleEquipment)
+module Workouts.Filter exposing (Filter, TimeLimit(..), choiceCount, describe, fitsBlock, hasTimeFor, init, matches, nothingFits, timeName, toggleEquipment)
 
 import Exercises.Equipment as Equipment exposing (Equipment)
-import Workouts.Workout as Workout exposing (Company(..), Workout)
+import NonEmpty
+import Timer.Format as Format
+import Workouts.Block as Block exposing (Block, Company(..))
+import Workouts.Workout as Workout exposing (Workout)
 
 
 type alias Filter =
@@ -32,19 +35,33 @@ toggleEquipment item filter =
 
 matches : Filter -> Workout -> Bool
 matches filter workout =
-    fitsIn filter.time workout
-        && (workout.company == filter.company)
-        && List.all (\item -> List.member item filter.equipment) (Workout.equipment workout)
+    hasTimeFor filter (NonEmpty.toList workout.blocks)
+        && (Workout.company workout == filter.company)
+        && hasEquipment filter (Workout.equipment workout)
 
 
-fitsIn : TimeLimit -> Workout -> Bool
-fitsIn limit workout =
-    case limit of
+{-| Partners can also do a block that is for one.
+-}
+fitsBlock : Filter -> Block -> Bool
+fitsBlock filter block =
+    hasTimeFor filter [ block ]
+        && (block.company == Solo || block.company == filter.company)
+        && hasEquipment filter (Block.equipment block)
+
+
+hasEquipment : Filter -> List Equipment -> Bool
+hasEquipment filter =
+    List.all (\item -> List.member item filter.equipment)
+
+
+hasTimeFor : Filter -> List Block -> Bool
+hasTimeFor filter blocks =
+    case filter.time of
         AnyTime ->
             True
 
         Minutes minutes ->
-            Workout.totalSeconds workout <= minutes * 60
+            (blocks |> List.map (.prescription >> .format >> Format.totalSeconds) |> List.sum) <= minutes * 60
 
 
 {-| How many choices differ from what a filter starts out with.
@@ -68,7 +85,7 @@ describe filter =
                     |> List.filter (\item -> List.member item chosen)
                     |> List.map Equipment.name
                     |> String.join ", "
-        , Workout.companyName filter.company
+        , Block.companyName filter.company
         ]
 
 

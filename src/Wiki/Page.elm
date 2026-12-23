@@ -19,7 +19,7 @@ import Wiki.Links as Links exposing (Links)
 import Wiki.Parts exposing (Name(..), Part, Quantity(..))
 import Wiki.Word as Word exposing (Definition)
 import Workouts.Score as Score exposing (Measure(..))
-import Workouts.Workout as Workout exposing (Workout)
+import Workouts.Workout exposing (Workout)
 
 
 viewIntroduction : Contents -> Html msg
@@ -135,15 +135,15 @@ viewListOfBlocks links workout =
     viewBand Pale
         "A workout is a list of blocks"
         [ paragraph links
-            ("A block is almost a workout of its own, but it goes by its kind instead of a name. "
+            ("A block is almost a workout of its own, and many workouts can share it. "
                 ++ workout.name
                 ++ " has "
-                ++ String.fromInt (List.length (NonEmpty.toList (Workout.blocks workout)))
+                ++ String.fromInt (List.length (NonEmpty.toList workout.blocks))
                 ++ "."
             )
         , Drawing.viewBlocks links workout
         , viewFact links "The warm-up is a block of the workout" "There is at most one warm-up, and it comes first. It counts towards your time."
-        , viewFact links "A skill block leads up to a main block" "Strength and metcon are the main blocks, and a workout has at least one. A skill is an exercise, and a skill block is where you practise it. Boards often leave out the warm-up and the skills."
+        , viewFact links "A skill block leads up to a main block" "Strength and metcon are the main blocks, and a workout has at least one. A skill is an exercise, and a skill block is where you practise it. A pairing says which blocks go well together. Boards often leave out the warm-up and the skills."
         , viewFact links "Blocks don’t hold blocks" "The clock takes you through one block at a time."
         ]
 
@@ -303,7 +303,11 @@ viewScreens { withEveryKind } definition =
     [ ( Word.definition Glossary.workoutOfTheDay, "See today’s workout", Route.Today )
     , ( Word.definition Glossary.filter, "Choose your filter", Route.Today )
     , ( Word.definition Glossary.workout, "See all workouts", Route.Workouts )
+    , ( Word.definition Glossary.block, "See all blocks", Route.Blocks )
+    , ( Word.definition Glossary.pairing, "See all blocks", Route.Blocks )
+    , ( Word.definition Glossary.composedWorkout, "Compose a workout", Route.Today )
     , ( Word.definition Glossary.library, "See all workouts", Route.Workouts )
+    , ( Word.definition Glossary.ownWorkout, "Make a workout", Route.NewWorkout )
     , ( Word.definition Glossary.briefing, "Open the briefing of " ++ withEveryKind.name, Route.Workout withEveryKind.id )
     , ( Word.definition Glossary.exercise, "See all exercises and words", Route.Library )
     , ( Word.definition Glossary.library, "See all exercises and words", Route.Library )

@@ -1,4 +1,4 @@
-module NonEmpty exposing (NonEmpty, getCycling, map, toList)
+module NonEmpty exposing (NonEmpty, add, fromList, getCycling, last, length, map, removeAt, toList, updateAt)
 
 
 type alias NonEmpty a =
@@ -10,9 +10,64 @@ toList ( first, others ) =
     first :: others
 
 
+fromList : List a -> Maybe (NonEmpty a)
+fromList items =
+    case items of
+        first :: others ->
+            Just ( first, others )
+
+        [] ->
+            Nothing
+
+
+length : NonEmpty a -> Int
+length ( _, others ) =
+    1 + List.length others
+
+
+last : NonEmpty a -> a
+last ( first, others ) =
+    List.reverse others |> List.head |> Maybe.withDefault first
+
+
 map : (a -> b) -> NonEmpty a -> NonEmpty b
 map change ( first, others ) =
     ( change first, List.map change others )
+
+
+add : a -> NonEmpty a -> NonEmpty a
+add item ( first, others ) =
+    ( first, others ++ [ item ] )
+
+
+updateAt : Int -> a -> NonEmpty a -> NonEmpty a
+updateAt index item ( first, others ) =
+    if index == 0 then
+        ( item, others )
+
+    else
+        ( first
+        , List.indexedMap
+            (\position other ->
+                if position + 1 == index then
+                    item
+
+                else
+                    other
+            )
+            others
+        )
+
+
+{-| Nothing when it would leave nothing.
+-}
+removeAt : Int -> NonEmpty a -> Maybe (NonEmpty a)
+removeAt index items =
+    toList items
+        |> List.indexedMap Tuple.pair
+        |> List.filter (\( position, _ ) -> position /= index)
+        |> List.map Tuple.second
+        |> fromList
 
 
 getCycling : Int -> NonEmpty a -> a

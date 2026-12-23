@@ -1,5 +1,6 @@
 module Library.PageTest exposing (suite)
 
+import Exercises.Library
 import Expect
 import Fuzz
 import Library.Entry exposing (Topic(..))
@@ -72,5 +73,5 @@ after =
 
 view : Model -> Query.Single Msg
 view =
-    Page.view Wiki.Library.contents
+    Page.view Wiki.Library.contents Exercises.Library.all
         >> Query.fromHtml

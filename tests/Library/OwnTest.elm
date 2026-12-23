@@ -1,0 +1,107 @@
+module Library.OwnTest exposing (suite)
+
+import Exercises.Exercise exposing (Exercise, Skill(..))
+import Exercises.Library as Exercises
+import Expect
+import Fuzz
+import Fuzzers
+import Json.Decode as Decode
+import Json.Encode as Encode
+import Library.Collection as Collection exposing (Items)
+import Library.Own as Own exposing (Own)
+import Set
+import Test exposing (Test)
+import Workouts.Block exposing (Kind(..), MainKind(..))
+import Workouts.Workout exposing (Workout)
+
+
+suite : Test
+suite =
+    Test.describe "Library.Own"
+        [ Test.fuzz (Fuzzers.workoutOf (Fuzzers.block (Fuzz.oneOfValues (ownExercise :: Exercises.all)) |> Fuzz.map (\block -> { block | id = "own-2" }))) "a workout and its blocks are the same after a restart" <|
+            \workout ->
+                let
+                    ( block, _ ) =
+                        workout.blocks
+
+                    ownWorkout : Workout
+                    ownWorkout =
+                        { workout | id = "own-3", blocks = ( { block | kind = Main Metcon }, [ { block | kind = Main Metcon } ] ) }
+                in
+                Own.none
+                    |> Own.saveExercise ownExercise
+                    |> Own.saveBlock { block | kind = Main Metcon }
+                    |> Own.saveWorkout ownWorkout
+                    |> restart
+                    |> Result.map (Own.read library)
+                    |> Expect.equal (Ok { exercises = [ ownExercise ], blocks = [ { block | kind = Main Metcon } ], workouts = [ ownWorkout ] })
+        , Test.fuzz (Fuzz.list (Fuzz.intRange 0 5)) "an id is never given twice, also after deleting" <|
+            \deletions ->
+                deletions
+                    |> List.foldl
+                        (\deleted ( ids, own ) ->
+                            ( Own.newId own :: ids
+                            , own
+                                |> Own.saveExercise { ownExercise | id = Own.newId own }
+                                |> Own.removeExercise ("own-" ++ String.fromInt deleted)
+                            )
+                        )
+                        ( [], Own.none )
+                    |> (\( ids, own ) -> Own.newId own :: ids)
+                    |> (\ids -> Set.size (Set.fromList ids) |> Expect.equal (List.length ids))
+        , Test.test "saving again replaces, and deleting removes" <|
+            \() ->
+                Own.none
+                    |> Own.saveExercise ownExercise
+                    |> Own.saveExercise { ownExercise | name = "Better" }
+                    |> Expect.all
+                        [ Own.read library >> .exercises >> List.map .name >> Expect.equal [ "Better" ]
+                        , Own.removeExercise ownExercise.id >> Own.read library >> .exercises >> Expect.equal []
+                        ]
+        , Test.test "keeps what this version of the app cannot read" <|
+            \() ->
+                Decode.decodeString Own.decoder """{"lastId":7,"exercises":[{"id":"own-7","from":"the future"}],"blocks":[],"workouts":[]}"""
+                    |> Result.map
+                        (\own ->
+                            ( Own.read library own |> .exercises
+                            , Own.newId own
+                            , own |> Own.removeWorkout "own-1" |> Own.encode |> Encode.encode 0
+                            )
+                        )
+                    |> Expect.equal (Ok ( [], "own-8", """{"lastId":7,"exercises":[{"id":"own-7","from":"the future"}],"blocks":[],"workouts":[]}""" ))
+        , Test.fuzz (Fuzzers.block (Fuzz.constant ownExercise)) "knows what still uses an exercise or a block" <|
+            \block ->
+                { exercises = [ ownExercise ]
+                , blocks = [ { block | name = "Mine" } ]
+                , workouts = [ { id = "mine", name = "My workout", blocks = ( block, [] ) } ]
+                , retired = { exercises = [], blocks = [], workouts = [] }
+                }
+                    |> Expect.all
+                        [ Collection.exerciseUsers ownExercise.id >> Expect.equal [ "Mine" ]
+                        , Collection.exerciseUsers Exercises.airSquat.id >> Expect.equal [ ownExercise.name ]
+                        , Collection.blockUsers block.id >> List.map .name >> Expect.equal [ "My workout" ]
+                        ]
+        ]
+
+
+library : Items
+library =
+    { exercises = Exercises.all, blocks = [], workouts = [] }
+
+
+restart : Own -> Result Decode.Error Own
+restart =
+    Own.encode >> Encode.encode 0 >> Decode.decodeString Own.decoder
+
+
+ownExercise : Exercise
+ownExercise =
+    { id = "own-1"
+    , name = "Cossack squats"
+    , equipment = []
+    , summary = "Side to side."
+    , steps = [ "Go down on one side." ]
+    , skills = [ Skill Exercises.airSquat ]
+    , scalings = [ "not as low" ]
+    , substitutes = []
+    }

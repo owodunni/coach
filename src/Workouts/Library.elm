@@ -1,306 +1,102 @@
-module Workouts.Library exposing (all, find, heavyFives)
+module Workouts.Library exposing (all, blocks, heavyFives)
+
+{-| What a new install starts with, until it has downloaded the library. `docs/server.md` says how
+to add to that.
+-}
 
 import Exercises.Library as Exercises
 import NonEmpty exposing (NonEmpty)
 import Timer.Format as Format exposing (Format(..))
-import Workouts.Block exposing (MainBlock, MainKind(..))
+import Workouts.Block exposing (Block, Company(..), Kind(..), MainKind(..))
 import Workouts.Prescription exposing (Round)
 import Workouts.Set as Set exposing (Load(..), Target(..))
-import Workouts.Workout exposing (Company(..), Workout)
+import Workouts.Workout exposing (Workout)
 
 
 all : List Workout
 all =
-    [ { id = "cindy"
-      , name = "Cindy"
-      , company = Solo
-      , warmUp = Nothing
-      , mainBlocks =
-            metcon (Amrap { seconds = 20 * 60 })
-                (everyRound
-                    ( Set.reps 5 Exercises.pullUp
-                    , [ Set.reps 10 Exercises.pushUp
-                      , Set.reps 15 Exercises.airSquat
-                      ]
-                    )
-                )
-      }
-    , { id = "living-room"
-      , name = "Living room"
-      , company = Solo
-      , warmUp = Nothing
-      , mainBlocks =
-            metcon (Amrap { seconds = 12 * 60 })
-                (everyRound
-                    ( Set.reps 8 Exercises.burpee
-                    , [ Set.reps 12 Exercises.pushUp
-                      , Set.reps 16 Exercises.airSquat
-                      , Set.reps 20 Exercises.sitUp
-                      ]
-                    )
-                )
-      }
-    , { id = "fran"
-      , name = "Fran"
-      , company = Solo
-      , warmUp = Nothing
-      , mainBlocks =
-            metcon (ForTime { rounds = 3, capSeconds = 10 * 60 })
-                (NonEmpty.map (\reps -> ( Set.reps reps Exercises.thruster |> Set.lifting (Kilograms { men = 43, women = 30 }), [ Set.reps reps Exercises.pullUp ] )) ( 21, [ 15, 9 ] ))
-      }
-    , { id = "squat-tabata"
-      , name = "Squat Tabata"
-      , company = Solo
-      , warmUp = Nothing
-      , mainBlocks =
-            metcon Format.tabata
-                (everyRound ( Set.doing AsManyAsYouCan Exercises.airSquat, [] ))
-      }
-    , { id = "helen"
-      , name = "Helen"
-      , company = Solo
-      , warmUp = Nothing
-      , mainBlocks =
-            metcon (ForTime { rounds = 3, capSeconds = 15 * 60 })
-                (everyRound
-                    ( Set.doing (Meters 400) Exercises.run
-                    , [ Set.reps 21 Exercises.kettlebellSwing |> Set.lifting (Kilograms { men = 24, women = 16 })
-                      , Set.reps 12 Exercises.pullUp
-                      ]
-                    )
-                )
-      }
-    , { id = "out-and-back"
-      , name = "Out and back"
-      , company = Solo
-      , warmUp = Nothing
-      , mainBlocks =
-            metcon (ForTime { rounds = 5, capSeconds = 25 * 60 })
-                (everyRound
-                    ( Set.doing (Meters 400) Exercises.run
-                    , [ Set.reps 15 Exercises.airSquat
-                      , Set.reps 10 Exercises.pushUp
-                      ]
-                    )
-                )
-      }
-    , { id = "annie"
-      , name = "Annie"
-      , company = Solo
-      , warmUp = Nothing
-      , mainBlocks =
-            metcon (ForTime { rounds = 5, capSeconds = 12 * 60 })
-                (NonEmpty.map (\reps -> ( Set.reps reps Exercises.doubleUnder, [ Set.reps reps Exercises.sitUp ] )) ( 50, [ 40, 30, 20, 10 ] ))
-      }
-    , { id = "on-the-minute"
-      , name = "On the minute"
-      , company = Solo
-      , warmUp = Nothing
-      , mainBlocks =
-            metcon (Emom { rounds = 10, everySeconds = 60 })
-                (everyRound ( Set.reps 6 Exercises.burpee, [ Set.reps 10 Exercises.airSquat ] ))
-      }
-    , { id = "angie"
-      , name = "Angie"
-      , company = Solo
-      , warmUp = Nothing
-      , mainBlocks =
-            metcon (ForTime { rounds = 1, capSeconds = 30 * 60 })
-                (everyRound
-                    ( Set.reps 100 Exercises.pullUp
-                    , [ Set.reps 100 Exercises.pushUp
-                      , Set.reps 100 Exercises.sitUp
-                      , Set.reps 100 Exercises.airSquat
-                      ]
-                    )
-                )
-      }
-    , { id = "bell-ringer"
-      , name = "Bell ringer"
-      , company = Solo
-      , warmUp = Nothing
-      , mainBlocks =
-            metcon (Amrap { seconds = 15 * 60 })
-                (everyRound
-                    ( Set.reps 15 Exercises.kettlebellSwing
-                    , [ Set.reps 10 Exercises.gobletSquat
-                      , Set.reps 5 Exercises.burpee
-                      ]
-                    )
-                )
-      }
-    , { id = "chelsea"
-      , name = "Chelsea"
-      , company = Solo
-      , warmUp = Nothing
-      , mainBlocks =
-            metcon (Emom { rounds = 30, everySeconds = 60 })
-                (everyRound
-                    ( Set.reps 5 Exercises.pullUp
-                    , [ Set.reps 10 Exercises.pushUp
-                      , Set.reps 15 Exercises.airSquat
-                      ]
-                    )
-                )
-      }
-    , { id = "core-forty"
-      , name = "Core forty"
-      , company = Solo
-      , warmUp = Nothing
-      , mainBlocks =
-            metcon (Intervals { rounds = 10, workSeconds = 40, restSeconds = 20 })
-                ( ( Set.doing (Seconds 40) Exercises.plank, [] ), [ ( Set.doing (Seconds 40) Exercises.mountainClimber, [] ) ] )
-      }
-    , { id = "grace"
-      , name = "Grace"
-      , company = Solo
-      , warmUp = Nothing
-      , mainBlocks =
-            metcon (ForTime { rounds = 1, capSeconds = 8 * 60 })
-                (everyRound ( Set.reps 30 Exercises.cleanAndJerk |> Set.lifting (Kilograms { men = 61, women = 43 }), [] ))
-      }
-    , { id = "box-office"
-      , name = "Box office"
-      , company = Solo
-      , warmUp = Nothing
-      , mainBlocks =
-            metcon (Amrap { seconds = 10 * 60 })
-                (everyRound
-                    ( Set.reps 10 Exercises.boxJump
-                    , [ Set.reps 10 Exercises.pushUp
-                      , Set.reps 10 Exercises.sitUp
-                      ]
-                    )
-                )
-      }
-    , { id = "dumbbell-devil"
-      , name = "Dumbbell devil"
-      , company = Solo
-      , warmUp = Nothing
-      , mainBlocks =
-            metcon (ForTime { rounds = 4, capSeconds = 16 * 60 })
-                (everyRound
-                    ( Set.reps 20 Exercises.dumbbellSnatch
-                    , [ Set.reps 10 Exercises.devilsPress
-                      , Set.reps 20 Exercises.lunge
-                      ]
-                    )
-                )
-      }
-    , { id = "heavy-air"
-      , name = "Heavy air"
-      , company = Solo
-      , warmUp = Nothing
-      , mainBlocks =
-            metcon (Emom { rounds = 12, everySeconds = 60 })
-                (everyRound ( Set.reps 5 Exercises.deadlift |> Set.lifting (Kilograms { men = 100, women = 70 }), [ Set.reps 5 Exercises.toesToBar ] ))
-      }
-    , { id = "hotel-hallway"
-      , name = "Hotel hallway"
-      , company = Solo
-      , warmUp = Nothing
-      , mainBlocks =
-            metcon (ForTime { rounds = 4, capSeconds = 10 * 60 })
-                (everyRound
-                    ( Set.reps 30 Exercises.jumpingJack
-                    , [ Set.reps 20 Exercises.lunge
-                      , Set.reps 10 Exercises.burpee
-                      ]
-                    )
-                )
-      }
-    , { id = "you-go-i-go"
-      , name = "You go, I go"
-      , company = WithPartner
-      , warmUp = Nothing
-      , mainBlocks =
-            metcon (Amrap { seconds = 20 * 60 })
-                (everyRound
-                    ( Set.reps 10 Exercises.burpee |> Set.withNote "then switch"
-                    , [ Set.reps 20 Exercises.airSquat |> Set.withNote "then switch"
-                      , Set.reps 20 Exercises.sitUp |> Set.withNote "then switch"
-                      ]
-                    )
-                )
-      }
-    , { id = "hold-the-line"
-      , name = "Hold the line"
-      , company = WithPartner
-      , warmUp = Nothing
-      , mainBlocks =
-            metcon (ForTime { rounds = 3, capSeconds = 20 * 60 })
-                (everyRound
-                    ( Set.reps 40 Exercises.pushUp |> Set.withNote "shared, partner holds a plank"
-                    , [ Set.reps 60 Exercises.airSquat |> Set.withNote "shared"
-                      , Set.reps 40 Exercises.lunge |> Set.withNote "shared"
-                      ]
-                    )
-                )
-      }
-    , { id = "quick-pair"
-      , name = "Quick pair"
-      , company = WithPartner
-      , warmUp = Nothing
-      , mainBlocks =
-            metcon (Intervals { rounds = 10, workSeconds = 30, restSeconds = 30 })
-                (everyRound ( Set.doing AsManyAsYouCan Exercises.burpee |> Set.withNote "partner rests", [] ))
-      }
-    , { id = "pass-the-bell"
-      , name = "Pass the bell"
-      , company = WithPartner
-      , warmUp = Nothing
-      , mainBlocks =
-            metcon (Amrap { seconds = 16 * 60 })
-                (everyRound
-                    ( Set.reps 30 Exercises.kettlebellSwing |> Set.withNote "shared"
-                    , [ Set.reps 20 Exercises.gobletSquat |> Set.withNote "shared"
-                      , Set.doing (Meters 200) Exercises.run |> Set.withNote "together"
-                      ]
-                    )
-                )
-      }
-    , heavyFives
-    , { id = "bar-and-rope"
-      , name = "Bar and rope"
-      , company = Solo
-      , warmUp =
-            Just
-                { format = Amrap { seconds = 4 * 60 }
-                , rounds =
-                    everyRound
-                        ( Set.reps 10 Exercises.airSquat
-                        , [ Set.reps 10 Exercises.mountainClimber
-                          , Set.reps 5 Exercises.pushUp
-                          ]
-                        )
-                }
-      , mainBlocks =
-            ( { skillBlocks = [ { format = Emom { rounds = 3, everySeconds = 60 }, rounds = everyRound ( Set.reps 8 Exercises.scapPullUp, [] ) } ]
-              , kind = Strength
-              , prescription = { format = RoundsWithRest { rounds = 4, restSeconds = 90, capSeconds = 8 * 60 }, rounds = everyRound ( Set.reps 5 Exercises.pullUp |> Set.withNote "slow", [] ) }
-              }
-            , [ { skillBlocks = [ { format = Emom { rounds = 3, everySeconds = 60 }, rounds = everyRound ( Set.reps 40 Exercises.singleUnder, [] ) } ]
-                , kind = Metcon
-                , prescription =
-                    { format = ForTime { rounds = 4, capSeconds = 10 * 60 }
-                    , rounds =
-                        everyRound
-                            ( Set.reps 30 Exercises.doubleUnder
-                            , [ Set.reps 15 Exercises.airSquat
-                              , Set.reps 10 Exercises.pushUp
-                              ]
-                            )
-                    }
-                }
-              ]
-            )
-      }
+    List.map alone
+        [ cindy
+        , livingRoom
+        , fran
+        , squatTabata
+        , helen
+        , outAndBack
+        , annie
+        , onTheMinute
+        , angie
+        , bellRinger
+        , chelsea
+        , coreForty
+        , grace
+        , boxOffice
+        , dumbbellDevil
+        , heavyAir
+        , hotelHallway
+        , youGoIGo
+        , holdTheLine
+        , quickPair
+        , passTheBell
+        ]
+        ++ [ heavyFives, barAndRope ]
+
+
+blocks : List Block
+blocks =
+    [ jacksAndSquats
+    , squatAndClimb
+    , hingePractice
+    , scapPractice
+    , singleUnderPractice
+    , heavyDeadlifts
+    , slowPullUps
+    , slowPushUps
+    , gobletStrength
+    , burpeeEngine
+    , ropeFinisher
+    , cindy
+    , livingRoom
+    , fran
+    , squatTabata
+    , helen
+    , outAndBack
+    , annie
+    , onTheMinute
+    , angie
+    , bellRinger
+    , chelsea
+    , coreForty
+    , grace
+    , boxOffice
+    , dumbbellDevil
+    , heavyAir
+    , hotelHallway
+    , youGoIGo
+    , holdTheLine
+    , quickPair
+    , passTheBell
     ]
 
 
-metcon : Format -> NonEmpty Round -> NonEmpty MainBlock
-metcon format rounds =
-    ( { skillBlocks = [], kind = Metcon, prescription = { format = format, rounds = rounds } }, [] )
+alone : Block -> Workout
+alone block =
+    { id = block.id, name = block.name, blocks = ( block, [] ) }
+
+
+heavyFives : Workout
+heavyFives =
+    { id = "heavy-fives"
+    , name = "Heavy fives"
+    , blocks = ( jacksAndSquats, [ hingePractice, heavyDeadlifts, burpeeEngine ] )
+    }
+
+
+barAndRope : Workout
+barAndRope =
+    { id = "bar-and-rope"
+    , name = "Bar and rope"
+    , blocks = ( squatAndClimb, [ scapPractice, slowPullUps, singleUnderPractice, ropeFinisher ] )
+    }
 
 
 everyRound : Round -> NonEmpty Round
@@ -308,45 +104,568 @@ everyRound round =
     ( round, [] )
 
 
-heavyFives : Workout
-heavyFives =
-    { id = "heavy-fives"
-    , name = "Heavy fives"
+jacksAndSquats : Block
+jacksAndSquats =
+    { id = "jacks-and-squats"
+    , name = "Jacks and squats"
+    , kind = WarmUp
     , company = Solo
-    , warmUp =
-        Just
-            { format = Amrap { seconds = 5 * 60 }
-            , rounds =
-                everyRound
-                    ( Set.reps 20 Exercises.jumpingJack
-                    , [ Set.reps 10 Exercises.airSquat
-                      , Set.reps 5 Exercises.pushUp
-                      ]
-                    )
-            }
-    , mainBlocks =
-        ( { skillBlocks = [ { format = Emom { rounds = 4, everySeconds = 60 }, rounds = everyRound ( Set.reps 10 Exercises.hipHinge, [] ) } ]
-          , kind = Strength
-          , prescription = { format = Emom { rounds = 5, everySeconds = 2 * 60 }, rounds = everyRound ( Set.reps 5 Exercises.deadlift |> Set.lifting Heavy, [] ) }
-          }
-        , [ { skillBlocks = []
-            , kind = Metcon
-            , prescription =
-                { format = Amrap { seconds = 10 * 60 }
-                , rounds =
-                    everyRound
-                        ( Set.reps 8 Exercises.burpee
-                        , [ Set.reps 12 Exercises.sitUp
-                          , Set.reps 16 Exercises.lunge
-                          ]
-                        )
-                }
-            }
-          ]
-        )
+    , prescription =
+        { format = Amrap { seconds = 5 * 60 }
+        , rounds =
+            everyRound
+                ( Set.reps 20 Exercises.jumpingJack
+                , [ Set.reps 10 Exercises.airSquat
+                  , Set.reps 5 Exercises.pushUp
+                  ]
+                )
+        }
+    , pairings = []
     }
 
 
-find : String -> Maybe Workout
-find id =
-    all |> List.filter (\workout -> workout.id == id) |> List.head
+squatAndClimb : Block
+squatAndClimb =
+    { id = "squat-and-climb"
+    , name = "Squat and climb"
+    , kind = WarmUp
+    , company = Solo
+    , prescription =
+        { format = Amrap { seconds = 4 * 60 }
+        , rounds =
+            everyRound
+                ( Set.reps 10 Exercises.airSquat
+                , [ Set.reps 10 Exercises.mountainClimber
+                  , Set.reps 5 Exercises.pushUp
+                  ]
+                )
+        }
+    , pairings = []
+    }
+
+
+hingePractice : Block
+hingePractice =
+    { id = "hinge-practice"
+    , name = "Hinge practice"
+    , kind = SkillBlock
+    , company = Solo
+    , prescription =
+        { format = Emom { rounds = 4, everySeconds = 60 }
+        , rounds =
+            everyRound ( Set.reps 10 Exercises.hipHinge, [] )
+        }
+    , pairings = [ "heavy-deadlifts" ]
+    }
+
+
+scapPractice : Block
+scapPractice =
+    { id = "scap-practice"
+    , name = "Hanging practice"
+    , kind = SkillBlock
+    , company = Solo
+    , prescription =
+        { format = Emom { rounds = 3, everySeconds = 60 }
+        , rounds =
+            everyRound ( Set.reps 8 Exercises.scapPullUp, [] )
+        }
+    , pairings = [ "slow-pull-ups" ]
+    }
+
+
+singleUnderPractice : Block
+singleUnderPractice =
+    { id = "single-under-practice"
+    , name = "Rope practice"
+    , kind = SkillBlock
+    , company = Solo
+    , prescription =
+        { format = Emom { rounds = 3, everySeconds = 60 }
+        , rounds =
+            everyRound ( Set.reps 40 Exercises.singleUnder, [] )
+        }
+    , pairings = [ "rope-finisher" ]
+    }
+
+
+heavyDeadlifts : Block
+heavyDeadlifts =
+    { id = "heavy-deadlifts"
+    , name = "Heavy deadlifts"
+    , kind = Main Strength
+    , company = Solo
+    , prescription =
+        { format = Emom { rounds = 5, everySeconds = 2 * 60 }
+        , rounds =
+            everyRound ( Set.reps 5 Exercises.deadlift |> Set.lifting Heavy, [] )
+        }
+    , pairings = [ "burpee-engine" ]
+    }
+
+
+slowPullUps : Block
+slowPullUps =
+    { id = "slow-pull-ups"
+    , name = "Slow pull-ups"
+    , kind = Main Strength
+    , company = Solo
+    , prescription =
+        { format = RoundsWithRest { rounds = 4, restSeconds = 90, capSeconds = 8 * 60 }
+        , rounds =
+            everyRound ( Set.reps 5 Exercises.pullUp |> Set.withNote "slow", [] )
+        }
+    , pairings = [ "rope-finisher" ]
+    }
+
+
+slowPushUps : Block
+slowPushUps =
+    { id = "slow-push-ups"
+    , name = "Slow push-ups"
+    , kind = Main Strength
+    , company = Solo
+    , prescription =
+        { format = RoundsWithRest { rounds = 4, restSeconds = 60, capSeconds = 6 * 60 }
+        , rounds =
+            everyRound ( Set.reps 8 Exercises.pushUp |> Set.withNote "slow", [] )
+        }
+    , pairings = []
+    }
+
+
+gobletStrength : Block
+gobletStrength =
+    { id = "goblet-strength"
+    , name = "Goblet strength"
+    , kind = Main Strength
+    , company = Solo
+    , prescription =
+        { format = RoundsWithRest { rounds = 4, restSeconds = 90, capSeconds = 9 * 60 }
+        , rounds =
+            everyRound ( Set.reps 8 Exercises.gobletSquat |> Set.lifting Heavy, [] )
+        }
+    , pairings = []
+    }
+
+
+burpeeEngine : Block
+burpeeEngine =
+    { id = "burpee-engine"
+    , name = "Burpee engine"
+    , kind = Main Metcon
+    , company = Solo
+    , prescription =
+        { format = Amrap { seconds = 10 * 60 }
+        , rounds =
+            everyRound
+                ( Set.reps 8 Exercises.burpee
+                , [ Set.reps 12 Exercises.sitUp
+                  , Set.reps 16 Exercises.lunge
+                  ]
+                )
+        }
+    , pairings = []
+    }
+
+
+ropeFinisher : Block
+ropeFinisher =
+    { id = "rope-finisher"
+    , name = "Rope finisher"
+    , kind = Main Metcon
+    , company = Solo
+    , prescription =
+        { format = ForTime { rounds = 4, capSeconds = 10 * 60 }
+        , rounds =
+            everyRound
+                ( Set.reps 30 Exercises.doubleUnder
+                , [ Set.reps 15 Exercises.airSquat
+                  , Set.reps 10 Exercises.pushUp
+                  ]
+                )
+        }
+    , pairings = []
+    }
+
+
+cindy : Block
+cindy =
+    { id = "cindy"
+    , name = "Cindy"
+    , kind = Main Metcon
+    , company = Solo
+    , prescription =
+        { format = Amrap { seconds = 20 * 60 }
+        , rounds =
+            everyRound
+                ( Set.reps 5 Exercises.pullUp
+                , [ Set.reps 10 Exercises.pushUp
+                  , Set.reps 15 Exercises.airSquat
+                  ]
+                )
+        }
+    , pairings = [ "scap-practice" ]
+    }
+
+
+livingRoom : Block
+livingRoom =
+    { id = "living-room"
+    , name = "Living room"
+    , kind = Main Metcon
+    , company = Solo
+    , prescription =
+        { format = Amrap { seconds = 12 * 60 }
+        , rounds =
+            everyRound
+                ( Set.reps 8 Exercises.burpee
+                , [ Set.reps 12 Exercises.pushUp
+                  , Set.reps 16 Exercises.airSquat
+                  , Set.reps 20 Exercises.sitUp
+                  ]
+                )
+        }
+    , pairings = [ "heavy-deadlifts" ]
+    }
+
+
+fran : Block
+fran =
+    { id = "fran"
+    , name = "Fran"
+    , kind = Main Metcon
+    , company = Solo
+    , prescription =
+        { format = ForTime { rounds = 3, capSeconds = 10 * 60 }
+        , rounds =
+            NonEmpty.map (\reps -> ( Set.reps reps Exercises.thruster |> Set.lifting (Kilograms { men = 43, women = 30 }), [ Set.reps reps Exercises.pullUp ] )) ( 21, [ 15, 9 ] )
+        }
+    , pairings = [ "scap-practice" ]
+    }
+
+
+squatTabata : Block
+squatTabata =
+    { id = "squat-tabata"
+    , name = "Squat Tabata"
+    , kind = Main Metcon
+    , company = Solo
+    , prescription =
+        { format = Format.tabata
+        , rounds =
+            everyRound ( Set.doing AsManyAsYouCan Exercises.airSquat, [] )
+        }
+    , pairings = [ "slow-pull-ups", "slow-push-ups" ]
+    }
+
+
+helen : Block
+helen =
+    { id = "helen"
+    , name = "Helen"
+    , kind = Main Metcon
+    , company = Solo
+    , prescription =
+        { format = ForTime { rounds = 3, capSeconds = 15 * 60 }
+        , rounds =
+            everyRound
+                ( Set.doing (Meters 400) Exercises.run
+                , [ Set.reps 21 Exercises.kettlebellSwing |> Set.lifting (Kilograms { men = 24, women = 16 })
+                  , Set.reps 12 Exercises.pullUp
+                  ]
+                )
+        }
+    , pairings = [ "scap-practice" ]
+    }
+
+
+outAndBack : Block
+outAndBack =
+    { id = "out-and-back"
+    , name = "Out and back"
+    , kind = Main Metcon
+    , company = Solo
+    , prescription =
+        { format = ForTime { rounds = 5, capSeconds = 25 * 60 }
+        , rounds =
+            everyRound
+                ( Set.doing (Meters 400) Exercises.run
+                , [ Set.reps 15 Exercises.airSquat
+                  , Set.reps 10 Exercises.pushUp
+                  ]
+                )
+        }
+    , pairings = [ "slow-push-ups", "goblet-strength" ]
+    }
+
+
+annie : Block
+annie =
+    { id = "annie"
+    , name = "Annie"
+    , kind = Main Metcon
+    , company = Solo
+    , prescription =
+        { format = ForTime { rounds = 5, capSeconds = 12 * 60 }
+        , rounds =
+            NonEmpty.map (\reps -> ( Set.reps reps Exercises.doubleUnder, [ Set.reps reps Exercises.sitUp ] )) ( 50, [ 40, 30, 20, 10 ] )
+        }
+    , pairings = [ "single-under-practice" ]
+    }
+
+
+onTheMinute : Block
+onTheMinute =
+    { id = "on-the-minute"
+    , name = "On the minute"
+    , kind = Main Metcon
+    , company = Solo
+    , prescription =
+        { format = Emom { rounds = 10, everySeconds = 60 }
+        , rounds =
+            everyRound ( Set.reps 6 Exercises.burpee, [ Set.reps 10 Exercises.airSquat ] )
+        }
+    , pairings = [ "goblet-strength" ]
+    }
+
+
+angie : Block
+angie =
+    { id = "angie"
+    , name = "Angie"
+    , kind = Main Metcon
+    , company = Solo
+    , prescription =
+        { format = ForTime { rounds = 1, capSeconds = 30 * 60 }
+        , rounds =
+            everyRound
+                ( Set.reps 100 Exercises.pullUp
+                , [ Set.reps 100 Exercises.pushUp
+                  , Set.reps 100 Exercises.sitUp
+                  , Set.reps 100 Exercises.airSquat
+                  ]
+                )
+        }
+    , pairings = [ "scap-practice" ]
+    }
+
+
+bellRinger : Block
+bellRinger =
+    { id = "bell-ringer"
+    , name = "Bell ringer"
+    , kind = Main Metcon
+    , company = Solo
+    , prescription =
+        { format = Amrap { seconds = 15 * 60 }
+        , rounds =
+            everyRound
+                ( Set.reps 15 Exercises.kettlebellSwing
+                , [ Set.reps 10 Exercises.gobletSquat
+                  , Set.reps 5 Exercises.burpee
+                  ]
+                )
+        }
+    , pairings = []
+    }
+
+
+chelsea : Block
+chelsea =
+    { id = "chelsea"
+    , name = "Chelsea"
+    , kind = Main Metcon
+    , company = Solo
+    , prescription =
+        { format = Emom { rounds = 30, everySeconds = 60 }
+        , rounds =
+            everyRound
+                ( Set.reps 5 Exercises.pullUp
+                , [ Set.reps 10 Exercises.pushUp
+                  , Set.reps 15 Exercises.airSquat
+                  ]
+                )
+        }
+    , pairings = [ "scap-practice" ]
+    }
+
+
+coreForty : Block
+coreForty =
+    { id = "core-forty"
+    , name = "Core forty"
+    , kind = Main Metcon
+    , company = Solo
+    , prescription =
+        { format = Intervals { rounds = 10, workSeconds = 40, restSeconds = 20 }
+        , rounds =
+            ( ( Set.doing (Seconds 40) Exercises.plank, [] ), [ ( Set.doing (Seconds 40) Exercises.mountainClimber, [] ) ] )
+        }
+    , pairings = [ "heavy-deadlifts", "slow-push-ups" ]
+    }
+
+
+grace : Block
+grace =
+    { id = "grace"
+    , name = "Grace"
+    , kind = Main Metcon
+    , company = Solo
+    , prescription =
+        { format = ForTime { rounds = 1, capSeconds = 8 * 60 }
+        , rounds =
+            everyRound ( Set.reps 30 Exercises.cleanAndJerk |> Set.lifting (Kilograms { men = 61, women = 43 }), [] )
+        }
+    , pairings = []
+    }
+
+
+boxOffice : Block
+boxOffice =
+    { id = "box-office"
+    , name = "Box office"
+    , kind = Main Metcon
+    , company = Solo
+    , prescription =
+        { format = Amrap { seconds = 10 * 60 }
+        , rounds =
+            everyRound
+                ( Set.reps 10 Exercises.boxJump
+                , [ Set.reps 10 Exercises.pushUp
+                  , Set.reps 10 Exercises.sitUp
+                  ]
+                )
+        }
+    , pairings = [ "heavy-deadlifts", "goblet-strength" ]
+    }
+
+
+dumbbellDevil : Block
+dumbbellDevil =
+    { id = "dumbbell-devil"
+    , name = "Dumbbell devil"
+    , kind = Main Metcon
+    , company = Solo
+    , prescription =
+        { format = ForTime { rounds = 4, capSeconds = 16 * 60 }
+        , rounds =
+            everyRound
+                ( Set.reps 20 Exercises.dumbbellSnatch
+                , [ Set.reps 10 Exercises.devilsPress
+                  , Set.reps 20 Exercises.lunge
+                  ]
+                )
+        }
+    , pairings = []
+    }
+
+
+heavyAir : Block
+heavyAir =
+    { id = "heavy-air"
+    , name = "Heavy air"
+    , kind = Main Metcon
+    , company = Solo
+    , prescription =
+        { format = Emom { rounds = 12, everySeconds = 60 }
+        , rounds =
+            everyRound ( Set.reps 5 Exercises.deadlift |> Set.lifting (Kilograms { men = 100, women = 70 }), [ Set.reps 5 Exercises.toesToBar ] )
+        }
+    , pairings = [ "hinge-practice" ]
+    }
+
+
+hotelHallway : Block
+hotelHallway =
+    { id = "hotel-hallway"
+    , name = "Hotel hallway"
+    , kind = Main Metcon
+    , company = Solo
+    , prescription =
+        { format = ForTime { rounds = 4, capSeconds = 10 * 60 }
+        , rounds =
+            everyRound
+                ( Set.reps 30 Exercises.jumpingJack
+                , [ Set.reps 20 Exercises.lunge
+                  , Set.reps 10 Exercises.burpee
+                  ]
+                )
+        }
+    , pairings = [ "slow-push-ups", "slow-pull-ups" ]
+    }
+
+
+youGoIGo : Block
+youGoIGo =
+    { id = "you-go-i-go"
+    , name = "You go, I go"
+    , kind = Main Metcon
+    , company = WithPartner
+    , prescription =
+        { format = Amrap { seconds = 20 * 60 }
+        , rounds =
+            everyRound
+                ( Set.reps 10 Exercises.burpee |> Set.withNote "then switch"
+                , [ Set.reps 20 Exercises.airSquat |> Set.withNote "then switch"
+                  , Set.reps 20 Exercises.sitUp |> Set.withNote "then switch"
+                  ]
+                )
+        }
+    , pairings = []
+    }
+
+
+holdTheLine : Block
+holdTheLine =
+    { id = "hold-the-line"
+    , name = "Hold the line"
+    , kind = Main Metcon
+    , company = WithPartner
+    , prescription =
+        { format = ForTime { rounds = 3, capSeconds = 20 * 60 }
+        , rounds =
+            everyRound
+                ( Set.reps 40 Exercises.pushUp |> Set.withNote "shared, partner holds a plank"
+                , [ Set.reps 60 Exercises.airSquat |> Set.withNote "shared"
+                  , Set.reps 40 Exercises.lunge |> Set.withNote "shared"
+                  ]
+                )
+        }
+    , pairings = []
+    }
+
+
+quickPair : Block
+quickPair =
+    { id = "quick-pair"
+    , name = "Quick pair"
+    , kind = Main Metcon
+    , company = WithPartner
+    , prescription =
+        { format = Intervals { rounds = 10, workSeconds = 30, restSeconds = 30 }
+        , rounds =
+            everyRound ( Set.doing AsManyAsYouCan Exercises.burpee |> Set.withNote "partner rests", [] )
+        }
+    , pairings = []
+    }
+
+
+passTheBell : Block
+passTheBell =
+    { id = "pass-the-bell"
+    , name = "Pass the bell"
+    , kind = Main Metcon
+    , company = WithPartner
+    , prescription =
+        { format = Amrap { seconds = 16 * 60 }
+        , rounds =
+            everyRound
+                ( Set.reps 30 Exercises.kettlebellSwing |> Set.withNote "shared"
+                , [ Set.reps 20 Exercises.gobletSquat |> Set.withNote "shared"
+                  , Set.doing (Meters 200) Exercises.run |> Set.withNote "together"
+                  ]
+                )
+        }
+    , pairings = []
+    }

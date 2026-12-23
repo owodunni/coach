@@ -1,5 +1,7 @@
 module Main exposing (Flags, Model, Msg, Sheet, main)
 
+import Blocks.EditPage as BlockEditor
+import Blocks.Page as Blocks
 import Browser
 import Browser.Navigation as Nav
 import Builds.Banner as Banner
@@ -9,12 +11,18 @@ import Builds.Shell as Shell
 import Clock.Page as Clock
 import Clock.Sound as Sound
 import Date exposing (Date)
+import Exercises.EditPage as ExerciseEditor
+import Exercises.Exercise exposing (Exercise)
 import Exercises.Library
 import Exercises.Page as Exercises
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Html.Keyed as Keyed
+import Json.Encode exposing (Value)
+import Library.Collection as Collection exposing (Collection)
+import Library.Own as Own exposing (Own)
 import Library.Page as Library
+import Library.Storage as Storage
 import Random
 import Route exposing (Route)
 import Settings.Look as Look exposing (Look)
@@ -23,6 +31,7 @@ import Settings.Wear as Wear
 import Task
 import Time
 import Timer.Page as Timer
+import Today.Choices as Choices exposing (Choices)
 import Today.Page as Today
 import Today.WorkoutOfTheDay as WorkoutOfTheDay
 import UI.Button as Button
@@ -30,10 +39,13 @@ import UI.Icon as Icon
 import UI.Link as Link
 import UI.Screen as Screen
 import Url exposing (Url)
-import Wiki.Contents as Contents
+import Wiki.Contents as Contents exposing (Contents)
 import Wiki.Library
 import Wiki.Links exposing (Links)
 import Wiki.Page as Wiki
+import Workouts.Block as Block exposing (Block)
+import Workouts.Composer as Composer
+import Workouts.EditPage as WorkoutEditor
 import Workouts.Filter as Filter
 import Workouts.FilterSheet as FilterSheet
 import Workouts.Library
@@ -46,7 +58,16 @@ type alias Model =
     { key : Nav.Key
     , route : Route
     , sheet : Sheet
+    , downloaded : Collection
+    , own : Maybe Own
+    , collection : Collection
+    , links : Links Route
+    , workoutEditor : Maybe ( Route, WorkoutEditor.Model )
+    , blockEditor : Maybe ( Route, BlockEditor.Model )
+    , exerciseEditor : Maybe ( Route, ExerciseEditor.Model )
+    , couldNotSave : Bool
     , date : Maybe Date
+    , choices : Maybe Choices
     , today : Today.Model
     , filterSheet : FilterSheet.Model
     , workoutList : WorkoutList.Model
@@ -70,8 +91,8 @@ type Sheet
 
 
 type alias Flags =
-    { appearance : Maybe String
-    , theme : Maybe String
+    { look : { appearance : Maybe String, theme : Maybe String }
+    , saved : Value
     }
 
 
@@ -97,6 +118,12 @@ type Msg
     | UpdateAccepted
     | LookChosen Look
     | BackPressed
+    | LibraryDownloaded Value
+    | SaveFailed
+    | SaveFailureClosed
+    | WorkoutEditorMsg WorkoutEditor.Msg
+    | BlockEditorMsg BlockEditor.Msg
+    | ExerciseEditorMsg ExerciseEditor.Msg
 
 
 main : Program Flags Model Msg
@@ -114,12 +141,35 @@ main =
 init : Flags -> Url -> Nav.Key -> ( Model, Cmd Msg )
 init flags url key =
     let
+        saved : Storage.Saved
+        saved =
+            Storage.decodeSaved flags.saved
+
+        library : Collection
+        library =
+            saved.library
+                |> Maybe.withDefault
+                    { exercises = Exercises.Library.all
+                    , blocks = Workouts.Library.blocks
+                    , workouts = Workouts.Library.all
+                    , retired = { exercises = [], blocks = [], workouts = [] }
+                    }
+
         ( model, showRoute ) =
             show (Route.fromUrl url)
                 { key = key
                 , route = Route.Today
                 , sheet = NoSheet
+                , downloaded = library
+                , own = saved.own
+                , collection = withOwn saved.own library
+                , links = Contents.links (wiki library)
+                , workoutEditor = Nothing
+                , blockEditor = Nothing
+                , exerciseEditor = Nothing
+                , couldNotSave = False
                 , date = Nothing
+                , choices = saved.choices
                 , today = Today.init
                 , filterSheet = FilterSheet.init
                 , workoutList = WorkoutList.init
@@ -129,7 +179,7 @@ init flags url key =
                 , clock = Nothing
                 , notice = Nothing
                 , running = Nothing
-                , look = Look.fromIds flags
+                , look = Look.fromIds flags.look
                 }
     in
     ( model
@@ -145,6 +195,13 @@ init flags url key =
     )
 
 
+withOwn : Maybe Own -> Collection -> Collection
+withOwn own library =
+    own
+        |> Maybe.map (\found -> Collection.withOwn (Own.read (Collection.known library) found) library)
+        |> Maybe.withDefault library
+
+
 readDate : Cmd Msg
 readDate =
     Task.perform DateRead Date.today
@@ -157,6 +214,8 @@ subscriptions model =
           Time.every (60 * 1000) (\_ -> DateMayHaveChanged)
         , Shell.notices NoticeReceived
         , Shell.running RunningReceived
+        , Storage.downloads LibraryDownloaded
+        , Storage.failures SaveFailed
         , if model.clock |> Maybe.map Clock.isTicking |> Maybe.withDefault False then
             Time.every 100 (Clock.Ticked >> ClockMsg)
 
@@ -201,13 +260,13 @@ update msg model =
             ( model, readDate )
 
         DateRead date ->
-            ( if model.date == Just date then
-                model
+            startDay date
+                (if model.date == Just date then
+                    model
 
-              else
-                { model | date = Just date, today = Today.init }
-            , Cmd.none
-            )
+                 else
+                    { model | date = Just date, today = Today.init }
+                )
 
         FilterMsg filterMsg ->
             updateFilter filterMsg model
@@ -277,6 +336,124 @@ update msg model =
         BackPressed ->
             ( model, Nav.back model.key 1 )
 
+        LibraryDownloaded download ->
+            case Storage.readDownload download of
+                Just library ->
+                    ( { model
+                        | downloaded = library
+                        , collection = withOwn model.own library
+                        , links = Contents.links (wiki library)
+                      }
+                    , Storage.saveLibrary download
+                    )
+
+                Nothing ->
+                    ( model, Cmd.none )
+
+        SaveFailed ->
+            ( { model | couldNotSave = True }, Cmd.none )
+
+        SaveFailureClosed ->
+            ( { model | couldNotSave = False }, Cmd.none )
+
+        WorkoutEditorMsg editorMsg ->
+            case model.workoutEditor of
+                Just ( route, editor ) ->
+                    let
+                        ( changed, effect ) =
+                            WorkoutEditor.update editorMsg editor
+                    in
+                    performWorkoutEditor effect { model | workoutEditor = Just ( route, changed ) }
+
+                Nothing ->
+                    ( model, Cmd.none )
+
+        BlockEditorMsg editorMsg ->
+            case model.blockEditor of
+                Just ( route, editor ) ->
+                    let
+                        ( changed, effect ) =
+                            BlockEditor.update editorMsg editor
+                    in
+                    performBlockEditor effect { model | blockEditor = Just ( route, changed ) }
+
+                Nothing ->
+                    ( model, Cmd.none )
+
+        ExerciseEditorMsg editorMsg ->
+            case model.exerciseEditor of
+                Just ( route, editor ) ->
+                    let
+                        ( changed, effect ) =
+                            ExerciseEditor.update editorMsg editor
+                    in
+                    performExerciseEditor effect { model | exerciseEditor = Just ( route, changed ) }
+
+                Nothing ->
+                    ( model, Cmd.none )
+
+
+startDay : Date -> Model -> ( Model, Cmd Msg )
+startDay date model =
+    if model.choices |> Maybe.map (Choices.isFor date) |> Maybe.withDefault False then
+        ( model, Cmd.none )
+
+    else
+        let
+            choices : Choices
+            choices =
+                Choices.forDay date model.collection.workouts
+        in
+        ( { model | choices = Just choices }, Storage.saveChoices choices )
+
+
+{-| What you typed is still there when you come back from another screen, such as the wiki.
+-}
+openEditor : Route -> Model -> Model
+openEditor route model =
+    let
+        reopen : (a -> editor) -> Maybe ( Route, editor ) -> Maybe a -> Maybe ( Route, editor )
+        reopen toEditor open item =
+            if Maybe.map Tuple.first open == Just route then
+                open
+
+            else
+                item |> Maybe.map (\found -> ( route, toEditor found ))
+    in
+    case route of
+        Route.NewWorkout ->
+            { model | workoutEditor = Just WorkoutEditor.blank |> reopen identity model.workoutEditor }
+
+        Route.EditWorkout id ->
+            { model | workoutEditor = findWorkout id model.collection |> reopen WorkoutEditor.init model.workoutEditor }
+
+        Route.NewBlock ->
+            { model | blockEditor = List.head model.collection.exercises |> reopen (BlockEditor.blank >> BlockEditor.init) model.blockEditor }
+
+        Route.EditBlock id ->
+            { model | blockEditor = Collection.findBlock id model.collection |> reopen BlockEditor.init model.blockEditor }
+
+        Route.NewExercise ->
+            { model | exerciseEditor = Just ExerciseEditor.blank |> reopen ExerciseEditor.init model.exerciseEditor }
+
+        Route.EditExercise id ->
+            { model | exerciseEditor = Collection.findExercise id model.collection |> reopen ExerciseEditor.init model.exerciseEditor }
+
+        _ ->
+            model
+
+
+{-| A composed workout is in no library, but its id says which blocks it has.
+-}
+findWorkout : String -> Collection -> Maybe Workout
+findWorkout id collection =
+    case Collection.findWorkout id collection of
+        Just workout ->
+            Just workout
+
+        Nothing ->
+            Composer.find id (Collection.known collection).blocks
+
 
 {-| Another filter starts from the day's own workout again.
 -}
@@ -302,7 +479,12 @@ updateFilter msg model =
 that you can read about your score in the wiki and come back to it.
 -}
 show : Route -> Model -> ( Model, Cmd Msg )
-show route model =
+show route before =
+    let
+        model : Model
+        model =
+            openEditor route before
+    in
     if route /= Route.Clock then
         ( { model
             | route = route
@@ -386,6 +568,93 @@ performBriefing effect model =
             startClock (Clock.runBlocks attempts) model
 
 
+performWorkoutEditor : WorkoutEditor.Effect -> Model -> ( Model, Cmd Msg )
+performWorkoutEditor effect model =
+    case effect of
+        WorkoutEditor.NoEffect ->
+            ( model, Cmd.none )
+
+        WorkoutEditor.Save workout ->
+            changeOwn
+                (\own ->
+                    let
+                        saved : Workout
+                        saved =
+                            withOwnId own workout
+                    in
+                    ( Own.saveWorkout saved own, Route.Workout saved.id )
+                )
+                { model | workoutEditor = Nothing }
+
+        WorkoutEditor.Delete { id } ->
+            changeOwn (\own -> ( Own.removeWorkout id own, Route.Workouts )) { model | workoutEditor = Nothing }
+
+
+performBlockEditor : BlockEditor.Effect -> Model -> ( Model, Cmd Msg )
+performBlockEditor effect model =
+    case effect of
+        BlockEditor.NoEffect ->
+            ( model, Cmd.none )
+
+        BlockEditor.Save block ->
+            changeOwn
+                (\own ->
+                    let
+                        saved : Block
+                        saved =
+                            withOwnId own block
+                    in
+                    ( Own.saveBlock saved own, Route.Block saved.id )
+                )
+                { model | blockEditor = Nothing }
+
+        BlockEditor.Delete { id } ->
+            changeOwn (\own -> ( Own.removeBlock id own, Route.Blocks )) { model | blockEditor = Nothing }
+
+
+performExerciseEditor : ExerciseEditor.Effect -> Model -> ( Model, Cmd Msg )
+performExerciseEditor effect model =
+    case effect of
+        ExerciseEditor.NoEffect ->
+            ( model, Cmd.none )
+
+        ExerciseEditor.Save exercise ->
+            changeOwn
+                (\own ->
+                    let
+                        saved : Exercise
+                        saved =
+                            withOwnId own exercise
+                    in
+                    ( Own.saveExercise saved own, Route.Exercise saved.id )
+                )
+                { model | exerciseEditor = Nothing }
+
+        ExerciseEditor.Delete { id } ->
+            changeOwn (\own -> ( Own.removeExercise id own, Route.Library )) { model | exerciseEditor = Nothing }
+
+
+withOwnId : Own -> { a | id : String } -> { a | id : String }
+withOwnId own item =
+    if Own.isOwn item.id then
+        item
+
+    else
+        { item | id = Own.newId own }
+
+
+changeOwn : (Own -> ( Own, Route )) -> Model -> ( Model, Cmd Msg )
+changeOwn change model =
+    case Maybe.map change model.own of
+        Just ( own, next ) ->
+            ( { model | own = Just own, collection = withOwn (Just own) model.downloaded, couldNotSave = False }
+            , Cmd.batch [ Storage.saveOwn own, Nav.replaceUrl model.key (Route.toHref next) ]
+            )
+
+        Nothing ->
+            ( model, Cmd.none )
+
+
 performTimer : Timer.Effect -> Model -> ( Model, Cmd Msg )
 performTimer effect model =
     case effect of
@@ -429,7 +698,8 @@ view model =
 
           else
             Html.div [ Attr.class "material-bar" ]
-                [ Banner.view { onClose = NoticeClosed, onUpdate = UpdateAccepted } model.notice
+                [ viewSaveFailure model.couldNotSave
+                , Banner.view { onClose = NoticeClosed, onUpdate = UpdateAccepted } model.notice
                 , viewTabs model.route
                 ]
         ]
@@ -442,24 +712,24 @@ viewSheet : Model -> Html Msg
 viewSheet model =
     case model.route of
         Route.Today ->
-            FilterSheet.viewSheet wikiLinks
+            FilterSheet.viewSheet model.links
                 { whenNotSet = Just Filter.init
-                , found = List.length (WorkoutOfTheDay.fitting model.filterSheet.filter Workouts.Library.all)
+                , found = List.length (WorkoutOfTheDay.fitting model.filterSheet.filter (workoutsForToday model))
                 }
                 model.filterSheet
                 |> Html.map FilterMsg
 
         Route.Workouts ->
-            FilterSheet.viewSheet wikiLinks
+            FilterSheet.viewSheet model.links
                 { whenNotSet = Nothing
-                , found = List.length (WorkoutList.found model.filterSheet.filter Workouts.Library.all model.workoutList)
+                , found = List.length (WorkoutList.found model.filterSheet.filter model.collection.workouts model.workoutList)
                 }
                 model.filterSheet
                 |> Html.map FilterMsg
 
         Route.Workout id ->
-            Workouts.Library.find id
-                |> Maybe.map (\workout -> Briefing.viewSheet wikiLinks workout model.briefing |> Html.map BriefingMsg)
+            findWorkout id model.collection
+                |> Maybe.map (\workout -> Briefing.viewSheet model.links workout model.briefing |> Html.map BriefingMsg)
                 |> Maybe.withDefault (Html.text "")
 
         _ ->
@@ -537,43 +807,69 @@ viewScreen model =
     case model.route of
         Route.Today ->
             model.date
-                |> Maybe.map (\date -> Today.view wikiLinks date model.filterSheet.filter Workouts.Library.all model.today |> Html.map TodayMsg)
+                |> Maybe.map (\date -> Today.view model.links date model.filterSheet.filter { workouts = workoutsForToday model, blocks = model.collection.blocks } model.today |> Html.map TodayMsg)
                 |> Maybe.withDefault (Html.text "")
 
         Route.Workouts ->
-            WorkoutList.view wikiLinks model.filterSheet.filter Workouts.Library.all model.workoutList |> Html.map WorkoutListMsg
+            WorkoutList.view model.links model.filterSheet.filter model.collection.workouts model.workoutList |> Html.map WorkoutListMsg
 
         Route.Workout id ->
-            Workouts.Library.find id
-                |> Maybe.map (\workout -> Briefing.viewBriefing wikiLinks workout model.briefing |> Html.map BriefingMsg)
+            findWorkout id model.collection
+                |> Maybe.map (\workout -> Briefing.viewBriefing model.links workout model.briefing |> Html.map BriefingMsg)
                 |> Maybe.withDefault viewNotFound
 
+        Route.NewWorkout ->
+            viewWorkoutEditor { title = "New workout", canDelete = False } model
+
+        Route.EditWorkout id ->
+            viewWorkoutEditor { title = editorTitle id, canDelete = Own.isOwn id } model
+
+        Route.Blocks ->
+            Blocks.viewList model.links model.collection.blocks
+
+        Route.Block id ->
+            Collection.findBlock id model.collection
+                |> Maybe.map (viewBlock model)
+                |> Maybe.withDefault viewNotFound
+
+        Route.NewBlock ->
+            viewBlockEditor { title = "New block", canDelete = False, usedBy = [] } model
+
+        Route.EditBlock id ->
+            viewBlockEditor { title = editorTitle id, canDelete = Own.isOwn id, usedBy = Collection.blockUsers id model.collection |> List.map .name } model
+
+        Route.NewExercise ->
+            viewExerciseEditor { title = "New exercise", canDelete = False, usedBy = [] } model
+
+        Route.EditExercise id ->
+            viewExerciseEditor { title = editorTitle id, canDelete = Own.isOwn id, usedBy = Collection.exerciseUsers id model.collection } model
+
         Route.Library ->
-            Library.view Wiki.Library.contents model.library |> Html.map LibraryMsg
+            Library.view (wiki model.downloaded) model.collection.exercises model.library |> Html.map LibraryMsg
 
         Route.Exercise id ->
-            Exercises.Library.find id
-                |> Maybe.map (Exercises.view wikiLinks Workouts.Library.all)
+            Collection.findExercise id model.collection
+                |> Maybe.map (Exercises.view model.links model.collection.workouts)
                 |> Maybe.withDefault viewNotFound
 
         Route.Timer ->
-            Timer.view wikiLinks model.timer |> Html.map TimerMsg
+            Timer.view model.links model.timer |> Html.map TimerMsg
 
         Route.Wiki ->
-            Wiki.viewIntroduction Wiki.Library.contents
+            Wiki.viewIntroduction (wiki model.downloaded)
 
         Route.Article id ->
             Wiki.Library.find id
-                |> Maybe.map (Wiki.viewArticle Wiki.Library.contents)
+                |> Maybe.map (Wiki.viewArticle (wiki model.downloaded))
                 |> Maybe.withDefault viewNotFound
 
         Route.Clock ->
             model.clock
-                |> Maybe.map (Clock.view wikiLinks >> Html.map ClockMsg)
+                |> Maybe.map (Clock.view model.links >> Html.map ClockMsg)
                 |> Maybe.withDefault (Html.text "")
 
         Route.Settings ->
-            Settings.view wikiLinks
+            Settings.view model.links
                 { onChooseLook = LookChosen
                 , onLeavePreview = PreviewLeft
                 , onOpenPreview = PreviewOpened
@@ -583,9 +879,89 @@ viewScreen model =
                 model.running
 
 
-wikiLinks : Links Route
-wikiLinks =
-    Contents.links Wiki.Library.contents
+workoutsForToday : Model -> List Workout
+workoutsForToday { choices, collection } =
+    choices |> Maybe.map (Choices.among collection.workouts) |> Maybe.withDefault []
+
+
+editorTitle : String -> String
+editorTitle id =
+    if Own.isOwn id then
+        "Edit"
+
+    else
+        "Your own version"
+
+
+viewWorkoutEditor : { title : String, canDelete : Bool } -> Model -> Html Msg
+viewWorkoutEditor options model =
+    viewEditor model
+        (model.workoutEditor
+            |> Maybe.map (\( _, editor ) -> WorkoutEditor.view model.links options model.collection.blocks editor |> Html.map WorkoutEditorMsg)
+        )
+
+
+viewBlock : Model -> Block -> Html msg
+viewBlock { links, collection } block =
+    Blocks.viewBlock links
+        { paired = List.filter (Block.arePaired block) collection.blocks
+        , workouts = Collection.blockUsers block.id collection
+        }
+        block
+
+
+viewBlockEditor : { title : String, canDelete : Bool, usedBy : List String } -> Model -> Html Msg
+viewBlockEditor options model =
+    viewEditor model
+        (model.blockEditor
+            |> Maybe.map
+                (\( _, editor ) ->
+                    BlockEditor.view model.links options { exercises = model.collection.exercises, blocks = model.collection.blocks } editor
+                        |> Html.map BlockEditorMsg
+                )
+        )
+
+
+viewExerciseEditor : { title : String, canDelete : Bool, usedBy : List String } -> Model -> Html Msg
+viewExerciseEditor options model =
+    viewEditor model
+        (model.exerciseEditor
+            |> Maybe.map (\( _, editor ) -> ExerciseEditor.view model.links options model.collection.exercises editor |> Html.map ExerciseEditorMsg)
+        )
+
+
+viewEditor : Model -> Maybe (Html Msg) -> Html Msg
+viewEditor model editor =
+    if model.own == Nothing then
+        Screen.view (Html.text "Your own")
+            [ Screen.message [ Html.text "What you saved before cannot be read. Nothing is saved now, so that it is not lost. Start the app again." ] ]
+
+    else
+        Maybe.withDefault viewNotFound editor
+
+
+viewSaveFailure : Bool -> Html Msg
+viewSaveFailure couldNotSave =
+    if couldNotSave then
+        Html.div [ Attr.class "flex items-center justify-between gap-4 px-4", Attr.attribute "role" "alert" ]
+            [ Html.text "Your phone could not save this. Is it full?"
+            , Button.close { label = "Close", onPress = SaveFailureClosed }
+            ]
+
+    else
+        Html.text ""
+
+
+{-| Your own exercises stay out: one called “Rest” would take over a word of the wiki.
+-}
+wiki : Collection -> Contents
+wiki { exercises } =
+    let
+        contents : Contents
+        contents =
+            Wiki.Library.contents
+    in
+    { contents | exercises = exercises }
 
 
 viewNotFound : Html msg
@@ -646,6 +1022,24 @@ tabOf route =
         Route.Workout _ ->
             Just Route.Workouts
 
+        Route.NewWorkout ->
+            Just Route.Workouts
+
+        Route.EditWorkout _ ->
+            Just Route.Workouts
+
+        Route.Blocks ->
+            Just Route.Workouts
+
+        Route.Block _ ->
+            Just Route.Workouts
+
+        Route.NewBlock ->
+            Just Route.Workouts
+
+        Route.EditBlock _ ->
+            Just Route.Workouts
+
         Route.Timer ->
             Just Route.Timer
 
@@ -653,6 +1047,12 @@ tabOf route =
             Just Route.Library
 
         Route.Exercise _ ->
+            Just Route.Library
+
+        Route.NewExercise ->
+            Just Route.Library
+
+        Route.EditExercise _ ->
             Just Route.Library
 
         Route.Wiki ->

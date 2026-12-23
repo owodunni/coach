@@ -33,6 +33,23 @@ const handledLinkKey = "handledPreviewLink";
 /** Every preview has the same storage as Coach itself, so each can list the others. */
 const openedPreviewsKey = "openedPreviews";
 
+/**
+ * Where the library comes from: the Worker beside this web app. Null for an APK built on
+ * a computer, which keeps the library of its code.
+ */
+export async function serverAddress(): Promise<string | null> {
+  // In the app, the web app does not come from the server it belongs to.
+  if (!isTauri() || import.meta.env.DEV) {
+    return location.origin;
+  }
+  const { preview } = await downloadInfo(location.origin);
+  if (preview !== null) {
+    return addressOf(preview);
+  }
+  const { followsMain } = await invoke<Status>("build_status");
+  return followsMain ? site : null;
+}
+
 /** For the settings. The dev server has no `build.json`. */
 export async function tellRunningBuilds(ports: Ports): Promise<void> {
   if (import.meta.env.DEV) {

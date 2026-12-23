@@ -11,8 +11,9 @@ import Wiki.Glossary as Glossary
 import Wiki.LinkedText as LinkedText
 import Wiki.Links exposing (Links)
 import Wiki.Word as Word
+import Workouts.Block as Block exposing (Company(..))
 import Workouts.Filter as Filter exposing (Filter, TimeLimit(..))
-import Workouts.Workout as Workout exposing (Company(..))
+import Workouts.Workout as Workout
 
 
 {-| There is no filter until the athlete chooses something. That differs from a filter that asks for
@@ -133,6 +134,6 @@ viewChoices links filter =
         { title = LinkedText.viewWord links (Word.definition Glossary.company) "Who is training"
         , options =
             [ Solo, WithPartner ]
-                |> List.map (\company -> { label = Workout.companyName company, chosen = isChosen (.company >> (==) company), onPress = CompanyChosen company })
+                |> List.map (\company -> { label = Block.companyName company, chosen = isChosen (.company >> (==) company), onPress = CompanyChosen company })
         }
     ]

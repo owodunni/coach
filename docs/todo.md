@@ -11,9 +11,8 @@ the app's wiki explains the words used here. Remove a task when it is done.
   `FLAG_KEEP_SCREEN_ON` from Kotlin. Try it on a phone.
 - **Try the beeps on a phone**: loud enough, over music, with the ringer off,
   and what happens when the app is in the background.
-- **Remember your filters.** The equipment you own should be set once. Needs
-  storage in Rust, which the next tasks also use.
-- **Save your own workouts** on the phone.
+- **Remember your filters.** The equipment you own should be set once. Save them
+  like the choices of the day, in `Library.Storage`.
 - **Check that saved workouts survive a reinstall.** Android should back them
   up to the owner's Google Drive by itself; try it on a phone.
 - **Ask before leaving a running clock.** Android's back button now ends the
@@ -32,17 +31,19 @@ the app's wiki explains the words used here. Remove a task when it is done.
 - **Say that the sets shown during a rest are the next ones.** The clock already
   shows them.
 - **Rest between the sets of a round.** The clock can only rest between rounds.
-- **Add what the board leaves out**: a warm-up and skills for a workout that has
-  none, chosen from its exercises and their skills, and counted in the time you
-  have. Most workouts in the library are only a metcon.
 - **Let filters use substitutes** for equipment you lack, instead of leaving the
   workout out. The briefing should then start with those substitutes chosen.
 
 ## Library
 
-- **Move the library to the server** (see [server.md](server.md)), with a
-  copy on the phone for when there is no network.
-- **Publish an imported workout** to the shared library, for admins.
+- **Set up the databases** in Cloudflare (see [server.md](server.md)), and publish
+  something with the skill.
+- **More blocks and pairings.** Composed workouts are only as good as these: there are
+  three skill blocks, two warm-ups and four strength blocks. Most metcons have no
+  skill block, and partner metcons are not paired with anything.
+- **Choose what to compose around**: strength, a skill, or an exercise you want to do.
+- **Make a block while you make a workout**, and come back with it added. It now takes a
+  detour over the page of the new block.
 - **More workouts.** With no equipment and little time, the same ones soon come
   back, partner workouts most of all.
 - **Let the library decide which equipment exists.** It is a fixed list in
@@ -54,8 +55,8 @@ the app's wiki explains the words used here. Remove a task when it is done.
 
 There is no screen for it yet.
 
-- **Decide how workouts get in**: a language model on the server, or Claude Code
-  adding them to the library, which is Elm code and needs no server.
+- **Import in the app.** Claude Code can already publish a board that you paste, with
+  the publish skill. In the app it needs a language model on the server.
 - **Let a workout hold what real boards say.** Boards from a Swedish box
   showed what is missing. The model import needs this first:
 
@@ -95,7 +96,7 @@ There is no screen for it yet.
 - **Accounts and payment** for importing with the language model. Everything
   else stays free and needs no account. Google Play requires its own billing for
   digital features, with exceptions that depend on the country.
-- **Export and import your own workouts** as a file.
+- **Export and import your own workouts, blocks and exercises** as a file.
 
 ## iOS
 

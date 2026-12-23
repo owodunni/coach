@@ -1,4 +1,4 @@
-module Wiki.Glossary exposing (amrap, athlete, attempt, block, box, briefing, cap, change, chipper, clock, company, cue, emom, equipment, exercise, filter, forTime, format, intervals, kind, level, library, load, mainBlock, measure, metcon, note, phase, prescription, rating, repScheme, rest, result, round, roundsWithRest, rx, scaled, scaling, score, set, skill, skillBlock, split, strength, substitute, target, timeline, timer, warmUp, wiki, workout, workoutOfTheDay)
+module Wiki.Glossary exposing (amrap, athlete, attempt, block, box, briefing, cap, change, chipper, clock, company, composedWorkout, cue, emom, equipment, exercise, filter, forTime, format, intervals, kind, level, library, load, mainBlock, measure, metcon, note, ownWorkout, pairing, phase, prescription, rating, repScheme, rest, result, round, roundsWithRest, rx, scaled, scaling, score, set, skill, skillBlock, split, strength, substitute, target, timeline, timer, warmUp, wiki, workout, workoutOfTheDay)
 
 import Clock.Timeline exposing (Cue, Phase, Timeline)
 import Exercises.Equipment exposing (Equipment)
@@ -6,13 +6,13 @@ import Exercises.Exercise exposing (Exercise, Skill, Substitute)
 import Timer.Format exposing (Format)
 import Wiki.Word as Word exposing (Word)
 import Workouts.Attempt exposing (Attempt, Change, Rating)
-import Workouts.Block exposing (Block, Kind, MainBlock, MainKind)
+import Workouts.Block exposing (Block, Company, Kind, MainKind)
 import Workouts.BlockResult exposing (BlockResult)
 import Workouts.Filter exposing (Filter)
 import Workouts.Prescription exposing (Prescription, Round)
 import Workouts.Score exposing (Measure, Score)
 import Workouts.Set exposing (Load, Set, Target)
-import Workouts.Workout exposing (Company, Workout)
+import Workouts.Workout exposing (Workout)
 
 
 workout : Word Workout
@@ -20,7 +20,7 @@ workout =
     Word.define
         { title = "Workout"
         , summary = "All the training you do in one go, as one or more blocks."
-        , details = [ "It can start with a warm-up, and each main block can have skill blocks before it. All of it counts towards the time you have." ]
+        , details = [ "It can start with a warm-up, and it ends with a main block. All of it counts towards the time you have." ]
         }
 
 
@@ -29,7 +29,16 @@ block =
     Word.define
         { title = "Block"
         , summary = "A stretch of a workout, with its own prescription."
-        , details = [ "Heavy deadlifts and then a short AMRAP are two blocks. Each has a kind that says what it is for." ]
+        , details = [ "Heavy deadlifts and then a short AMRAP are two blocks. Each has a name, and a kind that says what it is for. The same block can be in many workouts." ]
+        }
+
+
+pairing : Word String
+pairing =
+    Word.define
+        { title = "Pairing"
+        , summary = "Two blocks that go well together."
+        , details = [ "Such as practising the hinge, and then heavy deadlifts. The app suggests them when you make a workout, and follows them when it composes one." ]
         }
 
 
@@ -42,7 +51,7 @@ kind =
         }
 
 
-warmUp : Word Block
+warmUp : Word Kind
 warmUp =
     Word.define
         { title = "Warm-up"
@@ -51,7 +60,7 @@ warmUp =
         }
 
 
-skillBlock : Word Block
+skillBlock : Word Kind
 skillBlock =
     Word.define
         { title = "Skill block"
@@ -60,7 +69,7 @@ skillBlock =
         }
 
 
-mainBlock : Word MainBlock
+mainBlock : Word Kind
 mainBlock =
     Word.define
         { title = "Main block"
@@ -164,7 +173,7 @@ company =
     Word.define
         { title = "Company"
         , summary = "Who you train with: nobody, or a partner."
-        , details = [ "Partners share the work. Your filter decides which workouts you get." ]
+        , details = [ "Partners share the work of a block. One such block, and the workout needs a partner." ]
         }
 
 
@@ -442,8 +451,26 @@ library : Word Never
 library =
     Word.define
         { title = "Library"
-        , summary = "All that the app comes with: workouts, exercises and words."
-        , details = [ "The Library screen lists the exercises and the words, so that you can look one up. The workouts have a screen of their own, and the workout of the day is picked from them. The wiki explains the words." ]
+        , summary = "All that everyone gets: workouts, blocks, exercises and words."
+        , details = [ "The app comes with a copy, and gets what is new by itself. The Library screen lists the exercises and the words, so that you can look one up. The workouts have a screen of their own, and the workout of the day is picked from them and from your own. The wiki explains the words." ]
+        }
+
+
+ownWorkout : Word Never
+ownWorkout =
+    Word.define
+        { title = "Own workout"
+        , summary = "A workout that you made. It stays on your phone."
+        , details = [ "Make one from nothing, from one in the library, or from a composed workout. A block or an exercise can be your own too." ]
+        }
+
+
+composedWorkout : Word Never
+composedWorkout =
+    Word.define
+        { title = "Composed workout"
+        , summary = "A new workout that the app puts together from blocks."
+        , details = [ "Every block fits your filter. It starts from a main block, and adds a warm-up and the pairings that there is time for. Save it as your own to keep it." ]
         }
 
 
@@ -452,7 +479,7 @@ filter =
     Word.define
         { title = "Filter"
         , summary = "What a workout must fit to suit you."
-        , details = [ "The time you have, your equipment and your company. The workout of the day and the list of workouts share one filter." ]
+        , details = [ "The time you have, your equipment and your company. The workout of the day, the workouts composed for you and the list of workouts share one filter." ]
         }
 
 
@@ -461,7 +488,7 @@ workoutOfTheDay =
     Word.define
         { title = "Workout of the day"
         , summary = "The one workout the app picks for today."
-        , details = [ "It comes from the library and fits your filter. The same filter gives the same workout all day. Ask for another, and you get the next that fits." ]
+        , details = [ "It comes from the library or is an own workout, and it fits your filter. The same filter gives the same workout all day. Ask for another, and you get the next that fits." ]
         }
 
 

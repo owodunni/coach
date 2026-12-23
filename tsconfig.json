@@ -26,6 +26,6 @@
     "forceConsistentCasingInFileNames": true
   },
   "include": ["**/*.ts", ".cloudflare/*.ts"],
-  "exclude": ["src-tauri", "cloudflare.config.ts"],
+  "exclude": ["src-tauri", "cloudflare.config.ts", "server/worker.ts"],
   "references": [{ "path": ".cloudflare" }]
 }

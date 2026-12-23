@@ -54,7 +54,7 @@ suite =
 
 entries : List Entry
 entries =
-    Entry.all Wiki.Library.contents
+    Entry.all Exercises.Library.all Wiki.Library.contents
 
 
 exercise : String -> String -> Entry

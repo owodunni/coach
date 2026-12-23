@@ -5,24 +5,22 @@ import Exercises.Equipment as Equipment
 import Exercises.Exercise exposing (Exercise)
 import Html exposing (Html)
 import Html.Attributes as Attr
+import Library.EditLink as EditLink
 import NonEmpty exposing (NonEmpty)
 import Route exposing (Route)
 import Timer.Format as Format
 import UI.Button as Button
 import UI.Choice as Choice
-import UI.RowList as RowList
 import UI.Screen as Screen
 import UI.Sheet as Sheet
 import Wiki.Glossary as Glossary
 import Wiki.LinkedText as LinkedText
 import Wiki.Links exposing (Links)
 import Wiki.Word as Word
-import Wiki.WordFor as WordFor
 import Workouts.Attempt as Attempt exposing (Attempt, Change, Rating(..))
-import Workouts.Block as Block exposing (Block)
-import Workouts.Prescription as Prescription exposing (Prescription)
-import Workouts.Rounds as Rounds
-import Workouts.Workout as Workout exposing (Company(..), Workout)
+import Workouts.Block as Block exposing (Block, Company(..))
+import Workouts.BlockView as BlockView
+import Workouts.Workout as Workout exposing (Workout)
 
 
 type alias Model =
@@ -88,7 +86,7 @@ planBlocks workout changes =
             }
 
         ( first, others ) =
-            Workout.blocks workout
+            workout.blocks
     in
     ( plan 0 first, List.indexedMap (\index -> plan (index + 1)) others )
 
@@ -111,7 +109,8 @@ viewBriefing links workout model =
         ]
         (Html.text workout.name)
         [ viewTotalAndNeeds links workout
-        , Html.div [ Attr.class "flex flex-col gap-5" ] (NonEmpty.toList planned |> List.map (.attempt >> viewBlock links))
+        , Html.div [ Attr.class "flex flex-col gap-5" ] (NonEmpty.toList planned |> List.map (.attempt >> viewBlock links workout))
+        , EditLink.view workout Route.EditWorkout
         ]
 
 
@@ -120,7 +119,7 @@ viewTotalAndNeeds links workout =
     let
         total : List (Html msg)
         total =
-            case Workout.blocks workout of
+            case workout.blocks of
                 ( _, [] ) ->
                     []
 
@@ -138,12 +137,12 @@ viewTotalAndNeeds links workout =
 
         company : List (Html msg)
         company =
-            case workout.company of
+            case Workout.company workout of
                 Solo ->
                     []
 
                 WithPartner ->
-                    [ LinkedText.viewWord links (Word.definition Glossary.company) (Workout.companyName workout.company) ]
+                    [ LinkedText.viewWord links (Word.definition Glossary.company) (Block.companyName WithPartner) ]
     in
     case total ++ equipment ++ company of
         [] ->
@@ -153,31 +152,24 @@ viewTotalAndNeeds links workout =
             Html.p [ Attr.class "-mt-3 text-center text-detail text-ink-soft" ] (List.intersperse (Html.text " · ") facts)
 
 
-viewBlock : Links Route -> Attempt -> Html msg
-viewBlock links attempt =
+{-| A block that is all of the workout often has the same name.
+-}
+viewBlock : Links Route -> Workout -> Attempt -> Html msg
+viewBlock links workout attempt =
     let
-        { kind, prescription } =
+        block : Block
+        block =
             attempt.block
 
-        withChanges : Prescription
+        withChanges : Block
         withChanges =
-            Attempt.prescriptionWithChanges attempt
+            { block | prescription = Attempt.prescriptionWithChanges attempt }
     in
-    Html.section [ Attr.class "flex flex-col gap-2" ]
-        [ Html.div [ Attr.class "flex flex-col" ]
-            [ Html.div [ Attr.class "flex flex-wrap items-center gap-x-2" ]
-                [ Html.h2 [ Attr.class "text-section" ] [ LinkedText.viewWord links (WordFor.format prescription.format) (Format.describe prescription.format) ]
-                , LinkedText.viewPill links (WordFor.kind kind) (Block.kindName kind)
-                ]
-            , Html.p [ Attr.class "text-ink-soft" ] (LinkedText.view links (Format.explain prescription.format))
-            ]
-        , Rounds.view RowList.amountLinks withChanges
-        , if Prescription.startsOver withChanges then
-            Html.p [ Attr.class "text-ink-soft" ] [ Html.text "Then start over." ]
+    if block.name == workout.name then
+        BlockView.view links withChanges
 
-          else
-            Html.text ""
-        ]
+    else
+        BlockView.viewNamed links withChanges
 
 
 viewRatingBar : Links Route -> NonEmpty Attempt -> Html Msg

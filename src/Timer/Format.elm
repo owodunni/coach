@@ -1,4 +1,4 @@
-module Timer.Format exposing (Format(..), athleteEndsRounds, clockTime, describe, explain, fixedRoundCount, name, tabata, totalSeconds)
+module Timer.Format exposing (Format(..), athleteEndsRounds, clockTime, describe, explain, fixedRoundCount, name, tabata, totalSeconds, withAtLeast)
 
 {-| Every number is at least 1.
 -}
@@ -53,6 +53,27 @@ fixedRoundCount format =
 
         Intervals { rounds } ->
             Just rounds
+
+
+{-| For a prescription with that many different rounds, which the clock should all reach.
+-}
+withAtLeast : Int -> Format -> Format
+withAtLeast count format =
+    case format of
+        ForTime settings ->
+            ForTime { settings | rounds = max count settings.rounds }
+
+        Amrap _ ->
+            format
+
+        RoundsWithRest settings ->
+            RoundsWithRest { settings | rounds = max count settings.rounds }
+
+        Emom settings ->
+            Emom { settings | rounds = max count settings.rounds }
+
+        Intervals settings ->
+            Intervals { settings | rounds = max count settings.rounds }
 
 
 totalSeconds : Format -> Int

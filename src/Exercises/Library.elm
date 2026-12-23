@@ -1,4 +1,4 @@
-module Exercises.Library exposing (airSquat, all, boxJump, burpee, cleanAndJerk, deadlift, devilsPress, doubleUnder, dumbbellSnatch, find, gobletSquat, hipHinge, jumpingJack, kettlebellSwing, lunge, mountainClimber, plank, pullUp, pushUp, run, scapPullUp, singleUnder, sitUp, thruster, toesToBar)
+module Exercises.Library exposing (airSquat, all, boxJump, burpee, cleanAndJerk, deadlift, devilsPress, doubleUnder, dumbbellSnatch, gobletSquat, hipHinge, jumpingJack, kettlebellSwing, lunge, mountainClimber, plank, pullUp, pushUp, run, scapPullUp, singleUnder, sitUp, thruster, toesToBar)
 
 import Exercises.Equipment exposing (Equipment(..))
 import Exercises.Exercise exposing (Exercise, Skill(..), Substitute(..))
@@ -31,11 +31,6 @@ all =
     , hangingKneeRaise
     , singleUnder
     ]
-
-
-find : String -> Maybe Exercise
-find id =
-    all |> List.filter (\exercise -> exercise.id == id) |> List.head
 
 
 airSquat : Exercise

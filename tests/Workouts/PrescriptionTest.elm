@@ -119,7 +119,7 @@ roundsMuchAlike =
             in
             ( first, List.map (\change -> NonEmpty.map change first) changes )
         )
-        Fuzzers.prescription
+        (Fuzzers.prescription Fuzzers.exercise)
         (Fuzz.listOfLengthBetween 0
             4
             (Fuzz.oneOf

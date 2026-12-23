@@ -153,12 +153,10 @@ fran =
 twentyOneFifteenNine : Attempt
 twentyOneFifteenNine =
     { block =
-        { kind = Main Metcon
-        , prescription =
+        Block.unnamed (Main Metcon)
             { format = fran
             , rounds = ( ( Set.reps 21 Exercises.thruster, [] ), [ ( Set.reps 15 Exercises.thruster, [] ), ( Set.reps 9 Exercises.thruster, [] ) ] )
             }
-        }
     , changes = []
     }
 
@@ -166,12 +164,10 @@ twentyOneFifteenNine =
 strengthWithRest : Set -> Attempt
 strengthWithRest set =
     { block =
-        { kind = Main Strength
-        , prescription =
+        Block.unnamed (Main Strength)
             { format = RoundsWithRest { rounds = 4, restSeconds = 90, capSeconds = 480 }
             , rounds = ( ( set, [] ), [] )
             }
-        }
     , changes = []
     }
 
@@ -179,12 +175,10 @@ strengthWithRest set =
 heavyDeadlifts : Attempt
 heavyDeadlifts =
     { block =
-        { kind = Main Strength
-        , prescription =
+        Block.unnamed (Main Strength)
             { format = Emom { rounds = 5, everySeconds = 120 }
             , rounds = ( ( Set.reps 5 Exercises.deadlift |> Set.lifting Heavy, [] ), [] )
             }
-        }
     , changes = [ ( Exercises.deadlift, Scale "lighter" ) ]
     }
 

@@ -1,68 +1,93 @@
-module Workouts.Workout exposing (Company(..), Workout, blocks, companyName, countName, describe, describeWithNeeds, equipment, exercises, totalSeconds, uses)
+module Workouts.Workout exposing (Workout, arrange, company, countName, describe, describeWithNeeds, equipment, exercises, insert, totalSeconds, uses)
 
 import Exercises.Equipment as Equipment exposing (Equipment)
 import Exercises.Exercise exposing (Exercise)
 import NonEmpty exposing (NonEmpty)
 import Timer.Format as Format
-import Workouts.Block as Block exposing (Block, Kind(..), MainBlock)
-import Workouts.Prescription as Prescription exposing (Prescription)
+import Workouts.Block as Block exposing (Block, Company(..), Kind(..))
+import Workouts.Prescription as Prescription
 
 
+{-| `arrange` makes the list of blocks.
+-}
 type alias Workout =
     { id : String
     , name : String
-    , company : Company
-    , warmUp : Maybe Prescription
-    , mainBlocks : NonEmpty MainBlock
+    , blocks : NonEmpty Block
     }
 
 
-type Company
-    = Solo
-    | WithPartner
+{-| Says what is wrong when the blocks cannot be a workout in this order.
+-}
+arrange : List Block -> Result String (NonEmpty Block)
+arrange blocks =
+    case NonEmpty.fromList blocks of
+        Just (( _, others ) as arranged) ->
+            if List.any (.kind >> (==) WarmUp) others then
+                Err "A workout has only one warm-up, and it comes first."
 
+            else if Block.isMain (NonEmpty.last arranged) then
+                Ok arranged
 
-companyName : Company -> String
-companyName company =
-    case company of
-        Solo ->
-            "Just me"
-
-        WithPartner ->
-            "With a partner"
-
-
-blocks : Workout -> NonEmpty Block
-blocks { warmUp, mainBlocks } =
-    let
-        ( ( first, untilFirstMain ), later ) =
-            NonEmpty.map Block.withSkillBlocks mainBlocks
-
-        others : List Block
-        others =
-            untilFirstMain ++ List.concatMap NonEmpty.toList later
-    in
-    case warmUp of
-        Just prescription ->
-            ( { kind = WarmUp, prescription = prescription }, first :: others )
+            else
+                Err "A workout ends with a main block: strength or a metcon."
 
         Nothing ->
-            ( first, others )
+            Err "A workout needs a main block: strength or a metcon."
 
 
-prescriptions : Workout -> List Prescription
-prescriptions workout =
-    blocks workout |> NonEmpty.toList |> List.map .prescription
+{-| Puts a block where it belongs: a warm-up first, and a skill block before what it goes well with.
+-}
+insert : Block -> List Block -> List Block
+insert block blocks =
+    case block.kind of
+        WarmUp ->
+            block :: List.filter (.kind >> (/=) WarmUp) blocks
+
+        SkillBlock ->
+            let
+                isPaired : Block -> Bool
+                isPaired other =
+                    Block.isMain other && Block.arePaired block other
+            in
+            if List.any isPaired blocks then
+                insertBefore isPaired block blocks
+
+            else
+                insertBefore Block.isMain block blocks
+
+        Main _ ->
+            blocks ++ [ block ]
+
+
+insertBefore : (Block -> Bool) -> Block -> List Block -> List Block
+insertBefore isPlace block blocks =
+    let
+        place : Int
+        place =
+            blocks
+                |> List.indexedMap Tuple.pair
+                |> List.filter (Tuple.second >> isPlace)
+                |> List.head
+                |> Maybe.map Tuple.first
+                |> Maybe.withDefault (List.length blocks)
+    in
+    List.take place blocks ++ block :: List.drop place blocks
 
 
 totalSeconds : Workout -> Int
-totalSeconds workout =
-    prescriptions workout |> List.map (.format >> Format.totalSeconds) |> List.sum
+totalSeconds { blocks } =
+    NonEmpty.toList blocks |> List.map (.prescription >> .format >> Format.totalSeconds) |> List.sum
 
 
 exercises : Workout -> List Exercise
-exercises workout =
-    prescriptions workout |> List.concatMap Prescription.allSets |> List.map .exercise
+exercises { blocks } =
+    NonEmpty.toList blocks |> List.concatMap (.prescription >> Prescription.allSets) |> List.map .exercise
+
+
+uses : Exercise -> Workout -> Bool
+uses { id } workout =
+    exercises workout |> List.any (\used -> used.id == id)
 
 
 equipment : Workout -> List Equipment
@@ -75,14 +100,20 @@ equipment workout =
     Equipment.all |> List.filter (\item -> List.member item needed)
 
 
-uses : Exercise -> Workout -> Bool
-uses { id } workout =
-    exercises workout |> List.any (\used -> used.id == id)
+{-| One block for partners is enough to need one.
+-}
+company : Workout -> Company
+company { blocks } =
+    if NonEmpty.toList blocks |> List.any (.company >> (==) WithPartner) then
+        WithPartner
+
+    else
+        Solo
 
 
 describe : Workout -> String
 describe workout =
-    case blocks workout of
+    case workout.blocks of
         ( only, [] ) ->
             Format.describe only.prescription.format
 
@@ -94,16 +125,8 @@ describe workout =
 
 describeWithNeeds : Workout -> String
 describeWithNeeds workout =
-    (describe workout
-        :: List.map Equipment.name (equipment workout)
-        ++ (case workout.company of
-                Solo ->
-                    []
-
-                WithPartner ->
-                    [ companyName workout.company ]
-           )
-    )
+    describe workout
+        :: Block.needs { equipment = equipment workout, company = company workout }
         |> String.join " · "
 
 

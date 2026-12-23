@@ -7,13 +7,13 @@ import Wiki.Glossary as Glossary
 import Wiki.Introduction exposing (Introduction)
 import Wiki.Word as Word
 import Workouts.Attempt as Attempt exposing (Change(..))
-import Workouts.Block exposing (Block, Kind(..), MainKind(..))
+import Workouts.Block as Block exposing (Block, Kind(..), MainKind(..))
 import Workouts.BlockResult exposing (BlockResult)
 import Workouts.Library
 import Workouts.Prescription exposing (Prescription)
 import Workouts.Score exposing (Score(..))
 import Workouts.Set as Set exposing (Load(..), Set)
-import Workouts.Workout exposing (Company(..), Workout)
+import Workouts.Workout exposing (Workout)
 
 
 introduction : Introduction
@@ -21,7 +21,7 @@ introduction =
     { zoomedIn = strengthInTwentyMinutes
     , paths =
         [ [ Word.definition Glossary.workout
-          , Word.definition Glossary.mainBlock
+          , Word.definition Glossary.block
           , Word.definition Glossary.prescription
           , Word.definition Glossary.round
           , Word.definition Glossary.set
@@ -53,12 +53,12 @@ introduction =
 
 scores : List ( String, Block )
 scores =
-    [ ( "Warm-up", { kind = WarmUp, prescription = chipper } )
-    , ( "Skill block", { kind = SkillBlock, prescription = chipper } )
-    , ( "Strength with a load", { kind = Main Strength, prescription = takingTurns } )
+    [ ( "Warm-up", Block.unnamed WarmUp chipper )
+    , ( "Skill block", Block.unnamed SkillBlock chipper )
+    , ( "Strength with a load", Block.unnamed (Main Strength) takingTurns )
     ]
         ++ List.map
-            (\( { title }, format ) -> ( title, { kind = Main Metcon, prescription = { chipper | format = format } } ))
+            (\( { title }, format ) -> ( title, Block.unnamed (Main Metcon) { chipper | format = format } ))
             introduction.formats
 
 
@@ -66,9 +66,10 @@ strengthInTwentyMinutes : Workout
 strengthInTwentyMinutes =
     { id = "strength-in-twenty-minutes"
     , name = "Strength in 20 minutes"
-    , company = Solo
-    , warmUp = Just { format = Amrap { seconds = 5 * 60 }, rounds = ( ( Set.reps 10 Exercises.airSquat, [] ), [] ) }
-    , mainBlocks = ( { skillBlocks = [], kind = Strength, prescription = takingTurns }, [] )
+    , blocks =
+        ( Block.unnamed WarmUp { format = Amrap { seconds = 5 * 60 }, rounds = ( ( Set.reps 10 Exercises.airSquat, [] ), [] ) }
+        , [ Block.unnamed (Main Strength) takingTurns ]
+        )
     }
 
 
@@ -140,7 +141,7 @@ scaled =
 
 resultOf : { time : Int, chosen : Exercise -> Maybe Change } -> BlockResult
 resultOf { time, chosen } =
-    { attempt = Attempt.start chosen { kind = Main Metcon, prescription = repScheme }
+    { attempt = Attempt.start chosen (Block.unnamed (Main Metcon) repScheme)
     , score = Time time
     }
 

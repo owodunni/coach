@@ -4,6 +4,8 @@ import Exercises.Equipment as Equipment
 import Exercises.Exercise as Exercise exposing (Exercise)
 import Html exposing (Html)
 import Html.Attributes as Attr
+import Library.EditLink as EditLink
+import Library.Own as Own
 import Route exposing (Route)
 import Sentence
 import UI.Link as Link
@@ -27,6 +29,7 @@ view links workouts exercise =
         , Screen.sectionUnlessEmpty (LinkedText.viewWord links (Word.definition Glossary.scaling) "Make it easier") viewScalings exercise.scalings
         , Screen.sectionUnlessEmpty (LinkedText.viewWord links (Word.definition Glossary.substitute) "Without the equipment") viewLinks (Exercise.substitutes exercise)
         , Screen.sectionUnlessEmpty (LinkedText.viewWord links (Word.definition Glossary.workout) "Workouts with it") viewWorkouts (List.filter (Workout.uses exercise) workouts)
+        , EditLink.view exercise Route.EditExercise
         ]
 
 
@@ -66,7 +69,7 @@ viewScalings =
 
 viewWorkouts : List Workout -> Html msg
 viewWorkouts =
-    List.map (\workout -> { title = workout.name, detail = Workout.describeWithNeeds workout, href = Route.toHref (Route.Workout workout.id) })
+    List.map (\workout -> { title = workout.name, detail = Own.sayWhenOwn workout (Workout.describeWithNeeds workout), href = Route.toHref (Route.Workout workout.id) })
         >> RowList.links
 
 

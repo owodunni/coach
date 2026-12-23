@@ -132,15 +132,15 @@ viewLinkedBox page attributes =
 viewZoom : Links Route -> Workout -> Html msg
 viewZoom links workout =
     let
-        ( { kind, prescription }, _ ) =
-            workout.mainBlocks
+        { kind, prescription } =
+            NonEmpty.last workout.blocks
 
         ( ( firstSet, otherSets ), _ ) =
             prescription.rounds
 
         blocks : List Block
         blocks =
-            Workout.blocks workout |> NonEmpty.toList
+            NonEmpty.toList workout.blocks
 
         blockSeconds : Int
         blockSeconds =
@@ -154,15 +154,15 @@ viewZoom links workout =
         setCount =
             1 + List.length otherSets
 
-        shareAfterMainBlock : Float
-        shareAfterMainBlock =
+        shareBeforeMainBlock : Float
+        shareBeforeMainBlock =
             100 * (1 - toFloat blockSeconds / toFloat (Workout.totalSeconds workout))
     in
     Html.div []
         [ viewLevel links "Workout" (minutes (Workout.totalSeconds workout) ++ ", " ++ String.fromInt (List.length blocks) ++ " blocks")
         , blocks |> List.map viewBlockPiece |> viewBar links
-        , viewBeam { from = shareAfterMainBlock, to = 100 }
-        , viewLevel links "Block" (Block.kindName (Main kind) ++ ", " ++ String.fromInt rounds ++ " rounds")
+        , viewBeam { from = shareBeforeMainBlock, to = 100 }
+        , viewLevel links "Block" (Block.kindName kind ++ ", " ++ String.fromInt rounds ++ " rounds")
         , List.range 1 rounds
             |> List.map
                 (\number ->
@@ -257,7 +257,7 @@ viewBlocks links workout =
             [ Html.strong [ Attr.class "text-subsection" ] (LinkedText.view links workout.name)
             , Html.span [ Attr.class "text-detail" ] [ Html.text (minutes (Workout.totalSeconds workout)) ]
             ]
-            :: (Workout.blocks workout |> NonEmpty.toList |> List.map (viewBlock links))
+            :: (NonEmpty.toList workout.blocks |> List.map (viewBlock links))
         )
 
 

@@ -7,7 +7,7 @@ import Fuzzers
 import Test exposing (Test)
 import Timer.Format exposing (Format(..))
 import Workouts.Attempt as Attempt exposing (Attempt, Change(..), Rating(..))
-import Workouts.Block exposing (Block, Kind(..), MainKind(..))
+import Workouts.Block as Block exposing (Block, Kind(..), MainKind(..))
 import Workouts.Prescription as Prescription
 import Workouts.Set as Set exposing (Load(..), Set)
 
@@ -62,8 +62,7 @@ sets attempt =
 
 block21 : Block
 block21 =
-    { kind = Main Metcon
-    , prescription =
+    Block.unnamed (Main Metcon)
         { format = ForTime { rounds = 1, capSeconds = 600 }
         , rounds =
             ( ( Set.reps 21 Exercises.cleanAndJerk |> Set.lifting (Kilograms { men = 61, women = 43 })
@@ -72,4 +71,3 @@ block21 =
             , []
             )
         }
-    }

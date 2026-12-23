@@ -6,6 +6,7 @@ import NonEmpty
 import Route exposing (Route)
 import Timer.Format as Format exposing (Format)
 import UI.Button as Button
+import UI.Icon as Icon
 import UI.RowList as RowList
 import Wiki.Article as Article exposing (Article, Section)
 import Wiki.Contents as Contents exposing (Contents)
@@ -73,7 +74,7 @@ viewPaths links articles paths =
                         |> List.filter (\{ definition } -> List.member definition path)
                         |> List.sortBy (\{ definition } -> positionIn path definition)
                         |> List.map viewConnections
-                        |> List.intersperse (Html.p [ Attr.class "text-center text-xl leading-none", Attr.attribute "aria-hidden" "true" ] [ Html.text "↓" ])
+                        |> List.intersperse (Html.p [ Attr.class "text-center text-xl leading-none" ] [ Icon.down ])
                         |> Html.div [ Attr.class "flex flex-col gap-2" ]
                 )
                 paths
@@ -91,9 +92,9 @@ positionIn path definition =
 
 viewConnections : Article -> Html msg
 viewConnections { definition, parts } =
-    Html.div [ Attr.class "flex flex-col gap-1 rounded-xl border-2 border-line p-3" ]
+    Html.div [ Attr.class "flex flex-col gap-1 rounded-card border-2 border-line p-3" ]
         [ Html.h3 []
-            [ Html.a [ Attr.href (hrefOf definition), Attr.class "flex min-h-11 items-center text-lg font-bold underline underline-offset-4" ] [ Html.text definition.title ] ]
+            [ Html.a [ Attr.href (hrefOf definition), Attr.class "flex min-h-11 items-center text-subsection underline underline-offset-4" ] [ Html.text definition.title ] ]
         , parts |> List.filterMap connection |> viewChips
         ]
 
@@ -121,7 +122,7 @@ viewChips chips =
         (List.map
             (\( definition, addition ) ->
                 Html.li []
-                    [ Html.a [ Attr.href (hrefOf definition), Attr.class "flex min-h-11 items-center rounded-lg bg-pale px-3" ]
+                    [ Html.a [ Attr.href (hrefOf definition), Attr.class "flex min-h-11 items-center rounded-row bg-pale px-3" ]
                         [ Html.span []
                             [ Html.span [ Attr.class "font-semibold" ] [ Html.text definition.title ]
                             , Html.span [ Attr.class "text-sm" ] [ Html.text addition ]
@@ -158,9 +159,9 @@ viewRx links { asPrescribed, scaled } =
         [ paragraph
             links
             "The prescription is what the block asks for, as written on the board. It is the plan, and stays the same whoever trains. What you did goes in the result."
-        , Html.h3 [ Attr.class "text-lg font-bold" ] [ Html.text "One athlete’s result" ]
+        , Html.h3 [ Attr.class "text-subsection" ] [ Html.text "One athlete’s result" ]
         , Drawing.viewResult links asPrescribed
-        , Html.h3 [ Attr.class "text-lg font-bold" ] [ Html.text "Another athlete’s result" ]
+        , Html.h3 [ Attr.class "text-subsection" ] [ Html.text "Another athlete’s result" ]
         , Drawing.viewResult links scaled
         , Html.p [ Attr.class "text-sm text-ink-soft" ] [ Html.text "43/30 kg means 43 for men and 30 for women." ]
         , viewFact links "Rx is for the block, not the whole workout" "You can do the strength Rx and scale the metcon."
@@ -197,7 +198,7 @@ viewFormats links formats =
         , viewFormatGroup links "You end it, by finishing the sets" endedByAthlete
         , viewFormatGroup links "The clock ends it" endedByClock
         , Html.div [ Attr.class "flex flex-col gap-2" ]
-            [ Html.h3 [ Attr.class "text-xl font-bold" ] [ Html.text "Whatever the format" ]
+            [ Html.h3 [ Attr.class "text-section" ] [ Html.text "Whatever the format" ]
             , viewScored links "In strength with a load, the weight is what counts." (ByLoad { withoutLoad = ByCompletion })
             , viewScored links "Nobody ranks a warm-up or a skill block." ByCompletion
             ]
@@ -207,7 +208,7 @@ viewFormats links formats =
 viewFormatGroup : Links Route -> String -> List ( Definition, Format ) -> Html msg
 viewFormatGroup links title formats =
     Html.div [ Attr.class "flex flex-col gap-5" ]
-        (Html.h3 [ Attr.class "text-xl font-bold" ] [ Html.text title ]
+        (Html.h3 [ Attr.class "text-section" ] [ Html.text title ]
             :: List.map
                 (\( definition, format ) ->
                     Html.div [ Attr.class "flex flex-col gap-2" ]
@@ -247,7 +248,7 @@ viewFromLibraryToResult links =
                         Html.li [ Attr.class "flex gap-3 border-t-2 border-line pt-3" ]
                             [ Html.span [ Attr.class "w-6 shrink-0 text-2xl leading-tight font-bold", Attr.attribute "aria-hidden" "true" ] [ Html.text (String.fromInt (index + 1)) ]
                             , Html.div []
-                                [ Html.h3 [ Attr.class "text-lg font-bold" ] (LinkedText.view links definition.title)
+                                [ Html.h3 [ Attr.class "text-subsection" ] (LinkedText.view links definition.title)
                                 , paragraph (Links.without (Article.route definition) links) definition.summary
                                 ]
                             ]
@@ -266,7 +267,7 @@ viewEveryWord sections =
         (List.map
             (\{ title, articles } ->
                 Html.div [ Attr.class "flex flex-col gap-3" ]
-                    [ Html.h3 [ Attr.class "text-lg font-bold" ] [ Html.text title ]
+                    [ Html.h3 [ Attr.class "text-subsection" ] [ Html.text title ]
                     , articles |> List.map (\{ definition } -> ( definition, "" )) |> viewChips
                     ]
             )
@@ -340,7 +341,7 @@ viewUnlessEmpty title viewItems items =
 viewPart : String -> Html msg -> Html msg
 viewPart title content =
     Html.section [ Attr.class "flex flex-col gap-3" ]
-        [ Html.h2 [ Attr.class "text-xl font-bold" ] [ Html.text title ]
+        [ Html.h2 [ Attr.class "text-section" ] [ Html.text title ]
         , content
         ]
 
@@ -403,13 +404,13 @@ type Ground
 
 viewHero : String -> List (Html msg) -> Html msg
 viewHero title content =
-    viewGround Field (Html.h1 [ Attr.class "text-3xl font-bold" ] [ Html.text title ] :: content)
+    viewGround Field (Html.h1 [ Attr.class "text-title" ] [ Html.text title ] :: content)
 
 
 viewBand : Ground -> String -> List (Html msg) -> Html msg
 viewBand ground title content =
     Html.section [ Attr.attribute "aria-label" title ]
-        [ viewGround ground (Html.h2 [ Attr.class "text-2xl font-bold text-balance" ] [ Html.text title ] :: content) ]
+        [ viewGround ground (Html.h2 [ Attr.class "text-heading text-balance" ] [ Html.text title ] :: content) ]
 
 
 viewGround : Ground -> List (Html msg) -> Html msg
@@ -433,7 +434,7 @@ viewGround ground content =
 viewFact : Links Route -> String -> String -> Html msg
 viewFact links title text =
     Html.div [ Attr.class "flex flex-col gap-1" ]
-        [ Html.h3 [ Attr.class "text-lg font-bold" ] [ Html.text title ]
+        [ Html.h3 [ Attr.class "text-subsection" ] [ Html.text title ]
         , paragraph links text
         ]
 

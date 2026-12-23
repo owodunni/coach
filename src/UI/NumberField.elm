@@ -15,7 +15,7 @@ view { label, startsAs, onInput } =
             , Attr.step "any"
             , Attr.attribute "inputmode" "decimal"
             , Attr.attribute "value" startsAs
-            , Attr.class "min-h-12 w-28 rounded-lg border border-line bg-card px-4 text-right text-lg text-ink"
+            , Attr.class "material-control min-h-control w-28 rounded-field px-4 text-right text-lg"
             , Events.onInput onInput
             ]
             []

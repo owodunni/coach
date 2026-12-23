@@ -3,6 +3,7 @@ module UI.Stepper exposing (view)
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Html.Events as Events
+import UI.Icon as Icon
 
 
 view : { label : String, shownLabel : Html msg, value : String, less : Maybe msg, more : Maybe msg } -> Html msg
@@ -14,20 +15,20 @@ view { label, shownLabel, value, less, more } =
         ]
         [ Html.span [ Attr.class "font-medium" ] [ shownLabel ]
         , Html.div [ Attr.class "flex items-center gap-2" ]
-            [ step { symbol = "−", label = "Less", onPress = less }
+            [ step { icon = Icon.less, label = "Less", onPress = less }
             , Html.output [ Attr.class "w-16 text-center text-xl font-bold tabular-nums" ] [ Html.text value ]
-            , step { symbol = "+", label = "More", onPress = more }
+            , step { icon = Icon.more, label = "More", onPress = more }
             ]
         ]
 
 
-step : { symbol : String, label : String, onPress : Maybe msg } -> Html msg
-step { symbol, label, onPress } =
+step : { icon : Html msg, label : String, onPress : Maybe msg } -> Html msg
+step { icon, label, onPress } =
     Html.button
         [ Attr.type_ "button"
         , Attr.attribute "aria-label" label
         , Attr.disabled (onPress == Nothing)
-        , Attr.class "size-12 cursor-pointer rounded-full border border-line bg-card text-2xl disabled:cursor-default disabled:opacity-50"
+        , Attr.class "material-control size-control cursor-pointer rounded-step text-2xl disabled:cursor-default disabled:opacity-disabled"
         , onPress |> Maybe.map Events.onClick |> Maybe.withDefault (Attr.class "")
         ]
-        [ Html.text symbol ]
+        [ icon ]

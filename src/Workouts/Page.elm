@@ -145,7 +145,7 @@ viewBlock links toPlace attempt model =
     in
     Html.section [ Attr.class "flex flex-col gap-3" ]
         [ Html.div [ Attr.class "flex flex-col gap-1" ]
-            [ Html.h2 [ Attr.class "text-xl font-bold" ] [ LinkedText.viewWord links (WordFor.kind block.kind) (Block.kindName block.kind) ]
+            [ Html.h2 [ Attr.class "text-section" ] [ LinkedText.viewWord links (WordFor.kind block.kind) (Block.kindName block.kind) ]
             , Html.p [ Attr.class "font-medium" ] [ LinkedText.viewWord links (WordFor.format format) (Format.describe format) ]
             , Html.p [ Attr.class "text-ink-soft" ] (LinkedText.view links (Format.explain format))
             ]
@@ -155,7 +155,7 @@ viewBlock links toPlace attempt model =
                 Html.text ""
 
             changeable ->
-                Html.details [ Attr.class "rounded-lg border border-line bg-card px-4" ]
+                Html.details [ Attr.class "material-card rounded-row px-4" ]
                     [ Html.summary [ Attr.class "min-h-11 cursor-pointer py-3" ]
                         [ Html.span [ Attr.class "font-semibold" ] [ Html.text (Attempt.ratingName (Attempt.rating attempt)) ]
                         , Html.span [ Attr.class "text-ink-soft" ] [ Html.text " · Change an exercise" ]

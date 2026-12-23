@@ -1,4 +1,4 @@
-module UI.Icon exposing (book, calendar, clipboard, dumbbell, gear, stopwatch)
+module UI.Icon exposing (book, calendar, clipboard, close, down, dumbbell, gear, less, more, stopwatch)
 
 import Html exposing (Html)
 import Html.Attributes
@@ -49,6 +49,33 @@ gear =
         , Svg.circle [ Attr.cx "12", Attr.cy "12", Attr.r "7" ] []
         , viewTeeth
         ]
+
+
+close : Html msg
+close =
+    character "icon-close"
+
+
+less : Html msg
+less =
+    character "icon-less"
+
+
+more : Html msg
+more =
+    character "icon-more"
+
+
+down : Html msg
+down =
+    character "icon-down"
+
+
+{-| The style sheet says which character, so that a platform can have its own.
+-}
+character : String -> Html msg
+character class =
+    Html.span [ Html.Attributes.class class, Html.Attributes.attribute "aria-hidden" "true" ] []
 
 
 {-| Eight dashes around a circle.

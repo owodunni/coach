@@ -330,7 +330,7 @@ viewNotFound =
 
 viewTabs : Route -> Html msg
 viewTabs current =
-    Html.nav [ Attr.class "flex border-t border-line bg-card" ]
+    Html.nav [ Attr.class "flex material-bar" ]
         ([ { tab = Route.Today, label = "Today", icon = Icon.calendar }
          , { tab = Route.Workouts, label = "Workouts", icon = Icon.clipboard }
          , { tab = Route.Timer, label = "Timer", icon = Icon.stopwatch }
@@ -352,7 +352,7 @@ viewTab { isCurrent, href, label, icon } =
     in
     Html.a
         (Attr.href href
-            :: Attr.class "flex min-h-14 flex-1 items-center justify-center"
+            :: Attr.class "flex min-h-tab flex-1 items-center justify-center"
             :: Attr.attribute "aria-label" label
             :: Attr.class colour
             :: (if isCurrent then
@@ -362,7 +362,7 @@ viewTab { isCurrent, href, label, icon } =
                     []
                )
         )
-        [ Html.span [ Attr.class "rounded-full px-5 py-1.5", Attr.class highlight ] [ icon ] ]
+        [ Html.span [ Attr.class "rounded-tab px-5 py-1.5", Attr.class highlight ] [ icon ] ]
 
 
 {-| The settings and the wiki have no tab: you reach them from inside the other screens.

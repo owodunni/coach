@@ -41,7 +41,7 @@ viewPreview : Actions msg -> Preview -> Html msg
 viewPreview { onLeavePreview } preview =
     Screen.card
         [ Html.div [ Attr.class "flex items-center justify-between gap-4" ]
-            [ Html.h2 [ Attr.class "text-xl font-semibold" ] [ Html.text "Preview" ]
+            [ Html.h2 [ Attr.class "text-section font-semibold" ] [ Html.text "Preview" ]
             , if preview.canBeLeft then
                 Button.close { label = "Leave the preview", onPress = onLeavePreview }
 
@@ -61,7 +61,7 @@ viewOtherPreviews { onOpenPreview, onForgetPreview } names =
     else
         Just
             (Screen.card
-                [ Html.h2 [ Attr.class "text-xl font-semibold" ] [ Html.text "Opened previews" ]
+                [ Html.h2 [ Attr.class "text-section font-semibold" ] [ Html.text "Opened previews" ]
                 , Html.ul [ Attr.class "flex flex-col gap-2" ]
                     (List.map
                         (\name ->
@@ -92,7 +92,7 @@ viewApk build =
 viewBuild : String -> List (Html msg) -> Build -> List ( String, Html msg ) -> Html msg
 viewBuild title explanation build more =
     Screen.card
-        [ Html.h2 [ Attr.class "text-xl font-semibold" ] [ Html.text title ]
+        [ Html.h2 [ Attr.class "text-section font-semibold" ] [ Html.text title ]
         , Html.p [ Attr.class "text-ink-soft" ] explanation
         , Html.dl []
             ([ ( "Commit", viewCommit build.commit )

@@ -18,7 +18,7 @@ viewWithIcons icons title content =
 
 viewTitle : Html msg -> Html msg
 viewTitle title =
-    Html.h1 [ Attr.class "text-3xl font-bold" ] [ title ]
+    Html.h1 [ Attr.class "text-title" ] [ title ]
 
 
 viewBelow : Html msg -> List (Html msg) -> Html msg
@@ -28,7 +28,7 @@ viewBelow top content =
 
 card : List (Html msg) -> Html msg
 card =
-    Html.section [ Attr.class "flex flex-col gap-4 rounded-xl border border-line bg-card p-5" ]
+    Html.section [ Attr.class "flex flex-col gap-4 material-card rounded-card p-5" ]
 
 
 message : List (Html msg) -> Html msg

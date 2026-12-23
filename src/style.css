@@ -2,51 +2,206 @@
 
 @source "./**/*.elm";
 
-/* Every colour the app uses. Utilities such as bg-surface and text-ink come
-   from these, dark mode included. */
+/* The design system. docs/design.md explains its three levels:
+   1. the palette: the colours there are,
+   2. the roles: what a colour, shape, size or icon is for,
+   3. the materials: what cards, bars and controls are made of.
+   Views use only roles and materials. A platform's own look gives the roles
+   other values. */
+
 @theme {
-  --color-surface: #f7f7f5;
-  --color-card: #ffffff;
-  --color-ink: #1c1f1d;
-  --color-ink-soft: #565d59;
-  --color-line: #7d8580;
-  --color-accent: #1f6b4a;
-  --color-on-accent: #ffffff;
-  --color-rest: #1d4f91;
-  --color-on-rest: #ffffff;
-  --color-rest-soft: #c3d7f5;
-  --color-on-rest-soft: #0f2038;
-  --color-field: #1f6b4a;
-  --color-on-field: #ffffff;
-  --color-on-field-score: #ffd75e;
-  --color-pale: #e1eee6;
-  --color-warm-up: #ffc91f;
-  --color-on-warm-up: #1c1f1d;
-  --color-set: #b3322a;
-  --color-on-set: #ffffff;
+  /* No defaults: what is not a role has no class. */
+  --color-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+
+  /* 1. Palette. Tailwind makes no classes from these, so no view can use them. */
+  --palette-white: #ffffff;
+  --palette-grey-50: #f7f7f5;
+  --palette-grey-100: #eef1ef;
+  --palette-grey-300: #b0b8b3;
+  --palette-grey-500: #7d8580;
+  --palette-grey-600: #565d59;
+  --palette-grey-800: #1f2421;
+  --palette-grey-900: #1c1f1d;
+  --palette-grey-950: #151816;
+  --palette-green-100: #e1eee6;
+  --palette-green-300: #7dcfa6;
+  --palette-green-600: #1f6b4a;
+  --palette-green-700: #1b4a35;
+  --palette-green-800: #1f2f27;
+  --palette-green-900: #10231a;
+  --palette-blue-100: #c3d7f5;
+  --palette-blue-300: #9cc3f5;
+  --palette-blue-600: #3d5a8a;
+  --palette-blue-700: #1d4f91;
+  --palette-blue-900: #0f2038;
+  --palette-yellow-300: #ffd75e;
+  --palette-yellow-400: #ffc91f;
+  --palette-yellow-500: #f2bd1d;
+  --palette-red-500: #bd4038;
+  --palette-red-600: #b3322a;
+
+  /* 2. Roles: colour. Each has a dark value below. */
+  --color-surface: var(--palette-grey-50);
+  --color-card: var(--palette-white);
+  --color-ink: var(--palette-grey-900);
+  --color-ink-soft: var(--palette-grey-600);
+  --color-line: var(--palette-grey-500);
+  --color-accent: var(--palette-green-600);
+  --color-on-accent: var(--palette-white);
+  --color-rest: var(--palette-blue-700);
+  --color-on-rest: var(--palette-white);
+  --color-rest-soft: var(--palette-blue-100);
+  --color-on-rest-soft: var(--palette-blue-900);
+  --color-field: var(--palette-green-600);
+  --color-on-field: var(--palette-white);
+  --color-on-field-score: var(--palette-yellow-300);
+  --color-pale: var(--palette-green-100);
+  --color-warm-up: var(--palette-yellow-400);
+  --color-on-warm-up: var(--palette-grey-900);
+  --color-set: var(--palette-red-600);
+  --color-on-set: var(--palette-white);
+
+  /* Roles: shape. */
+  --radius-card: 0.75rem;
+  --radius-row: 0.5rem;
+  --radius-button: 0.5rem;
+  --radius-field: 0.5rem;
+  --radius-choice: 1.5rem;
+  --radius-step: calc(infinity * 1px);
+  --radius-tab: calc(infinity * 1px);
+  --radius-piece: 0.25rem;
+
+  /* Roles: size. Nothing you tap may be smaller than min-h-11. */
+  --spacing-control: 3rem;
+  --spacing-tab: 3.5rem;
+
+  /* Roles: text. */
+  --text-title: 1.875rem;
+  --text-title--line-height: calc(2.25 / 1.875);
+  --text-title--font-weight: 700;
+  --text-heading: 1.5rem;
+  --text-heading--line-height: calc(2 / 1.5);
+  --text-heading--font-weight: 700;
+  --text-section: 1.25rem;
+  --text-section--line-height: calc(1.75 / 1.25);
+  --text-section--font-weight: 700;
+  --text-subsection: 1.125rem;
+  --text-subsection--line-height: calc(1.75 / 1.125);
+  --text-subsection--font-weight: 700;
+  --text-button: 1rem;
+  --text-button--line-height: 1.5;
+  --text-button--font-weight: 600;
+
+  /* Roles: transparency. */
+  --opacity-disabled: 0.5;
+
+  /* Roles: icons. Text, or an image with url(). */
+  --icon-close: "✕";
+  --icon-less: "−";
+  --icon-more: "+";
+  --icon-down: "↓";
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-surface: #151816;
-    --color-card: #1f2421;
-    --color-ink: #eef1ef;
-    --color-ink-soft: #b0b8b3;
-    --color-line: #7d8580;
-    --color-accent: #7dcfa6;
-    --color-on-accent: #10231a;
-    --color-rest: #9cc3f5;
-    --color-on-rest: #0f2038;
-    --color-rest-soft: #3d5a8a;
-    --color-on-rest-soft: #ffffff;
-    --color-field: #1b4a35;
-    --color-on-field: #ffffff;
-    --color-on-field-score: #ffd75e;
-    --color-pale: #1f2f27;
-    --color-warm-up: #f2bd1d;
-    --color-on-warm-up: #1c1f1d;
-    --color-set: #bd4038;
-    --color-on-set: #ffffff;
+    --color-surface: var(--palette-grey-950);
+    --color-card: var(--palette-grey-800);
+    --color-ink: var(--palette-grey-100);
+    --color-ink-soft: var(--palette-grey-300);
+    --color-line: var(--palette-grey-500);
+    --color-accent: var(--palette-green-300);
+    --color-on-accent: var(--palette-green-900);
+    --color-rest: var(--palette-blue-300);
+    --color-on-rest: var(--palette-blue-900);
+    --color-rest-soft: var(--palette-blue-600);
+    --color-on-rest-soft: var(--palette-white);
+    --color-field: var(--palette-green-700);
+    --color-on-field: var(--palette-white);
+    --color-on-field-score: var(--palette-yellow-300);
+    --color-pale: var(--palette-green-800);
+    --color-warm-up: var(--palette-yellow-500);
+    --color-on-warm-up: var(--palette-grey-900);
+    --color-set: var(--palette-red-500);
+    --color-on-set: var(--palette-white);
+  }
+}
+
+/* 3. Materials. Each has its own roles, so that a platform can make its bars
+   see-through and leave its cards solid. */
+@layer theme {
+  :root {
+    --card-fill: var(--color-card);
+    --card-border: 1px solid var(--color-line);
+    --card-shadow: none;
+    --card-backdrop: none;
+
+    --bar-fill: var(--color-card);
+    --bar-border: 1px solid var(--color-line);
+    --bar-shadow: none;
+    --bar-backdrop: none;
+
+    --control-fill: var(--color-card);
+    --control-border: 1px solid var(--color-line);
+    --control-shadow: none;
+    --control-backdrop: none;
+
+    --chosen-fill: var(--color-accent);
+    --chosen-border: 1px solid var(--color-accent);
+
+    --primary-fill: var(--color-accent);
+    --primary-border: none;
+    --primary-shadow: none;
+    --primary-backdrop: none;
+  }
+}
+
+@utility material-card {
+  border: var(--card-border);
+  background: var(--card-fill);
+  box-shadow: var(--card-shadow);
+  backdrop-filter: var(--card-backdrop);
+}
+
+/* Lies along the bottom of the screen. */
+@utility material-bar {
+  border-top: var(--bar-border);
+  background: var(--bar-fill);
+  box-shadow: var(--bar-shadow);
+  backdrop-filter: var(--bar-backdrop);
+}
+
+/* What you press or type in. */
+@utility material-control {
+  border: var(--control-border);
+  background: var(--control-fill);
+  color: var(--color-ink);
+  box-shadow: var(--control-shadow);
+  backdrop-filter: var(--control-backdrop);
+}
+
+/* A control that is switched on. */
+@utility material-chosen {
+  border: var(--chosen-border);
+  background: var(--chosen-fill);
+  color: var(--color-on-accent);
+  box-shadow: var(--control-shadow);
+  backdrop-filter: var(--control-backdrop);
+}
+
+/* The one thing to do next. */
+@utility material-primary {
+  border: var(--primary-border);
+  background: var(--primary-fill);
+  color: var(--color-on-accent);
+  box-shadow: var(--primary-shadow);
+  backdrop-filter: var(--primary-backdrop);
+}
+
+@utility icon-* {
+  &::before {
+    content: --value(--icon-*);
   }
 }
 

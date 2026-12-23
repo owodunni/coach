@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { zipSync } from "fflate";
 import type { Plugin } from "vite";
 
 /**
@@ -20,27 +21,21 @@ export function signedBuild(preview: string | null): Plugin {
         const files = Object.fromEntries(
           Object.values(output).map((file) => {
             const content = file.type === "chunk" ? file.code : file.source;
-            const bytes =
-              typeof content === "string" ? Buffer.from(content) : content;
-            return [`/${file.fileName}`, Buffer.from(bytes).toString("base64")];
+            return [file.fileName, Buffer.from(content)];
           }),
         );
-        const payload = JSON.stringify({ files });
         const publicKey = `src-tauri/${preview === null ? "releases" : "previews"}.pub`;
         this.emitFile({
           type: "asset",
-          fileName: "bundle.json",
-          source: JSON.stringify({
-            payload,
-            signature: sign(payload, publicKey),
-          }),
+          fileName: "bundle.signed",
+          source: signedZip(files, (zip) => sign(zip, publicKey)),
         });
 
         // The app reads these from its own address, tauri.localhost.
         this.emitFile({
           type: "asset",
           fileName: "_headers",
-          source: ["/build.json", "/bundle.json"]
+          source: ["/build.json", "/bundle.signed"]
             .map((path) => `${path}\n  Access-Control-Allow-Origin: *\n`)
             .join(""),
         });
@@ -60,11 +55,20 @@ export function signedBuild(preview: string | null): Plugin {
   };
 }
 
-function sign(payload: string, publicKey: string): string {
+/** `src-tauri/src/builds/bundle.rs` reads it. */
+export function signedZip(
+  files: Record<string, Uint8Array>,
+  sign: (zip: Uint8Array) => string,
+): Buffer {
+  const zip = zipSync(files, { level: 9 });
+  return Buffer.concat([Buffer.from(`${sign(zip)}\n`), zip]);
+}
+
+function sign(zip: Uint8Array, publicKey: string): string {
   const folder = mkdtempSync(join(tmpdir(), "coach-"));
   try {
-    const file = join(folder, "payload.json");
-    writeFileSync(file, payload);
+    const file = join(folder, "bundle.zip");
+    writeFileSync(file, zip);
     execFileSync("node_modules/.bin/tauri", ["signer", "sign", file], {
       stdio: ["ignore", "ignore", "inherit"],
     });

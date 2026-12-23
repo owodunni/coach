@@ -4,11 +4,15 @@
 //! so does this. The app holds only the public keys. They can check a signature,
 //! but not make one.
 
-use std::collections::HashMap;
+use std::{
+    collections::HashMap,
+    io::{Cursor, Read},
+};
 
 use base64::{Engine, prelude::BASE64_STANDARD};
 use minisign_verify::{PublicKey, Signature};
 use serde::{Deserialize, Serialize};
+use zip::ZipArchive;
 
 pub const BUILD_INFO: &str = "/build.json";
 
@@ -38,13 +42,16 @@ impl Bundle {
         self.files.get(path).map(Vec::as_slice)
     }
 
-    fn parse(payload: &str) -> Option<Self> {
-        let payload: Payload = serde_json::from_str(payload).ok()?;
-        let files = payload
-            .files
-            .into_iter()
-            .map(|(path, base64)| Some((path, BASE64_STANDARD.decode(base64).ok()?)))
-            .collect::<Option<HashMap<_, _>>>()?;
+    fn unzip(zip: &[u8]) -> Option<Self> {
+        let mut zip = ZipArchive::new(Cursor::new(zip)).ok()?;
+        let mut files = HashMap::new();
+        for index in 0..zip.len() {
+            let mut file = zip.by_index(index).ok()?;
+            let path = format!("/{}", file.name().ok()?);
+            let mut content = Vec::new();
+            file.read_to_end(&mut content).ok()?;
+            files.insert(path, content);
+        }
         let info = serde_json::from_slice(files.get(BUILD_INFO)?).ok()?;
         Some(Self { info, files })
     }
@@ -61,19 +68,11 @@ pub enum Rejected {
     NoStorage,
 }
 
-#[derive(Deserialize)]
-#[cfg_attr(test, derive(Serialize))]
-struct Signed {
-    /// A `Payload` as JSON text, because the signature is for these exact bytes.
-    payload: String,
-    signature: String,
-}
-
-/// Every file of the web app in base64, by its path.
-#[derive(Deserialize)]
-#[cfg_attr(test, derive(Serialize))]
-struct Payload {
-    files: HashMap<String, String>,
+/// The signature comes on a line before the zip, so that nothing is unzipped
+/// before it is checked.
+struct Signed<'a> {
+    signature: Signature,
+    zip: &'a [u8],
 }
 
 /// Tells who signed a bundle. Only main can sign with the release key; any branch
@@ -92,13 +91,13 @@ impl Verifier {
         }
     }
 
-    pub fn open(&self, signed: &str) -> Result<Bundle, Rejected> {
-        let signed: Signed = serde_json::from_str(signed).map_err(|_| Rejected::Unreadable)?;
+    pub fn open(&self, signed: &[u8]) -> Result<Bundle, Rejected> {
+        let signed = Signed::split(signed).ok_or(Rejected::Unreadable)?;
         let is_release = signed.is_by(&self.release_pub_key);
         if !is_release && !signed.is_by(&self.preview_pub_key) {
             return Err(Rejected::BadSignature);
         }
-        let bundle = Bundle::parse(&signed.payload).ok_or(Rejected::Unreadable)?;
+        let bundle = Bundle::unzip(signed.zip).ok_or(Rejected::Unreadable)?;
         if bundle.info.preview.is_none() != is_release {
             return Err(Rejected::BadSignature);
         }
@@ -106,14 +105,18 @@ impl Verifier {
     }
 }
 
-impl Signed {
+impl<'a> Signed<'a> {
+    fn split(signed: &'a [u8]) -> Option<Self> {
+        let end = signed.iter().position(|&byte| byte == b'\n')?;
+        let line = str::from_utf8(&signed[..end]).ok()?;
+        Some(Self {
+            signature: Signature::decode(&decode_text(line)?).ok()?,
+            zip: &signed[end + 1..],
+        })
+    }
+
     fn is_by(&self, key: &PublicKey) -> bool {
-        decode_text(&self.signature)
-            .and_then(|text| Signature::decode(&text).ok())
-            .is_some_and(|signature| {
-                key.verify(self.payload.as_bytes(), &signature, false)
-                    .is_ok()
-            })
+        key.verify(self.zip, &self.signature, false).is_ok()
     }
 }
 
@@ -129,13 +132,14 @@ fn decode_text(base64: &str) -> Option<String> {
 
 #[cfg(test)]
 pub mod testing {
-    use std::collections::HashMap;
+    use std::io::{Cursor, Write};
 
     use base64::{Engine, prelude::BASE64_STANDARD};
     use minisign::{KeyAlgorithm, KeyPair};
     use minisign_verify::PublicKey;
+    use zip::{ZipWriter, write::SimpleFileOptions};
 
-    use super::{BUILD_INFO, BuildInfo, Payload, Signed, Verifier};
+    use super::{BuildInfo, Verifier};
 
     pub struct Signer {
         pub release_key: KeyPair,
@@ -159,7 +163,7 @@ pub mod testing {
             }
         }
 
-        pub fn sign(&self, info: &BuildInfo) -> String {
+        pub fn sign(&self, info: &BuildInfo) -> Vec<u8> {
             let key = match info.preview {
                 None => &self.release_key,
                 Some(_) => &self.preview_key,
@@ -168,19 +172,20 @@ pub mod testing {
         }
     }
 
-    pub fn sign_with(key: &KeyPair, info: &BuildInfo) -> String {
+    pub fn sign_with(key: &KeyPair, info: &BuildInfo) -> Vec<u8> {
         let info = serde_json::to_string(info).unwrap();
-        let files = HashMap::from(
-            [("/index.html", "<!doctype html>"), (BUILD_INFO, &info)]
-                .map(|(path, content)| (path.to_owned(), BASE64_STANDARD.encode(content))),
-        );
-        let payload = serde_json::to_string(&Payload { files }).unwrap();
-        let signature = minisign::sign(None, &key.sk, payload.as_bytes(), None, None).unwrap();
-        serde_json::to_string(&Signed {
-            payload,
-            signature: BASE64_STANDARD.encode(signature.into_string()),
-        })
-        .unwrap()
+        let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
+        for (path, content) in [("index.html", "<!doctype html>"), ("build.json", &info)] {
+            zip.start_file(path, SimpleFileOptions::default()).unwrap();
+            zip.write_all(content.as_bytes()).unwrap();
+        }
+        sign_bytes(key, &zip.finish().unwrap().into_inner())
+    }
+
+    pub fn sign_bytes(key: &KeyPair, bytes: &[u8]) -> Vec<u8> {
+        let signature = minisign::sign(None, &key.sk, bytes, None, None).unwrap();
+        let line = BASE64_STANDARD.encode(signature.into_string()) + "\n";
+        [line.as_bytes(), bytes].concat()
     }
 
     pub fn release(built_at: u64) -> BuildInfo {
@@ -202,7 +207,7 @@ pub mod testing {
 mod tests {
     use super::{
         Rejected, Verifier,
-        testing::{Signer, preview, release, sign_with},
+        testing::{Signer, preview, release, sign_bytes, sign_with},
     };
 
     #[test]
@@ -219,16 +224,28 @@ mod tests {
     #[test]
     fn refuses_a_build_that_was_changed_or_signed_with_the_wrong_key() {
         let signer = Signer::new();
+        let mut changed = signer.sign(&release(20));
+        *changed.last_mut().unwrap() ^= 1;
         for bad in [
-            signer
-                .sign(&release(20))
-                .replace("index.html", "other.html"),
+            changed,
             Signer::new().sign(&release(20)),
             sign_with(&signer.preview_key, &release(20)),
             sign_with(&signer.release_key, &preview(20, "fix-timer")),
         ] {
             let result = signer.verifier().open(&bad);
             assert_eq!(result.unwrap_err(), Rejected::BadSignature);
+        }
+    }
+
+    #[test]
+    fn cannot_read_what_is_not_a_signed_zip() {
+        let signer = Signer::new();
+        for bad in [
+            b"<!doctype html>".to_vec(),
+            sign_bytes(&signer.release_key, b"not a zip"),
+        ] {
+            let result = signer.verifier().open(&bad);
+            assert_eq!(result.unwrap_err(), Rejected::Unreadable);
         }
     }
 

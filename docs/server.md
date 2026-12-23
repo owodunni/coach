@@ -15,8 +15,8 @@ Cloudflare builds every push itself, through its connection to GitHub.
 Each address also has two files for the app:
 
 - `build.json` describes the build: its commit, its time, and what it needs.
-- `bundle.json` is the whole web app: every file, in base64, and a signature. It is not
-  a zip because then Rust would need a library to unpack it.
+- `bundle.signed` is the whole web app: a signature on the first line, then a zip of
+  every file.
 
 GitHub builds the APKs (`.github/workflows/android.yml`), only when the native code
 changed. A new install may therefore start with older screens, and shows the newest at
@@ -26,7 +26,7 @@ its second start.
 
 The APK comes with a copy of the web app, so it always starts, also without a network.
 
-1. In the background, the app downloads the newest `bundle.json` of main.
+1. In the background, the app downloads the newest `bundle.signed` of main.
 2. Rust checks its signature and saves it (`src-tauri/src/builds.rs`).
 3. The next start shows it. If it does not get going, the start after that goes back
    to the one before.

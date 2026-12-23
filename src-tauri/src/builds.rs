@@ -10,6 +10,7 @@ use std::{
     sync::{Arc, Mutex, MutexGuard, PoisonError},
 };
 
+use base64::{Engine, prelude::BASE64_STANDARD};
 use serde::Serialize;
 use tauri::{
     Runtime, State,
@@ -18,19 +19,20 @@ use tauri::{
 
 use bundle::{BuildInfo, Bundle, Rejected, Verifier};
 
-/// Raise it by one when the web app starts to use a new command: a web app is only
-/// installed in an APK of at least its version. `vite.config.ts` reads it from here.
-const NATIVE_API_VERSION: u32 = 1;
+/// Raise it by one when the web app starts to use a new command, or when the format of
+/// `bundle.signed` changes: a web app is only installed in an APK of at least its
+/// version. `vite.config.ts` reads it from here.
+const NATIVE_API_VERSION: u32 = 2;
 
 /// A web app downloaded to replace the one in the APK at the next start. It does
 /// not replace the current one until it has started correctly.
-const CANDIDATE: &str = "candidate.json";
+const CANDIDATE: &str = "candidate.signed";
 /// The candidate while it starts for the first time.
-const STARTING: &str = "starting.json";
+const STARTING: &str = "starting.signed";
 /// The last one that started correctly.
-const CURRENT: &str = "current.json";
+const CURRENT: &str = "current.signed";
 /// The last one that did not. Kept so that it is not downloaded again.
-const FAILED: &str = "failed.json";
+const FAILED: &str = "failed.signed";
 
 pub struct Builds {
     apk: BuildInfo,
@@ -83,7 +85,7 @@ impl Builds {
         }
     }
 
-    fn install(&self, signed: &str) -> Result<(), Rejected> {
+    fn install(&self, signed: &[u8]) -> Result<(), Rejected> {
         let info = self.open(signed)?.info;
         if info.preview != self.apk.preview {
             return Err(Rejected::WrongKind);
@@ -122,7 +124,7 @@ impl Builds {
         }
     }
 
-    fn start_preview(&mut self, signed: &str) -> Result<(), Rejected> {
+    fn start_preview(&mut self, signed: &[u8]) -> Result<(), Rejected> {
         let bundle = self.open(signed)?;
         if bundle.info.preview.is_none() {
             return Err(Rejected::WrongKind);
@@ -139,7 +141,7 @@ impl Builds {
             .fold(self.apk.built_at, u64::max)
     }
 
-    fn open(&self, signed: &str) -> Result<Bundle, Rejected> {
+    fn open(&self, signed: &[u8]) -> Result<Bundle, Rejected> {
         let bundle = self.verifier.open(signed)?;
         if bundle.info.native_api_version > NATIVE_API_VERSION {
             return Err(Rejected::NeedsNewApp);
@@ -150,13 +152,13 @@ impl Builds {
     /// Nothing for a file this APK cannot use: one older than the APK, of another
     /// preview, signed with another key, or cut off while it was written.
     fn read(&self, file: &str) -> Option<Bundle> {
-        let signed = fs::read_to_string(self.path(file).ok()?).ok()?;
+        let signed = fs::read(self.path(file).ok()?).ok()?;
         self.open(&signed).ok().filter(|Bundle { info, .. }| {
             info.preview == self.apk.preview && info.built_at > self.apk.built_at
         })
     }
 
-    fn write(&self, file: &str, signed: &str) -> io::Result<()> {
+    fn write(&self, file: &str, signed: &[u8]) -> io::Result<()> {
         fs::create_dir_all(self.path("")?)?;
         fs::write(self.path(file)?, signed)
     }
@@ -188,6 +190,13 @@ impl<'a, R: Runtime> CommandArg<'a, R> for TheBuilds<'a> {
     }
 }
 
+/// Tauri cannot pass bytes from the web app to Rust on Android, only text.
+fn from_base64(signed: &str) -> Result<Vec<u8>, Rejected> {
+    BASE64_STANDARD
+        .decode(signed)
+        .map_err(|_| Rejected::Unreadable)
+}
+
 #[tauri::command(async)]
 pub fn build_status(builds: TheBuilds<'_>) -> Status {
     lock(builds.0).status()
@@ -200,7 +209,7 @@ pub fn confirm_started(builds: TheBuilds<'_>) -> Result<(), Rejected> {
 
 #[tauri::command(async)]
 pub fn install_update(builds: TheBuilds<'_>, signed: &str) -> Result<(), Rejected> {
-    lock(builds.0).install(signed)
+    lock(builds.0).install(&from_base64(signed)?)
 }
 
 #[tauri::command(async)]
@@ -210,7 +219,7 @@ pub fn show_installed(builds: TheBuilds<'_>) {
 
 #[tauri::command(async)]
 pub fn start_preview(builds: TheBuilds<'_>, signed: &str) -> Result<(), Rejected> {
-    lock(builds.0).start_preview(signed)
+    lock(builds.0).start_preview(&from_base64(signed)?)
 }
 
 #[cfg(test)]
@@ -301,7 +310,7 @@ mod tests {
         phone.update_to(20);
         let signed = phone.signer.sign(&release(30));
         let builds = phone.start();
-        builds.write("candidate.json", &signed[..100]).unwrap();
+        builds.write("candidate.signed", &signed[..100]).unwrap();
 
         assert_eq!(shown(&phone.start()), Some(20));
         assert_eq!(phone.install(&builds, &release(30)), Ok(()));

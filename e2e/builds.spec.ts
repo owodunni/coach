@@ -8,6 +8,10 @@ const previewApks =
   "https://api.github.com/repos/owodunni/coach/releases/tags/previews";
 const preview = "https://fix-timer.coach.jardoole.xyz";
 
+/** Not valid as text, like a real one. */
+const bundle = Buffer.from([0, 128, 255]);
+const installed = `install_update ${bundle.toString("base64")}`;
+
 interface Shell {
   readonly apkPreview?: string;
   readonly debugApk?: boolean;
@@ -107,6 +111,15 @@ async function serve(page: Page, url: string, body: unknown): Promise<void> {
   );
 }
 
+async function serveBundle(page: Page, address: string): Promise<void> {
+  await page.route(`${address}/bundle.signed`, (route) =>
+    route.fulfill({
+      body: bundle,
+      headers: { "Access-Control-Allow-Origin": "*" },
+    }),
+  );
+}
+
 function calls(page: Page): Promise<string[]> {
   return page.evaluate(() => (window as unknown as { calls: string[] }).calls);
 }
@@ -122,13 +135,11 @@ test("installs a newer release for the next start", async ({ page }) => {
     builtAt: 200,
     nativeApiVersion: 1,
   });
-  await serve(page, `${release}/bundle.json`, "newest");
+  await serveBundle(page, release);
   await openInApp(page);
   await expect
     .poll(() => calls(page))
-    .toEqual(
-      expect.arrayContaining(["confirm_started", 'install_update "newest"']),
-    );
+    .toEqual(expect.arrayContaining(["confirm_started", installed]));
 });
 
 test("keeps the build it has when the newest needs a newer APK", async ({
@@ -138,11 +149,11 @@ test("keeps the build it has when the newest needs a newer APK", async ({
     builtAt: 200,
     nativeApiVersion: 2,
   });
-  await serve(page, `${release}/bundle.json`, "newest");
+  await serveBundle(page, release);
   await serve(page, newestApk, { body: "nativeChangedAt: 200" });
   await openInApp(page);
   await expect(page.getByText("There is a new version of Coach")).toBeVisible();
-  expect(await calls(page)).not.toContain('install_update "newest"');
+  expect(await calls(page)).not.toContain(installed);
 });
 
 test("does not update a local debug build", async ({ page }) => {
@@ -162,12 +173,12 @@ test("offers the APK of a preview its newer builds", async ({ page }) => {
     builtAt: 200,
     nativeChangedAt: 100,
   });
-  await serve(page, `${preview}/bundle.json`, "newest");
+  await serveBundle(page, preview);
   await openInApp(page, { debugApk: true, apkPreview: "fix-timer" });
   await expect(
     page.getByText("There is a newer build of “fix-timer”."),
   ).toBeVisible();
-  expect(await calls(page)).not.toContain('install_update "newest"');
+  expect(await calls(page)).not.toContain(installed);
 
   await page.getByRole("button", { name: "Update now" }).click();
   // Not `poll`, which gives up when the app reloads while it asks.
@@ -177,7 +188,7 @@ test("offers the APK of a preview its newer builds", async ({ page }) => {
     );
     expect(updates).toEqual([
       "confirm_started",
-      'install_update "newest"',
+      installed,
       "show_installed",
       "confirm_started",
     ]);
@@ -221,7 +232,7 @@ test("offers a new APK when the native code changed", async ({ page }) => {
 });
 
 test("opens a preview from its link, and leaves it", async ({ page }) => {
-  await serve(page, `${preview}/bundle.json`, "preview");
+  await serveBundle(page, preview);
   await runPreview(page);
   await openInApp(page, { link: "coach://preview/fix-timer" });
   // The preview starts after a reload, which would undo opening the settings.
@@ -253,12 +264,14 @@ test("opens a preview from its link, and leaves it", async ({ page }) => {
 });
 
 test("the settings switch to a preview opened before", async ({ page }) => {
-  await serve(page, `${preview}/bundle.json`, "preview");
+  await serveBundle(page, preview);
   await openInApp(page, { opened: ["other", "fix-timer"] });
   await openSettings(page);
   await page.getByRole("button", { name: "fix-timer", exact: true }).click();
   await expect(async () => {
-    expect(await calls(page)).toContain('start_preview "preview"');
+    expect(await calls(page)).toContain(
+      `start_preview ${bundle.toString("base64")}`,
+    );
   }).toPass({ timeout: 5000 });
 });
 
@@ -285,7 +298,7 @@ test("a preview in its own APK cannot be left", async ({ page }) => {
 });
 
 test("offers the APK of a preview that needs one", async ({ page }) => {
-  await serve(page, `${preview}/bundle.json`, "preview");
+  await serveBundle(page, preview);
   await serve(page, previewApks, { assets: [{ name: "coach-fix-timer.apk" }] });
   await openInApp(page, {
     link: "coach://preview/fix-timer",
@@ -300,7 +313,7 @@ test("offers the APK of a preview that needs one", async ({ page }) => {
 test("offers the newest release when a preview has no APK of its own", async ({
   page,
 }) => {
-  await serve(page, `${preview}/bundle.json`, "preview");
+  await serveBundle(page, preview);
   await serve(page, previewApks, { assets: [{ name: "coach-other.apk" }] });
   await openInApp(page, {
     link: "coach://preview/fix-timer",

@@ -1,5 +1,7 @@
 module Wiki.LibraryTest exposing (suite)
 
+import Exercises.Equipment as Equipment
+import Exercises.Library
 import Expect
 import Test exposing (Test)
 import Wiki.Article as Article exposing (Article)
@@ -40,6 +42,20 @@ suite =
                         (\( before, after ) ->
                             (Library.find (Article.idOf before) |> Maybe.map (Article.mentions after)) /= Just True
                         )
+                    |> Expect.equal []
+        , Test.test "no two pages go by the same name, so that a link cannot lead to the wrong one" <|
+            \() ->
+                let
+                    names : List String
+                    names =
+                        List.concat
+                            [ List.map (.definition >> .title) Library.all
+                            , List.map .name Exercises.Library.all
+                            , List.map Equipment.name Equipment.all
+                            ]
+                in
+                names
+                    |> List.filter (\name -> List.length (List.filter ((==) name) names) > 1)
                     |> Expect.equal []
         , Test.test "every article leads to another, and another leads to it" <|
             \() ->

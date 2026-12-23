@@ -17,19 +17,19 @@ the second which words to avoid and what we left out.
 - Name types, functions, messages and labels with our words, in their meaning.
 - When the person you work with uses another word, say which of ours you take it
   to mean, or ask. They may have found a better one.
-- For a new concept, or a word that does not fit, change `Glossary.elm` first, then
-  the code. All in one change. Do not define a word anywhere else.
+- For a new concept, or a word that does not fit, follow "Changing a word" in
+  `docs/language.md`. Do not define a word anywhere else.
 - `src/Wiki/Library.elm` says what each word is made of, checked against the types.
   When you change a type and the wiki stops compiling, rewrite the article. Do not
   reach for `called` or `notShown` to silence it.
 - The compiler does not read the texts. When you change what something does, check
-  what its article says.
+  what its article says, and the introduction to the wiki in `Wiki/Page.elm` and
+  `Wiki/Drawing.elm`.
 - The wiki's pictures are drawn by `Wiki/Drawing.elm` from the values in
   `Wiki/Examples.elm`: a real workout, format or result. To draw something new, add
   an example and a `Picture`, not a picture with its own numbers.
 - Every word, exercise and piece of equipment that a wiki text mentions becomes a
-  link by itself (`Wiki/Links.elm`). It goes by the word alone, so use each word only
-  in our meaning there: "a fixed time", not "a set time".
+  link by itself (`Wiki/Links.elm`).
 
 ## Working here
 
@@ -63,7 +63,7 @@ src/
   <Feature>/        one folder per feature, named after what it is about
     Page.elm        its Model, Msg, update and view
     <Concept>.elm   its rules, free of Html, Cmd and JSON
-    Library.elm     the workouts or exercises the app comes with
+    Library.elm     the workouts, exercises or wiki articles the app comes with
   Clock/Sound.elm   a port, played by Clock/sound.ts
   Builds/           updates and previews; Shell.elm is the port to updates.ts
   Settings/         which commits are running
@@ -81,7 +81,7 @@ e2e/                what someone using the app sees, one spec per feature;
   Pages may use `UI` and `Route`. Pages and concepts may use the concepts of
   other features, without cycles. No page uses another page: it links to it, or
   returns an effect. Only `Main` uses ports and the libraries, and hands pages
-  the workouts and exercises they show.
+  the workouts and exercises they show. A library may use another library.
 - A page's `update` returns its own `Effect`, not a `Cmd`; `Main` turns it into
   one. This lets tests see what a page asked for. A page without effects returns
   only its model, and one without state is only a view.

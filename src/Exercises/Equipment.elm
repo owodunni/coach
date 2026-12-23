@@ -22,7 +22,7 @@ name equipment =
             "Barbell"
 
         Box ->
-            "Box"
+            "Plyo box"
 
         Dumbbells ->
             "Dumbbells"

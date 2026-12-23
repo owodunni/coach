@@ -1,9 +1,10 @@
 # Agent guide
 
 Coach is a Tauri 2 app for Android: the UI is Elm and Tailwind, the backend
-is Rust. `docs/product.md` says what it is for; `docs/todo.md` lists what to
-build next; `docs/server.md` covers updates and the server. Take a finished task off
-the list in the same change.
+is Rust. `docs/product.md` says what it is for;
+`docs/language.md` defines the words we use; `docs/todo.md` lists what to
+build next; `docs/server.md` covers updates and the server. Take a finished task
+off the list in the same change.
 
 ## Working here
 
@@ -16,6 +17,8 @@ the list in the same change.
   lists what you need first.
 - Never weaken a check to get green (disabling a rule, adding an ignore,
   loosening a config, skipping a test). Fix the code.
+- Use the words in `docs/language.md`, in code, docs and on the screen. For a new
+  concept, or a word that does not fit, change that page first.
 - Name things so the code explains itself instead of adding comments. Comment
   only what no name can say: a why, a constraint, a workaround.
 - Add Elm packages with `pnpm exec elm install <package>`; never edit `elm.json` by
@@ -61,9 +64,12 @@ e2e/                what someone using the app sees, one spec per feature;
   only its model, and one without state is only a view.
 - `Clock.Page` runs every clock. Start one from a `Timer.Format`; do not build a
   second timer.
+- A workout is a list of parts, and `Workouts.Part` holds what one part is. The
+  clock runs one part at a time.
 - Workouts are data in `Workouts/Library.elm`, and exercises in
   `Exercises/Library.elm`. Add a new exercise or piece of equipment to the `all`
-  list beside it too; the compiler finds the rest, also for a new format.
+  list beside it too; the compiler finds the rest, also for a new format or kind
+  of part.
 - Make impossible states impossible: a custom type instead of several flags,
   and an opaque type with a `from...` function for a value that has rules
   (like `Clock.Timeline`).

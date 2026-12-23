@@ -7,7 +7,7 @@ import Time
 import Timer.Format as Format exposing (Format(..))
 import UI.Button as Button
 import UI.RowList as RowList
-import Workouts.Workout as Workout exposing (Movement)
+import Workouts.Part as Part exposing (Movement, Part)
 
 
 type alias Model =
@@ -17,6 +17,7 @@ type alias Model =
     , elapsedMillis : Int
     , state : State
     , roundsDone : Int
+    , laterParts : List Part
     }
 
 
@@ -32,6 +33,7 @@ type Msg
     | PausePressed
     | ResumePressed
     | RoundDone
+    | NextPartPressed
     | LeavePressed
 
 
@@ -41,14 +43,15 @@ type Effect
     | Leave
 
 
-init : Format -> List Movement -> Model
-init format movements =
+init : Format -> List Movement -> List Part -> Model
+init format movements laterParts =
     { format = format
     , movements = movements
     , timeline = Timeline.fromFormat format
     , elapsedMillis = 0
     , state = WaitingForFirstTick
     , roundsDone = 0
+    , laterParts = laterParts
     }
 
 
@@ -93,11 +96,26 @@ update msg model =
         ( RoundDone, _ ) ->
             countRound model
 
+        ( NextPartPressed, _ ) ->
+            ( nextPart model |> Maybe.map .start |> Maybe.withDefault model, NoEffect )
+
         ( LeavePressed, _ ) ->
             ( model, Leave )
 
         _ ->
             ( model, NoEffect )
+
+
+{-| Not while the clock runs, so that a stray tap cannot end a part.
+-}
+nextPart : Model -> Maybe { name : String, start : Model }
+nextPart model =
+    case ( isTicking model, model.laterParts ) of
+        ( False, next :: later ) ->
+            Just { name = Part.kindName next.kind, start = init next.format next.movements later }
+
+        _ ->
+            Nothing
 
 
 advance : Int -> Model -> ( Model, Effect )
@@ -222,7 +240,7 @@ viewSegment segment model =
         , detail = roundsText model
         , seconds = secondsShown segment model
         }
-        [ RowList.amounts (Workout.doses model.movements)
+        [ RowList.amounts (Part.doses model.movements)
         , Html.div [ Attr.class "flex w-full flex-col gap-3" ]
             [ if canCountRound model then
                 Button.secondary
@@ -236,7 +254,7 @@ viewSegment segment model =
                     }
 
               else
-                Html.text ""
+                viewNextPart Button.secondary model
             , Html.div [ Attr.class "grid grid-cols-2 gap-3" ]
                 [ if model.state == Paused then
                     Button.secondary { label = "Resume", onPress = ResumePressed }
@@ -257,7 +275,26 @@ viewOver model =
         , detail = resultText model
         , seconds = workedSeconds model
         }
-        [ Button.primary { label = "Done", onPress = LeavePressed } ]
+        [ Html.div [ Attr.class "flex w-full flex-col gap-3" ]
+            (if List.isEmpty model.laterParts then
+                [ Button.primary { label = "Done", onPress = LeavePressed } ]
+
+             else
+                [ viewNextPart Button.primary model
+                , Button.secondary { label = "Stop", onPress = LeavePressed }
+                ]
+            )
+        ]
+
+
+viewNextPart : ({ label : String, onPress : Msg } -> Html Msg) -> Model -> Html Msg
+viewNextPart button model =
+    case nextPart model of
+        Just { name } ->
+            button { label = "Next: " ++ name, onPress = NextPartPressed }
+
+        Nothing ->
+            Html.text ""
 
 
 screen : { colours : String, title : String, detail : String, seconds : Int } -> List (Html msg) -> Html msg

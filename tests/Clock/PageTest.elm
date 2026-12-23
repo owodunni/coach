@@ -10,6 +10,7 @@ import Test.Html.Query as Query
 import Test.Html.Selector as Selector
 import Time
 import Timer.Format as Format exposing (Format(..))
+import Workouts.Part as Part
 
 
 suite : Test
@@ -39,10 +40,30 @@ suite =
                     |> shows [ "1:00", "2 rounds done" ]
         , Test.test "shows rest and the rounds left after it" <|
             \() -> after 32 Format.tabata |> shows [ "Rest", "0:08", "7 rounds left" ]
-        , Test.fuzz Fuzzers.workout "shows what to do" <|
+        , Test.fuzz Fuzzers.part "shows what to do" <|
             \{ format, movements } ->
-                Page.init format movements
+                Page.init format movements []
                     |> shows (List.concatMap (\{ dose, exercise } -> [ dose, exercise.name ]) movements)
+        , Test.fuzz2 Fuzzers.part (Fuzz.list Fuzzers.part) "goes on to the next part when one is over" <|
+            \next later ->
+                Page.init fran [] (next :: later)
+                    |> press (tickAt 0)
+                    |> press (tickAt 9999)
+                    |> Expect.all
+                        [ shows [ "Next: " ++ Part.kindName next.kind ]
+                        , press NextPartPressed >> Expect.equal (Page.init next.format next.movements later)
+                        ]
+        , Test.fuzz Fuzzers.part "a part can be skipped, but only while paused" <|
+            \next ->
+                Page.init fran [] [ next ]
+                    |> press (tickAt 0)
+                    |> press (tickAt 20)
+                    |> Expect.all
+                        [ \running -> running |> press NextPartPressed |> Expect.equal running
+                        , press PausePressed
+                            >> press NextPartPressed
+                            >> Expect.equal (Page.init next.format next.movements [])
+                        ]
         , Test.test "time does not pass while paused" <|
             \() ->
                 after 20 fran
@@ -57,7 +78,7 @@ suite =
                 let
                     model : Model
                     model =
-                        List.foldl press (Page.init format []) (msgs ++ [ ResumePressed, tickAt 0, tickAt 99999 ])
+                        List.foldl press (Page.init format [] []) (msgs ++ [ ResumePressed, tickAt 0, tickAt 99999 ])
                 in
                 Expect.all
                     [ Page.isTicking >> Expect.equal False
@@ -81,7 +102,7 @@ fran =
 
 after : Int -> Format -> Model
 after seconds format =
-    Page.init format [] |> press (tickAt 0) |> press (tickAt seconds)
+    Page.init format [] [] |> press (tickAt 0) |> press (tickAt seconds)
 
 
 press : Msg -> Model -> Model
@@ -106,6 +127,6 @@ messages =
     Fuzz.list
         (Fuzz.oneOf
             [ Fuzz.map tickAt (Fuzz.intRange 0 3000)
-            , Fuzz.oneOfValues [ PausePressed, ResumePressed, RoundDone ]
+            , Fuzz.oneOfValues [ PausePressed, ResumePressed, RoundDone, NextPartPressed ]
             ]
         )

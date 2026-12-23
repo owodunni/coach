@@ -26,7 +26,8 @@ import UI.Screen as Screen
 import Url exposing (Url)
 import Workouts.Library
 import Workouts.Page as Workouts
-import Workouts.Workout exposing (Movement, Workout)
+import Workouts.Part exposing (Movement, Part)
+import Workouts.Workout exposing (Workout)
 
 
 type alias Model =
@@ -128,7 +129,11 @@ update msg model =
             ( { model | date = Just date }, Cmd.none )
 
         WorkoutStarted workout ->
-            startClock workout.format workout.movements model
+            let
+                ( first, later ) =
+                    workout.parts
+            in
+            startClock first.format first.movements later model
 
         TodayMsg todayMsg ->
             ( { model | today = Today.update todayMsg model.today }, Cmd.none )
@@ -184,9 +189,9 @@ show route model =
         ( { model | route = route }, Cmd.none )
 
 
-startClock : Format -> List Movement -> Model -> ( Model, Cmd Msg )
-startClock format movements model =
-    ( { model | clock = Just (Clock.init format movements) }
+startClock : Format -> List Movement -> List Part -> Model -> ( Model, Cmd Msg )
+startClock format movements laterParts model =
+    ( { model | clock = Just (Clock.init format movements laterParts) }
     , Nav.pushUrl model.key (Route.toHref Route.Clock)
     )
 
@@ -198,7 +203,7 @@ performTimer effect model =
             ( model, Cmd.none )
 
         Timer.StartClock format ->
-            startClock format [] model
+            startClock format [] [] model
 
 
 performClock : Nav.Key -> Clock.Effect -> Cmd msg

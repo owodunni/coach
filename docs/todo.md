@@ -1,8 +1,8 @@
 # To do
 
-Tasks for coming sessions, most valuable first within each part. Each should fit
-in one session. [product.md](product.md) has the goals and the words used here.
-Remove a task when it is done.
+Tasks for coming sessions, most valuable first within each section. Each should fit
+in one session. [product.md](product.md) has the goals and
+[language.md](language.md) the words used here. Remove a task when it is done.
 
 ## Make it usable for a real workout
 
@@ -26,14 +26,15 @@ Remove a task when it is done.
 ## Coach more
 
 - **Speak**: "ten seconds", "rest", "last round", and the next movement.
-- **Show what is next.** Let a workout say which movement belongs to which
-  minute or interval, so that the clock shows only the current one and
-  announces the next during rest.
-- **Warm-up and cool-down** around the workout, chosen from its movements, and
-  counted in the time you have.
-- **Scaling**: a lighter version or a replacement for each movement, chosen in
-  the briefing. Then filters can swap a movement you lack equipment for
-  instead of leaving the workout out.
+- **Show what is next.** Let a part say which movement belongs to which
+  round, so that the clock shows only the current one and announces the next
+  during rest.
+- **Add what the board leaves out**: a warm-up and skills for a workout that has
+  none, chosen from its movements and their skills, and counted in the time you
+  have. Most workouts in the library are only a metcon.
+- **Choose a scaling or a substitute** for each movement in the briefing. They
+  are only shown on the exercise now. Then filters can use a substitute for
+  equipment you lack instead of leaving the workout out.
 
 ## Library
 
@@ -58,8 +59,7 @@ The screen is there but switched off.
 - **Let a workout hold what real boards say.** Boards from a Swedish box
   showed what is missing. The model import needs this first:
 
-  - several parts on one board, such as strength, metcon and accessory
-  - an interval of any length: E2M x4, E90s x8, every 4 min x 5
+  - accessory work and a cool-down, which are not kinds of parts yet
   - numbered lines that take turns (1:, 2:, 3: in an EMOM 15), or that cover
     some of the sets (sets 1-3, 4-6, 7-9); the clock shows whose turn it is
   - rest between rounds for time ("3 set på tid, 2 min vila")

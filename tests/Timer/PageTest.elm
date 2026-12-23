@@ -31,8 +31,9 @@ suite =
                     |> Event.expect (FormatSet (Amrap { seconds = 120 }))
         , Test.test "cannot go below one round" <|
             \() ->
-                Page.view (Emom { rounds = 1 })
+                Page.view (Emom { rounds = 1, everySeconds = 60 })
                     |> Query.fromHtml
+                    |> Query.find [ Selector.attribute (Attr.attribute "aria-label" "Rounds") ]
                     |> Query.find [ Selector.attribute (Attr.attribute "aria-label" "Less") ]
                     |> Query.has [ Selector.disabled True ]
         , Test.test "shows the total without a rest at the end" <|

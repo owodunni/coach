@@ -6,7 +6,6 @@ import Expect
 import Fuzz exposing (Fuzzer)
 import Fuzzers
 import Test exposing (Test)
-import Timer.Format as Format
 import Today.Filter as Filter exposing (Filter, TimeLimit(..))
 import Workouts.Workout as Workout exposing (Company(..))
 
@@ -45,7 +44,7 @@ suite =
                         , \() ->
                             case chosen.time of
                                 Minutes minutes ->
-                                    Format.totalSeconds workout.format |> Expect.atMost (minutes * 60)
+                                    Workout.totalSeconds workout |> Expect.atMost (minutes * 60)
 
                                 AnyTime ->
                                     Expect.pass

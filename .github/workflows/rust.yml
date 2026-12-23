@@ -1,0 +1,69 @@
+name: Rust
+
+on:
+  pull_request:
+    paths: &rust
+      - "src-tauri/**"
+      - rust-toolchain.toml
+      - .github/actions/setup/**
+      - .github/workflows/rust.yml
+  push:
+    branches: [main]
+    paths: *rust
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: Lint and test Rust
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+
+      # Rust as pinned in rust-toolchain.toml.
+      - run: rustup toolchain install
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      # The tests run on this machine, where Tauri links against WebKitGTK. Its
+      # packages can take ten minutes to download, so keep them.
+      - name: Find the version of WebKitGTK
+        id: webkit
+        run: |
+          sudo apt-get update
+          version=$(apt-cache policy libwebkit2gtk-4.1-dev | awk '/Candidate:/ { print $2 }')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          mkdir -p ~/apt-archives
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/apt-archives
+          key: webkit-${{ runner.os }}-${{ steps.webkit.outputs.version }}
+          restore-keys: webkit-${{ runner.os }}-
+
+      # apt leaves files that the cache action, which is not root, cannot read.
+      - name: Install WebKitGTK
+        run: |
+          sudo apt-get install --yes --no-install-recommends \
+            -o Dir::Cache::Archives="$HOME/apt-archives" \
+            -o APT::Keep-Downloaded-Packages=true \
+            libwebkit2gtk-4.1-dev
+          sudo rm -rf ~/apt-archives/partial ~/apt-archives/lock
+          sudo chown -R "$USER" ~/apt-archives
+
+      - run: pnpm exec run-s --continue-on-error 'lint:rust-*' test:rust
+
+      - name: Fail if the checks changed or created files
+        run: |
+          git status --porcelain
+          test -z "$(git status --porcelain)"

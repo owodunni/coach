@@ -18,7 +18,9 @@ Each address also has two files for the app:
 - `bundle.json` is the whole web app: every file, in base64, and a signature. It is not
   a zip because then Rust would need a library to unpack it.
 
-GitHub builds the APKs (`.github/workflows/android.yml`).
+GitHub builds the APKs (`.github/workflows/android.yml`), only when the native code
+changed. A new install may therefore start with older screens, and shows the newest at
+its second start.
 
 ## Updates
 
@@ -31,11 +33,13 @@ The APK comes with a copy of the web app, so it always starts, also without a ne
 
 A new APK is only needed when `src-tauri/` changed. The app then says so, with a link to
 download it. Until you install it, you keep the newest web app that your APK can run:
-one that uses newer Rust commands (`NATIVE_API_VERSION`) is not installed.
+one that uses newer Rust commands (`NATIVE_API_VERSION`) is not installed. A preview
+that needs a newer APK links to its own, or to the one of main when it has none.
 
-A pull request gets a debug APK, "coach debug", which installs beside Coach. It asks
+A pull request that changes the native code gets a debug APK, "coach debug", which
+installs beside Coach. It asks
 before it updates, so that a push does not change what you are in the middle of
-testing. Its comment also has a link that opens the preview in any Coach,
+testing. Every pull request gets a link that opens its preview in any Coach,
 until you leave it.
 
 ### Signing keys

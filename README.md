@@ -16,8 +16,8 @@ CI builds an APK for arm64 phones:
 
 - **main:** [download the latest build](https://github.com/owodunni/coach/releases/download/main-latest/coach.apk).
   The link always serves the newest one and needs no sign-in.
-- **Pull requests:** one comment links to the APK, and another opens the web code
-  in the Coach you already have.
+- **Pull requests:** a comment opens the web code in the Coach you already have.
+  Another links to an APK, if the native code changed.
 
 Open the file and allow installs from your browser if Android asks. The app from
 main then updates its screens by itself, and says when it needs a new APK.
@@ -43,8 +43,11 @@ pnpm run setup               # dependencies and the test browser
 pnpm run tauri android dev   # device or emulator
 pnpm run tauri dev           # desktop window
 pnpm run dev                 # in a browser, without the Android shell
-pnpm run check               # every lint, build and test, as in CI
+pnpm run check               # every lint, build and test
 pnpm run format              # fix formatting
 ```
+
+CI runs only what a change can affect: `lint.yml` always, `web.yml` unless only Rust
+or Markdown changed, and `rust.yml` and `android.yml` when the native code did.
 
 [AGENTS.md](AGENTS.md) describes the architecture and conventions.

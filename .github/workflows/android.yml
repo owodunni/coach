@@ -3,9 +3,15 @@ name: Android
 on:
   push:
     branches: [main]
-    paths-ignore: ["**.md"]
   pull_request:
-    paths-ignore: ["**.md"]
+    # What an APK holds besides the web code, which updates without one. The job
+    # `changes` reads this list too.
+    paths:
+      - "src-tauri/**"
+      - rust-toolchain.toml
+      - package.json
+      - .github/skip-rust-rebuild.init.gradle
+      - .github/workflows/android.yml
   workflow_dispatch:
 
 permissions:
@@ -17,7 +23,34 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  # Not `paths` for main: that looks at one push, and would forget an APK whose
+  # build failed or was replaced by the next one.
+  changes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      native: ${{ steps.compare.outputs.native }}
+    steps:
+      - uses: actions/checkout@v7
+        if: github.event_name == 'push'
+        with:
+          fetch-depth: 0
+      - name: Compare with the last published APK
+        id: compare
+        env:
+          PUBLISHED: refs/tags/main-latest
+        run: |
+          native=true
+          if [ "$GITHUB_EVENT_NAME" = push ] && git rev-parse --verify --quiet "$PUBLISHED"; then
+            paths=$(yq '.on.pull_request.paths[] | ":(glob)" + .' .github/workflows/android.yml)
+            mapfile -t paths <<< "$paths"
+            if git diff --exit-code --stat "$PUBLISHED" HEAD -- "${paths[@]}"; then native=false; fi
+          fi
+          echo "native=$native" | tee -a "$GITHUB_OUTPUT"
+
   apk:
+    needs: changes
+    if: needs.changes.outputs.native == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -192,16 +225,18 @@ jobs:
           grep -qF "certificate SHA-256 digest: $CERT_SHA256" certs.txt
       - name: Update the main-latest prerelease
         run: |
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/$TAG" -f sha="$GITHUB_SHA" -F force=true --silent
-          else
-            gh release create "$TAG" --prerelease --target "$GITHUB_SHA" \
-              --title "Latest main build" --notes ""
-          fi
-          gh release upload "$TAG" coach.apk --clobber
-          # The app reads the time, to know whether to offer this APK. It is written
-          # last, so that the app never offers the one before.
+          # The app reads the time, to know whether to offer this APK.
           changed=$(jq -e '.nativeChangedAt | numbers' build.json)
-          gh release edit "$TAG" --notes "Signed APK of the newest commit on main. Replaced on every build.
+          notes="Signed APK of the newest native code on main. Replaced on every build.
 
           nativeChangedAt: $changed"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            # In this order: the app never offers the APK before this one, and the
+            # job `changes` takes the tag for what was published.
+            gh release upload "$TAG" coach.apk --clobber
+            gh release edit "$TAG" --notes "$notes"
+            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/$TAG" -f sha="$GITHUB_SHA" -F force=true --silent
+          else
+            gh release create "$TAG" coach.apk --prerelease --target "$GITHUB_SHA" \
+              --title "Latest main build" --notes "$notes"
+          fi

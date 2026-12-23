@@ -4,10 +4,7 @@ The words we use for training, and what each one means here. Use them the same
 way in conversation, on the screen, in the docs and in the code. If a word is
 missing or does not fit, change this page first and the code with it.
 
-[language-map.html](language-map.html) draws how the words fit together. Open it in
-a browser. When this page changes, change the map too.
-
-The app's wiki explains the same words. It is built from the types in the code, so
+The app's wiki explains and draws the same words. It is built from the types in the code, so
 it does not compile when a type and its article disagree, and a test fails when it
 does not have the same words as this page.
 

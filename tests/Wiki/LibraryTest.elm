@@ -2,9 +2,10 @@ module Wiki.LibraryTest exposing (suite)
 
 import Expect
 import Test exposing (Test)
-import Wiki.Article as Article
+import Wiki.Article as Article exposing (Article)
 import Wiki.Examples as Examples
 import Wiki.Library as Library
+import Wiki.Links as Links exposing (Links, Piece(..))
 import Wiki.Parts exposing (Name(..))
 
 
@@ -40,4 +41,40 @@ suite =
                             (Library.find (Article.idOf before) |> Maybe.map (Article.mentions after)) /= Just True
                         )
                     |> Expect.equal []
+        , Test.test "every article leads to another, and another leads to it" <|
+            \() ->
+                Library.all
+                    |> List.filter
+                        (\{ id } ->
+                            List.all (\( from, _ ) -> from /= id) linked || List.all (\( _, to ) -> to /= id) linked
+                        )
+                    |> List.map .id
+                    |> Expect.equal []
         ]
+
+
+linked : List ( String, String )
+linked =
+    Library.all
+        |> List.concatMap (\article -> linksFrom article |> List.map (Tuple.pair article.id))
+        |> List.filter (\( from, to ) -> from /= to)
+
+
+linksFrom : Article -> List String
+linksFrom { definition } =
+    let
+        links : Links String
+        links =
+            Library.all |> List.map (\article -> ( article.definition.title, article.id )) |> Links.fromNames
+    in
+    (definition.summary :: definition.details)
+        |> List.concatMap (\text -> Links.addTo text links)
+        |> List.filterMap
+            (\piece ->
+                case piece of
+                    Link _ id ->
+                        Just id
+
+                    Text _ ->
+                        Nothing
+            )

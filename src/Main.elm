@@ -280,11 +280,11 @@ viewScreen model =
             Timer.view model.timer |> Html.map TimerMsg
 
         Route.Wiki ->
-            Wiki.viewIntroduction Wiki.Examples.introduction Wiki.Library.sections
+            Wiki.viewIntroduction wiki
 
         Route.Article id ->
             Wiki.Library.find id
-                |> Maybe.map (Wiki.viewArticle Wiki.Library.all)
+                |> Maybe.map (Wiki.viewArticle wiki)
                 |> Maybe.withDefault viewNotFound
 
         Route.Clock ->
@@ -294,6 +294,14 @@ viewScreen model =
 
         Route.Settings ->
             Settings.view { onLeavePreview = PreviewLeft, onOpenPreview = PreviewOpened, onForgetPreview = PreviewForgotten } model.running
+
+
+wiki : Wiki.Contents
+wiki =
+    { introduction = Wiki.Examples.introduction
+    , sections = Wiki.Library.sections
+    , exercises = Exercises.Library.all
+    }
 
 
 viewNotFound : Html msg

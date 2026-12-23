@@ -56,7 +56,7 @@ skillBlock =
     Word.define
         { title = "Skill block"
         , summary = "A block where you practise skills for an exercise that comes later."
-        , details = [ "It leads up to a main block, and a main block can have several. You will see it as “Skill” in a workout." ]
+        , details = [ "It leads up to a main block, and a main block can have several. Its heading in a workout leaves out the word “block”." ]
         }
 
 
@@ -74,7 +74,7 @@ strength =
     Word.define
         { title = "Strength"
         , summary = "Few repetitions, heavy or hard, with time to recover."
-        , details = []
+        , details = [ "Its score is the heaviest load. Without a load, the format decides." ]
         }
 
 
@@ -83,7 +83,7 @@ metcon =
     Word.define
         { title = "Metcon"
         , summary = "Work that keeps your heart rate high."
-        , details = [ "Short for metabolic conditioning." ]
+        , details = [ "Short for metabolic conditioning. Its format decides the score." ]
         }
 
 
@@ -92,7 +92,7 @@ prescription =
     Word.define
         { title = "Prescription"
         , summary = "All that a block asks for, as written on the board."
-        , details = [ "It is the plan, and does not change when someone trains. Do exactly this, and the block is Rx." ]
+        , details = [ "It is the plan, and stays the same whoever trains. Do exactly this, and the block is Rx." ]
         }
 
 
@@ -101,7 +101,7 @@ round =
     Word.define
         { title = "Round"
         , summary = "One pass through a block’s sets, rest included."
-        , details = [ "Rounds can differ, as in 21-15-9. When there are more rounds than are written down, they start over." ]
+        , details = [ "Rounds can differ, as in the rep scheme 21-15-9. When there are more rounds than are written down, they start over. A chipper has only one." ]
         }
 
 
@@ -110,7 +110,7 @@ set =
     Word.define
         { title = "Set"
         , summary = "One go at one exercise."
-        , details = [ "Five deadlifts are a set. Five deadlifts and then five thrusters are two sets, and together they can make a round." ]
+        , details = [ "Five deadlifts are a set. Five deadlifts and then five thrusters are two sets, and together they can make a round. A note can say how to do it, such as slowly." ]
         }
 
 
@@ -119,7 +119,7 @@ target =
     Word.define
         { title = "Target"
         , summary = "How much to do in a set."
-        , details = []
+        , details = [ "With a load and an exercise, it makes the set. When only the targets differ from round to round, they are a rep scheme." ]
         }
 
 
@@ -137,7 +137,7 @@ note =
     Word.define
         { title = "Note"
         , summary = "What else to know about a set, such as “slow” or “shared”."
-        , details = []
+        , details = [ "When you choose a scaling, it becomes a note too." ]
         }
 
 
@@ -155,7 +155,7 @@ chipper =
     Word.define
         { title = "Chipper"
         , summary = "A long list of sets that you go through once."
-        , details = [ "It has one round. You chip away at it until it is done." ]
+        , details = [ "It has one round, and is often for time. You chip away at it until it is done." ]
         }
 
 
@@ -164,7 +164,7 @@ company =
     Word.define
         { title = "Company"
         , summary = "Who the workout is for."
-        , details = []
+        , details = [ "One athlete, or partners who share the work. Your filter decides which you get." ]
         }
 
 
@@ -173,7 +173,7 @@ exercise =
     Word.define
         { title = "Exercise"
         , summary = "Something you can learn to do, such as a thruster."
-        , details = [ "You find them all under Exercises, with how to do them." ]
+        , details = [ "Each has a page that shows how to do it, which skills prepare for it, and its scalings and substitutes." ]
         }
 
 
@@ -218,7 +218,7 @@ level =
     Word.define
         { title = "Level"
         , summary = "How far you have come with an exercise."
-        , details = [ "The app does not know your level yet, so you choose your scalings yourself." ]
+        , details = [ "The app does not know your level yet, so you choose your scalings yourself, in the briefing." ]
         }
 
 
@@ -227,7 +227,7 @@ attempt =
     Word.define
         { title = "Attempt"
         , summary = "A block as you do it: the prescription, with your changes."
-        , details = []
+        , details = [ "Two athletes can make different attempts at the same prescription. One can be Rx and the other scaled." ]
         }
 
 
@@ -236,7 +236,7 @@ change =
     Word.define
         { title = "Change"
         , summary = "A scaling or a substitute that you chose."
-        , details = [ "You choose your changes before the clock starts, one block at a time." ]
+        , details = [ "You choose your changes in the briefing, one block at a time." ]
         }
 
 
@@ -254,7 +254,7 @@ scaled =
     Word.define
         { title = "Scaled"
         , summary = "Done with any change, whether for your level or your equipment."
-        , details = []
+        , details = [ "A scaling is for your level, and a substitute for your equipment. A scaled attempt still gets a score." ]
         }
 
 
@@ -263,7 +263,7 @@ rating =
     Word.define
         { title = "Rating"
         , summary = "Whether an attempt is Rx or scaled."
-        , details = []
+        , details = [ "Any change makes it scaled. The result keeps the change, so that you can see why." ]
         }
 
 
@@ -272,7 +272,7 @@ score =
     Word.define
         { title = "Score"
         , summary = "How a block went."
-        , details = [ "What it is depends on the kind of block and its format. A warm-up or a skill block is only completed." ]
+        , details = [ "Its measure depends on the kind of block and its format. A warm-up or a skill block is only completed. An attempt and its score make a result." ]
         }
 
 
@@ -280,7 +280,7 @@ measure : Word Measure
 measure =
     Word.define
         { title = "Measure"
-        , summary = "What a block is scored by."
+        , summary = "What the score of a block counts."
         , details = [ "The format decides, except in strength with a load, where the heaviest load counts. If you give no load, the format decides there too." ]
         }
 
@@ -290,7 +290,7 @@ result =
     Word.define
         { title = "Result"
         , summary = "An attempt and its score."
-        , details = [ "A workout’s result is the results of its blocks. A block that you skip has none." ]
+        , details = [ "A workout’s result is the results of its blocks. A block that you skip has none. Each result also has a rating: Rx or scaled." ]
         }
 
 
@@ -299,7 +299,7 @@ format =
     Word.define
         { title = "Format"
         , summary = "How a block is timed."
-        , details = [ "It decides who ends a round. In for time, AMRAP and rounds with rest, you do. In EMOM and intervals, the clock does." ]
+        , details = [ "It decides who ends a round. In for time, AMRAP and rounds with rest, you do. In EMOM and intervals, the clock does. The format also decides the measure of your score." ]
         }
 
 
@@ -308,7 +308,7 @@ forTime =
     Word.define
         { title = "For time"
         , summary = "Finish the rounds as fast as you can."
-        , details = [ "Your score is your time, or how far you were at the cap." ]
+        , details = [ "Your score is your time, or how far you were at the cap. The clock also shows a split for every round." ]
         }
 
 
@@ -316,7 +316,7 @@ amrap : Word Format
 amrap =
     Word.define
         { title = "AMRAP"
-        , summary = "As many rounds as possible in a set time."
+        , summary = "As many rounds as possible in a fixed time."
         , details = [ "Your score is the rounds you finished, and the extra repetitions." ]
         }
 
@@ -325,7 +325,7 @@ roundsWithRest : Word Format
 roundsWithRest =
     Word.define
         { title = "Rounds with rest"
-        , summary = "Do each round at your own pace, then rest for a set time."
+        , summary = "Do each round at your own pace, then rest for a fixed time."
         , details = [ "You say when the round is done, and the clock counts your rest." ]
         }
 
@@ -343,7 +343,7 @@ intervals : Word Format
 intervals =
     Word.define
         { title = "Intervals"
-        , summary = "Work and rest in turn, both of a set length."
+        , summary = "Work and rest in turn, both of a fixed length."
         , details = [ "Tabata is eight times 20 seconds of work and 10 of rest." ]
         }
 
@@ -371,7 +371,7 @@ split =
     Word.define
         { title = "Split"
         , summary = "How long you worked on one round, without its rest."
-        , details = []
+        , details = [ "You get splits when you end the rounds yourself, as in for time. They show whether you kept your pace." ]
         }
 
 
@@ -379,8 +379,8 @@ clock : Word Never
 clock =
     Word.define
         { title = "Clock"
-        , summary = "What runs one block and shows it."
-        , details = [ "After a block it offers the next." ]
+        , summary = "What takes you through a block, and shows where you are."
+        , details = [ "It follows a timeline from phase to phase, with a cue before each. After a block it offers the next. A timer is a clock without a workout." ]
         }
 
 
@@ -388,8 +388,8 @@ timer : Word Never
 timer =
     Word.define
         { title = "Timer"
-        , summary = "A clock you set by hand, with a format but no workout."
-        , details = []
+        , summary = "A clock with a format you choose yourself, and no workout."
+        , details = [ "Use it for anything else you train, with the same phases and cues." ]
         }
 
 
@@ -398,7 +398,7 @@ phase =
     Word.define
         { title = "Phase"
         , summary = "What the clock wants from you now."
-        , details = []
+        , details = [ "A cue tells you that the next one is near." ]
         }
 
 
@@ -416,7 +416,7 @@ cue =
     Word.define
         { title = "Cue"
         , summary = "A sound that says a phase is about to end, or that another has begun."
-        , details = []
+        , details = [ "You can follow the clock by ear, without looking at it." ]
         }
 
 
@@ -425,7 +425,7 @@ athlete =
     Word.define
         { title = "Athlete"
         , summary = "Whoever is training. That is you."
-        , details = []
+        , details = [ "The prescription is the same for every athlete. Your level and your equipment decide what you change, and that is your attempt." ]
         }
 
 
@@ -443,7 +443,7 @@ library =
     Word.define
         { title = "Library"
         , summary = "The workouts and exercises the app comes with."
-        , details = []
+        , details = [ "The workout of the day is picked from it. The wiki explains the words it uses." ]
         }
 
 
@@ -461,7 +461,7 @@ workoutOfTheDay =
     Word.define
         { title = "Workout of the day"
         , summary = "The one workout the app picks for today."
-        , details = [ "It is one of those that pass your filter. The same filter gives the same workout all day." ]
+        , details = [ "It is one of those in the library that pass your filter. The same filter gives the same workout all day." ]
         }
 
 
@@ -470,7 +470,7 @@ briefing =
     Word.define
         { title = "Briefing"
         , summary = "The screen that explains a workout before the clock starts."
-        , details = [ "It is also where you choose your changes." ]
+        , details = [ "It shows every block of the workout of the day, or of any other workout. It is also where you choose your changes." ]
         }
 
 
@@ -479,5 +479,5 @@ wiki =
     Word.define
         { title = "Wiki"
         , summary = "The words of training, explained in the app."
-        , details = [ "Every word has an article. It shows what the word is made of and where it is used." ]
+        , details = [ "Every word has an article. It shows what the word is made of and where it is used. Start with workout, and follow the links." ]
         }

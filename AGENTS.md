@@ -17,8 +17,7 @@ about workouts, exercises, the clock or results.**
 - When the person you work with uses another word, say which of ours you take it
   to mean, or ask. They may have found a better one.
 - For a new concept, or a word that does not fit, change that page first, then
-  `docs/language-map.html`, which draws it, then the code, and then the wiki. All
-  in one change.
+  the code, and then the wiki. All in one change.
 - The wiki, in `src/Wiki/`, explains every word to athletes: the texts are in
   `Glossary.elm`, and `Library.elm` says what each word is made of. That is checked
   against the types, so when you change a type and the wiki stops compiling, rewrite
@@ -26,6 +25,9 @@ about workouts, exercises, the clock or results.**
 - The wiki's pictures are drawn by `Wiki/Drawing.elm` from the values in
   `Wiki/Examples.elm`: a real workout, format or result. To draw something new, add
   an example and a `Picture`, not a picture with its own numbers.
+- Every word, exercise and piece of equipment that a wiki text mentions becomes a
+  link by itself (`Wiki/Links.elm`). It goes by the word alone, so use each word only
+  in our meaning there: "a fixed time", not "a set time".
 - The types say what the page says. If they disagree, one of them is wrong: fix
   it, do not work around it.
 

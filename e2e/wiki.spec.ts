@@ -36,13 +36,32 @@ test("leads from a word to what it is made of, and back", async ({ page }) => {
   ).toBeVisible();
 });
 
+test("links the words in a text to their pages", async ({ page }) => {
+  await page.goto("/wiki/skill");
+  await expect(
+    page.getByRole("link", { name: "Single-unders" }).first(),
+  ).toHaveAttribute("href", "/exercises/single-under");
+  await expect(
+    page.getByRole("main").getByRole("link", { name: "skill", exact: true }),
+  ).toHaveCount(0);
+  await page
+    .getByRole("link", { name: "exercise", exact: true })
+    .first()
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Exercise", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "See all exercises" }).click();
+  await expect(page.getByRole("heading", { name: "Exercises" })).toBeVisible();
+});
+
 test("draws a workout from the library, and leads to it", async ({ page }) => {
   await page.goto("/wiki");
   const blocks = page.getByRole("region", {
     name: "A workout is a list of blocks",
   });
   await expect(blocks.getByText("8 Burpees, 12 Sit-ups")).toBeVisible();
-  await blocks.getByRole("link", { name: "Heavy fives" }).click();
+  await blocks.getByRole("link", { name: "Heavy fives" }).first().click();
   await expect(
     page.getByRole("button", { name: "Start the clock" }),
   ).toBeVisible();

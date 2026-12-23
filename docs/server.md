@@ -40,7 +40,8 @@ A pull request that changes the native code gets a debug APK, "coach debug", whi
 installs beside Coach. It asks
 before it updates, so that a push does not change what you are in the middle of
 testing. Every pull request gets a link that opens its preview in any Coach,
-until you leave it.
+until you leave it. The settings say which preview is running, link to its pull request,
+and list the ones you opened before, to switch between them.
 
 ### Signing keys
 

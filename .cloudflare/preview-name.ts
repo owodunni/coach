@@ -12,10 +12,15 @@ export function previewName(branch: string): string {
 }
 
 /** Null for main and for local builds. */
-export function previewBeingBuilt(): string | null {
+export function branchBeingBuilt(): string | null {
   const branch =
     process.env["PREVIEW_BRANCH"] ?? process.env["WORKERS_CI_BRANCH"] ?? "";
-  return branch === "" || branch === "main" ? null : previewName(branch);
+  return branch === "" || branch === "main" ? null : branch;
+}
+
+export function previewBeingBuilt(): string | null {
+  const branch = branchBeingBuilt();
+  return branch === null ? null : previewName(branch);
 }
 
 if (import.meta.main) {

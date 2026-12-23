@@ -6,8 +6,8 @@ import Html.Attributes as Attr
 import UI.Button as Button
 
 
-view : { onClose : msg, onLeavePreview : msg, onUpdate : msg } -> Maybe Notice -> Html msg
-view { onClose, onLeavePreview, onUpdate } notice =
+view : { onClose : msg, onUpdate : msg } -> Maybe Notice -> Html msg
+view { onClose, onUpdate } notice =
     -- Always there, because screen readers only announce changes inside it.
     Html.div [ Attr.attribute "aria-live" "polite" ]
         (case notice of
@@ -16,11 +16,6 @@ view { onClose, onLeavePreview, onUpdate } notice =
 
             Just (OpeningPreview name) ->
                 [ viewNotice ("Opening the preview of " ++ quoted name ++ "…") [] ]
-
-            Just (ShowingPreview name) ->
-                [ viewNotice ("Preview of " ++ quoted name)
-                    [ Button.secondary { label = "Leave the preview", onPress = onLeavePreview } ]
-                ]
 
             Just (PreviewFailed name) ->
                 [ viewNotice ("Could not open the preview of " ++ quoted name ++ ". Check your network, and that its build is done.")

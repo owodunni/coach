@@ -54,6 +54,8 @@ type Msg
     | NoticeClosed
     | RunningReceived (Maybe Running)
     | PreviewLeft
+    | PreviewOpened String
+    | PreviewForgotten String
     | UpdateAccepted
 
 
@@ -158,6 +160,12 @@ update msg model =
         PreviewLeft ->
             ( model, Shell.leavePreview )
 
+        PreviewOpened name ->
+            ( model, Shell.open name )
+
+        PreviewForgotten name ->
+            ( model, Shell.forget name )
+
         UpdateAccepted ->
             ( model, Shell.updateNow )
 
@@ -219,7 +227,7 @@ view model =
 
           else
             Html.div []
-                [ Banner.view { onClose = NoticeClosed, onLeavePreview = PreviewLeft, onUpdate = UpdateAccepted } model.notice
+                [ Banner.view { onClose = NoticeClosed, onUpdate = UpdateAccepted } model.notice
                 , viewTabs model.route
                 ]
         ]
@@ -262,7 +270,7 @@ viewScreen model =
                 |> Maybe.withDefault (Html.text "")
 
         Route.Settings ->
-            Settings.view model.running
+            Settings.view { onLeavePreview = PreviewLeft, onOpenPreview = PreviewOpened, onForgetPreview = PreviewForgotten } model.running
 
 
 viewNotFound : Html msg

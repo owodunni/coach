@@ -1,4 +1,4 @@
-module UI.Button exposing (disabled, externalLink, link, primary, secondary)
+module UI.Button exposing (close, disabled, externalLink, link, primary, secondary)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -13,6 +13,19 @@ primary =
 secondary : { label : String, onPress : msg } -> Html msg
 secondary =
     button "border border-line bg-card text-ink"
+
+
+{-| A cross. The label is for screen readers.
+-}
+close : { label : String, onPress : msg } -> Html msg
+close { label, onPress } =
+    Html.button
+        [ Attr.type_ "button"
+        , Attr.attribute "aria-label" label
+        , Attr.class "min-h-11 min-w-11 cursor-pointer rounded-lg text-xl text-ink-soft"
+        , Events.onClick onPress
+        ]
+        [ Html.text "✕" ]
 
 
 disabled : String -> Html msg

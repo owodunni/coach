@@ -5,7 +5,10 @@ import { cloudflare } from "@cloudflare/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, type Plugin } from "vite";
 import elm from "vite-plugin-elm";
-import { previewBeingBuilt } from "./.cloudflare/preview-name.ts";
+import {
+  branchBeingBuilt,
+  previewBeingBuilt,
+} from "./.cloudflare/preview-name.ts";
 import { signedBuild } from "./.cloudflare/signed-build.ts";
 
 // Set by `tauri android dev` so that a phone can reach this computer.
@@ -68,6 +71,7 @@ function buildInfo(): Plugin {
           nativeChangedAt: newestNative.time,
           nativeApiVersion: nativeApiVersion(),
           preview,
+          branch: branchBeingBuilt(),
         }),
       });
     },

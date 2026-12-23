@@ -41,7 +41,6 @@ src/
   UI/               controls that know nothing about any feature
   style.css         the theme
 src-tauri/src/      the Android shell; builds.rs picks the web app to run
-server/             the Cloudflare Worker, tested beside the code
 .cloudflare/        names previews, and signs the web build for the app
 tests/              mirrors src/: src/A/B.elm is tested by tests/A/BTest.elm;
                     UI/ is tested through the pages that use it
@@ -66,7 +65,7 @@ e2e/                what someone using the app sees, one spec per feature;
   and an opaque type with a `from...` function for a value that has rules
   (like `Clock.Timeline`).
 - When the web app starts to use a new Rust command, raise
-  `src-tauri/native-api-version.txt` by one. Never change or remove a released command:
+  `NATIVE_API_VERSION` in `src-tauri/src/builds.rs` by one. Never change or remove a released command:
   a downloaded web app runs on older and newer APKs.
 - No check compares the two sides of a port. Change the Elm module, its `.ts` file
   and `elm.d.ts` together, and try it in the app.
@@ -84,7 +83,7 @@ e2e/                what someone using the app sees, one spec per feature;
 
 - Every new behaviour gets a test: `tests/` (elm-test) for logic and views,
   `e2e/` (Playwright) for what someone using the app sees, a `tests` module
-  beside the code for Rust, and `*.test.ts` beside it for the Worker.
+  beside the code for Rust, and `*.test.ts` beside it in `.cloudflare/`.
 - Write a property (`Test.fuzz`) when a rule needs no particular input: round
   trips, order not mattering, nothing lost, a rule that holds after any run of
   messages. Use an example test for a specific expected output.

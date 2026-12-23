@@ -84,9 +84,11 @@ The screen is there but switched off.
 
 ## Release to everyone
 
-- **Try updates and previews on a phone**: an update of main, a preview from a
-  pull request, going back from a build that does not start, and the way to a new
-  APK. [server.md](server.md) says how they should work.
+- **Test updates on a phone.** Check that Coach:
+  - updates by itself after a merge to main
+  - opens a preview from the link in a pull request
+  - goes back to the old web app when a new one does not start
+  - asks you to install a new APK when the native code changed
 - **Publish on Google Play**: store page, privacy policy, and a check of the
   rules on downloaded code.
 - **Accounts and payment** for importing with the language model. Everything

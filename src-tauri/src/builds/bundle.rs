@@ -21,8 +21,7 @@ pub struct BuildInfo {
     /// The last commit that changed something in `src-tauri`.
     pub native_commit: String,
     pub native_changed_at: u64,
-    /// Which Rust commands there are: an APK has those of its own version, and a
-    /// web app needs an APK of at least its version.
+    /// `NATIVE_API_VERSION` when it was built.
     pub native_api_version: u32,
     /// The pull request it was built from, or nothing for main.
     pub preview: Option<String>,

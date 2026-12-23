@@ -37,6 +37,18 @@ function lastCommit(path: string): { id: string; time: number } {
   return { id, time: Number(time) };
 }
 
+function nativeApiVersion(): number {
+  const rust = readFileSync(
+    new URL("src-tauri/src/builds.rs", import.meta.url),
+    "utf8",
+  );
+  const version = /const NATIVE_API_VERSION: u32 = (\d+);/.exec(rust)?.[1];
+  if (version === undefined) {
+    throw new Error("src-tauri/src/builds.rs has no NATIVE_API_VERSION.");
+  }
+  return Number(version);
+}
+
 /** Says which build this is, to `src-tauri/src/builds/bundle.rs` and `updates.ts`. */
 function buildInfo(): Plugin {
   return {
@@ -46,10 +58,6 @@ function buildInfo(): Plugin {
     generateBundle(): void {
       const newest = lastCommit(".");
       const newestNative = lastCommit("src-tauri");
-      const nativeApiVersion = readFileSync(
-        new URL("src-tauri/native-api-version.txt", import.meta.url),
-        "utf8",
-      );
       this.emitFile({
         type: "asset",
         fileName: "build.json",
@@ -58,7 +66,7 @@ function buildInfo(): Plugin {
           builtAt: newest.time,
           nativeCommit: newestNative.id,
           nativeChangedAt: newestNative.time,
-          nativeApiVersion: Number(nativeApiVersion),
+          nativeApiVersion: nativeApiVersion(),
           preview,
         }),
       });

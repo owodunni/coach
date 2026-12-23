@@ -1,0 +1,19 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    // TypeScript requires output from a project that another one refers to.
+    "composite": true,
+    "noEmit": false,
+    "rootDir": "..",
+    "emitDeclarationOnly": true,
+    "outDir": "../node_modules/.cache/tsc/cloudflare",
+    "tsBuildInfoFile": "../node_modules/.cache/tsc/cloudflare.tsbuildinfo",
+    "module": "Preserve",
+    "moduleResolution": "Bundler",
+    "target": "ESNext",
+    "lib": ["ESNext"],
+    "types": []
+  },
+  "include": ["../cloudflare.config.ts", "types"],
+  "exclude": []
+}

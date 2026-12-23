@@ -1,4 +1,5 @@
-//! Makes Tauri show the web app that `Builds` chose instead of always the APK's.
+//! Makes Tauri show the web app that `Builds` chose. By itself, it only shows the one
+//! bundled into the APK.
 
 use std::borrow::Cow;
 

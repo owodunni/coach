@@ -1,10 +1,14 @@
-module Fuzzers exposing (format, part, workout, workouts)
+module Fuzzers exposing (attempt, format, workout, workouts)
 
 import Exercises.Equipment as Equipment
 import Exercises.Exercise exposing (Exercise)
 import Fuzz exposing (Fuzzer)
+import NonEmpty exposing (NonEmpty)
 import Timer.Format exposing (Format(..))
-import Workouts.Part exposing (Kind(..), Movement, Part)
+import Workouts.Attempt exposing (Attempt, Change(..))
+import Workouts.Block exposing (Block, Kind(..), MainBlock, MainKind(..))
+import Workouts.Prescription exposing (Prescription, Round)
+import Workouts.Set exposing (Load(..), Set, Target(..))
 import Workouts.Workout exposing (Company(..), Workout)
 
 
@@ -13,6 +17,7 @@ format =
     Fuzz.oneOf
         [ Fuzz.map2 (\rounds seconds -> ForTime { rounds = rounds, capSeconds = seconds }) roundCount secondCount
         , Fuzz.map (\seconds -> Amrap { seconds = seconds }) secondCount
+        , Fuzz.map3 (\rounds rest cap -> RoundsWithRest { rounds = rounds, restSeconds = rest, capSeconds = cap }) roundCount secondCount secondCount
         , Fuzz.map2 (\rounds seconds -> Emom { rounds = rounds, everySeconds = seconds }) roundCount secondCount
         , Fuzz.map3 (\rounds work rest -> Intervals { rounds = rounds, workSeconds = work, restSeconds = rest }) roundCount secondCount secondCount
         ]
@@ -30,22 +35,58 @@ secondCount =
 
 workout : Fuzzer Workout
 workout =
-    Fuzz.map2 (Workout "test" "Test workout")
+    Fuzz.map3 (Workout "test" "Test workout")
         (Fuzz.oneOfValues [ Solo, WithPartner ])
-        (Fuzz.pair part (Fuzz.listOfLengthBetween 0 3 part))
+        (Fuzz.maybe prescription)
+        (nonEmpty mainBlock)
 
 
-part : Fuzzer Part
-part =
-    Fuzz.map3 Part
-        (Fuzz.oneOfValues [ WarmUp, Skill, Strength, Metcon ])
-        format
-        (Fuzz.listOfLengthBetween 1 3 movement)
+nonEmpty : Fuzzer a -> Fuzzer (NonEmpty a)
+nonEmpty item =
+    Fuzz.pair item (Fuzz.listOfLengthBetween 0 2 item)
 
 
-movement : Fuzzer Movement
-movement =
-    Fuzz.map (Movement "10") exercise
+mainBlock : Fuzzer MainBlock
+mainBlock =
+    Fuzz.map2 MainBlock mainKind prescription
+
+
+mainKind : Fuzzer MainKind
+mainKind =
+    Fuzz.oneOfValues [ Skill, Strength, Metcon ]
+
+
+attempt : Fuzzer Attempt
+attempt =
+    Fuzz.map2 Attempt
+        (Fuzz.map2 Block (Fuzz.oneOf [ Fuzz.constant WarmUp, Fuzz.map Main mainKind ]) prescription)
+        (Fuzz.listOfLengthBetween 0 1 (Fuzz.constant (Scale "lighter")))
+
+
+prescription : Fuzzer Prescription
+prescription =
+    Fuzz.map2 Prescription format (nonEmpty round)
+
+
+round : Fuzzer Round
+round =
+    nonEmpty set
+
+
+set : Fuzzer Set
+set =
+    Fuzz.map4 Set
+        (Fuzz.oneOf
+            [ Fuzz.map Reps (Fuzz.intRange 1 100)
+            , Fuzz.map Meters (Fuzz.intRange 1 5000)
+            , Fuzz.map Calories (Fuzz.intRange 1 100)
+            , Fuzz.map Seconds (Fuzz.intRange 1 300)
+            , Fuzz.constant AsManyAsYouCan
+            ]
+        )
+        (Fuzz.maybe (Fuzz.oneOfValues [ Heavy, Kilograms { men = 43, women = 30 } ]))
+        exercise
+        (Fuzz.constant Nothing)
 
 
 exercise : Fuzzer Exercise

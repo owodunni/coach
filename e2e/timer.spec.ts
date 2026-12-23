@@ -15,6 +15,19 @@ test("runs a timer you set yourself", async ({ page }) => {
   await expect(page.getByText("11 rounds left")).toBeVisible();
 });
 
+test("rests after a round that you say is done", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/timer");
+  await page.getByRole("button", { name: "Rounds with rest" }).click();
+  await page.getByRole("button", { name: "Start the clock" }).click();
+  await skip(page, 30_000);
+  await page.getByRole("button", { name: "Round done" }).click();
+  await expect(page.getByRole("heading", { name: "Rest" })).toBeVisible();
+  await expect(page.getByText("4 rounds left")).toBeVisible();
+  await skip(page, 90_000);
+  await expect(page.getByRole("heading", { name: "Work" })).toBeVisible();
+});
+
 testAccessibility("the timer", async (page) => {
   await page.goto("/timer");
 });

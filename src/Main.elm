@@ -19,15 +19,12 @@ import Route exposing (Route)
 import Settings.Page as Settings
 import Task
 import Time
-import Timer.Format exposing (Format)
 import Timer.Page as Timer
 import Today.Page as Today
 import UI.Screen as Screen
 import Url exposing (Url)
 import Workouts.Library
 import Workouts.Page as Workouts
-import Workouts.Part exposing (Movement, Part)
-import Workouts.Workout exposing (Workout)
 
 
 type alias Model =
@@ -35,6 +32,7 @@ type alias Model =
     , route : Route
     , date : Maybe Date
     , today : Today.Model
+    , workouts : Workouts.Model
     , timer : Timer.Model
     , clock : Maybe Clock.Model
     , notice : Maybe Notice
@@ -47,7 +45,7 @@ type Msg
     | UrlChanged Url
     | DateMayHaveChanged
     | DateRead Date
-    | WorkoutStarted Workout
+    | WorkoutsMsg Workouts.Msg
     | TodayMsg Today.Msg
     | TimerMsg Timer.Msg
     | ClockMsg Clock.Msg
@@ -81,6 +79,7 @@ init url key =
                 , route = Route.Today
                 , date = Nothing
                 , today = Today.init
+                , workouts = Workouts.init
                 , timer = Timer.init
                 , clock = Nothing
                 , notice = Nothing
@@ -128,12 +127,12 @@ update msg model =
         DateRead date ->
             ( { model | date = Just date }, Cmd.none )
 
-        WorkoutStarted workout ->
+        WorkoutsMsg workoutsMsg ->
             let
-                ( first, later ) =
-                    workout.parts
+                ( workouts, effect ) =
+                    Workouts.update workoutsMsg model.workouts
             in
-            startClock first.format first.movements later model
+            performWorkouts effect { model | workouts = workouts }
 
         TodayMsg todayMsg ->
             ( { model | today = Today.update todayMsg model.today }, Cmd.none )
@@ -189,11 +188,19 @@ show route model =
         ( { model | route = route }, Cmd.none )
 
 
-startClock : Format -> List Movement -> List Part -> Model -> ( Model, Cmd Msg )
-startClock format movements laterParts model =
-    ( { model | clock = Just (Clock.init format movements laterParts) }
-    , Nav.pushUrl model.key (Route.toHref Route.Clock)
-    )
+startClock : Clock.Model -> Model -> ( Model, Cmd Msg )
+startClock clock model =
+    ( { model | clock = Just clock }, Nav.pushUrl model.key (Route.toHref Route.Clock) )
+
+
+performWorkouts : Workouts.Effect -> Model -> ( Model, Cmd Msg )
+performWorkouts effect model =
+    case effect of
+        Workouts.NoEffect ->
+            ( model, Cmd.none )
+
+        Workouts.StartClock attempts ->
+            startClock (Clock.runBlocks attempts) model
 
 
 performTimer : Timer.Effect -> Model -> ( Model, Cmd Msg )
@@ -203,7 +210,7 @@ performTimer effect model =
             ( model, Cmd.none )
 
         Timer.StartClock format ->
-            startClock format [] [] model
+            startClock (Clock.runTimer format) model
 
 
 performClock : Nav.Key -> Clock.Effect -> Cmd msg
@@ -252,7 +259,7 @@ viewScreen model =
 
         Route.Workout id ->
             Workouts.Library.find id
-                |> Maybe.map (\workout -> Workouts.viewBriefing { onStart = WorkoutStarted workout } workout)
+                |> Maybe.map (\workout -> Workouts.viewBriefing workout model.workouts |> Html.map WorkoutsMsg)
                 |> Maybe.withDefault viewNotFound
 
         Route.Import ->

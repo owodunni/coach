@@ -1,24 +1,36 @@
-module Clock.Page exposing (Effect(..), Model, Msg(..), State, init, isTicking, update, view)
+module Clock.Page exposing (Effect(..), Model, Msg(..), State, Subject, isTicking, roundsDone, runBlocks, runTimer, update, view)
 
 import Clock.Timeline as Timeline exposing (Cue(..), Phase(..), Segment, Timeline)
 import Html exposing (Html)
 import Html.Attributes as Attr
+import NonEmpty exposing (NonEmpty)
 import Time
 import Timer.Format as Format exposing (Format(..))
 import UI.Button as Button
+import UI.NumberField as NumberField
 import UI.RowList as RowList
-import Workouts.Part as Part exposing (Movement, Part)
+import Workouts.Attempt exposing (Attempt)
+import Workouts.Block as Block
+import Workouts.BlockResult as BlockResult exposing (BlockResult)
+import Workouts.Prescription as Prescription
+import Workouts.Score as Score exposing (Measure(..), Score(..))
 
 
 type alias Model =
-    { format : Format
-    , movements : List Movement
+    { subject : Subject
     , timeline : Timeline
     , elapsedMillis : Int
     , state : State
-    , roundsDone : Int
-    , laterParts : List Part
+    , splits : List Int
+    , typed : Maybe Float
     }
+
+
+{-| What the clock is for. A result is only there for a block that was not skipped.
+-}
+type Subject
+    = SetByHand Format
+    | Blocks { current : Attempt, later : List Attempt, results : List BlockResult }
 
 
 type State
@@ -33,7 +45,8 @@ type Msg
     | PausePressed
     | ResumePressed
     | RoundDone
-    | NextPartPressed
+    | NumberTyped String
+    | NextBlockPressed
     | LeavePressed
 
 
@@ -43,16 +56,40 @@ type Effect
     | Leave
 
 
-init : Format -> List Movement -> List Part -> Model
-init format movements laterParts =
-    { format = format
-    , movements = movements
+runTimer : Format -> Model
+runTimer format =
+    init format (SetByHand format)
+
+
+runBlocks : NonEmpty Attempt -> Model
+runBlocks ( first, later ) =
+    runBlock first later []
+
+
+runBlock : Attempt -> List Attempt -> List BlockResult -> Model
+runBlock current later results =
+    init current.block.prescription.format (Blocks { current = current, later = later, results = results })
+
+
+init : Format -> Subject -> Model
+init format subject =
+    { subject = subject
     , timeline = Timeline.fromFormat format
     , elapsedMillis = 0
     , state = WaitingForFirstTick
-    , roundsDone = 0
-    , laterParts = laterParts
+    , splits = []
+    , typed = Nothing
     }
+
+
+formatOf : Model -> Format
+formatOf model =
+    case model.subject of
+        SetByHand format ->
+            format
+
+        Blocks { current } ->
+            current.block.prescription.format
 
 
 isTicking : Model -> Bool
@@ -96,8 +133,11 @@ update msg model =
         ( RoundDone, _ ) ->
             countRound model
 
-        ( NextPartPressed, _ ) ->
-            ( nextPart model |> Maybe.map .start |> Maybe.withDefault model, NoEffect )
+        ( NumberTyped text, Over ) ->
+            ( { model | typed = String.toFloat text |> Maybe.map (max 0) }, NoEffect )
+
+        ( NextBlockPressed, _ ) ->
+            ( nextBlock model |> Maybe.map .start |> Maybe.withDefault model, NoEffect )
 
         ( LeavePressed, _ ) ->
             ( model, Leave )
@@ -106,16 +146,60 @@ update msg model =
             ( model, NoEffect )
 
 
-{-| Not while the clock runs, so that a stray tap cannot end a part.
+{-| Not while the clock runs, so that a stray tap cannot end a block.
 -}
-nextPart : Model -> Maybe { name : String, start : Model }
-nextPart model =
-    case ( isTicking model, model.laterParts ) of
-        ( False, next :: later ) ->
-            Just { name = Part.kindName next.kind, start = init next.format next.movements later }
+nextBlock : Model -> Maybe { name : String, start : Model }
+nextBlock model =
+    case ( isTicking model, model.subject ) of
+        ( False, Blocks { later } ) ->
+            case later of
+                next :: others ->
+                    Just { name = Block.kindName next.block.kind, start = runBlock next others (resultsSoFar model) }
+
+                [] ->
+                    Nothing
 
         _ ->
             Nothing
+
+
+resultsSoFar : Model -> List BlockResult
+resultsSoFar model =
+    case model.subject of
+        SetByHand _ ->
+            []
+
+        Blocks { current, results } ->
+            if model.state == Over then
+                results ++ [ { attempt = current, score = score model (Score.measure current.block) } ]
+
+            else
+                results
+
+
+score : Model -> Measure -> Score
+score model measure =
+    let
+        extraReps : Int
+        extraReps =
+            model.typed |> Maybe.map floor |> Maybe.withDefault 0
+    in
+    case measure of
+        ByTime { rounds } ->
+            if roundsDone model == rounds then
+                Time (workedSeconds model)
+
+            else
+                StoppedByCap { rounds = roundsDone model, extraReps = extraReps }
+
+        ByRounds ->
+            RoundsAndReps { rounds = roundsDone model, extraReps = extraReps }
+
+        ByLoad ->
+            model.typed |> Maybe.map HeaviestLoad |> Maybe.withDefault Completed
+
+        ByCompletion ->
+            Completed
 
 
 advance : Int -> Model -> ( Model, Effect )
@@ -142,37 +226,38 @@ advance passedMillis model =
 
 countRound : Model -> ( Model, Effect )
 countRound model =
-    if not (canCountRound model) then
-        ( model, NoEffect )
+    case ( canCountRound model, currentSegment model ) of
+        ( True, Just segment ) ->
+            let
+                counted : Model
+                counted =
+                    { model | splits = model.splits ++ [ (model.elapsedMillis - segment.startMillis) // 1000 ] }
+            in
+            if roundsLeftIncludingCurrent model == Just 1 then
+                ( { counted | state = Over, timeline = Timeline.finish model.elapsedMillis model.timeline }, PlayCue Finished )
 
-    else if roundsLeftIncludingCurrent model == Just 1 then
-        ( { model | roundsDone = model.roundsDone + 1, state = Over }, PlayCue Finished )
+            else
+                case formatOf model of
+                    RoundsWithRest { restSeconds } ->
+                        ( startNextRound restSeconds counted, PlayCue RestNow )
 
-    else
-        ( { model | roundsDone = model.roundsDone + 1 }, NoEffect )
+                    _ ->
+                        ( startNextRound 0 counted, NoEffect )
+
+        _ ->
+            ( model, NoEffect )
+
+
+startNextRound : Int -> Model -> Model
+startNextRound restSeconds model =
+    { model | timeline = Timeline.endRound { atMillis = model.elapsedMillis, restSeconds = restSeconds } model.timeline }
 
 
 canCountRound : Model -> Bool
 canCountRound model =
     isTicking model
         && (currentSegment model |> Maybe.map .phase |> (==) (Just Work))
-        && athleteDecidesWhenRoundIsDone model.format
-
-
-athleteDecidesWhenRoundIsDone : Format -> Bool
-athleteDecidesWhenRoundIsDone format =
-    case format of
-        ForTime _ ->
-            True
-
-        Amrap _ ->
-            True
-
-        Emom _ ->
-            False
-
-        Intervals _ ->
-            False
+        && Format.athleteEndsRounds (formatOf model)
 
 
 currentSegment : Model -> Maybe Segment
@@ -182,32 +267,25 @@ currentSegment model =
 
 roundsLeftIncludingCurrent : Model -> Maybe Int
 roundsLeftIncludingCurrent model =
-    case model.format of
-        ForTime { rounds } ->
-            Just (rounds - model.roundsDone)
-
-        Amrap _ ->
-            Nothing
-
-        Emom { rounds } ->
-            Just (rounds - pacedRoundsDone model)
-
-        Intervals { rounds } ->
-            Just (rounds - pacedRoundsDone model)
+    Format.roundCount (formatOf model) |> Maybe.map (\rounds -> rounds - roundsDone model)
 
 
-pacedRoundsDone : Model -> Int
-pacedRoundsDone model =
-    case currentSegment model of
-        Just segment ->
-            if segment.phase == Rest then
-                segment.round
+roundsDone : Model -> Int
+roundsDone model =
+    if Format.athleteEndsRounds (formatOf model) then
+        List.length model.splits
 
-            else
-                segment.round - 1
+    else
+        case currentSegment model of
+            Just segment ->
+                if segment.phase == Rest then
+                    segment.round
 
-        Nothing ->
-            0
+                else
+                    segment.round - 1
+
+            Nothing ->
+                Format.roundCount (formatOf model) |> Maybe.withDefault 0
 
 
 view : Model -> Html Msg
@@ -240,7 +318,7 @@ viewSegment segment model =
         , detail = roundsText model
         , seconds = secondsShown segment model
         }
-        [ RowList.amounts (Part.doses model.movements)
+        [ viewRound (roundsDone model + 1) model
         , Html.div [ Attr.class "flex w-full flex-col gap-3" ]
             [ if canCountRound model then
                 Button.secondary
@@ -254,7 +332,7 @@ viewSegment segment model =
                     }
 
               else
-                viewNextPart Button.secondary model
+                viewNextBlock Button.secondary model
             , Html.div [ Attr.class "grid grid-cols-2 gap-3" ]
                 [ if model.state == Paused then
                     Button.secondary { label = "Resume", onPress = ResumePressed }
@@ -267,6 +345,20 @@ viewSegment segment model =
         ]
 
 
+{-| While resting, this is the round to come.
+-}
+viewRound : Int -> Model -> Html msg
+viewRound number model =
+    case model.subject of
+        SetByHand _ ->
+            Html.text ""
+
+        Blocks { current } ->
+            Prescription.roundRows number current.block.prescription
+                |> List.map (\{ amount, name } -> ( amount, name ))
+                |> RowList.amounts
+
+
 viewOver : Model -> Html Msg
 viewOver model =
     screen
@@ -275,23 +367,80 @@ viewOver model =
         , detail = resultText model
         , seconds = workedSeconds model
         }
-        [ Html.div [ Attr.class "flex w-full flex-col gap-3" ]
-            (if List.isEmpty model.laterParts then
-                [ Button.primary { label = "Done", onPress = LeavePressed } ]
+        [ viewNumberField model
+        , viewSplits model.splits
+        , viewResults (resultsSoFar model)
+        , Html.div [ Attr.class "flex w-full flex-col gap-3" ]
+            (case nextBlock model of
+                Nothing ->
+                    [ Button.primary { label = "Done", onPress = LeavePressed } ]
 
-             else
-                [ viewNextPart Button.primary model
-                , Button.secondary { label = "Stop", onPress = LeavePressed }
-                ]
+                Just _ ->
+                    [ viewNextBlock Button.primary model
+                    , Button.secondary { label = "Stop", onPress = LeavePressed }
+                    ]
             )
         ]
 
 
-viewNextPart : ({ label : String, onPress : Msg } -> Html Msg) -> Model -> Html Msg
-viewNextPart button model =
-    case nextPart model of
+{-| Asks for the part of the score that the clock cannot know.
+-}
+viewNumberField : Model -> Html Msg
+viewNumberField model =
+    let
+        ask : String -> Html Msg
+        ask label =
+            NumberField.view { label = label, onInput = NumberTyped }
+    in
+    case model.subject of
+        SetByHand _ ->
+            Html.text ""
+
+        Blocks { current } ->
+            case Score.measure current.block of
+                ByTime { rounds } ->
+                    if roundsDone model == rounds then
+                        Html.text ""
+
+                    else
+                        ask "Extra reps"
+
+                ByRounds ->
+                    ask "Extra reps"
+
+                ByLoad ->
+                    ask "Heaviest load, kg"
+
+                ByCompletion ->
+                    Html.text ""
+
+
+viewSplits : List Int -> Html msg
+viewSplits splits =
+    if List.length splits < 2 then
+        Html.text ""
+
+    else
+        Html.p [ Attr.class "text-center text-ink-soft" ]
+            [ Html.text ("Splits: " ++ (splits |> List.map Format.clockTime |> String.join ", ")) ]
+
+
+viewResults : List BlockResult -> Html msg
+viewResults results =
+    if List.isEmpty results then
+        Html.text ""
+
+    else
+        results
+            |> List.map (\result -> ( BlockResult.kindName result, BlockResult.describe result ))
+            |> RowList.amounts
+
+
+viewNextBlock : ({ label : String, onPress : Msg } -> Html Msg) -> Model -> Html Msg
+viewNextBlock button model =
+    case nextBlock model of
         Just { name } ->
-            button { label = "Next: " ++ name, onPress = NextPartPressed }
+            button { label = "Next: " ++ name, onPress = NextBlockPressed }
 
         Nothing ->
             Html.text ""
@@ -346,17 +495,20 @@ roundsText model =
 
 roundsDoneText : Model -> String
 roundsDoneText model =
-    if model.roundsDone == 1 then
+    if roundsDone model == 1 then
         "1 round done"
 
     else
-        String.fromInt model.roundsDone ++ " rounds done"
+        String.fromInt (roundsDone model) ++ " rounds done"
 
 
 secondsShown : Segment -> Model -> Int
 secondsShown segment model =
-    case ( model.format, segment.phase ) of
+    case ( formatOf model, segment.phase ) of
         ( ForTime _, Work ) ->
+            workedSeconds model
+
+        ( RoundsWithRest _, Work ) ->
             workedSeconds model
 
         _ ->
@@ -365,34 +517,28 @@ secondsShown segment model =
 
 workedSeconds : Model -> Int
 workedSeconds model =
-    (model.elapsedMillis - Timeline.durationMillis model.timeline) // 1000 + Format.totalSeconds model.format
+    (model.elapsedMillis - Timeline.getReadyMillis) // 1000
 
 
 overTitle : Model -> String
 overTitle model =
-    case model.format of
-        ForTime { rounds } ->
-            if model.roundsDone == rounds then
+    case Format.roundCount (formatOf model) of
+        Just rounds ->
+            if roundsDone model == rounds then
                 "Well done!"
 
             else
                 "Time cap"
 
-        _ ->
+        Nothing ->
             "Well done!"
 
 
 resultText : Model -> String
 resultText model =
-    case model.format of
-        ForTime { rounds } ->
-            String.fromInt model.roundsDone ++ " of " ++ String.fromInt rounds ++ " rounds"
+    case Format.roundCount (formatOf model) of
+        Just rounds ->
+            String.fromInt (roundsDone model) ++ " of " ++ String.fromInt rounds ++ " rounds"
 
-        Amrap _ ->
+        Nothing ->
             roundsDoneText model
-
-        Emom { rounds } ->
-            String.fromInt rounds ++ " rounds"
-
-        Intervals { rounds } ->
-            String.fromInt rounds ++ " rounds"

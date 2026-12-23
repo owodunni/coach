@@ -25,16 +25,15 @@ in one session. [product.md](product.md) has the goals and
 
 ## Coach more
 
-- **Speak**: "ten seconds", "rest", "last round", and the next movement.
-- **Show what is next.** Let a part say which movement belongs to which
-  round, so that the clock shows only the current one and announces the next
-  during rest.
+- **Speak**: "ten seconds", "rest", "last round", and the next exercise.
+- **Say that the sets shown during a rest are the next ones.** The clock already
+  shows them.
+- **Rest between the sets of a round.** The clock can only rest between rounds.
 - **Add what the board leaves out**: a warm-up and skills for a workout that has
-  none, chosen from its movements and their skills, and counted in the time you
+  none, chosen from its exercises and their skills, and counted in the time you
   have. Most workouts in the library are only a metcon.
-- **Choose a scaling or a substitute** for each movement in the briefing. They
-  are only shown on the exercise now. Then filters can use a substitute for
-  equipment you lack instead of leaving the workout out.
+- **Let filters use substitutes** for equipment you lack, instead of leaving the
+  workout out. The briefing should then start with those substitutes chosen.
 
 ## Library
 
@@ -45,7 +44,7 @@ in one session. [product.md](product.md) has the goals and
   back, partner workouts most of all.
 - **Let the library decide which equipment exists.** It is a fixed list in
   `Exercises.Equipment` now; it should come with the library from the server.
-- **More equipment and exercises**: rower, bike, rings, wall ball, bands.
+- **More equipment and exercises**: rower and bike (which can count calories), rings, wall ball, bands.
 - **A chosen video for each exercise**, instead of a YouTube search.
 - **Search and filter** the workouts and exercises. Reuse `Today.Filter`.
 - **Link an exercise to the workouts that use it.**
@@ -59,10 +58,10 @@ The screen is there but switched off.
 - **Let a workout hold what real boards say.** Boards from a Swedish box
   showed what is missing. The model import needs this first:
 
-  - accessory work and a cool-down, which are not kinds of parts yet
-  - numbered lines that take turns (1:, 2:, 3: in an EMOM 15), or that cover
-    some of the sets (sets 1-3, 4-6, 7-9); the clock shows whose turn it is
-  - rest between rounds for time ("3 set på tid, 2 min vila")
+  - accessory work and a cool-down, which are not kinds of blocks yet
+  - numbered lines that cover some of the rounds (sets 1-3, 4-6, 7-9). Lines that
+    take turns (1:, 2:, 3: in an EMOM 15) already fit, as rounds that start over
+  - rest between rounds for time ("3 set på tid, 2 min vila"), scored by time
   - an exercise the library does not know, under the name on the board
   - notes, equipment and Rx variants, kept beside the work and not read as more
     work
@@ -98,7 +97,7 @@ The screen is there but switched off.
 
 ## Look back
 
-- **Save your result** when the clock stops: time or rounds, extra reps, and a
-  note.
+- **Save your result**: the score of every block, and the changes you made. It is
+  shown when the clock stops, and then lost.
 - **History**, and your best result on a workout you have done before.
 - **Another workout, please**: skip today's and get the next that fits.

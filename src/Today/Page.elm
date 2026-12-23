@@ -4,13 +4,15 @@ import Date exposing (Date)
 import Exercises.Equipment as Equipment exposing (Equipment)
 import Html exposing (Html)
 import Html.Attributes as Attr
+import NonEmpty
 import Route
 import Today.Filter as Filter exposing (Filter, TimeLimit(..))
 import UI.Button as Button
 import UI.Choice as Choice
 import UI.RowList as RowList
 import UI.Screen as Screen
-import Workouts.Part as Part exposing (Part)
+import Workouts.Block as Block exposing (Block)
+import Workouts.Prescription as Prescription
 import Workouts.Workout as Workout exposing (Company(..), Workout)
 
 
@@ -60,16 +62,20 @@ viewWorkout workout =
     Screen.card
         [ Html.h2 [ Attr.class "text-2xl font-bold" ] [ Html.text workout.name ]
         , Html.p [ Attr.class "text-ink-soft" ] [ Html.text (Workout.describe workout) ]
-        , Html.div [ Attr.class "flex flex-col gap-4" ] (Workout.allParts workout |> List.map viewPart)
+        , Html.div [ Attr.class "flex flex-col gap-4" ] (Workout.blocks workout |> NonEmpty.toList |> List.map viewBlock)
         , Button.link { label = "Start workout", href = Route.toHref (Route.Workout workout.id) }
         ]
 
 
-viewPart : Part -> Html msg
-viewPart part =
+viewBlock : Block -> Html msg
+viewBlock { kind, prescription } =
     Html.div [ Attr.class "flex flex-col gap-1" ]
-        [ Html.h3 [ Attr.class "font-semibold" ] [ Html.text (Part.kindName part.kind) ]
-        , RowList.amounts (Part.doses part.movements)
+        [ Html.h3 [ Attr.class "font-semibold" ] [ Html.text (Block.kindName kind) ]
+        , Prescription.overview prescription
+            |> NonEmpty.toList
+            |> List.concat
+            |> List.map (\{ amount, name } -> ( amount, name ))
+            |> RowList.amounts
         ]
 
 

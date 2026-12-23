@@ -1,15 +1,18 @@
-module Workouts.Workout exposing (Company(..), Workout, allParts, describe, equipment, totalSeconds)
+module Workouts.Workout exposing (Company(..), Workout, blocks, describe, equipment, totalSeconds)
 
 import Exercises.Equipment as Equipment exposing (Equipment)
+import NonEmpty exposing (NonEmpty)
 import Timer.Format as Format
-import Workouts.Part as Part exposing (Part)
+import Workouts.Block as Block exposing (Block, Kind(..), MainBlock)
+import Workouts.Prescription as Prescription exposing (Prescription)
 
 
 type alias Workout =
     { id : String
     , name : String
     , company : Company
-    , parts : ( Part, List Part )
+    , warmUp : Maybe Prescription
+    , mainBlocks : NonEmpty MainBlock
     }
 
 
@@ -18,14 +21,28 @@ type Company
     | WithPartner
 
 
-allParts : Workout -> List Part
-allParts { parts } =
-    Tuple.first parts :: Tuple.second parts
+blocks : Workout -> NonEmpty Block
+blocks { warmUp, mainBlocks } =
+    let
+        ( first, others ) =
+            NonEmpty.map Block.fromMainBlock mainBlocks
+    in
+    case warmUp of
+        Just prescription ->
+            ( { kind = WarmUp, prescription = prescription }, first :: others )
+
+        Nothing ->
+            ( first, others )
+
+
+prescriptions : Workout -> List Prescription
+prescriptions workout =
+    blocks workout |> NonEmpty.toList |> List.map .prescription
 
 
 totalSeconds : Workout -> Int
 totalSeconds workout =
-    allParts workout |> List.map (.format >> Format.totalSeconds) |> List.sum
+    prescriptions workout |> List.map (.format >> Format.totalSeconds) |> List.sum
 
 
 equipment : Workout -> List Equipment
@@ -33,18 +50,18 @@ equipment workout =
     let
         needed : List Equipment
         needed =
-            allParts workout |> List.concatMap .movements |> List.concatMap (.exercise >> .equipment)
+            prescriptions workout |> List.concatMap Prescription.allSets |> List.concatMap (.exercise >> .equipment)
     in
     Equipment.all |> List.filter (\item -> List.member item needed)
 
 
 describe : Workout -> String
 describe workout =
-    case workout.parts of
+    case blocks workout of
         ( only, [] ) ->
-            Format.describe only.format
+            Format.describe only.prescription.format
 
-        _ ->
-            (allParts workout |> List.map (.kind >> Part.kindName) |> String.join ", ")
+        several ->
+            (NonEmpty.toList several |> List.map (.kind >> Block.kindName) |> String.join ", ")
                 ++ " · "
                 ++ Format.clockTime (totalSeconds workout)

@@ -1,4 +1,4 @@
-module Timer.Format exposing (Format(..), clockTime, describe, explain, tabata, totalSeconds)
+module Timer.Format exposing (Format(..), athleteEndsRounds, clockTime, describe, explain, roundCount, tabata, totalSeconds)
 
 {-| Every number is at least 1.
 -}
@@ -7,6 +7,7 @@ module Timer.Format exposing (Format(..), clockTime, describe, explain, tabata, 
 type Format
     = ForTime { rounds : Int, capSeconds : Int }
     | Amrap { seconds : Int }
+    | RoundsWithRest { rounds : Int, restSeconds : Int, capSeconds : Int }
     | Emom { rounds : Int, everySeconds : Int }
     | Intervals { rounds : Int, workSeconds : Int, restSeconds : Int }
 
@@ -14,6 +15,48 @@ type Format
 tabata : Format
 tabata =
     Intervals { rounds = 8, workSeconds = 20, restSeconds = 10 }
+
+
+{-| Otherwise the clock does.
+-}
+athleteEndsRounds : Format -> Bool
+athleteEndsRounds format =
+    case format of
+        ForTime _ ->
+            True
+
+        Amrap _ ->
+            True
+
+        RoundsWithRest _ ->
+            True
+
+        Emom _ ->
+            False
+
+        Intervals _ ->
+            False
+
+
+{-| Nothing when the athlete does as many as they can.
+-}
+roundCount : Format -> Maybe Int
+roundCount format =
+    case format of
+        ForTime { rounds } ->
+            Just rounds
+
+        Amrap _ ->
+            Nothing
+
+        RoundsWithRest { rounds } ->
+            Just rounds
+
+        Emom { rounds } ->
+            Just rounds
+
+        Intervals { rounds } ->
+            Just rounds
 
 
 totalSeconds : Format -> Int
@@ -24,6 +67,9 @@ totalSeconds format =
 
         Amrap { seconds } ->
             seconds
+
+        RoundsWithRest { capSeconds } ->
+            capSeconds
 
         Emom { rounds, everySeconds } ->
             rounds * everySeconds
@@ -49,6 +95,9 @@ describe format =
         Amrap { seconds } ->
             "AMRAP " ++ clockTime seconds
 
+        RoundsWithRest { rounds, restSeconds, capSeconds } ->
+            String.fromInt rounds ++ " rounds, " ++ clockTime restSeconds ++ " rest, " ++ clockTime capSeconds ++ " cap"
+
         Emom { rounds, everySeconds } ->
             if everySeconds == 60 then
                 "EMOM " ++ clockTime (rounds * 60)
@@ -68,6 +117,9 @@ explain format =
 
         Amrap _ ->
             "Do as many rounds as you can before the clock runs out."
+
+        RoundsWithRest _ ->
+            "Do each round at your own pace. Say when it is done, and the clock counts your rest."
 
         Emom { everySeconds } ->
             if everySeconds == 60 then

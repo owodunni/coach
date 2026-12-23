@@ -19,6 +19,8 @@ it.
 
 ## Screens
 
+Today, Workouts, Timer and Exercises are the tabs. The others open from inside a screen.
+
 - **Today**, where the app starts: the workout of the day and the filters for
   time, equipment and company. The same filters give the same workout all day.
 - **Workout**, the briefing: every block with its format, what that means, and its
@@ -39,7 +41,10 @@ it.
 - **Wiki**: explains the language of CrossFit that the app is built on. It opens
   with an illustrated introduction, from a whole workout down to one set. Every word
   has an article: what it means, an example, what it is made of and where it is used.
-- **Settings**: which commit the web app and the Android app are from.
+  It has no tab: you get there by tapping a linked word on any screen, and every
+  article leads to the introduction.
+- **Settings**: which commit the web app and the Android app are from. Opens from
+  the gear on Today.
 
 The wiki explains the words used here. [language.md](language.md) says where to find it
 in the code.

@@ -21,6 +21,7 @@ import Task
 import Time
 import Timer.Page as Timer
 import Today.Page as Today
+import UI.Icon as Icon
 import UI.Screen as Screen
 import Url exposing (Url)
 import Wiki.Contents as Contents exposing (Contents)
@@ -330,44 +331,75 @@ viewNotFound =
 viewTabs : Route -> Html msg
 viewTabs current =
     Html.nav [ Attr.class "flex border-t border-line bg-card" ]
-        ([ ( Route.Today, "Today" )
-         , ( Route.Workouts, "Workouts" )
-         , ( Route.Timer, "Timer" )
-         , ( Route.Exercises, "Exercises" )
-         , ( Route.Wiki, "Wiki" )
-         , ( Route.Settings, "Settings" )
+        ([ { tab = Route.Today, label = "Today", icon = Icon.calendar }
+         , { tab = Route.Workouts, label = "Workouts", icon = Icon.clipboard }
+         , { tab = Route.Timer, label = "Timer", icon = Icon.stopwatch }
+         , { tab = Route.Exercises, label = "Exercises", icon = Icon.dumbbell }
          ]
-            |> List.map
-                (\( route, label ) ->
-                    Html.a
-                        (Attr.href (Route.toHref route)
-                            :: Attr.class "flex min-h-14 flex-auto items-center justify-center text-sm font-semibold"
-                            :: (if tabOf current == route then
-                                    [ Attr.class "text-accent underline underline-offset-8", Attr.attribute "aria-current" "page" ]
-
-                                else
-                                    [ Attr.class "text-ink-soft" ]
-                               )
-                        )
-                        [ Html.text label ]
-                )
+            |> List.map (\{ tab, label, icon } -> viewTab { isCurrent = tabOf current == Just tab, href = Route.toHref tab, label = label, icon = icon })
         )
 
 
-tabOf : Route -> Route
+viewTab : { isCurrent : Bool, href : String, label : String, icon : Html msg } -> Html msg
+viewTab { isCurrent, href, label, icon } =
+    let
+        ( colour, highlight ) =
+            if isCurrent then
+                ( "text-accent", "bg-pale" )
+
+            else
+                ( "text-ink-soft", "" )
+    in
+    Html.a
+        (Attr.href href
+            :: Attr.class "flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-xs font-semibold"
+            :: Attr.class colour
+            :: (if isCurrent then
+                    [ Attr.attribute "aria-current" "page" ]
+
+                else
+                    []
+               )
+        )
+        [ Html.span [ Attr.class "rounded-full px-4 py-0.5", Attr.class highlight ] [ icon ]
+        , Html.text label
+        ]
+
+
+{-| The settings and the wiki have no tab: you reach them from inside the other screens.
+-}
+tabOf : Route -> Maybe Route
 tabOf route =
     case route of
+        Route.Today ->
+            Just Route.Today
+
+        Route.Workouts ->
+            Just Route.Workouts
+
         Route.Workout _ ->
-            Route.Workouts
+            Just Route.Workouts
 
         Route.Import ->
-            Route.Workouts
+            Just Route.Workouts
+
+        Route.Timer ->
+            Just Route.Timer
+
+        Route.Exercises ->
+            Just Route.Exercises
 
         Route.Exercise _ ->
-            Route.Exercises
+            Just Route.Exercises
+
+        Route.Wiki ->
+            Nothing
 
         Route.Article _ ->
-            Route.Wiki
+            Nothing
 
-        _ ->
-            route
+        Route.Settings ->
+            Nothing
+
+        Route.Clock ->
+            Nothing

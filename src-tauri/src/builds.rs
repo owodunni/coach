@@ -18,6 +18,10 @@ use tauri::{
 
 use bundle::{BuildInfo, Bundle, Rejected, Verifier};
 
+/// Raise it by one when the web app starts to use a new command: a web app is only
+/// installed in an APK of at least its version. `vite.config.ts` reads it from here.
+const NATIVE_API_VERSION: u32 = 1;
+
 /// A web app downloaded to replace the one in the APK at the next start. It does
 /// not replace the current one until it has started correctly.
 const CANDIDATE: &str = "candidate.json";
@@ -137,7 +141,7 @@ impl Builds {
 
     fn open(&self, signed: &str) -> Result<Bundle, Rejected> {
         let bundle = self.verifier.open(signed)?;
-        if bundle.info.native_api_version > self.apk.native_api_version {
+        if bundle.info.native_api_version > NATIVE_API_VERSION {
             return Err(Rejected::NeedsNewApp);
         }
         Ok(bundle)
@@ -214,7 +218,7 @@ mod tests {
     use tempfile::TempDir;
 
     use super::{
-        Builds,
+        Builds, NATIVE_API_VERSION,
         bundle::{
             BuildInfo, Rejected,
             testing::{Signer, preview, release},
@@ -360,7 +364,7 @@ mod tests {
     fn refuses_a_build_that_needs_a_newer_apk() {
         let phone = Phone::new();
         let newer = BuildInfo {
-            native_api_version: 1,
+            native_api_version: NATIVE_API_VERSION + 1,
             ..release(20)
         };
 

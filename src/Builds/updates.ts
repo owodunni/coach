@@ -17,8 +17,11 @@ function addressOf(preview: string): string {
   return `https://${preview}.coach.jardoole.xyz`;
 }
 
-/** `.github/workflows/android.yml` describes the newest APK there. */
-const newestApk =
+/**
+ * Says when the native code of the newest APK changed. Not the link to the APK
+ * itself, which is in Notice.elm and which a web page may not read.
+ */
+const newestApkDescription =
   "https://api.github.com/repos/owodunni/coach/releases/tags/main-latest";
 
 const handledLinkKey = "handledPreviewLink";
@@ -145,7 +148,7 @@ async function installNewestRelease(status: Status): Promise<void> {
 
 /** Most APKs differ only in their web code, which updates without them. */
 async function tellAboutNewApp(ports: Ports, status: Status): Promise<void> {
-  const response = await fetch(newestApk);
+  const response = await fetch(newestApkDescription);
   const release = (await response.json()) as { readonly body: string };
   const changedAt = /nativeChangedAt: (\d+)/.exec(release.body)?.[1];
   if (Number(changedAt ?? 0) > status.apk.nativeChangedAt) {

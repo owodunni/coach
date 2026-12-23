@@ -6,6 +6,7 @@
     "lib": ["ES2023", "DOM"],
     "types": ["node"],
     "noEmit": true,
+    "tsBuildInfoFile": "node_modules/.cache/tsc/app.tsbuildinfo",
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true,
     "verbatimModuleSyntax": true,
@@ -25,5 +26,6 @@
     "forceConsistentCasingInFileNames": true
   },
   "include": ["**/*.ts", ".cloudflare/*.ts"],
-  "exclude": ["src-tauri", "server/index.ts", "cloudflare.config.ts"]
+  "exclude": ["src-tauri", "cloudflare.config.ts"],
+  "references": [{ "path": ".cloudflare" }]
 }

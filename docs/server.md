@@ -1,8 +1,7 @@
 # Server
 
 One Cloudflare Worker, `coach`, described in `cloudflare.config.ts`. It serves the
-web app at `coach.jardoole.xyz`. Its code, in `server/`, only answers `/health` so
-far.
+web app at `coach.jardoole.xyz`, and has no code of its own yet.
 
 ## Deploys
 
@@ -13,9 +12,13 @@ Cloudflare builds every push itself, through its connection to GitHub.
 | main        | `npx cf deploy`           | `coach.jardoole.xyz`           |
 | `fix-timer` | `pnpm run deploy:preview` | `fix-timer.coach.jardoole.xyz` |
 
-Each address also has `build.json`, which says what the build is, and `bundle.json`,
-every file of the web app in one signed file. GitHub builds the APKs
-(`.github/workflows/android.yml`).
+Each address also has two files for the app:
+
+- `build.json` describes the build: its commit, its time, and what it needs.
+- `bundle.json` is the whole web app: every file, in base64, and a signature. It is not
+  a zip because then Rust would need a library to unpack it.
+
+GitHub builds the APKs (`.github/workflows/android.yml`).
 
 ## Updates
 
@@ -26,12 +29,13 @@ The APK comes with a copy of the web app, so it always starts, also without a ne
 3. The next start shows it. If it does not get going, the start after that goes back
    to the one before.
 
-An APK is only needed when `src-tauri/` changed. The app then offers the newest one.
-`src-tauri/native-api-version.txt` says which Rust commands there are. A web app that
-needs a newer version than the APK has is not installed.
+A new APK is only needed when `src-tauri/` changed. The app then says so, with a link to
+download it. Until you install it, you keep the newest web app that your APK can run:
+one that uses newer Rust commands (`NATIVE_API_VERSION`) is not installed.
 
-A pull request gets a debug APK, "coach debug", which installs beside Coach and asks
-before it updates. Its comment also has a link that opens the preview in any Coach,
+A pull request gets a debug APK, "coach debug", which installs beside Coach. It asks
+before it updates, so that a push does not change what you are in the middle of
+testing. Its comment also has a link that opens the preview in any Coach,
 until you leave it.
 
 ### Signing keys
@@ -63,6 +67,3 @@ Not built. Limits were checked in December 2026.
 - Workouts from a box are published to everyone. Ask the box first, and write them in
   our own words.
 - The free plan allows 100,000 requests a day, and 10 ms of CPU for each.
-
-Reading pasted workouts with a language model is a separate question, in
-[todo.md](todo.md).

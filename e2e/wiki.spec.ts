@@ -1,18 +1,15 @@
-import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { testAccessibility } from "./accessibility.ts";
 
-test("explains the same words as docs/language.md", async ({ page }) => {
-  const [definitions = ""] = readFileSync("docs/language.md", "utf8").split(
-    "## Words to avoid",
+test("says what each block is scored by", async ({ page }) => {
+  await page.goto("/wiki/score");
+  const scores = page.locator("section", { hasText: "For example" });
+  await expect(scores.locator("div", { hasText: /^AMRAP/ })).toContainText(
+    "Rounds plus extra repetitions",
   );
-  const words = [...definitions.matchAll(/(?<=^ *- \*\*).+?(?=\*\*)/gm)].map(
-    String,
+  await expect(scores.locator("div", { hasText: /^Strength/ })).toContainText(
+    "The heaviest load",
   );
-  await page.goto("/wiki");
-  await expect(
-    page.getByRole("region", { name: "Every word" }).getByRole("link"),
-  ).toHaveText(words);
 });
 
 test("leads from a word to what it is made of, and back", async ({ page }) => {

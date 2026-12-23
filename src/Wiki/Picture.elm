@@ -2,6 +2,7 @@ module Wiki.Picture exposing (Picture(..))
 
 import Exercises.Exercise exposing (Exercise)
 import Timer.Format exposing (Format)
+import Workouts.Block exposing (Block)
 import Workouts.BlockResult exposing (BlockResult)
 import Workouts.Prescription exposing (Prescription)
 import Workouts.Set exposing (Set)
@@ -16,3 +17,4 @@ type Picture
     | Pace Format
     | Result BlockResult
     | WaysToFit Exercise
+    | Scores (List ( String, Block ))

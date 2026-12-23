@@ -54,7 +54,8 @@ it.
   has an article: what it means, an example, what it is made of and where it is used.
 - **Settings**: which commit the web app and the Android app are from.
 
-The words used here are defined in [language.md](language.md).
+The wiki explains the words used here. [language.md](language.md) says where to find it
+in the code.
 
 ## Who it is for
 

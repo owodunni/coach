@@ -1,8 +1,8 @@
 # To do
 
 Tasks for coming sessions, most valuable first within each section. Each should fit
-in one session. [product.md](product.md) has the goals and
-[language.md](language.md) the words used here. Remove a task when it is done.
+in one session. [product.md](product.md) has the goals, and
+the app's wiki explains the words used here. Remove a task when it is done.
 
 ## Make it usable for a real workout
 

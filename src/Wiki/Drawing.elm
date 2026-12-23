@@ -1,4 +1,4 @@
-module Wiki.Drawing exposing (view, viewBlocks, viewPace, viewPaceLegend, viewResult, viewRounds, viewWaysToFit, viewZoom)
+module Wiki.Drawing exposing (scoredBy, view, viewBlocks, viewPace, viewPaceLegend, viewResult, viewRounds, viewWaysToFit, viewZoom)
 
 import Exercises.Exercise as Exercise exposing (Exercise)
 import Html exposing (Html)
@@ -15,7 +15,7 @@ import Workouts.Attempt as Attempt
 import Workouts.Block as Block exposing (Block, Kind(..), MainKind(..))
 import Workouts.BlockResult exposing (BlockResult)
 import Workouts.Prescription as Prescription exposing (Overview(..), Prescription)
-import Workouts.Score as Score
+import Workouts.Score as Score exposing (Measure(..))
 import Workouts.Set as Set exposing (Load, Set, Target(..))
 import Workouts.Workout as Workout exposing (Workout)
 
@@ -49,6 +49,9 @@ view links picture =
 
         WaysToFit exercise ->
             viewWaysToFit links exercise
+
+        Scores blocks ->
+            viewScores links blocks
 
 
 onField : Html msg -> Html msg
@@ -467,6 +470,39 @@ viewLines : Links Route -> List String -> Html msg
 viewLines links lines =
     Html.ul [ Attr.class "flex flex-col divide-y divide-line/40" ]
         (List.map (\line -> Html.li [ Attr.class "py-1.5" ] (LinkedText.view links line)) lines)
+
+
+viewScores : Links Route -> List ( String, Block ) -> Html msg
+viewScores links blocks =
+    Html.dl [ Attr.class "flex flex-col divide-y divide-line/40 rounded-xl border-2 border-line px-4 py-2" ]
+        (List.map
+            (\( title, block ) ->
+                Html.div [ Attr.class "py-2" ]
+                    [ Html.dt [ Attr.class "font-semibold" ] (LinkedText.view links title)
+                    , Html.dd [ Attr.class "text-sm" ] (LinkedText.view links (Exercise.scalingTitle (scoredBy (Score.measure block))))
+                    ]
+            )
+            blocks
+        )
+
+
+scoredBy : Measure -> String
+scoredBy measure =
+    case measure of
+        ByTime ->
+            "your time, or how far you were at the cap"
+
+        ByRounds ->
+            "rounds plus extra repetitions, such as 7 + 14"
+
+        ByFinishing ->
+            "completed, or how far you were at the cap"
+
+        ByLoad _ ->
+            "the heaviest load"
+
+        ByCompletion ->
+            "completed"
 
 
 viewWaysToFit : Links Route -> Exercise -> Html msg

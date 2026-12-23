@@ -172,6 +172,10 @@ Once. Without the `.pub` files the app refuses every download.
    | `TAURI_SIGNING_PRIVATE_KEY`          | `cat ~/coach-releases.key` | `cat ~/coach-previews.key` |
    | `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | Its password               | Its password               |
 
+   The dashboard cannot give the two different values. `pnpm exec cf builds workers edit`
+   can, with `--production-settings-environment-variables` and
+   `--previews-base-config-environment-variables`.
+
    The whole build can read them, also the code of every dependency.
 
 5. Add the domain `coach.jardoole.xyz` to the Worker, for production and previews. A

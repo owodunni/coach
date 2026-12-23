@@ -12,7 +12,7 @@ on a phone.
 - [ ] Both keys and passwords are backed up. Never commit the `.key` files.
 - [ ] The Worker is named `coach`, and has the commands, the build secrets and the
       domain from "Setting it up" in [server.md](server.md).
-- [ ] Previews cannot read the release key.
+- [x] Previews cannot read the release key.
 
 ## 2. Open the pull request, and test it
 

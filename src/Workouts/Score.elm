@@ -32,7 +32,7 @@ measure { kind, prescription } =
         WarmUp ->
             ByCompletion
 
-        Main Skill ->
+        Skill ->
             ByCompletion
 
         Main Strength ->

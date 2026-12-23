@@ -33,10 +33,10 @@ Workout
   - **Warm-up**: gets you warm. A workout has at most one, and it comes first. It
     counts towards the time you have.
   - **Skill block**: practises skills for an exercise that comes later in the
-    workout. It can stand before any other main block, and there can be several.
-  - **Strength**: few repetitions, heavy or hard, with time to recover.
-  - **Metcon**: metabolic conditioning. Work that keeps your heart rate high.
-- **Main block**: any block but the warm-up. A workout has at least one.
+    workout. It leads up to a main block, and a main block can have several.
+  - **Main block**: what the workout is about. A workout has at least one.
+    - **Strength**: few repetitions, heavy or hard, with time to recover.
+    - **Metcon**: metabolic conditioning. Work that keeps your heart rate high.
 - **Prescription**: all that a block asks for, as written on the board: its
   format and its rounds. It is the plan, and does not change when someone trains.
 - **Round**: one pass through a block's sets, rest included. Rounds can differ, and

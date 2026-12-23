@@ -274,9 +274,12 @@ all =
                         )
                 }
       , mainBlocks =
-            ( { kind = Skill, prescription = { format = Emom { rounds = 4, everySeconds = 60 }, rounds = everyRound ( Set.reps 10 Exercises.hipHinge, [] ) } }
-            , [ { kind = Strength, prescription = { format = Emom { rounds = 5, everySeconds = 2 * 60 }, rounds = everyRound ( Set.reps 5 Exercises.deadlift |> Set.lifting Heavy, [] ) } }
-              , { kind = Metcon
+            ( { skills = [ { format = Emom { rounds = 4, everySeconds = 60 }, rounds = everyRound ( Set.reps 10 Exercises.hipHinge, [] ) } ]
+              , kind = Strength
+              , prescription = { format = Emom { rounds = 5, everySeconds = 2 * 60 }, rounds = everyRound ( Set.reps 5 Exercises.deadlift |> Set.lifting Heavy, [] ) }
+              }
+            , [ { skills = []
+                , kind = Metcon
                 , prescription =
                     { format = Amrap { seconds = 10 * 60 }
                     , rounds =
@@ -306,10 +309,12 @@ all =
                         )
                 }
       , mainBlocks =
-            ( { kind = Skill, prescription = { format = Emom { rounds = 3, everySeconds = 60 }, rounds = everyRound ( Set.reps 8 Exercises.scapPullUp, [] ) } }
-            , [ { kind = Strength, prescription = { format = RoundsWithRest { rounds = 4, restSeconds = 90, capSeconds = 8 * 60 }, rounds = everyRound ( Set.reps 5 Exercises.pullUp |> Set.withNote "slow", [] ) } }
-              , { kind = Skill, prescription = { format = Emom { rounds = 3, everySeconds = 60 }, rounds = everyRound ( Set.reps 40 Exercises.singleUnder, [] ) } }
-              , { kind = Metcon
+            ( { skills = [ { format = Emom { rounds = 3, everySeconds = 60 }, rounds = everyRound ( Set.reps 8 Exercises.scapPullUp, [] ) } ]
+              , kind = Strength
+              , prescription = { format = RoundsWithRest { rounds = 4, restSeconds = 90, capSeconds = 8 * 60 }, rounds = everyRound ( Set.reps 5 Exercises.pullUp |> Set.withNote "slow", [] ) }
+              }
+            , [ { skills = [ { format = Emom { rounds = 3, everySeconds = 60 }, rounds = everyRound ( Set.reps 40 Exercises.singleUnder, [] ) } ]
+                , kind = Metcon
                 , prescription =
                     { format = ForTime { rounds = 4, capSeconds = 10 * 60 }
                     , rounds =
@@ -329,7 +334,7 @@ all =
 
 metcon : Format -> NonEmpty Round -> NonEmpty MainBlock
 metcon format rounds =
-    ( { kind = Metcon, prescription = { format = format, rounds = rounds } }, [] )
+    ( { skills = [], kind = Metcon, prescription = { format = format, rounds = rounds } }, [] )
 
 
 everyRound : Round -> NonEmpty Round

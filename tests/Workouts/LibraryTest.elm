@@ -6,7 +6,7 @@ import Expect
 import NonEmpty
 import Test exposing (Test)
 import Timer.Format as Format
-import Workouts.Block exposing (Block, Kind(..), MainKind(..))
+import Workouts.Block exposing (Block, Kind(..))
 import Workouts.Library as Library
 import Workouts.Prescription as Prescription
 import Workouts.Workout as Workout exposing (Workout)
@@ -62,7 +62,7 @@ skillsNothingNeeds =
         (\block { needed, unneeded } ->
             { needed = List.concatMap Exercise.skills (exercises block) ++ needed
             , unneeded =
-                if block.kind == Main Skill then
+                if block.kind == Skill then
                     List.filter (\exercise -> not (List.member exercise needed)) (exercises block) ++ unneeded
 
                 else

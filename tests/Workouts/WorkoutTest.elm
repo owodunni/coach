@@ -7,7 +7,7 @@ import Fuzzers
 import NonEmpty exposing (NonEmpty)
 import Test exposing (Test)
 import Timer.Format exposing (Format(..))
-import Workouts.Block exposing (Kind(..), MainBlock, MainKind(..))
+import Workouts.Block exposing (Block, Kind(..), MainBlock, MainKind(..))
 import Workouts.Set as Set
 import Workouts.Workout as Workout exposing (Company(..), Workout)
 
@@ -30,19 +30,15 @@ suite =
             \() ->
                 Workout.describe (workout ( strength, [] ))
                     |> Expect.equal "Every 2:00 × 5"
-        , Test.fuzz Fuzzers.workout "starts with the warm-up, if there is one" <|
+        , Test.fuzz Fuzzers.workout "starts with the warm-up, and leads up to each main block with its skills" <|
             \found ->
                 Workout.blocks found
                     |> NonEmpty.toList
-                    |> List.map (\block -> block.kind == WarmUp)
                     |> Expect.equal
-                        ((if found.warmUp == Nothing then
-                            []
-
-                          else
-                            [ True ]
-                         )
-                            ++ List.map (\_ -> False) (NonEmpty.toList found.mainBlocks)
+                        (List.map (Block WarmUp) (List.filterMap identity [ found.warmUp ])
+                            ++ List.concatMap
+                                (\main -> List.map (Block Skill) main.skills ++ [ Block (Main main.kind) main.prescription ])
+                                (NonEmpty.toList found.mainBlocks)
                         )
         ]
 
@@ -54,7 +50,8 @@ workout =
 
 strength : MainBlock
 strength =
-    { kind = Strength
+    { skills = []
+    , kind = Strength
     , prescription =
         { format = Emom { rounds = 5, everySeconds = 120 }
         , rounds = ( ( Set.reps 5 Exercises.deadlift, [] ), [] )
@@ -64,7 +61,8 @@ strength =
 
 metcon : MainBlock
 metcon =
-    { kind = Metcon
+    { skills = []
+    , kind = Metcon
     , prescription =
         { format = Amrap { seconds = 600 }
         , rounds = ( ( Set.reps 50 Exercises.doubleUnder, [] ), [] )

@@ -24,8 +24,12 @@ type Company
 blocks : Workout -> NonEmpty Block
 blocks { warmUp, mainBlocks } =
     let
-        ( first, others ) =
-            NonEmpty.map Block.fromMainBlock mainBlocks
+        ( ( first, untilFirstMain ), later ) =
+            NonEmpty.map Block.withSkills mainBlocks
+
+        others : List Block
+        others =
+            untilFirstMain ++ List.concatMap NonEmpty.toList later
     in
     case warmUp of
         Just prescription ->

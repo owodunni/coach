@@ -77,7 +77,7 @@ viewZoomedIn links workout =
         [ paragraph links "These are the words this app is built on. Each one here is a closer look at the one before."
         , Drawing.viewZoom links workout
         , Html.p [ Attr.class "text-sm" ]
-            (LinkedText.view links "A round takes time. A set has no length: you do your repetitions and stop, so the widths of the sets are only a sketch.")
+            (LinkedText.view links "A round takes time. A set has no length: you do your repetitions and stop. Only a set with a time as its target has one. So the widths of the sets are only a sketch.")
         ]
 
 
@@ -183,7 +183,7 @@ viewRx links { asPrescribed, scaled } =
         , Drawing.viewResult links scaled
         , Html.p [ Attr.class "text-sm text-ink-soft" ] [ Html.text "43/30 kg means 43 for men and 30 for women." ]
         , viewFact links "Rx is for the block, not the whole workout" "You can do the strength Rx and scale the metcon."
-        , viewFact links "The result keeps what you changed" "A scaling says it was your level, a substitute that it was your equipment, so “scaled” never hides the reason."
+        , viewFact links "A change has a reason" "A scaling says it was your level, a substitute that it was your equipment. Either way, the block is scaled."
         ]
 
 
@@ -193,7 +193,7 @@ viewDifferentRounds links { takingTurns, oneAfterTheOther } =
         "The same ten sets make different rounds"
         [ paragraph
             links
-            "A set is one go at one exercise, with a target and often a load. A round is one pass through the block’s sets, rest included."
+            "A set is one go at one exercise, with a target and often a load. A round is one pass through a list of sets, rest included."
         , viewFact links "Taking turns: one block" "One round is a set of each exercise, then rest."
         , Drawing.viewRounds links takingTurns
         , viewFact links "One after the other: two blocks" "One round is a single set, then rest."

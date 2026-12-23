@@ -485,6 +485,6 @@ timeLimit =
                 Minutes _ ->
                     minutes
         )
-        |> or (called "Any time")
-        |> or (called "A number of minutes")
+        |> or (called "As much time as it takes")
+        |> or (called "The minutes you have")
         |> endOneOf

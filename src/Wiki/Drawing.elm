@@ -509,8 +509,8 @@ viewWaysToFit : Links Route -> Exercise -> Html msg
 viewWaysToFit links exercise =
     Html.dl [ Attr.class "flex flex-col gap-2" ]
         [ viewWay links "To prepare: a skill" (Exercise.skills exercise |> List.map .name) "A small exercise you practise before the bigger one."
-        , viewWay links "For your level: a scaling" (List.map Exercise.scalingTitle exercise.scalings) "The same exercise made easier. A lighter load is a scaling too."
-        , viewWay links "For your equipment: a substitute" (Exercise.substitutes exercise |> List.map .name) "Another exercise that does a similar job."
+        , viewWay links "For your level: a scaling" (List.map Exercise.scalingTitle exercise.scalings) "An easier way to do it. A lighter load is a scaling too."
+        , viewWay links "For your equipment: a substitute" (Exercise.substitutes exercise |> List.map .name) "Another exercise that does a similar job, with other equipment or none."
         ]
 
 

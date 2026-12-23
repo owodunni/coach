@@ -97,6 +97,10 @@ The screen is there but switched off.
 
 ## Look back
 
+- **Show your changes in the result.** It now says "Scaled", but not what you
+  changed. `Wiki.Drawing` already draws it.
+- **Do not ask for a load that is gone.** After a substitute, the clock still asks for
+  the heaviest load if the prescription had one, though the substitute has none.
 - **Save your result**: the score of every block, and the changes you made. It is
   shown when the clock stops, and then lost. Leaving in the last block also loses
   the scores of the blocks before it.

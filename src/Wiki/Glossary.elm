@@ -20,7 +20,7 @@ workout =
     Word.define
         { title = "Workout"
         , summary = "All the training you do in one go."
-        , details = [ "It has a name and one or more blocks, in order. The warm-up counts towards its time.", "A box often writes only the strength and the metcon on the board. Such a workout is complete here too." ]
+        , details = [ "It has a name and one or more blocks, in order. The warm-up counts towards its time, and so does every cap in full, so you may be done sooner.", "A box often writes only the strength and the metcon on the board. Such a workout is complete here too." ]
         }
 
 
@@ -46,8 +46,8 @@ warmUp : Word Block
 warmUp =
     Word.define
         { title = "Warm-up"
-        , summary = "The block that gets you warm."
-        , details = [ "A workout has at most one, and it comes first. It counts towards the time you have." ]
+        , summary = "Easy work that raises your heart rate and loosens you up."
+        , details = [ "It is a block of its own. A workout has at most one, and it comes first. It counts towards the time you have." ]
         }
 
 
@@ -74,7 +74,7 @@ strength =
     Word.define
         { title = "Strength"
         , summary = "Few repetitions, heavy or hard, with time to recover."
-        , details = [ "Its score is the heaviest load. Without a load, the format decides." ]
+        , details = [ "Its score is the heaviest load, if the prescription has one." ]
         }
 
 
@@ -92,7 +92,7 @@ prescription =
     Word.define
         { title = "Prescription"
         , summary = "All that a block asks for, as written on the board."
-        , details = [ "It is the plan, and stays the same whoever trains. Do exactly this, and the block is Rx." ]
+        , details = [ "It is the plan, and stays the same whoever trains. Do exactly this, and the block is Rx. The board is where a box writes its workouts." ]
         }
 
 
@@ -100,8 +100,8 @@ round : Word Round
 round =
     Word.define
         { title = "Round"
-        , summary = "One pass through a block’s sets, rest included."
-        , details = [ "Rounds can differ, as in the rep scheme 21-15-9. When there are more rounds than are written down, they start over. A chipper has only one." ]
+        , summary = "One pass through a list of sets, rest included."
+        , details = [ "Rounds can differ in repetitions, as in the rep scheme 21-15-9. They can also take turns with different exercises. When there are more rounds than are written down, they start over. A chipper has only one." ]
         }
 
 
@@ -119,7 +119,7 @@ target =
     Word.define
         { title = "Target"
         , summary = "How much to do in a set."
-        , details = [ "With a load and an exercise, it makes the set. When only the targets differ from round to round, they are a rep scheme." ]
+        , details = [ "It can be repetitions, a distance, calories, a time, or as many as you can. A repetition, or rep, is doing the exercise once." ]
         }
 
 
@@ -208,7 +208,7 @@ substitute : Word Substitute
 substitute =
     Word.define
         { title = "Substitute"
-        , summary = "Another exercise that does a similar job without the equipment."
+        , summary = "Another exercise that does a similar job with other equipment, or none."
         , details = [ "You substitute because of your equipment. If the exercise is too hard, look for a scaling." ]
         }
 
@@ -227,7 +227,7 @@ attempt =
     Word.define
         { title = "Attempt"
         , summary = "A block as you do it: the prescription, with your changes."
-        , details = [ "Two athletes can make different attempts at the same prescription. One can be Rx and the other scaled." ]
+        , details = [ "Two athletes can make different attempts at the same prescription. One can be Rx and the other scaled. Each change belongs to one exercise." ]
         }
 
 
@@ -244,7 +244,7 @@ rx : Word Rating
 rx =
     Word.define
         { title = "Rx"
-        , summary = "Done exactly as prescribed."
+        , summary = "Short for “as prescribed”: done exactly as written."
         , details = [ "It is said of a block, not of a workout: you can do the strength Rx and scale the metcon." ]
         }
 
@@ -263,7 +263,7 @@ rating =
     Word.define
         { title = "Rating"
         , summary = "Whether an attempt is Rx or scaled."
-        , details = [ "Any change makes it scaled. The result keeps the change, so that you can see why." ]
+        , details = [ "Any change makes it scaled. The app goes by the changes you chose in the briefing. If you go lighter once the clock has started, it cannot know." ]
         }
 
 
@@ -281,7 +281,7 @@ measure =
     Word.define
         { title = "Measure"
         , summary = "What the score of a block counts."
-        , details = [ "The format decides, except in strength with a load, where the heaviest load counts. If you give no load, the format decides there too." ]
+        , details = [ "A warm-up or a skill block only has to be completed. In strength with a prescribed load, the heaviest load counts, also when the cap stopped you. In every other block, the format decides. It also does if you leave the heaviest load empty." ]
         }
 
 
@@ -290,7 +290,7 @@ result =
     Word.define
         { title = "Result"
         , summary = "An attempt and its score."
-        , details = [ "A workout’s result is the results of its blocks. A block that you skip has none. Each result also has a rating: Rx or scaled." ]
+        , details = [ "A workout’s result is the results of its blocks. A block that you skip has none. Each result also has a rating: Rx or scaled. The clock shows your results when you are done, but the app does not save them yet." ]
         }
 
 
@@ -299,7 +299,7 @@ format =
     Word.define
         { title = "Format"
         , summary = "How a block is timed."
-        , details = [ "It decides who ends a round. In for time, AMRAP and rounds with rest, you do. In EMOM and intervals, the clock does. The format also decides the measure of your score." ]
+        , details = [ "It decides who ends a round. In for time, AMRAP and rounds with rest, you do. In EMOM and intervals, the clock does. In most blocks, the format also decides the measure of your score." ]
         }
 
 
@@ -308,7 +308,7 @@ forTime =
     Word.define
         { title = "For time"
         , summary = "Finish the rounds as fast as you can, under a cap."
-        , details = [ "Your score is your time, or how far you were at the cap. The clock also shows a split for every round." ]
+        , details = [ "Your score is your time, or how far you were at the cap. When there is more than one round, you also see a split for each." ]
         }
 
 
@@ -317,7 +317,7 @@ amrap =
     Word.define
         { title = "AMRAP"
         , summary = "As many rounds as possible in a fixed time."
-        , details = [ "Your score is the rounds you finished, and the extra repetitions." ]
+        , details = [ "Your score is the rounds you finished, and the extra repetitions you did in the round after them. 7 + 14 means 7 rounds and 14 repetitions of the next. You type the 14 when the time is up." ]
         }
 
 
@@ -353,7 +353,7 @@ rest =
     Word.define
         { title = "Rest"
         , summary = "Time to recover."
-        , details = [ "It is part of the round it follows. In rounds with rest and in intervals, the last round has none. The format decides how long it is, the same for every round. The app cannot rest between the sets of a round yet." ]
+        , details = [ "It is part of the round it follows. In rounds with rest and in intervals, it is the same after every round, and the last round has none. In an EMOM, it is what your pace leaves. The app cannot rest between the sets of a round yet." ]
         }
 
 
@@ -361,8 +361,8 @@ cap : Word Never
 cap =
     Word.define
         { title = "Cap"
-        , summary = "The longest a block may take when you end the rounds."
-        , details = [ "Time cap in full. When it comes, stop: your score is how far you got." ]
+        , summary = "The longest a block may take, in for time and in rounds with rest."
+        , details = [ "Time cap in full. When it comes, stop. How far you got is then usually your score." ]
         }
 
 
@@ -380,7 +380,7 @@ clock =
     Word.define
         { title = "Clock"
         , summary = "What takes you through a block, and shows where you are."
-        , details = [ "It follows a timeline from phase to phase, with a cue before each. After a block it offers the next. A timer is a clock without a workout." ]
+        , details = [ "It follows a timeline from phase to phase, with cues to follow by ear. After a block it offers the next. A timer is a clock without a workout." ]
         }
 
 
@@ -398,7 +398,7 @@ phase =
     Word.define
         { title = "Phase"
         , summary = "What the clock wants from you now."
-        , details = [ "A cue tells you that the next one is near." ]
+        , details = [ "First you get ready, in the ten seconds before a block. Then you work, and in some formats you rest. A cue tells you when the next one begins." ]
         }
 
 
@@ -434,7 +434,7 @@ box =
     Word.define
         { title = "Box"
         , summary = "A CrossFit gym."
-        , details = [ "Its workouts are on the board." ]
+        , details = [ "Its workouts are written on the board, a whiteboard on the wall." ]
         }
 
 

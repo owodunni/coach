@@ -1,6 +1,7 @@
-module Wiki.Article exposing (Article, Section, about, idOf, idea, mentions)
+module Wiki.Article exposing (Article, Section, about, idOf, idea, mentions, withPicture)
 
 import Wiki.Parts as Parts exposing (Name(..), Part, Parts)
+import Wiki.Picture exposing (Picture)
 import Wiki.Word as Word exposing (Definition, Word)
 
 
@@ -8,6 +9,7 @@ type alias Article =
     { id : String
     , definition : Definition
     , parts : List Part
+    , picture : Maybe Picture
     }
 
 
@@ -22,6 +24,7 @@ about word parts =
     { id = idOf (Word.definition word)
     , definition = Word.definition word
     , parts = Parts.list parts
+    , picture = Nothing
     }
 
 
@@ -32,7 +35,13 @@ idea word =
     { id = idOf (Word.definition word)
     , definition = Word.definition word
     , parts = []
+    , picture = Nothing
     }
+
+
+withPicture : Picture -> Article -> Article
+withPicture picture article =
+    { article | picture = Just picture }
 
 
 idOf : Definition -> String

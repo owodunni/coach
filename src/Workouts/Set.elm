@@ -1,4 +1,4 @@
-module Workouts.Set exposing (Load(..), Set, Target(..), amountInEachRound, differOnlyInAmount, doing, isWeighed, lifting, name, reps, withNote)
+module Workouts.Set exposing (Load(..), Set, Target(..), amountInEachRound, differOnlyInAmount, doing, isWeighed, lifting, name, reps, targetName, weight, withNote)
 
 import Exercises.Exercise exposing (Exercise)
 

@@ -23,6 +23,9 @@ about workouts, exercises, the clock or results.**
   `Glossary.elm`, and `Library.elm` says what each word is made of. That is checked
   against the types, so when you change a type and the wiki stops compiling, rewrite
   the article. Do not reach for `called` or `notShown` to silence it.
+- The wiki's pictures are drawn by `Wiki/Drawing.elm` from the values in
+  `Wiki/Examples.elm`: a real workout, format or result. To draw something new, add
+  an example and a `Picture`, not a picture with its own numbers.
 - The types say what the page says. If they disagree, one of them is wrong: fix
   it, do not work around it.
 

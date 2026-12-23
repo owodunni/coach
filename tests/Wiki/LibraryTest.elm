@@ -3,6 +3,7 @@ module Wiki.LibraryTest exposing (suite)
 import Expect
 import Test exposing (Test)
 import Wiki.Article as Article
+import Wiki.Examples as Examples
 import Wiki.Library as Library
 import Wiki.Parts exposing (Name(..))
 
@@ -29,5 +30,14 @@ suite =
                                     Nothing
                         )
                     |> List.filter (\definition -> (Library.find (Article.idOf definition) |> Maybe.map .definition) /= Just definition)
+                    |> Expect.equal []
+        , Test.test "every step on the introduction's paths leads to a part of the word before" <|
+            \() ->
+                Examples.introduction.paths
+                    |> List.concatMap (\path -> List.map2 Tuple.pair path (List.drop 1 path))
+                    |> List.filter
+                        (\( before, after ) ->
+                            (Library.find (Article.idOf before) |> Maybe.map (Article.mentions after)) /= Just True
+                        )
                     |> Expect.equal []
         ]

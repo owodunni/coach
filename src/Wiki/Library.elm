@@ -3,14 +3,18 @@ module Wiki.Library exposing (all, find, sections)
 import Clock.Timeline as Timeline exposing (Cue(..), Phase(..))
 import Exercises.Equipment as Equipment exposing (Equipment(..))
 import Exercises.Exercise exposing (Exercise, Skill(..), Substitute(..))
+import Exercises.Library as Exercises
 import Timer.Format exposing (Format(..))
 import Today.Filter exposing (Filter, TimeLimit(..))
 import Wiki.Article as Article exposing (Article, Section)
+import Wiki.Examples as Examples
 import Wiki.Glossary as Glossary
 import Wiki.Parts exposing (Parts, anyNumber, both, called, endOneOf, endRecord, field, inWords, knownAs, madeWith, notShown, numberOf, one, oneOf, oneOrMore, optional, or, record, secondsOf, with)
+import Wiki.Picture exposing (Picture(..))
 import Workouts.Attempt exposing (Attempt, Change(..), Rating(..))
 import Workouts.Block exposing (Block, Kind(..), MainBlock, MainKind(..))
 import Workouts.BlockResult exposing (BlockResult)
+import Workouts.Library
 import Workouts.Prescription exposing (Prescription)
 import Workouts.Score exposing (Measure(..), Score(..))
 import Workouts.Set exposing (Load(..), Set, Target(..))
@@ -48,12 +52,14 @@ thePlan =
             |> field .mainBlocks (oneOrMore (one Glossary.mainBlock))
             |> endRecord
         )
+        |> Article.withPicture (Zoom Examples.introduction.zoomedIn)
     , Article.about Glossary.block
         (record Block
             |> field .kind (one Glossary.kind)
             |> field .prescription (one Glossary.prescription)
             |> endRecord
         )
+        |> Article.withPicture (Blocks Workouts.Library.heavyFives)
     , Article.about Glossary.kind
         (oneOf
             (\warmUp skillBlock main value ->
@@ -72,10 +78,13 @@ thePlan =
             |> or (one Glossary.kind |> knownAs Glossary.mainBlock)
             |> endOneOf
         )
+        |> Article.withPicture (Blocks Workouts.Library.heavyFives)
     , Article.about Glossary.warmUp
         (madeWith (Block WarmUp) |> with (one Glossary.prescription))
+        |> Article.withPicture (Blocks Workouts.Library.heavyFives)
     , Article.about Glossary.skillBlock
         (madeWith (Block SkillBlock) |> with (one Glossary.prescription))
+        |> Article.withPicture (Blocks Workouts.Library.heavyFives)
     , Article.about Glossary.mainBlock
         (record MainBlock
             |> field .skillBlocks (anyNumber (one Glossary.prescription |> knownAs Glossary.skillBlock))
@@ -83,6 +92,7 @@ thePlan =
             |> field .prescription (one Glossary.prescription)
             |> endRecord
         )
+        |> Article.withPicture (Blocks Workouts.Library.heavyFives)
     , Article.about Glossary.strength
         (madeWith Strength)
     , Article.about Glossary.metcon
@@ -93,8 +103,10 @@ thePlan =
             |> field .rounds (oneOrMore (one Glossary.round))
             |> endRecord
         )
+        |> Article.withPicture (Rounds Examples.takingTurns)
     , Article.about Glossary.round
         (oneOrMore (one Glossary.set))
+        |> Article.withPicture (Rounds Examples.takingTurns)
     , Article.about Glossary.set
         (record Set
             |> field .target (one Glossary.target)
@@ -103,6 +115,7 @@ thePlan =
             |> field .note (optional (one Glossary.note))
             |> endRecord
         )
+        |> Article.withPicture (PartsOfSet Examples.heavySet)
     , Article.about Glossary.target
         (oneOf
             (\reps meters calories seconds asManyAsYouCan value ->
@@ -129,6 +142,7 @@ thePlan =
             |> or (called "As many as you can")
             |> endOneOf
         )
+        |> Article.withPicture (PartsOfSet Examples.heavySet)
     , Article.about Glossary.load
         (oneOf
             (\kilograms heavy value ->
@@ -143,10 +157,13 @@ thePlan =
             |> or (called "Heavy")
             |> endOneOf
         )
+        |> Article.withPicture (PartsOfSet Examples.heavySet)
     , Article.about Glossary.note
         inWords
     , Article.idea Glossary.repScheme
+        |> Article.withPicture (Rounds Examples.repScheme)
     , Article.idea Glossary.chipper
+        |> Article.withPicture (Rounds Examples.chipper)
     , Article.about Glossary.company
         (oneOf
             (\solo withPartner value ->
@@ -210,10 +227,13 @@ theExercise =
         )
     , Article.about Glossary.skill
         (madeWith Skill |> with (one Glossary.exercise))
+        |> Article.withPicture (WaysToFit Exercises.toesToBar)
     , Article.about Glossary.scaling
         inWords
+        |> Article.withPicture (WaysToFit Exercises.toesToBar)
     , Article.about Glossary.substitute
         (madeWith Substitute |> with (one Glossary.exercise))
+        |> Article.withPicture (WaysToFit Exercises.toesToBar)
     , Article.idea Glossary.level
     ]
 
@@ -240,10 +260,13 @@ whatYouDid =
             |> or (one Glossary.change |> knownAs Glossary.substitute)
             |> endOneOf
         )
+        |> Article.withPicture (Result Examples.scaled)
     , Article.about Glossary.rx
         (madeWith Rx)
+        |> Article.withPicture (Result Examples.asPrescribed)
     , Article.about Glossary.scaled
         (madeWith Scaled)
+        |> Article.withPicture (Result Examples.scaled)
     , Article.about Glossary.rating
         (oneOf
             (\rx scaled value ->
@@ -284,6 +307,7 @@ whatYouDid =
             |> or (called "Completed")
             |> endOneOf
         )
+        |> Article.withPicture (Result Examples.asPrescribed)
     , Article.about Glossary.measure
         (oneOf
             (\byTime byRounds byFinishing byLoad byCompletion value ->
@@ -316,6 +340,7 @@ whatYouDid =
             |> field .score (one Glossary.score)
             |> endRecord
         )
+        |> Article.withPicture (Result Examples.scaled)
     ]
 
 
@@ -349,16 +374,22 @@ aboutTime =
         )
     , Article.about Glossary.forTime
         (madeWith (\rounds capSeconds -> ForTime { rounds = rounds, capSeconds = capSeconds }) |> with (numberOf Glossary.round) |> with (secondsOf Glossary.cap))
+        |> Article.withPicture (Pace Examples.forTime)
     , Article.about Glossary.amrap
         (madeWith (\seconds -> Amrap { seconds = seconds }) |> with (called "Time"))
+        |> Article.withPicture (Pace Examples.amrap)
     , Article.about Glossary.roundsWithRest
         (madeWith (\rounds restSeconds capSeconds -> RoundsWithRest { rounds = rounds, restSeconds = restSeconds, capSeconds = capSeconds }) |> with (numberOf Glossary.round) |> with (secondsOf Glossary.rest) |> with (secondsOf Glossary.cap))
+        |> Article.withPicture (Pace Examples.roundsWithRest)
     , Article.about Glossary.emom
         (madeWith (\rounds everySeconds -> Emom { rounds = rounds, everySeconds = everySeconds }) |> with (numberOf Glossary.round) |> with (secondsOf Glossary.round))
+        |> Article.withPicture (Pace Examples.emom)
     , Article.about Glossary.intervals
         (madeWith (\rounds workSeconds restSeconds -> Intervals { rounds = rounds, workSeconds = workSeconds, restSeconds = restSeconds }) |> with (numberOf Glossary.round) |> with (called "Work") |> with (secondsOf Glossary.rest))
+        |> Article.withPicture (Pace Examples.intervals)
     , Article.about Glossary.rest
         (madeWith Rest)
+        |> Article.withPicture (Rounds Examples.takingTurns)
     , Article.idea Glossary.cap
     , Article.idea Glossary.split
     , Article.idea Glossary.clock

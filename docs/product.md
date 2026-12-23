@@ -49,8 +49,9 @@ it.
 - **Timer**: the same clock, set by hand, for anything else.
 - **Exercises**: every exercise the app knows, with how to do it, the skills
   that prepare for it, scalings, substitutes and a link to videos.
-- **Wiki**: an article for every word of training the app uses, with what it is
-  made of and where it is used.
+- **Wiki**: explains the language of CrossFit that the app is built on. It opens
+  with an illustrated introduction, from a whole workout down to one set. Every word
+  has an article: what it means, an example, what it is made of and where it is used.
 - **Settings**: which commit the web app and the Android app are from.
 
 The words used here are defined in [language.md](language.md).

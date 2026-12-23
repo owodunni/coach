@@ -1,4 +1,4 @@
-module Workouts.Library exposing (all, find)
+module Workouts.Library exposing (all, find, heavyFives)
 
 import Exercises.Library as Exercises
 import NonEmpty exposing (NonEmpty)
@@ -259,41 +259,7 @@ all =
                     )
                 )
       }
-    , { id = "heavy-fives"
-      , name = "Heavy fives"
-      , company = Solo
-      , warmUp =
-            Just
-                { format = Amrap { seconds = 5 * 60 }
-                , rounds =
-                    everyRound
-                        ( Set.reps 20 Exercises.jumpingJack
-                        , [ Set.reps 10 Exercises.airSquat
-                          , Set.reps 5 Exercises.pushUp
-                          ]
-                        )
-                }
-      , mainBlocks =
-            ( { skillBlocks = [ { format = Emom { rounds = 4, everySeconds = 60 }, rounds = everyRound ( Set.reps 10 Exercises.hipHinge, [] ) } ]
-              , kind = Strength
-              , prescription = { format = Emom { rounds = 5, everySeconds = 2 * 60 }, rounds = everyRound ( Set.reps 5 Exercises.deadlift |> Set.lifting Heavy, [] ) }
-              }
-            , [ { skillBlocks = []
-                , kind = Metcon
-                , prescription =
-                    { format = Amrap { seconds = 10 * 60 }
-                    , rounds =
-                        everyRound
-                            ( Set.reps 8 Exercises.burpee
-                            , [ Set.reps 12 Exercises.sitUp
-                              , Set.reps 16 Exercises.lunge
-                              ]
-                            )
-                    }
-                }
-              ]
-            )
-      }
+    , heavyFives
     , { id = "bar-and-rope"
       , name = "Bar and rope"
       , company = Solo
@@ -340,6 +306,45 @@ metcon format rounds =
 everyRound : Round -> NonEmpty Round
 everyRound round =
     ( round, [] )
+
+
+heavyFives : Workout
+heavyFives =
+    { id = "heavy-fives"
+    , name = "Heavy fives"
+    , company = Solo
+    , warmUp =
+        Just
+            { format = Amrap { seconds = 5 * 60 }
+            , rounds =
+                everyRound
+                    ( Set.reps 20 Exercises.jumpingJack
+                    , [ Set.reps 10 Exercises.airSquat
+                      , Set.reps 5 Exercises.pushUp
+                      ]
+                    )
+            }
+    , mainBlocks =
+        ( { skillBlocks = [ { format = Emom { rounds = 4, everySeconds = 60 }, rounds = everyRound ( Set.reps 10 Exercises.hipHinge, [] ) } ]
+          , kind = Strength
+          , prescription = { format = Emom { rounds = 5, everySeconds = 2 * 60 }, rounds = everyRound ( Set.reps 5 Exercises.deadlift |> Set.lifting Heavy, [] ) }
+          }
+        , [ { skillBlocks = []
+            , kind = Metcon
+            , prescription =
+                { format = Amrap { seconds = 10 * 60 }
+                , rounds =
+                    everyRound
+                        ( Set.reps 8 Exercises.burpee
+                        , [ Set.reps 12 Exercises.sitUp
+                          , Set.reps 16 Exercises.lunge
+                          ]
+                        )
+                }
+            }
+          ]
+        )
+    }
 
 
 find : String -> Maybe Workout

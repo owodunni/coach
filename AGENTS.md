@@ -3,7 +3,8 @@
 Coach is a Tauri 2 app for Android: the UI is Elm and Tailwind, the backend
 is Rust. `docs/product.md` says what it is for;
 `src/Wiki/Glossary.elm` defines the words we use; `docs/todo.md` lists what to
-build next; `docs/server.md` covers updates and the server. Take a finished task
+build next; `docs/server.md` covers updates and the server; `docs/design.md`
+explains the design system. Take a finished task
 off the list in the same change.
 
 ## Language
@@ -72,7 +73,7 @@ src/
   Builds/           updates and previews; Shell.elm is the port to updates.ts
   Settings/         which commits are running
   UI/               controls that know nothing about any feature
-  style.css         the theme
+  style.css         the design system
 src-tauri/src/      the Android shell; builds.rs picks the web app to run
 .cloudflare/        names previews, and signs the web build for the app
 tests/              mirrors src/: src/A/B.elm is tested by tests/A/BTest.elm;
@@ -115,7 +116,11 @@ e2e/                what someone using the app sees, one spec per feature;
 
 - Tailwind utilities go in the Elm views. Markup used twice becomes a function
   in `UI/`, not a CSS class.
-- Colours come from the theme in `src/style.css`, each with a dark value.
+- `src/style.css` is the design system; read `docs/design.md` before you change it.
+  Views use its roles and materials (`rounded-button`, `material-card`, `text-title`),
+  never a value from the palette. Tailwind's own colours, radii and shadows are off, so
+  `rounded-lg` does nothing. Every colour role has a dark value.
+- Draw icons with `UI/Icon.elm`.
 - Write class names out in full: Tailwind cannot find ones built from pieces.
 - Design for a phone first; touch targets are at least 44px (`min-h-11`).
 

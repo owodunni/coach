@@ -24,13 +24,13 @@ viewOption { label, chosen, onPress } =
              else
                 "false"
             )
-        , Attr.class "min-h-11 min-w-11 cursor-pointer rounded-3xl border px-4 py-2"
+        , Attr.class "min-h-11 min-w-11 cursor-pointer rounded-choice px-4 py-2"
         , Attr.class
             (if chosen then
-                "border-accent bg-accent text-on-accent"
+                "material-chosen"
 
              else
-                "border-line bg-card text-ink"
+                "material-control"
             )
         , Events.onClick onPress
         ]

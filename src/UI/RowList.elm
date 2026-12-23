@@ -11,7 +11,7 @@ links =
 
 link : { title : String, detail : String, href : String } -> Html msg
 link { title, detail, href } =
-    Html.a [ Attr.href href, Attr.class "flex min-h-11 flex-col gap-1 rounded-lg border border-line bg-card p-4" ]
+    Html.a [ Attr.href href, Attr.class "flex min-h-11 flex-col gap-1 material-card rounded-row p-4" ]
         [ Html.span [ Attr.class "font-semibold" ] [ Html.text title ]
         , Html.span [ Attr.class "text-sm text-ink-soft" ] [ Html.text detail ]
         ]

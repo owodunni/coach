@@ -3,16 +3,17 @@ module UI.Button exposing (close, disabled, externalLink, link, primary, seconda
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Html.Events as Events
+import UI.Icon as Icon
 
 
 primary : { label : String, onPress : msg } -> Html msg
 primary =
-    button "bg-accent text-on-accent"
+    button "material-primary"
 
 
 secondary : { label : String, onPress : msg } -> Html msg
 secondary =
-    button "border border-line bg-card text-ink"
+    button "material-control"
 
 
 {-| A cross. The label is for screen readers.
@@ -22,17 +23,17 @@ close { label, onPress } =
     Html.button
         [ Attr.type_ "button"
         , Attr.attribute "aria-label" label
-        , Attr.class "min-h-11 min-w-11 cursor-pointer rounded-lg text-xl text-ink-soft"
+        , Attr.class "min-h-11 min-w-11 cursor-pointer rounded-button text-xl text-ink-soft"
         , Events.onClick onPress
         ]
-        [ Html.text "✕" ]
+        [ Icon.close ]
 
 
 disabled : String -> Html msg
 disabled label =
     Html.button
         [ Attr.type_ "button"
-        , Attr.class "min-h-12 rounded-lg bg-accent px-4 font-semibold text-on-accent opacity-50"
+        , Attr.class "material-primary min-h-control rounded-button px-4 text-button opacity-disabled"
         , Attr.disabled True
         ]
         [ Html.text label ]
@@ -54,18 +55,18 @@ anchor : List (Html.Attribute msg) -> { label : String, href : String } -> Html 
 anchor attributes { label, href } =
     Html.a
         (Attr.href href
-            :: Attr.class "flex min-h-12 items-center justify-center rounded-lg bg-accent px-4 font-semibold text-on-accent"
+            :: Attr.class "flex material-primary min-h-control items-center justify-center rounded-button px-4 text-button"
             :: attributes
         )
         [ Html.text label ]
 
 
 button : String -> { label : String, onPress : msg } -> Html msg
-button colours { label, onPress } =
+button material { label, onPress } =
     Html.button
         [ Attr.type_ "button"
-        , Attr.class "min-h-12 cursor-pointer rounded-lg px-4 font-semibold"
-        , Attr.class colours
+        , Attr.class "min-h-control cursor-pointer rounded-button px-4 text-button"
+        , Attr.class material
         , Events.onClick onPress
         ]
         [ Html.text label ]

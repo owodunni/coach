@@ -72,7 +72,7 @@ view links date workouts model =
 viewWorkout : Links Route -> Workout -> Html msg
 viewWorkout links workout =
     Screen.card
-        [ Html.h2 [ Attr.class "text-2xl font-bold" ] [ Html.text workout.name ]
+        [ Html.h2 [ Attr.class "text-heading" ] [ Html.text workout.name ]
         , Html.p [ Attr.class "text-ink-soft" ] [ viewDescription links workout ]
         , Html.div [ Attr.class "flex flex-col gap-4" ] (Workout.blocks workout |> NonEmpty.toList |> List.map (viewBlock links))
         , Button.link { label = "Start workout", href = Route.toHref (Route.Workout workout.id) }
@@ -117,7 +117,7 @@ viewRows =
 
 viewFilter : Links Route -> Model -> Html Msg
 viewFilter links model =
-    Html.details [ Attr.class "rounded-xl border border-line bg-card px-5" ]
+    Html.details [ Attr.class "material-card rounded-card px-5" ]
         [ Html.summary [ Attr.class "min-h-12 cursor-pointer py-3" ]
             [ Html.span [ Attr.class "font-semibold" ] [ Html.text "Filters" ]
             , Html.span [ Attr.class "text-ink-soft" ] [ Html.text (" · " ++ summary model) ]

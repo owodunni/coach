@@ -95,6 +95,14 @@ The screen is there but switched off.
   digital features, with exceptions that depend on the country.
 - **Export and import your own workouts** as a file.
 
+## iOS
+
+- **Give iOS its own look**, as [design.md](design.md) describes: set
+  `data-platform` on the page, and give the roles their iOS values.
+- **Let screens scroll behind the tabs.** The tabs now sit below the screen, so a
+  see-through bar would have nothing behind it.
+- **Choose icons for the tabs.** They only have words.
+
 ## Look back
 
 - **Show your changes in the result.** It now says "Scaled", but not what you

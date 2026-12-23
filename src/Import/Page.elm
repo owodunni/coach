@@ -20,7 +20,7 @@ view links =
                 , Attr.rows 8
                 , Attr.placeholder "AMRAP 12\n10 burpees\n15 air squats"
                 , Attr.disabled True
-                , Attr.class "rounded-lg border border-line bg-card p-3 placeholder:text-ink-soft disabled:opacity-50"
+                , Attr.class "material-control rounded-field p-3 placeholder:text-ink-soft disabled:opacity-disabled"
                 ]
                 []
             ]

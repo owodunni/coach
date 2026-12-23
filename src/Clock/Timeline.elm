@@ -1,4 +1,4 @@
-module Clock.Timeline exposing (Cue(..), Phase(..), Segment, Timeline, durationMillis, fromFormat, latestCueBetween, segmentAt)
+module Clock.Timeline exposing (Cue(..), Phase(..), Segment, Timeline, durationMillis, endRound, finish, fromFormat, getReadyMillis, latestCueBetween, segmentAt)
 
 import Timer.Format exposing (Format(..))
 
@@ -28,9 +28,19 @@ type Cue
     | Finished
 
 
+getReadySeconds : Int
+getReadySeconds =
+    10
+
+
+getReadyMillis : Int
+getReadyMillis =
+    getReadySeconds * 1000
+
+
 fromFormat : Format -> Timeline
 fromFormat format =
-    (( GetReady, 1, 10 ) :: work format)
+    (( GetReady, 1, getReadySeconds ) :: work format)
         |> List.foldl append []
         |> List.reverse
         |> ConsecutiveSegments
@@ -44,6 +54,9 @@ work format =
 
         Amrap { seconds } ->
             [ ( Work, 1, seconds ) ]
+
+        RoundsWithRest { capSeconds } ->
+            [ ( Work, 1, capSeconds ) ]
 
         Emom { rounds, everySeconds } ->
             List.range 1 rounds |> List.map (\round -> ( Work, round, everySeconds ))
@@ -62,6 +75,45 @@ append ( phase, round, seconds ) before =
             before |> List.head |> Maybe.map .endMillis |> Maybe.withDefault 0
     in
     { phase = phase, round = round, startMillis = startMillis, endMillis = startMillis + seconds * 1000 } :: before
+
+
+{-| The athlete says the round is done: rest if there is any, then the next round.
+The timeline ends when it would have.
+-}
+endRound : { atMillis : Int, restSeconds : Int } -> Timeline -> Timeline
+endRound { atMillis, restSeconds } (ConsecutiveSegments segments) =
+    let
+        split : Segment -> List Segment
+        split segment =
+            if contains atMillis segment then
+                let
+                    restEnds : Int
+                    restEnds =
+                        min segment.endMillis (atMillis + restSeconds * 1000)
+                in
+                [ { segment | endMillis = atMillis }
+                , { segment | phase = Rest, startMillis = atMillis, endMillis = restEnds }
+                , { segment | round = segment.round + 1, startMillis = restEnds }
+                ]
+                    |> List.filter (\{ startMillis, endMillis } -> startMillis < endMillis)
+
+            else
+                [ segment ]
+    in
+    ConsecutiveSegments (List.concatMap split segments)
+
+
+finish : Int -> Timeline -> Timeline
+finish atMillis (ConsecutiveSegments segments) =
+    segments
+        |> List.filter (\segment -> segment.startMillis < atMillis)
+        |> List.map (\segment -> { segment | endMillis = min atMillis segment.endMillis })
+        |> ConsecutiveSegments
+
+
+contains : Int -> Segment -> Bool
+contains time segment =
+    segment.startMillis <= time && time < segment.endMillis
 
 
 durationMillis : Timeline -> Int

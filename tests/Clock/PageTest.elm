@@ -2,6 +2,7 @@ module Clock.PageTest exposing (suite)
 
 import Clock.Page as Page exposing (Effect(..), Model, Msg(..))
 import Clock.Timeline exposing (Cue(..))
+import Exercises.Library as Exercises
 import Expect
 import Fuzz exposing (Fuzzer)
 import Fuzzers
@@ -10,7 +11,10 @@ import Test.Html.Query as Query
 import Test.Html.Selector as Selector
 import Time
 import Timer.Format as Format exposing (Format(..))
-import Workouts.Part as Part
+import Workouts.Attempt exposing (Attempt, Change(..))
+import Workouts.Block as Block exposing (Kind(..), MainKind(..))
+import Workouts.Prescription as Prescription
+import Workouts.Set as Set exposing (Load(..))
 
 
 suite : Test
@@ -40,30 +44,67 @@ suite =
                     |> shows [ "1:00", "2 rounds done" ]
         , Test.test "shows rest and the rounds left after it" <|
             \() -> after 32 Format.tabata |> shows [ "Rest", "0:08", "7 rounds left" ]
-        , Test.fuzz Fuzzers.part "shows what to do" <|
-            \{ format, movements } ->
-                Page.init format movements []
-                    |> shows (List.concatMap (\{ dose, exercise } -> [ dose, exercise.name ]) movements)
-        , Test.fuzz2 Fuzzers.part (Fuzz.list Fuzzers.part) "goes on to the next part when one is over" <|
+        , Test.test "counts a rest after each round, but not after the last" <|
+            \() ->
+                let
+                    resting : Model
+                    resting =
+                        after 40 (RoundsWithRest { rounds = 2, restSeconds = 60, capSeconds = 600 }) |> press RoundDone
+                in
+                resting
+                    |> Expect.all
+                        [ shows [ "Rest", "1:00", "Last round" ]
+                        , press RoundDone >> Expect.equal resting
+                        , press (tickAt 125) >> shows [ "Work", "1:55" ]
+                        , press (tickAt 125) >> press RoundDone >> shows [ "Well done!", "2 of 2 rounds", "Splits: 0:30, 0:25" ]
+                        ]
+        , Test.fuzz Fuzzers.attempt "shows what to do in the first round" <|
+            \attempt ->
+                Page.runBlocks ( attempt, [] )
+                    |> shows (Prescription.roundRows 1 attempt.block.prescription |> List.concatMap (\{ amount, name } -> [ amount, name ]))
+        , Test.test "shows only the reps of the round you are in" <|
+            \() ->
+                Page.runBlocks ( twentyOneFifteenNine, [] )
+                    |> press (tickAt 0)
+                    |> press (tickAt 30)
+                    |> press RoundDone
+                    |> Expect.all
+                        [ shows [ "15" ]
+                        , Page.view >> Query.fromHtml >> Query.hasNot [ Selector.text "21" ]
+                        ]
+        , Test.fuzz2 Fuzzers.attempt (Fuzz.list Fuzzers.attempt) "goes on to the next block when one is over" <|
             \next later ->
-                Page.init fran [] (next :: later)
+                Page.runBlocks ( twentyOneFifteenNine, next :: later )
                     |> press (tickAt 0)
                     |> press (tickAt 9999)
                     |> Expect.all
-                        [ shows [ "Next: " ++ Part.kindName next.kind ]
-                        , press NextPartPressed >> Expect.equal (Page.init next.format next.movements later)
+                        [ shows [ "Next: " ++ Block.kindName next.block.kind ]
+                        , press NextBlockPressed >> shows [ "Get ready" ]
                         ]
-        , Test.fuzz Fuzzers.part "a part can be skipped, but only while paused" <|
+        , Test.fuzz Fuzzers.attempt "a block can be skipped, but only while paused" <|
             \next ->
-                Page.init fran [] [ next ]
+                Page.runBlocks ( twentyOneFifteenNine, [ next ] )
                     |> press (tickAt 0)
                     |> press (tickAt 20)
                     |> Expect.all
-                        [ \running -> running |> press NextPartPressed |> Expect.equal running
+                        [ \running -> running |> press NextBlockPressed |> Expect.equal running
                         , press PausePressed
-                            >> press NextPartPressed
-                            >> Expect.equal (Page.init next.format next.movements [])
+                            >> press NextBlockPressed
+                            >> Expect.equal (Page.runBlocks ( next, [] ))
                         ]
+        , Test.test "ends with a score for every block, and whether it was Rx" <|
+            \() ->
+                Page.runBlocks ( heavyDeadlifts, [ twentyOneFifteenNine ] )
+                    |> press (tickAt 0)
+                    |> press (tickAt 9999)
+                    |> press (NumberTyped "102.5")
+                    |> press NextBlockPressed
+                    |> press (tickAt 0)
+                    |> press (tickAt 100)
+                    |> press RoundDone
+                    |> press (tickAt 9999)
+                    |> press (NumberTyped "7")
+                    |> shows [ "102.5 kg, Scaled", "Cap at 1 round + 7, Rx" ]
         , Test.test "time does not pass while paused" <|
             \() ->
                 after 20 fran
@@ -78,18 +119,18 @@ suite =
                 let
                     model : Model
                     model =
-                        List.foldl press (Page.init format [] []) (msgs ++ [ ResumePressed, tickAt 0, tickAt 99999 ])
+                        List.foldl press (Page.runTimer format) (msgs ++ [ ResumePressed, tickAt 0, tickAt 99999 ])
                 in
                 Expect.all
                     [ Page.isTicking >> Expect.equal False
                     , \over ->
                         case format of
                             ForTime { rounds } ->
-                                over.roundsDone |> Expect.atMost rounds
+                                Page.roundsDone over |> Expect.atMost rounds
 
                             _ ->
                                 Expect.pass
-                    , \over -> List.foldl press over msgs |> Expect.equal over
+                    , \over -> List.foldl press over msgs |> (\later -> { later | typed = over.typed }) |> Expect.equal over
                     ]
                     model
         ]
@@ -100,9 +141,35 @@ fran =
     ForTime { rounds = 3, capSeconds = 600 }
 
 
+twentyOneFifteenNine : Attempt
+twentyOneFifteenNine =
+    { block =
+        { kind = Main Metcon
+        , prescription =
+            { format = fran
+            , rounds = ( ( Set.reps 21 Exercises.thruster, [] ), [ ( Set.reps 15 Exercises.thruster, [] ), ( Set.reps 9 Exercises.thruster, [] ) ] )
+            }
+        }
+    , changes = []
+    }
+
+
+heavyDeadlifts : Attempt
+heavyDeadlifts =
+    { block =
+        { kind = Main Strength
+        , prescription =
+            { format = Emom { rounds = 5, everySeconds = 120 }
+            , rounds = ( ( Set.reps 5 Exercises.deadlift |> Set.lifting Heavy, [] ), [] )
+            }
+        }
+    , changes = [ Scale "lighter" ]
+    }
+
+
 after : Int -> Format -> Model
 after seconds format =
-    Page.init format [] [] |> press (tickAt 0) |> press (tickAt seconds)
+    Page.runTimer format |> press (tickAt 0) |> press (tickAt seconds)
 
 
 press : Msg -> Model -> Model
@@ -127,6 +194,6 @@ messages =
     Fuzz.list
         (Fuzz.oneOf
             [ Fuzz.map tickAt (Fuzz.intRange 0 3000)
-            , Fuzz.oneOfValues [ PausePressed, ResumePressed, RoundDone, NextPartPressed ]
+            , Fuzz.oneOfValues [ PausePressed, ResumePressed, RoundDone, NextBlockPressed, NumberTyped "5" ]
             ]
         )

@@ -2,6 +2,7 @@ module Today.PageTest exposing (suite)
 
 import Date
 import Exercises.Equipment as Equipment
+import Exercises.Library as Exercises
 import Expect
 import Fuzz
 import Fuzzers
@@ -9,8 +10,11 @@ import Test exposing (Test)
 import Test.Html.Event as Event
 import Test.Html.Query as Query
 import Test.Html.Selector as Selector
+import Timer.Format exposing (Format(..))
 import Today.Filter exposing (TimeLimit(..))
 import Today.Page as Page exposing (Msg(..))
+import Workouts.Block exposing (MainBlock, MainKind(..))
+import Workouts.Set as Set
 import Workouts.Workout exposing (Company(..), Workout)
 
 
@@ -32,12 +36,12 @@ suite =
                 [ TimeChosen time, EquipmentToggled item, CompanyChosen WithPartner ]
                     |> List.foldl Page.update Page.init
                     |> Expect.equal { time = time, equipment = [ item ], company = WithPartner }
-        , Test.fuzz2 Fuzzers.workout Fuzzers.part "shows a workout for the company you chose" <|
-            \workout part ->
+        , Test.fuzz Fuzzers.workout "shows a workout for the company you chose" <|
+            \workout ->
                 let
                     withoutEquipment : Workout
                     withoutEquipment =
-                        { workout | parts = ( { part | movements = [] }, [] ) }
+                        { workout | warmUp = Nothing, mainBlocks = ( airSquats, [] ) }
                 in
                 Page.init
                     |> Page.update (CompanyChosen WithPartner)
@@ -50,6 +54,13 @@ suite =
                         , Query.hasNot [ Selector.text "Alone" ]
                         ]
         ]
+
+
+airSquats : MainBlock
+airSquats =
+    { kind = Metcon
+    , prescription = { format = Amrap { seconds = 60 }, rounds = ( ( Set.reps 10 Exercises.airSquat, [] ), [] ) }
+    }
 
 
 view : List Workout -> Page.Model -> Query.Single Msg

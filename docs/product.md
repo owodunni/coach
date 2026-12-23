@@ -19,27 +19,30 @@ it.
 
 ## What a class is, and where the app stands
 
-| In the box                          | In the app                                |
-| ----------------------------------- | ----------------------------------------- |
-| The workout is on the whiteboard    | Workout of the day                        |
-| The coach explains it               | Briefing: every movement, with how-to     |
-| The coach leads a warm-up           | In the workouts that have one             |
-| The coach teaches the skills        | In some workouts, and in the exercises    |
-| The coach offers a lighter version  | Scalings and substitutes, to read only    |
-| The clock on the wall               | Full-screen clock with beeps              |
-| The coach calls out rest and rounds | Shown and beeped, not yet spoken          |
-| Your score goes on the board        | Shown when the clock stops, not yet saved |
+| In the box                          | In the app                             |
+| ----------------------------------- | -------------------------------------- |
+| The workout is on the whiteboard    | Workout of the day                     |
+| The coach explains it               | Briefing: every exercise, with how-to  |
+| The coach leads a warm-up           | In the workouts that have one          |
+| The coach teaches the skills        | In some workouts, and in the exercises |
+| The coach offers a lighter version  | Scalings and substitutes, to choose    |
+| The clock on the wall               | Full-screen clock with beeps           |
+| The coach calls out rest and rounds | Shown and beeped, not yet spoken       |
+| Your score goes on the board        | A score for each block, not yet saved  |
 
 ## Screens
 
 - **Today**, where the app starts: the workout of the day and the filters for
   time, equipment and company. The same filters give the same workout all day.
-- **Workout**, the briefing: every part with its format, what that means, and its
-  movements, each linking to its exercise. Starts the clock.
-- **Clock**, full screen, one part at a time: ten seconds to get ready, then the
-  time, the rounds left (or done, in an AMRAP), and work or rest by colour. Beeps
+- **Workout**, the briefing: every block with its format, what that means, and its
+  sets, each linking to its exercise. Choose a scaling or a substitute, and see
+  whether the block is still Rx. Starts the clock.
+- **Clock**, full screen, one block at a time: ten seconds to get ready, then the
+  time, the rounds left (or done, in an AMRAP), the sets of this round, and work
+  or rest by colour. Beeps
   through the last five seconds of every phase. You tap when a round is done if the clock cannot
-  know. Ends with your result, and goes on to the next part. Pause to skip a part.
+  know. Ends with your score, asking only for what the clock cannot know, and goes on to
+  the next block. Pause to skip a block.
 - **Workouts**: every workout in the library, and the way to import.
 - **Import**: a place for pasting a workout as text. It is switched off until
   something can read real boards.

@@ -64,12 +64,16 @@ e2e/                what someone using the app sees, one spec per feature;
   only its model, and one without state is only a view.
 - `Clock.Page` runs every clock. Start one from a `Timer.Format`; do not build a
   second timer.
-- A workout is a list of parts, and `Workouts.Part` holds what one part is. The
-  clock runs one part at a time.
+- The words nest as the types do: `Workout`, `Block`, `Prescription`, `Set`, each a
+  module in `Workouts/`. A prescription is the plan and never changes; what the
+  athlete does with a block is an `Attempt`, and how it went a `BlockResult`.
+- The clock runs one attempt at a time. When the athlete ends a round, the
+  `Clock.Timeline` is cut there.
+- `NonEmpty` is for lists that make no sense when empty, such as the sets of a round.
 - Workouts are data in `Workouts/Library.elm`, and exercises in
   `Exercises/Library.elm`. Add a new exercise or piece of equipment to the `all`
   list beside it too; the compiler finds the rest, also for a new format or kind
-  of part.
+  of block.
 - Make impossible states impossible: a custom type instead of several flags,
   and an opaque type with a `from...` function for a value that has rules
   (like `Clock.Timeline`).

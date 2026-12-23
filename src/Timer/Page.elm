@@ -51,6 +51,7 @@ view model =
             , options =
                 [ amrap
                 , ForTime { rounds = 1, capSeconds = 15 * 60 }
+                , RoundsWithRest { rounds = 5, restSeconds = 90, capSeconds = 15 * 60 }
                 , Emom { rounds = 10, everySeconds = 60 }
                 , Format.tabata
                 ]
@@ -72,6 +73,9 @@ kindName format =
         Amrap _ ->
             "AMRAP"
 
+        RoundsWithRest _ ->
+            "Rounds with rest"
+
         Emom _ ->
             "EMOM"
 
@@ -89,6 +93,12 @@ viewSettings format =
 
         Amrap { seconds } ->
             [ duration "Time" 60 (\changed -> Amrap { seconds = changed }) seconds ]
+
+        RoundsWithRest settings ->
+            [ count "Rounds" (\rounds -> RoundsWithRest { settings | rounds = rounds }) settings.rounds
+            , duration "Rest" 15 (\seconds -> RoundsWithRest { settings | restSeconds = seconds }) settings.restSeconds
+            , duration "Time cap" 60 (\seconds -> RoundsWithRest { settings | capSeconds = seconds }) settings.capSeconds
+            ]
 
         Emom settings ->
             [ count "Rounds" (\rounds -> Emom { settings | rounds = rounds }) settings.rounds

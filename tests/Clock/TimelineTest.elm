@@ -40,6 +40,35 @@ suite =
                 , Timeline.latestCueBetween 0 (Timeline.durationMillis timeline) timeline
                 )
                     |> Expect.equal ( Nothing, Just Finished )
+        , Test.fuzz3 Fuzzers.format (Fuzz.floatRange 0 0.999) (Fuzz.intRange 0 600) "ending a round adds no time and leaves no gaps" <|
+            \format fraction restSeconds ->
+                let
+                    before : Timeline
+                    before =
+                        Timeline.fromFormat format
+
+                    atMillis : Int
+                    atMillis =
+                        floor (fraction * toFloat (Timeline.durationMillis before))
+
+                    after : Timeline
+                    after =
+                        Timeline.endRound { atMillis = atMillis, restSeconds = restSeconds } before
+                in
+                Expect.all
+                    [ Timeline.durationMillis >> Expect.equal (Timeline.durationMillis before)
+                    , Timeline.segmentAt atMillis >> Maybe.map (\segment -> segment.startMillis <= atMillis) >> Expect.equal (Just True)
+                    , Timeline.finish (atMillis + 1) >> Timeline.durationMillis >> Expect.equal (atMillis + 1)
+                    ]
+                    after
+        , Test.test "rests between rounds that the athlete ends, but not past the cap" <|
+            \() ->
+                Timeline.fromFormat (RoundsWithRest { rounds = 3, restSeconds = 60, capSeconds = 150 })
+                    |> Timeline.endRound { atMillis = 40000, restSeconds = 60 }
+                    |> Timeline.endRound { atMillis = 120000, restSeconds = 60 }
+                    |> (\timeline -> List.filterMap (\second -> Timeline.segmentAt (second * 1000) timeline) [ 39, 40, 99, 100, 120, 159, 160 ])
+                    |> List.map (\segment -> ( segment.phase, segment.round ))
+                    |> Expect.equal [ ( Work, 1 ), ( Rest, 1 ), ( Rest, 1 ), ( Work, 2 ), ( Rest, 2 ), ( Rest, 2 ) ]
         , Test.test "beeps through the last five seconds, then says what comes next" <|
             \() ->
                 cuesBySecond (Intervals { rounds = 2, workSeconds = 20, restSeconds = 10 })

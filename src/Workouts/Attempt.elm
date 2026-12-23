@@ -1,4 +1,4 @@
-module Workouts.Attempt exposing (Attempt, Change(..), changeName, changeableExercises, prescriptionWithChanges, rating, start)
+module Workouts.Attempt exposing (Attempt, Change(..), Rating(..), changeName, changeableExercises, prescriptionWithChanges, rating, ratingName, start)
 
 import Exercises.Exercise as Exercise exposing (Exercise)
 import Workouts.Block exposing (Block)
@@ -15,6 +15,11 @@ type alias Attempt =
 type Change
     = Scale String
     | SubstituteWith Exercise
+
+
+type Rating
+    = Rx
+    | Scaled
 
 
 start : (Exercise -> Maybe Change) -> Block -> Attempt
@@ -96,10 +101,20 @@ changeName change =
             exercise.name
 
 
-rating : Attempt -> String
+rating : Attempt -> Rating
 rating { changes } =
     if List.isEmpty changes then
-        "Rx"
+        Rx
 
     else
-        "Scaled"
+        Scaled
+
+
+ratingName : Rating -> String
+ratingName given =
+    case given of
+        Rx ->
+            "Rx"
+
+        Scaled ->
+            "Scaled"

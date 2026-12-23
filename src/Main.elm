@@ -23,6 +23,8 @@ import Timer.Page as Timer
 import Today.Page as Today
 import UI.Screen as Screen
 import Url exposing (Url)
+import Wiki.Library
+import Wiki.Page as Wiki
 import Workouts.Library
 import Workouts.Page as Workouts
 
@@ -276,6 +278,14 @@ viewScreen model =
         Route.Timer ->
             Timer.view model.timer |> Html.map TimerMsg
 
+        Route.Wiki ->
+            Wiki.viewList Wiki.Library.sections
+
+        Route.Article id ->
+            Wiki.Library.find id
+                |> Maybe.map (Wiki.viewArticle Wiki.Library.all)
+                |> Maybe.withDefault viewNotFound
+
         Route.Clock ->
             model.clock
                 |> Maybe.map (Clock.view >> Html.map ClockMsg)
@@ -292,18 +302,19 @@ viewNotFound =
 
 viewTabs : Route -> Html msg
 viewTabs current =
-    Html.nav [ Attr.class "grid grid-cols-5 border-t border-line bg-card" ]
+    Html.nav [ Attr.class "flex border-t border-line bg-card" ]
         ([ ( Route.Today, "Today" )
          , ( Route.Workouts, "Workouts" )
          , ( Route.Timer, "Timer" )
          , ( Route.Exercises, "Exercises" )
+         , ( Route.Wiki, "Wiki" )
          , ( Route.Settings, "Settings" )
          ]
             |> List.map
                 (\( route, label ) ->
                     Html.a
                         (Attr.href (Route.toHref route)
-                            :: Attr.class "flex min-h-14 items-center justify-center text-sm font-semibold"
+                            :: Attr.class "flex min-h-14 flex-auto items-center justify-center text-sm font-semibold"
                             :: (if tabOf current == route then
                                     [ Attr.class "text-accent underline underline-offset-8", Attr.attribute "aria-current" "page" ]
 
@@ -327,6 +338,9 @@ tabOf route =
 
         Route.Exercise _ ->
             Route.Exercises
+
+        Route.Article _ ->
+            Route.Wiki
 
         _ ->
             route

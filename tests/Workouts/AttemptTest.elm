@@ -6,7 +6,7 @@ import Expect
 import Fuzzers
 import Test exposing (Test)
 import Timer.Format exposing (Format(..))
-import Workouts.Attempt as Attempt exposing (Attempt, Change(..))
+import Workouts.Attempt as Attempt exposing (Attempt, Change(..), Rating(..))
 import Workouts.Block exposing (Block, Kind(..), MainKind(..))
 import Workouts.Prescription as Prescription
 import Workouts.Set as Set exposing (Load(..), Set)
@@ -19,14 +19,14 @@ suite =
             \{ block } ->
                 Attempt.start (\_ -> Nothing) block
                     |> Expect.all
-                        [ Attempt.rating >> Expect.equal "Rx"
+                        [ Attempt.rating >> Expect.equal Rx
                         , Attempt.prescriptionWithChanges >> Expect.equal block.prescription
                         ]
         , Test.test "a substitute makes it scaled, and leaves the load behind" <|
             \() ->
                 Attempt.start (choose Exercises.cleanAndJerk (SubstituteWith Exercises.dumbbellSnatch)) block21
                     |> Expect.all
-                        [ Attempt.rating >> Expect.equal "Scaled"
+                        [ Attempt.rating >> Expect.equal Scaled
                         , .block >> Expect.equal block21
                         , .changes >> Expect.equal [ ( Exercises.cleanAndJerk, SubstituteWith Exercises.dumbbellSnatch ) ]
                         , sets >> Expect.equal [ Set.reps 21 Exercises.dumbbellSnatch, Set.reps 21 Exercises.toesToBar ]

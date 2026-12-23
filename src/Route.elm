@@ -11,6 +11,8 @@ type Route
     | Exercises
     | Exercise String
     | Timer
+    | Wiki
+    | Article String
     | Clock
     | Settings
 
@@ -39,6 +41,12 @@ toHref route =
         Timer ->
             "/timer"
 
+        Wiki ->
+            "/wiki"
+
+        Article id ->
+            "/wiki/" ++ id
+
         Clock ->
             "/clock"
 
@@ -66,6 +74,12 @@ fromUrl url =
 
         [ "", "timer" ] ->
             Timer
+
+        [ "", "wiki" ] ->
+            Wiki
+
+        [ "", "wiki", id ] ->
+            Article id
 
         [ "", "clock" ] ->
             Clock

@@ -18,4 +18,4 @@ kindName { attempt } =
 
 describe : BlockResult -> String
 describe { attempt, score } =
-    Score.describe score ++ ", " ++ Attempt.rating attempt
+    Score.describe score ++ ", " ++ Attempt.ratingName (Attempt.rating attempt)

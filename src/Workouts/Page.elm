@@ -131,7 +131,7 @@ viewBlock toPlace attempt model =
             changeable ->
                 Html.details [ Attr.class "rounded-lg border border-line bg-card px-4" ]
                     [ Html.summary [ Attr.class "min-h-11 cursor-pointer py-3" ]
-                        [ Html.span [ Attr.class "font-semibold" ] [ Html.text (Attempt.rating attempt) ]
+                        [ Html.span [ Attr.class "font-semibold" ] [ Html.text (Attempt.ratingName (Attempt.rating attempt)) ]
                         , Html.span [ Attr.class "text-ink-soft" ] [ Html.text " · Change an exercise" ]
                         ]
                     , Html.div [ Attr.class "flex flex-col gap-5 pt-2 pb-4" ]

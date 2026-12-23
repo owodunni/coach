@@ -352,7 +352,8 @@ viewTab { isCurrent, href, label, icon } =
     in
     Html.a
         (Attr.href href
-            :: Attr.class "flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-xs font-semibold"
+            :: Attr.class "flex min-h-14 flex-1 items-center justify-center"
+            :: Attr.attribute "aria-label" label
             :: Attr.class colour
             :: (if isCurrent then
                     [ Attr.attribute "aria-current" "page" ]
@@ -361,9 +362,7 @@ viewTab { isCurrent, href, label, icon } =
                     []
                )
         )
-        [ Html.span [ Attr.class "rounded-full px-4 py-0.5", Attr.class highlight ] [ icon ]
-        , Html.text label
-        ]
+        [ Html.span [ Attr.class "rounded-full px-5 py-1.5", Attr.class highlight ] [ icon ] ]
 
 
 {-| The settings and the wiki have no tab: you reach them from inside the other screens.

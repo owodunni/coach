@@ -148,8 +148,7 @@ async function openBuild(
 ): Promise<void> {
   ports.buildNotices.send({ kind: "openingPreview", preview });
   try {
-    const signed = await download(addressOf(preview), "bundle.json");
-    await show(await signed.text());
+    await show(await downloadBundle(addressOf(preview)));
   } catch (error) {
     if (error === "needsNewApp") {
       const apk = (await hasNoApk(preview)) ? null : preview;
@@ -196,8 +195,7 @@ async function installNewestRelease(status: Status): Promise<void> {
     newest.builtAt > status.newestBuildSeen &&
     newest.nativeApiVersion <= status.apk.nativeApiVersion
   ) {
-    const signed = await download(site, "bundle.json");
-    await invoke("install_update", { signed: await signed.text() });
+    await invoke("install_update", { signed: await downloadBundle(site) });
   }
 }
 
@@ -214,6 +212,13 @@ async function tellAboutNewApp(ports: Ports, status: Status): Promise<void> {
 async function downloadInfo(address: string): Promise<WebAppInfo> {
   const response = await download(address, "build.json");
   return (await response.json()) as WebAppInfo;
+}
+
+/** In base64, because Tauri cannot pass bytes to Rust on Android. */
+async function downloadBundle(address: string): Promise<string> {
+  const response = await download(address, "bundle.signed");
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  return btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""));
 }
 
 async function download(address: string, file: string): Promise<Response> {

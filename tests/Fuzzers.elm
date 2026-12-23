@@ -48,18 +48,18 @@ nonEmpty item =
 
 mainBlock : Fuzzer MainBlock
 mainBlock =
-    Fuzz.map2 MainBlock mainKind prescription
+    Fuzz.map3 MainBlock (Fuzz.listOfLengthBetween 0 2 prescription) mainKind prescription
 
 
 mainKind : Fuzzer MainKind
 mainKind =
-    Fuzz.oneOfValues [ Skill, Strength, Metcon ]
+    Fuzz.oneOfValues [ Strength, Metcon ]
 
 
 attempt : Fuzzer Attempt
 attempt =
     Fuzz.map2 Attempt
-        (Fuzz.map2 Block (Fuzz.oneOf [ Fuzz.constant WarmUp, Fuzz.map Main mainKind ]) prescription)
+        (Fuzz.map2 Block (Fuzz.oneOf [ Fuzz.oneOfValues [ WarmUp, Skill ], Fuzz.map Main mainKind ]) prescription)
         (Fuzz.listOfLengthBetween 0 1 (Fuzz.constant (Scale "lighter")))
 
 

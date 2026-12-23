@@ -58,7 +58,8 @@ suite =
 
 airSquats : MainBlock
 airSquats =
-    { kind = Metcon
+    { skills = []
+    , kind = Metcon
     , prescription = { format = Amrap { seconds = 60 }, rounds = ( ( Set.reps 10 Exercises.airSquat, [] ), [] ) }
     }
 

@@ -55,12 +55,11 @@ export function signedBuild(preview: string | null): Plugin {
   };
 }
 
-/** `src-tauri/src/builds/bundle.rs` reads it. */
 export function signedZip(
   files: Record<string, Uint8Array>,
   sign: (zip: Uint8Array) => string,
 ): Buffer {
-  const zip = zipSync(files, { level: 9 });
+  const zip = zipSync(files);
   return Buffer.concat([Buffer.from(`${sign(zip)}\n`), zip]);
 }
 

@@ -105,16 +105,7 @@ async function openSettings(page: Page): Promise<void> {
 async function serve(page: Page, url: string, body: unknown): Promise<void> {
   await page.route(url, (route) =>
     route.fulfill({
-      json: body,
-      headers: { "Access-Control-Allow-Origin": "*" },
-    }),
-  );
-}
-
-async function serveBundle(page: Page, address: string): Promise<void> {
-  await page.route(`${address}/bundle.signed`, (route) =>
-    route.fulfill({
-      body: bundle,
+      body: Buffer.isBuffer(body) ? body : JSON.stringify(body),
       headers: { "Access-Control-Allow-Origin": "*" },
     }),
   );
@@ -135,7 +126,7 @@ test("installs a newer release for the next start", async ({ page }) => {
     builtAt: 200,
     nativeApiVersion: 1,
   });
-  await serveBundle(page, release);
+  await serve(page, `${release}/bundle.signed`, bundle);
   await openInApp(page);
   await expect
     .poll(() => calls(page))
@@ -149,7 +140,7 @@ test("keeps the build it has when the newest needs a newer APK", async ({
     builtAt: 200,
     nativeApiVersion: 2,
   });
-  await serveBundle(page, release);
+  await serve(page, `${release}/bundle.signed`, bundle);
   await serve(page, newestApk, { body: "nativeChangedAt: 200" });
   await openInApp(page);
   await expect(page.getByText("There is a new version of Coach")).toBeVisible();
@@ -173,7 +164,7 @@ test("offers the APK of a preview its newer builds", async ({ page }) => {
     builtAt: 200,
     nativeChangedAt: 100,
   });
-  await serveBundle(page, preview);
+  await serve(page, `${preview}/bundle.signed`, bundle);
   await openInApp(page, { debugApk: true, apkPreview: "fix-timer" });
   await expect(
     page.getByText("There is a newer build of “fix-timer”."),
@@ -232,7 +223,7 @@ test("offers a new APK when the native code changed", async ({ page }) => {
 });
 
 test("opens a preview from its link, and leaves it", async ({ page }) => {
-  await serveBundle(page, preview);
+  await serve(page, `${preview}/bundle.signed`, bundle);
   await runPreview(page);
   await openInApp(page, { link: "coach://preview/fix-timer" });
   // The preview starts after a reload, which would undo opening the settings.
@@ -264,7 +255,7 @@ test("opens a preview from its link, and leaves it", async ({ page }) => {
 });
 
 test("the settings switch to a preview opened before", async ({ page }) => {
-  await serveBundle(page, preview);
+  await serve(page, `${preview}/bundle.signed`, bundle);
   await openInApp(page, { opened: ["other", "fix-timer"] });
   await openSettings(page);
   await page.getByRole("button", { name: "fix-timer", exact: true }).click();
@@ -298,7 +289,7 @@ test("a preview in its own APK cannot be left", async ({ page }) => {
 });
 
 test("offers the APK of a preview that needs one", async ({ page }) => {
-  await serveBundle(page, preview);
+  await serve(page, `${preview}/bundle.signed`, bundle);
   await serve(page, previewApks, { assets: [{ name: "coach-fix-timer.apk" }] });
   await openInApp(page, {
     link: "coach://preview/fix-timer",
@@ -313,7 +304,7 @@ test("offers the APK of a preview that needs one", async ({ page }) => {
 test("offers the newest release when a preview has no APK of its own", async ({
   page,
 }) => {
-  await serveBundle(page, preview);
+  await serve(page, `${preview}/bundle.signed`, bundle);
   await serve(page, previewApks, { assets: [{ name: "coach-other.apk" }] });
   await openInApp(page, {
     link: "coach://preview/fix-timer",

@@ -23,8 +23,10 @@ import Timer.Page as Timer
 import Today.Page as Today
 import UI.Screen as Screen
 import Url exposing (Url)
+import Wiki.Contents as Contents exposing (Contents)
 import Wiki.Examples
 import Wiki.Library
+import Wiki.Links exposing (Links)
 import Wiki.Page as Wiki
 import Workouts.Library
 import Workouts.Page as Workouts
@@ -177,12 +179,23 @@ update msg model =
             ( model, Shell.updateNow )
 
 
-{-| The clock's address means nothing without a clock, as after a reload.
+{-| The clock's address means nothing without a clock, as after a reload. One that is over stays, so
+that you can read about your score in the wiki and come back to it.
 -}
 show : Route -> Model -> ( Model, Cmd Msg )
 show route model =
     if route /= Route.Clock then
-        ( { model | route = route, clock = Nothing }, Cmd.none )
+        ( { model
+            | route = route
+            , clock =
+                if model.clock |> Maybe.map Clock.isOver |> Maybe.withDefault False then
+                    model.clock
+
+                else
+                    Nothing
+          }
+        , Cmd.none
+        )
 
     else if model.clock == Nothing then
         ( { model | route = Route.Today }, Nav.replaceUrl model.key (Route.toHref Route.Today) )
@@ -254,30 +267,30 @@ viewScreen model =
     case model.route of
         Route.Today ->
             model.date
-                |> Maybe.map (\date -> Today.view date Workouts.Library.all model.today |> Html.map TodayMsg)
+                |> Maybe.map (\date -> Today.view wikiLinks date Workouts.Library.all model.today |> Html.map TodayMsg)
                 |> Maybe.withDefault (Html.text "")
 
         Route.Workouts ->
-            Workouts.viewList Workouts.Library.all
+            Workouts.viewList wikiLinks Workouts.Library.all
 
         Route.Workout id ->
             Workouts.Library.find id
-                |> Maybe.map (\workout -> Workouts.viewBriefing workout model.workouts |> Html.map WorkoutsMsg)
+                |> Maybe.map (\workout -> Workouts.viewBriefing wikiLinks workout model.workouts |> Html.map WorkoutsMsg)
                 |> Maybe.withDefault viewNotFound
 
         Route.Import ->
-            Import.view
+            Import.view wikiLinks
 
         Route.Exercises ->
-            Exercises.viewList Exercises.Library.all
+            Exercises.viewList wikiLinks Exercises.Library.all
 
         Route.Exercise id ->
             Exercises.Library.find id
-                |> Maybe.map Exercises.viewExercise
+                |> Maybe.map (Exercises.viewExercise wikiLinks)
                 |> Maybe.withDefault viewNotFound
 
         Route.Timer ->
-            Timer.view model.timer |> Html.map TimerMsg
+            Timer.view wikiLinks model.timer |> Html.map TimerMsg
 
         Route.Wiki ->
             Wiki.viewIntroduction wiki
@@ -289,14 +302,19 @@ viewScreen model =
 
         Route.Clock ->
             model.clock
-                |> Maybe.map (Clock.view >> Html.map ClockMsg)
+                |> Maybe.map (Clock.view wikiLinks >> Html.map ClockMsg)
                 |> Maybe.withDefault (Html.text "")
 
         Route.Settings ->
-            Settings.view { onLeavePreview = PreviewLeft, onOpenPreview = PreviewOpened, onForgetPreview = PreviewForgotten } model.running
+            Settings.view wikiLinks { onLeavePreview = PreviewLeft, onOpenPreview = PreviewOpened, onForgetPreview = PreviewForgotten } model.running
 
 
-wiki : Wiki.Contents
+wikiLinks : Links Route
+wikiLinks =
+    Contents.links wiki
+
+
+wiki : Contents
 wiki =
     { introduction = Wiki.Examples.introduction
     , sections = Wiki.Library.sections
@@ -306,7 +324,7 @@ wiki =
 
 viewNotFound : Html msg
 viewNotFound =
-    Screen.view "Not found" [ Screen.message "This is not in the app any more." ]
+    Screen.view (Html.text "Not found") [ Screen.message [ Html.text "This is not in the app any more." ] ]
 
 
 viewTabs : Route -> Html msg

@@ -11,8 +11,9 @@ import Wiki.LinkedText as LinkedText
 import Wiki.Links as Links exposing (Links)
 import Wiki.Picture exposing (Picture(..))
 import Wiki.Word as Word exposing (Definition)
+import Wiki.WordFor as WordFor
 import Workouts.Attempt as Attempt
-import Workouts.Block as Block exposing (Block, Kind(..), MainKind(..))
+import Workouts.Block as Block exposing (Block, Kind(..))
 import Workouts.BlockResult exposing (BlockResult)
 import Workouts.Prescription as Prescription exposing (Overview(..), Prescription)
 import Workouts.Score as Score exposing (Measure(..))
@@ -201,26 +202,10 @@ viewBlockPiece { kind, prescription } =
         else
             Bright
     , size = toFloat seconds
-    , word = kindWord kind
+    , word = WordFor.kind kind
     , title = Block.kindName kind
     , detail = minutes seconds
     }
-
-
-kindWord : Kind -> Definition
-kindWord kind =
-    case kind of
-        WarmUp ->
-            Word.definition Glossary.warmUp
-
-        SkillBlock ->
-            Word.definition Glossary.skillBlock
-
-        Main Strength ->
-            Word.definition Glossary.strength
-
-        Main Metcon ->
-            Word.definition Glossary.metcon
 
 
 viewSet : Links Route -> Set -> Html msg
@@ -293,7 +278,7 @@ viewBlock links { kind, prescription } =
             )
         ]
         [ Html.p [ Attr.class "flex flex-wrap items-baseline justify-between gap-x-2" ]
-            [ Html.strong [ Attr.class "font-bold" ] [ LinkedText.viewName links { name = (kindWord kind).title, shownAs = Block.kindName kind } ]
+            [ Html.strong [ Attr.class "font-bold" ] [ LinkedText.viewWord links (WordFor.kind kind) (Block.kindName kind) ]
             , Html.span [ Attr.class "text-sm" ] (LinkedText.view links (Format.describe prescription.format))
             ]
         , Format.fixedRoundCount prescription.format |> Maybe.map viewTicks |> Maybe.withDefault (Html.text "")

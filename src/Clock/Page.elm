@@ -1,14 +1,18 @@
-module Clock.Page exposing (Effect(..), Model, Msg(..), State, Subject, isTicking, roundsDone, runBlocks, runTimer, update, view)
+module Clock.Page exposing (Effect(..), Model, Msg(..), State, Subject, isOver, isTicking, roundsDone, runBlocks, runTimer, update, view)
 
 import Clock.Timeline as Timeline exposing (Cue(..), Phase(..), Segment, Timeline)
 import Html exposing (Html)
 import Html.Attributes as Attr
 import NonEmpty exposing (NonEmpty)
+import Route exposing (Route)
 import Time
 import Timer.Format as Format exposing (Format(..))
 import UI.Button as Button
 import UI.NumberField as NumberField
 import UI.RowList as RowList
+import Wiki.LinkedText as LinkedText
+import Wiki.Links exposing (Links)
+import Wiki.WordFor as WordFor
 import Workouts.Attempt as Attempt exposing (Attempt)
 import Workouts.Block as Block
 import Workouts.BlockResult as BlockResult exposing (BlockResult)
@@ -104,6 +108,11 @@ isTicking model =
 
         Over ->
             False
+
+
+isOver : Model -> Bool
+isOver model =
+    model.state == Over
 
 
 update : Msg -> Model -> ( Model, Effect )
@@ -308,14 +317,16 @@ roundsDone model =
                 Format.fixedRoundCount (formatOf model) |> Maybe.withDefault 0
 
 
-view : Model -> Html Msg
-view model =
+{-| Only a clock that is over links to the wiki: leaving a running one ends the workout.
+-}
+view : Links Route -> Model -> Html Msg
+view links model =
     case ( model.state, currentSegment model ) of
         ( Over, _ ) ->
-            viewOver model
+            viewOver links model
 
         ( _, Nothing ) ->
-            viewOver model
+            viewOver links model
 
         ( _, Just segment ) ->
             viewSegment segment model
@@ -377,8 +388,8 @@ viewCurrentOrNextRound model =
                 |> RowList.amounts
 
 
-viewOver : Model -> Html Msg
-viewOver model =
+viewOver : Links Route -> Model -> Html Msg
+viewOver links model =
     screen
         { colours = "bg-surface text-ink"
         , title = overTitle model
@@ -386,8 +397,8 @@ viewOver model =
         , seconds = secondsSinceStart model
         }
         [ viewMissingPartOfScore model
-        , viewSplits model.splits
-        , viewResults (resultsSoFar model)
+        , viewSplits links model.splits
+        , viewResults links (resultsSoFar model)
         , Html.div [ Attr.class "flex w-full flex-col gap-3" ]
             (case nextBlock model of
                 Nothing ->
@@ -406,7 +417,7 @@ viewMissingPartOfScore model =
     let
         ask : String -> Html Msg
         ask label =
-            NumberField.view { label = label, onInput = NumberTyped }
+            NumberField.view { label = label, startsAs = model.typed |> Maybe.map String.fromFloat |> Maybe.withDefault "", onInput = NumberTyped }
     in
     case model.subject of
         SetByHand _ ->
@@ -439,25 +450,30 @@ viewMissingPartOfScore model =
                     Html.text ""
 
 
-viewSplits : List Int -> Html msg
-viewSplits splits =
+viewSplits : Links Route -> List Int -> Html msg
+viewSplits links splits =
     if List.length splits < 2 then
         Html.text ""
 
     else
         Html.p [ Attr.class "text-center text-ink-soft" ]
-            [ Html.text ("Splits: " ++ (splits |> List.map Format.clockTime |> String.join ", ")) ]
+            (LinkedText.view links ("Splits: " ++ (splits |> List.map Format.clockTime |> String.join ", ")))
 
 
-viewResults : List BlockResult -> Html msg
-viewResults results =
+viewResults : Links Route -> List BlockResult -> Html msg
+viewResults links results =
     if List.isEmpty results then
         Html.text ""
 
     else
         results
-            |> List.map (\result -> ( BlockResult.kindName result, BlockResult.describe result ))
-            |> RowList.amounts
+            |> List.map
+                (\result ->
+                    { label = LinkedText.viewWord links (WordFor.kind result.attempt.block.kind) (BlockResult.kindName result)
+                    , content = LinkedText.view links (BlockResult.describe result)
+                    }
+                )
+            |> RowList.labelled
 
 
 viewNextBlock : ({ label : String, onPress : Msg } -> Html Msg) -> Model -> Html Msg

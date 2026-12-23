@@ -2,14 +2,17 @@ module Import.Page exposing (view)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
+import Route exposing (Route)
 import UI.Button as Button
 import UI.Screen as Screen
+import Wiki.LinkedText as LinkedText
+import Wiki.Links exposing (Links)
 
 
-view : Html msg
-view =
-    Screen.view "Import a workout"
-        [ Screen.message "Coming later: paste the workout from your box and run it here."
+view : Links Route -> Html msg
+view links =
+    Screen.view (Html.text "Import a workout")
+        [ Screen.message (LinkedText.view links "Coming later: paste the workout from your box and run it here.")
         , Html.div [ Attr.class "flex flex-col gap-1" ]
             [ Html.label [ Attr.for "board", Attr.class "font-medium" ] [ Html.text "Workout from your box" ]
             , Html.textarea

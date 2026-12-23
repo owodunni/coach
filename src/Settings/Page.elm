@@ -5,9 +5,12 @@ import Date
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Html.Events as Events
+import Route exposing (Route)
 import UI.Button as Button
 import UI.Link as Link
 import UI.Screen as Screen
+import Wiki.LinkedText as LinkedText
+import Wiki.Links exposing (Links)
 
 
 type alias Actions msg =
@@ -17,18 +20,18 @@ type alias Actions msg =
     }
 
 
-view : Actions msg -> Maybe Running -> Html msg
-view actions running =
-    Screen.view "Settings"
+view : Links Route -> Actions msg -> Maybe Running -> Html msg
+view links actions running =
+    Screen.view (Html.text "Settings")
         (case running of
             Nothing ->
-                [ Screen.message "This build does not know which commit it is from." ]
+                [ Screen.message [ Html.text "This build does not know which commit it is from." ] ]
 
             Just { webApp, apk, preview, otherPreviews } ->
                 List.filterMap identity
                     [ Maybe.map (viewPreview actions) preview
                     , viewOtherPreviews actions otherPreviews
-                    , Just (viewBuild "Web app" "The screens and the workouts. Updates by itself." webApp [])
+                    , Just (viewBuild "Web app" (LinkedText.view links "The screens and the workouts. Updates by itself.") webApp [])
                     , Maybe.map viewApk apk
                     ]
         )
@@ -81,16 +84,16 @@ viewOtherPreviews { onOpenPreview, onForgetPreview } names =
 viewApk : Build -> Html msg
 viewApk build =
     viewBuild "Android app"
-        "What you installed. It runs the web app."
+        [ Html.text "What you installed. It runs the web app." ]
         build
         [ ( "Native code from", viewCommit build.nativeCommit ) ]
 
 
-viewBuild : String -> String -> Build -> List ( String, Html msg ) -> Html msg
+viewBuild : String -> List (Html msg) -> Build -> List ( String, Html msg ) -> Html msg
 viewBuild title explanation build more =
     Screen.card
         [ Html.h2 [ Attr.class "text-xl font-semibold" ] [ Html.text title ]
-        , Html.p [ Attr.class "text-ink-soft" ] [ Html.text explanation ]
+        , Html.p [ Attr.class "text-ink-soft" ] explanation
         , Html.dl []
             ([ ( "Commit", viewCommit build.commit )
              , ( "Date", Html.text (Date.toIsoString build.date) )

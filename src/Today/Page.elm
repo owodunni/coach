@@ -5,12 +5,18 @@ import Exercises.Equipment as Equipment exposing (Equipment)
 import Html exposing (Html)
 import Html.Attributes as Attr
 import NonEmpty
-import Route
+import Route exposing (Route)
+import Timer.Format as Format
 import Today.Filter as Filter exposing (Filter, TimeLimit(..))
 import UI.Button as Button
 import UI.Choice as Choice
 import UI.RowList as RowList
 import UI.Screen as Screen
+import Wiki.Glossary as Glossary
+import Wiki.LinkedText as LinkedText
+import Wiki.Links exposing (Links)
+import Wiki.Word as Word
+import Wiki.WordFor as WordFor
 import Workouts.Block as Block exposing (Block)
 import Workouts.Prescription as Prescription exposing (Overview(..), Row)
 import Workouts.Workout as Workout exposing (Company(..), Workout)
@@ -44,33 +50,43 @@ update msg model =
             { model | company = company }
 
 
-view : Date -> List Workout -> Model -> Html Msg
-view date workouts model =
-    Screen.view "Workout of the day"
-        [ viewFilter model
+view : Links Route -> Date -> List Workout -> Model -> Html Msg
+view links date workouts model =
+    Screen.view (LinkedText.viewWord links (Word.definition Glossary.workoutOfTheDay) "Workout of the day")
+        [ viewFilter links model
         , case Filter.workoutOfTheDay date model workouts of
             Just workout ->
-                viewWorkout workout
+                viewWorkout links workout
 
             Nothing ->
-                Screen.message "No workout fits. Allow more time or add equipment."
+                Screen.message (LinkedText.view links "No workout fits. Allow more time or add equipment.")
         ]
 
 
-viewWorkout : Workout -> Html msg
-viewWorkout workout =
+viewWorkout : Links Route -> Workout -> Html msg
+viewWorkout links workout =
     Screen.card
         [ Html.h2 [ Attr.class "text-2xl font-bold" ] [ Html.text workout.name ]
-        , Html.p [ Attr.class "text-ink-soft" ] [ Html.text (Workout.describe workout) ]
-        , Html.div [ Attr.class "flex flex-col gap-4" ] (Workout.blocks workout |> NonEmpty.toList |> List.map viewBlock)
+        , Html.p [ Attr.class "text-ink-soft" ] [ viewDescription links workout ]
+        , Html.div [ Attr.class "flex flex-col gap-4" ] (Workout.blocks workout |> NonEmpty.toList |> List.map (viewBlock links))
         , Button.link { label = "Start workout", href = Route.toHref (Route.Workout workout.id) }
         ]
 
 
-viewBlock : Block -> Html msg
-viewBlock { kind, prescription } =
+viewDescription : Links Route -> Workout -> Html msg
+viewDescription links workout =
+    case Workout.blocks workout of
+        ( { prescription }, [] ) ->
+            LinkedText.viewWord links (WordFor.format prescription.format) (Format.describe prescription.format)
+
+        _ ->
+            Html.text (Workout.describe workout)
+
+
+viewBlock : Links Route -> Block -> Html msg
+viewBlock links { kind, prescription } =
     Html.div [ Attr.class "flex flex-col gap-1" ]
-        [ Html.h3 [ Attr.class "font-semibold" ] [ Html.text (Block.kindName kind) ]
+        [ Html.h3 [ Attr.class "font-semibold" ] [ LinkedText.viewWord links (WordFor.kind kind) (Block.kindName kind) ]
         , case Prescription.overview prescription of
             EveryRound rows ->
                 viewRows rows
@@ -93,8 +109,8 @@ viewRows =
     List.map (\{ amount, name } -> ( amount, name )) >> RowList.amounts
 
 
-viewFilter : Model -> Html Msg
-viewFilter model =
+viewFilter : Links Route -> Model -> Html Msg
+viewFilter links model =
     Html.details [ Attr.class "rounded-xl border border-line bg-card px-5" ]
         [ Html.summary [ Attr.class "min-h-12 cursor-pointer py-3" ]
             [ Html.span [ Attr.class "font-semibold" ] [ Html.text "Filters" ]
@@ -102,19 +118,19 @@ viewFilter model =
             ]
         , Html.div [ Attr.class "flex flex-col gap-5 pt-2 pb-5" ]
             [ Choice.view
-                { title = "Time you have"
+                { title = LinkedText.viewWord links (Word.definition Glossary.filter) "Time you have"
                 , options =
                     [ Minutes 10, Minutes 20, Minutes 30, AnyTime ]
                         |> List.map (\time -> { label = timeName time, chosen = model.time == time, onPress = TimeChosen time })
                 }
             , Choice.view
-                { title = "Equipment you have"
+                { title = LinkedText.viewWord links (Word.definition Glossary.equipment) "Equipment you have"
                 , options =
                     Equipment.all
                         |> List.map (\item -> { label = Equipment.name item, chosen = List.member item model.equipment, onPress = EquipmentToggled item })
                 }
             , Choice.view
-                { title = "Who is training"
+                { title = LinkedText.viewWord links (Word.definition Glossary.company) "Who is training"
                 , options =
                     [ Solo, WithPartner ]
                         |> List.map (\company -> { label = companyName company, chosen = model.company == company, onPress = CompanyChosen company })

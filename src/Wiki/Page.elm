@@ -1,7 +1,5 @@
-module Wiki.Page exposing (Contents, viewArticle, viewIntroduction)
+module Wiki.Page exposing (viewArticle, viewIntroduction)
 
-import Exercises.Equipment as Equipment
-import Exercises.Exercise exposing (Exercise)
 import Html exposing (Html)
 import Html.Attributes as Attr
 import NonEmpty
@@ -10,6 +8,7 @@ import Timer.Format as Format exposing (Format)
 import UI.Button as Button
 import UI.RowList as RowList
 import Wiki.Article as Article exposing (Article, Section)
+import Wiki.Contents as Contents exposing (Contents)
 import Wiki.Drawing as Drawing
 import Wiki.Glossary as Glossary
 import Wiki.Introduction exposing (Introduction)
@@ -21,29 +20,6 @@ import Workouts.Score as Score exposing (Measure(..))
 import Workouts.Workout as Workout exposing (Workout)
 
 
-type alias Contents =
-    { introduction : Introduction
-    , sections : List Section
-    , exercises : List Exercise
-    }
-
-
-linksIn : Contents -> Links Route
-linksIn { introduction, sections, exercises } =
-    List.concat
-        [ articlesIn sections |> List.map (\{ definition } -> ( definition.title, routeOf definition ))
-        , exercises |> List.map (\{ id, name } -> ( name, Route.Exercise id ))
-        , Equipment.all |> List.map (\equipment -> ( Equipment.name equipment, routeOf (Word.definition Glossary.equipment) ))
-        , [ ( introduction.withEveryKind.name, Route.Workout introduction.withEveryKind.id ) ]
-        ]
-        |> Links.fromNames
-
-
-articlesIn : List Section -> List Article
-articlesIn =
-    List.concatMap .articles
-
-
 viewIntroduction : Contents -> Html msg
 viewIntroduction contents =
     let
@@ -52,11 +28,11 @@ viewIntroduction contents =
 
         links : Links Route
         links =
-            linksIn contents
+            Contents.links contents
     in
     Html.main_ []
         [ viewZoomedIn links introduction.zoomedIn
-        , viewPaths links (articlesIn sections) introduction.paths
+        , viewPaths links (Contents.articles contents) introduction.paths
         , viewListOfBlocks links introduction.withEveryKind
         , viewRx links introduction
         , viewDifferentRounds links introduction
@@ -267,7 +243,7 @@ viewFromLibraryToResult links =
                             [ Html.span [ Attr.class "w-6 shrink-0 text-2xl leading-tight font-bold", Attr.attribute "aria-hidden" "true" ] [ Html.text (String.fromInt (index + 1)) ]
                             , Html.div []
                                 [ Html.h3 [ Attr.class "text-lg font-bold" ] (LinkedText.view links definition.title)
-                                , paragraph (Links.without (routeOf definition) links) definition.summary
+                                , paragraph (Links.without (Article.route definition) links) definition.summary
                                 ]
                             ]
                     )
@@ -301,7 +277,7 @@ viewArticle contents { definition, parts, picture } =
 
         links : Links Route
         links =
-            linksIn contents |> Links.without (routeOf definition)
+            Contents.links contents |> Links.without (Article.route definition)
     in
     Html.main_ []
         [ viewHero definition.title [ Html.p [ Attr.class "text-lg" ] (LinkedText.view links definition.summary) ]
@@ -311,7 +287,7 @@ viewArticle contents { definition, parts, picture } =
                    , picture |> Maybe.map (Drawing.view links >> viewPart "For example") |> Maybe.withDefault (Html.text "")
                    , viewUnlessEmpty "What it has" (viewParts links) others
                    , viewUnlessEmpty "One of these" (viewParts links) alternatives
-                   , viewUnlessEmpty "Where it is used" viewLinks (List.filter (Article.mentions definition) (articlesIn contents.sections))
+                   , viewUnlessEmpty "Where it is used" viewLinks (List.filter (Article.mentions definition) (Contents.articles contents))
                    ]
             )
         ]
@@ -381,12 +357,7 @@ viewParts links =
 
 hrefOf : Definition -> String
 hrefOf =
-    routeOf >> Route.toHref
-
-
-routeOf : Definition -> Route
-routeOf definition =
-    Route.Article (Article.idOf definition)
+    Article.route >> Route.toHref
 
 
 quantityName : Quantity -> String

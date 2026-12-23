@@ -5,14 +5,14 @@ import Html.Attributes as Attr
 import Html.Events as Events
 
 
-view : { label : String, value : String, less : Maybe msg, more : Maybe msg } -> Html msg
-view { label, value, less, more } =
+view : { label : String, shownLabel : Html msg, value : String, less : Maybe msg, more : Maybe msg } -> Html msg
+view { label, shownLabel, value, less, more } =
     Html.div
         [ Attr.class "flex items-center justify-between gap-4"
         , Attr.attribute "role" "group"
         , Attr.attribute "aria-label" label
         ]
-        [ Html.span [ Attr.class "font-medium" ] [ Html.text label ]
+        [ Html.span [ Attr.class "font-medium" ] [ shownLabel ]
         , Html.div [ Attr.class "flex items-center gap-2" ]
             [ step { symbol = "−", label = "Less", onPress = less }
             , Html.output [ Attr.class "w-16 text-center text-xl font-bold tabular-nums" ] [ Html.text value ]

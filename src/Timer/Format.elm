@@ -1,4 +1,4 @@
-module Timer.Format exposing (Format(..), athleteEndsRounds, clockTime, describe, explain, fixedRoundCount, tabata, totalSeconds)
+module Timer.Format exposing (Format(..), athleteEndsRounds, clockTime, describe, explain, fixedRoundCount, name, tabata, totalSeconds)
 
 {-| Every number is at least 1.
 -}
@@ -112,7 +112,7 @@ explain format =
             "Finish all the work as fast as you can. The clock stops at the cap."
 
         Amrap _ ->
-            "Do as many rounds as you can before the clock runs out."
+            "Do as many rounds as you can before the time is up."
 
         RoundsWithRest _ ->
             "Do each round at your own pace. Say when it is done, and the clock counts your rest."
@@ -126,6 +126,25 @@ explain format =
 
         Intervals _ ->
             "Work until the clock says rest, then be ready to go again."
+
+
+name : Format -> String
+name format =
+    case format of
+        ForTime _ ->
+            "For time"
+
+        Amrap _ ->
+            "AMRAP"
+
+        RoundsWithRest _ ->
+            "Rounds with rest"
+
+        Emom _ ->
+            "EMOM"
+
+        Intervals _ ->
+            "Intervals"
 
 
 clockTime : Int -> String

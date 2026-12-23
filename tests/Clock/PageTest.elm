@@ -11,6 +11,7 @@ import Test.Html.Query as Query
 import Test.Html.Selector as Selector
 import Time
 import Timer.Format as Format exposing (Format(..))
+import Wiki.Links as Links
 import Workouts.Attempt as Attempt exposing (Attempt, Change(..))
 import Workouts.Block as Block exposing (Kind(..), MainKind(..))
 import Workouts.Prescription as Prescription
@@ -70,7 +71,7 @@ suite =
                     |> press RoundDone
                     |> Expect.all
                         [ shows [ "15" ]
-                        , Page.view >> Query.fromHtml >> Query.hasNot [ Selector.text "21" ]
+                        , Page.view (Links.fromNames []) >> Query.fromHtml >> Query.hasNot [ Selector.text "21" ]
                         ]
         , Test.fuzz2 Fuzzers.attempt (Fuzz.list Fuzzers.attempt) "goes on to the next block when one is over" <|
             \next later ->
@@ -205,7 +206,7 @@ tickAt second =
 
 shows : List String -> Model -> Expect.Expectation
 shows texts model =
-    Page.view model
+    Page.view (Links.fromNames []) model
         |> Query.fromHtml
         |> Query.has (List.map Selector.text texts)
 

@@ -30,6 +30,10 @@ the second which words to avoid and what we left out.
   an example and a `Picture`, not a picture with its own numbers.
 - Every word, exercise and piece of equipment that a wiki text mentions becomes a
   link by itself (`Wiki/Links.elm`).
+- The other pages link our words to the wiki too, with `Wiki/LinkedText.elm`: `view`
+  for a sentence, `viewWord` for a label. Do the same for new text. Leave out what is
+  inside a link or a button, the steps of an exercise ("rest on your forearms"), and
+  a running clock, where a stray tap would end the workout.
 
 ## Working here
 
@@ -81,7 +85,7 @@ e2e/                what someone using the app sees, one spec per feature;
   Pages may use `UI` and `Route`. Pages and concepts may use the concepts of
   other features, without cycles. No page uses another page: it links to it, or
   returns an effect. Only `Main` uses ports and the libraries, and hands pages
-  the workouts and exercises they show. A library may use another library.
+  the workouts, exercises and wiki links they show. A library may use another library.
 - A page's `update` returns its own `Effect`, not a `Cmd`; `Main` turns it into
   one. This lets tests see what a page asked for. A page without effects returns
   only its model, and one without state is only a view.

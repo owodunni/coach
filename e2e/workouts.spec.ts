@@ -34,10 +34,11 @@ test("scales a block and ends with its score", async ({ page }) => {
   await page.goto("/workouts/heavy-air");
   await page.getByText("Change an exercise").click();
   await page.getByRole("button", { name: "Lighter" }).click();
-  await expect(page.getByText("Scaled")).toBeVisible();
+  const rating = page.locator("summary", { hasText: "Scaled" });
+  await expect(rating).toBeVisible();
   await page.getByRole("link", { name: "Toes-to-bar" }).click();
   await page.goBack();
-  await expect(page.getByText("Scaled")).toBeVisible();
+  await expect(rating).toBeVisible();
   await page.getByRole("button", { name: "Start the clock" }).click();
   await expect(page.getByText("Deadlifts, lighter")).toBeVisible();
   await skip(page, 731_000);

@@ -3,8 +3,7 @@
 A CrossFit coach for training at home: a workout of the day that fits your time,
 equipment and company, and a clock that takes you through it.
 [docs/product.md](docs/product.md) says what it should become,
-[docs/language.md](docs/language.md) what our words mean (with a
-[map](docs/language-map.html) to open in a browser),
+[docs/language.md](docs/language.md) what our words mean,
 [docs/todo.md](docs/todo.md) what to build next, and
 [docs/server.md](docs/server.md) how it updates itself, and the server it needs.
 

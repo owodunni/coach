@@ -4,10 +4,15 @@ import Exercises.Exercise as Exercise exposing (Exercise)
 import Html exposing (Html)
 import Html.Attributes as Attr
 import NonEmpty
+import Route exposing (Route)
 import Timer.Format as Format exposing (Format(..))
+import Wiki.Glossary as Glossary
+import Wiki.LinkedText as LinkedText
+import Wiki.Links as Links exposing (Links)
 import Wiki.Picture exposing (Picture(..))
+import Wiki.Word as Word exposing (Definition)
 import Workouts.Attempt as Attempt
-import Workouts.Block as Block exposing (Block, Kind(..))
+import Workouts.Block as Block exposing (Block, Kind(..), MainKind(..))
 import Workouts.BlockResult exposing (BlockResult)
 import Workouts.Prescription as Prescription exposing (Overview(..), Prescription)
 import Workouts.Score as Score
@@ -15,35 +20,35 @@ import Workouts.Set as Set exposing (Load, Set, Target(..))
 import Workouts.Workout as Workout exposing (Workout)
 
 
-view : Picture -> Html msg
-view picture =
+view : Links Route -> Picture -> Html msg
+view links picture =
     case picture of
         Zoom workout ->
-            onField (viewZoom workout)
+            onField (viewZoom links workout)
 
         Blocks workout ->
-            viewBlocks workout
+            viewBlocks links workout
 
         Rounds prescription ->
-            viewRounds prescription
+            viewRounds links prescription
 
         PartsOfSet set ->
-            onField (viewSet set)
+            onField (viewSet links set)
 
         Pace format ->
             onField
                 (Html.div [ Attr.class "flex flex-col gap-2" ]
-                    [ Html.p [ Attr.class "text-lg font-bold" ] [ Html.text (Format.describe format) ]
+                    [ Html.p [ Attr.class "text-lg font-bold" ] (LinkedText.view links (Format.describe format))
                     , viewPace format
-                    , viewPaceLegend
+                    , viewPaceLegend links
                     ]
                 )
 
         Result result ->
-            viewResult result
+            viewResult links result
 
         WaysToFit exercise ->
-            viewWaysToFit exercise
+            viewWaysToFit links exercise
 
 
 onField : Html msg -> Html msg
@@ -85,17 +90,18 @@ fillClass fill =
 type alias Piece =
     { fill : Fill
     , size : Float
+    , word : Definition
     , title : String
     , detail : String
     }
 
 
-viewBar : List Piece -> Html msg
-viewBar pieces =
+viewBar : Links Route -> List Piece -> Html msg
+viewBar links pieces =
     Html.div [ Attr.class "flex gap-0.5" ]
         (List.map
-            (\{ fill, size, title, detail } ->
-                Html.div
+            (\{ fill, size, word, title, detail } ->
+                viewLinkedBox (Links.find word.title links)
                     [ Attr.class "flex min-h-16 min-w-0 basis-0 flex-col items-center justify-center rounded p-0.5 text-center text-xs leading-tight font-semibold"
                     , Attr.class (fillClass fill)
                     , Attr.style "flex-grow" (String.fromFloat size)
@@ -108,8 +114,18 @@ viewBar pieces =
         )
 
 
-viewZoom : Workout -> Html msg
-viewZoom workout =
+viewLinkedBox : Maybe Route -> List (Html.Attribute msg) -> List (Html msg) -> Html msg
+viewLinkedBox page attributes =
+    case page of
+        Just route ->
+            Html.a (Attr.href (Route.toHref route) :: attributes)
+
+        Nothing ->
+            Html.div attributes
+
+
+viewZoom : Links Route -> Workout -> Html msg
+viewZoom links workout =
     let
         ( { kind, prescription }, _ ) =
             workout.mainBlocks
@@ -138,10 +154,10 @@ viewZoom workout =
             100 * (1 - toFloat blockSeconds / toFloat (Workout.totalSeconds workout))
     in
     Html.div []
-        [ viewLevel "Workout" (minutes (Workout.totalSeconds workout) ++ ", " ++ String.fromInt (List.length blocks) ++ " blocks")
-        , blocks |> List.map viewBlockPiece |> viewBar
+        [ viewLevel links "Workout" (minutes (Workout.totalSeconds workout) ++ ", " ++ String.fromInt (List.length blocks) ++ " blocks")
+        , blocks |> List.map viewBlockPiece |> viewBar links
         , viewBeam { from = shareAfterMainBlock, to = 100 }
-        , viewLevel "Block" (Block.kindName (Main kind) ++ ", " ++ String.fromInt rounds ++ " rounds")
+        , viewLevel links "Block" (Block.kindName (Main kind) ++ ", " ++ String.fromInt rounds ++ " rounds")
         , List.range 1 rounds
             |> List.map
                 (\number ->
@@ -152,18 +168,19 @@ viewZoom workout =
                         else
                             Faint
                     , size = 1
+                    , word = Word.definition Glossary.round
                     , title = "Round " ++ String.fromInt number
                     , detail = minutes (blockSeconds // rounds)
                     }
                 )
-            |> viewBar
+            |> viewBar links
         , viewBeam { from = 0, to = 100 / toFloat rounds }
-        , viewLevel "Round" "one pass through the sets, then rest"
-        , List.map (\set -> { fill = SetFill, size = 1, title = "Set", detail = Set.targetName set.target ++ " " ++ set.exercise.name }) (firstSet :: otherSets)
-            ++ [ { fill = RestFill, size = toFloat setCount, title = "Rest", detail = "until " ++ Format.clockTime (blockSeconds // rounds) } ]
-            |> viewBar
+        , viewLevel links "Round" "one pass through the sets, then rest"
+        , List.map (\set -> { fill = SetFill, size = 1, word = Word.definition Glossary.set, title = "Set", detail = Set.targetName set.target ++ " " ++ set.exercise.name }) (firstSet :: otherSets)
+            ++ [ { fill = RestFill, size = toFloat setCount, word = Word.definition Glossary.rest, title = "Rest", detail = "until " ++ Format.clockTime (blockSeconds // rounds) } ]
+            |> viewBar links
         , viewBeam { from = 0, to = 50 / toFloat setCount }
-        , viewSet firstSet
+        , viewSet links firstSet
         ]
 
 
@@ -181,20 +198,37 @@ viewBlockPiece { kind, prescription } =
         else
             Bright
     , size = toFloat seconds
+    , word = kindWord kind
     , title = Block.kindName kind
     , detail = minutes seconds
     }
 
 
-viewSet : Set -> Html msg
-viewSet { target, load, exercise } =
+kindWord : Kind -> Definition
+kindWord kind =
+    case kind of
+        WarmUp ->
+            Word.definition Glossary.warmUp
+
+        SkillBlock ->
+            Word.definition Glossary.skillBlock
+
+        Main Strength ->
+            Word.definition Glossary.strength
+
+        Main Metcon ->
+            Word.definition Glossary.metcon
+
+
+viewSet : Links Route -> Set -> Html msg
+viewSet links { target, load, exercise } =
     Html.div []
-        [ viewLevel "Set" "one go at one exercise"
-        , viewBar
+        [ viewLevel links "Set" "one go at one exercise"
+        , viewBar links
             (List.concat
-                [ [ { fill = Faint, size = 1, title = "Target", detail = targetName target } ]
-                , load |> Maybe.map (\given -> [ { fill = Faint, size = 1, title = "Load", detail = loadName given } ]) |> Maybe.withDefault []
-                , [ { fill = SetFill, size = 2, title = "Exercise", detail = exercise.name } ]
+                [ [ { fill = Faint, size = 1, word = Word.definition Glossary.target, title = "Target", detail = targetName target } ]
+                , load |> Maybe.map (\given -> [ { fill = Faint, size = 1, word = Word.definition Glossary.load, title = "Load", detail = loadName given } ]) |> Maybe.withDefault []
+                , [ { fill = SetFill, size = 2, word = Word.definition Glossary.exercise, title = "Exercise", detail = exercise.name } ]
                 ]
             )
         ]
@@ -215,11 +249,11 @@ loadName load =
     Set.weight load |> Maybe.map (\weight -> weight ++ " kg") |> Maybe.withDefault "Heavy"
 
 
-viewLevel : String -> String -> Html msg
-viewLevel title detail =
+viewLevel : Links Route -> String -> String -> Html msg
+viewLevel links title detail =
     Html.p [ Attr.class "mb-1.5 flex flex-wrap items-baseline gap-x-2" ]
-        [ Html.strong [ Attr.class "text-lg font-bold" ] [ Html.text title ]
-        , Html.span [ Attr.class "text-sm" ] [ Html.text detail ]
+        [ Html.strong [ Attr.class "text-lg font-bold" ] (LinkedText.view links title)
+        , Html.span [ Attr.class "text-sm" ] (LinkedText.view links detail)
         ]
 
 
@@ -232,19 +266,19 @@ viewBeam { from, to } =
         []
 
 
-viewBlocks : Workout -> Html msg
-viewBlocks workout =
+viewBlocks : Links Route -> Workout -> Html msg
+viewBlocks links workout =
     Html.div [ Attr.class "flex flex-col gap-2 rounded-xl border-2 border-line p-3" ]
         (Html.p [ Attr.class "flex flex-wrap items-baseline justify-between gap-x-2" ]
-            [ Html.strong [ Attr.class "text-lg font-bold" ] [ Html.text workout.name ]
+            [ Html.strong [ Attr.class "text-lg font-bold" ] (LinkedText.view links workout.name)
             , Html.span [ Attr.class "text-sm" ] [ Html.text (minutes (Workout.totalSeconds workout)) ]
             ]
-            :: (Workout.blocks workout |> NonEmpty.toList |> List.map viewBlock)
+            :: (Workout.blocks workout |> NonEmpty.toList |> List.map (viewBlock links))
         )
 
 
-viewBlock : Block -> Html msg
-viewBlock { kind, prescription } =
+viewBlock : Links Route -> Block -> Html msg
+viewBlock links { kind, prescription } =
     Html.div
         [ Attr.class "flex flex-col gap-1.5 rounded-lg p-3"
         , Attr.class
@@ -256,12 +290,12 @@ viewBlock { kind, prescription } =
             )
         ]
         [ Html.p [ Attr.class "flex flex-wrap items-baseline justify-between gap-x-2" ]
-            [ Html.strong [ Attr.class "font-bold" ] [ Html.text (Block.kindName kind) ]
-            , Html.span [ Attr.class "text-sm" ] [ Html.text (Format.describe prescription.format) ]
+            [ Html.strong [ Attr.class "font-bold" ] [ LinkedText.viewName links { name = (kindWord kind).title, shownAs = Block.kindName kind } ]
+            , Html.span [ Attr.class "text-sm" ] (LinkedText.view links (Format.describe prescription.format))
             ]
         , Format.fixedRoundCount prescription.format |> Maybe.map viewTicks |> Maybe.withDefault (Html.text "")
         , Html.p [ Attr.class "text-sm" ]
-            [ Html.text (Prescription.roundRows 1 prescription |> List.map (\{ amount, name } -> amount ++ " " ++ name) |> String.join ", ") ]
+            (LinkedText.view links (Prescription.roundRows 1 prescription |> List.map (\{ amount, name } -> amount ++ " " ++ name) |> String.join ", "))
         ]
 
 
@@ -271,19 +305,19 @@ viewTicks count =
         (List.repeat count (Html.div [ Attr.class "h-3 flex-1 rounded-sm bg-accent" ] []))
 
 
-viewRounds : Prescription -> Html msg
-viewRounds prescription =
+viewRounds : Links Route -> Prescription -> Html msg
+viewRounds links prescription =
     let
         count : Int
         count =
             Format.fixedRoundCount prescription.format |> Maybe.withDefault 1
     in
     Html.ol [ Attr.class "flex flex-col gap-1.5 rounded-xl border-2 border-line p-3" ]
-        (List.range 1 count |> List.map (\number -> viewRound (hasRestAfter number prescription.format) number prescription))
+        (List.range 1 count |> List.map (\number -> viewRound links (hasRestAfter number prescription.format) number prescription))
 
 
-viewRound : Bool -> Int -> Prescription -> Html msg
-viewRound restFollows number prescription =
+viewRound : Links Route -> Bool -> Int -> Prescription -> Html msg
+viewRound links restFollows number prescription =
     let
         ( first, others ) =
             NonEmpty.getCycling (number - 1) prescription.rounds
@@ -291,9 +325,9 @@ viewRound restFollows number prescription =
     Html.li [ Attr.class "flex items-center gap-1 text-sm" ]
         [ Html.span [ Attr.class "w-16 shrink-0" ] [ Html.text ("Round " ++ String.fromInt number) ]
         , Html.div [ Attr.class "flex min-w-0 flex-1 flex-wrap gap-0.5 text-center text-xs leading-tight font-semibold" ]
-            (List.map (\{ target, exercise } -> viewStretch SetFill (Set.targetName target ++ " " ++ exercise.name)) (first :: others)
+            (List.map (\{ target, exercise } -> viewStretch links SetFill { name = exercise.name, shownAs = Set.targetName target ++ " " ++ exercise.name }) (first :: others)
                 ++ (if restFollows then
-                        [ viewStretch RestFill "Rest" ]
+                        [ viewStretch links RestFill { name = (Word.definition Glossary.rest).title, shownAs = "Rest" } ]
 
                     else
                         []
@@ -302,13 +336,13 @@ viewRound restFollows number prescription =
         ]
 
 
-viewStretch : Fill -> String -> Html msg
-viewStretch fill label =
-    Html.span
-        [ Attr.class "flex min-h-9 min-w-14 flex-1 items-center justify-center rounded p-0.5"
+viewStretch : Links Route -> Fill -> { name : String, shownAs : String } -> Html msg
+viewStretch links fill { name, shownAs } =
+    viewLinkedBox (Links.find name links)
+        [ Attr.class "flex min-h-11 min-w-14 flex-1 items-center justify-center rounded p-0.5"
         , Attr.class (fillClass fill)
         ]
-        [ Html.text label ]
+        [ Html.text shownAs ]
 
 
 hasRestAfter : Int -> Format -> Bool
@@ -348,15 +382,15 @@ viewPace format =
         )
 
 
-viewPaceLegend : Html msg
-viewPaceLegend =
+viewPaceLegend : Links Route -> Html msg
+viewPaceLegend links =
     Html.ul [ Attr.class "flex flex-wrap gap-x-4 gap-y-1 text-sm" ]
         ([ ( Bright, "Work" ), ( RestFill, "Rest" ), ( Faint, "Unfinished round" ), ( NotNeeded, "Time left" ) ]
             |> List.map
                 (\( fill, label ) ->
                     Html.li [ Attr.class "flex items-center gap-1.5" ]
                         [ Html.span [ Attr.class "size-4 rounded-sm", Attr.class (fillClass fill) ] []
-                        , Html.text label
+                        , Html.span [] (LinkedText.view links label)
                         ]
                 )
         )
@@ -395,15 +429,15 @@ paceOf format =
                 |> List.drop 1
 
 
-viewResult : BlockResult -> Html msg
-viewResult { attempt, score } =
+viewResult : Links Route -> BlockResult -> Html msg
+viewResult links { attempt, score } =
     Html.div [ Attr.class "flex flex-col gap-3 rounded-xl border-2 border-line p-4" ]
         [ Html.p [ Attr.class "flex items-center justify-between gap-2" ]
             [ Html.strong [ Attr.class "text-2xl font-bold tabular-nums" ] [ Html.text (Score.describe score) ]
             , Html.span [ Attr.class "rounded bg-warm-up px-2 py-1 font-bold text-on-warm-up" ]
-                [ Html.text (Attempt.ratingName (Attempt.rating attempt)) ]
+                (LinkedText.view links (Attempt.ratingName (Attempt.rating attempt)))
             ]
-        , viewLines
+        , viewLines links
             (Format.describe attempt.block.prescription.format
                 :: (case Prescription.overview (Attempt.prescriptionWithChanges attempt) of
                         EveryRound rows ->
@@ -418,38 +452,38 @@ viewResult { attempt, score } =
 
           else
             Html.p [ Attr.class "text-sm font-semibold" ]
-                [ Html.text
+                (LinkedText.view links
                     ("Changed: "
                         ++ (attempt.changes
                                 |> List.map (\( exercise, change ) -> exercise.name ++ " → " ++ String.toLower (Attempt.changeName change))
                                 |> String.join ", "
                            )
                     )
-                ]
+                )
         ]
 
 
-viewLines : List String -> Html msg
-viewLines lines =
+viewLines : Links Route -> List String -> Html msg
+viewLines links lines =
     Html.ul [ Attr.class "flex flex-col divide-y divide-line/40" ]
-        (List.map (\line -> Html.li [ Attr.class "py-1.5" ] [ Html.text line ]) lines)
+        (List.map (\line -> Html.li [ Attr.class "py-1.5" ] (LinkedText.view links line)) lines)
 
 
-viewWaysToFit : Exercise -> Html msg
-viewWaysToFit exercise =
+viewWaysToFit : Links Route -> Exercise -> Html msg
+viewWaysToFit links exercise =
     Html.dl [ Attr.class "flex flex-col gap-2" ]
-        [ viewWay "To prepare: a skill" (Exercise.skills exercise |> List.map .name) "A small exercise you practise before the bigger one."
-        , viewWay "For your level: a scaling" (List.map Exercise.scalingTitle exercise.scalings) "The same exercise made easier. A lighter load is a scaling too."
-        , viewWay "For your equipment: a substitute" (Exercise.substitutes exercise |> List.map .name) "Another exercise that does a similar job."
+        [ viewWay links "To prepare: a skill" (Exercise.skills exercise |> List.map .name) "A small exercise you practise before the bigger one."
+        , viewWay links "For your level: a scaling" (List.map Exercise.scalingTitle exercise.scalings) "The same exercise made easier. A lighter load is a scaling too."
+        , viewWay links "For your equipment: a substitute" (Exercise.substitutes exercise |> List.map .name) "Another exercise that does a similar job."
         ]
 
 
-viewWay : String -> List String -> String -> Html msg
-viewWay title examples explanation =
+viewWay : Links Route -> String -> List String -> String -> Html msg
+viewWay links title examples explanation =
     Html.div [ Attr.class "rounded-lg bg-pale p-4" ]
-        [ Html.dt [ Attr.class "text-sm font-semibold" ] [ Html.text title ]
-        , Html.dd [ Attr.class "text-xl font-bold" ] [ Html.text (String.join ", " examples) ]
-        , Html.dd [ Attr.class "text-sm" ] [ Html.text explanation ]
+        [ Html.dt [ Attr.class "text-sm font-semibold" ] (LinkedText.view links title)
+        , Html.dd [ Attr.class "text-xl font-bold" ] (LinkedText.view links (String.join ", " examples))
+        , Html.dd [ Attr.class "text-sm" ] (LinkedText.view links explanation)
         ]
 
 

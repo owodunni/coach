@@ -2,7 +2,6 @@ module Today.Filter exposing (Filter, TimeLimit(..), init, matches, toggleEquipm
 
 import Date exposing (Date)
 import Exercises.Equipment exposing (Equipment)
-import Timer.Format as Format
 import Workouts.Workout as Workout exposing (Company(..), Workout)
 
 
@@ -46,7 +45,7 @@ fitsIn limit workout =
             True
 
         Minutes minutes ->
-            Format.totalSeconds workout.format <= minutes * 60
+            Workout.totalSeconds workout <= minutes * 60
 
 
 workoutOfTheDay : Date -> Filter -> List Workout -> Maybe Workout

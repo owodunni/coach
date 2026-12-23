@@ -1,16 +1,15 @@
-module Workouts.Workout exposing (Company(..), Movement, Workout, doses, equipment)
+module Workouts.Workout exposing (Company(..), Workout, allParts, describe, equipment, totalSeconds)
 
 import Exercises.Equipment as Equipment exposing (Equipment)
-import Exercises.Exercise exposing (Exercise)
-import Timer.Format exposing (Format)
+import Timer.Format as Format
+import Workouts.Part as Part exposing (Part)
 
 
 type alias Workout =
     { id : String
     , name : String
     , company : Company
-    , format : Format
-    , movements : List Movement
+    , parts : ( Part, List Part )
     }
 
 
@@ -19,18 +18,33 @@ type Company
     | WithPartner
 
 
-type alias Movement =
-    { dose : String
-    , exercise : Exercise
-    }
+allParts : Workout -> List Part
+allParts { parts } =
+    Tuple.first parts :: Tuple.second parts
 
 
-doses : List Movement -> List ( String, String )
-doses =
-    List.map (\{ dose, exercise } -> ( dose, exercise.name ))
+totalSeconds : Workout -> Int
+totalSeconds workout =
+    allParts workout |> List.map (.format >> Format.totalSeconds) |> List.sum
 
 
 equipment : Workout -> List Equipment
 equipment workout =
-    Equipment.all
-        |> List.filter (\item -> List.any (.exercise >> .equipment >> List.member item) workout.movements)
+    let
+        needed : List Equipment
+        needed =
+            allParts workout |> List.concatMap .movements |> List.concatMap (.exercise >> .equipment)
+    in
+    Equipment.all |> List.filter (\item -> List.member item needed)
+
+
+describe : Workout -> String
+describe workout =
+    case workout.parts of
+        ( only, [] ) ->
+            Format.describe only.format
+
+        _ ->
+            (allParts workout |> List.map (.kind >> Part.kindName) |> String.join ", ")
+                ++ " · "
+                ++ Format.clockTime (totalSeconds workout)

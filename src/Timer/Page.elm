@@ -51,7 +51,7 @@ view model =
             , options =
                 [ amrap
                 , ForTime { rounds = 1, capSeconds = 15 * 60 }
-                , Emom { rounds = 10 }
+                , Emom { rounds = 10, everySeconds = 60 }
                 , Format.tabata
                 ]
                     |> List.map (\format -> { label = kindName format, chosen = kindName format == kindName model, onPress = FormatSet format })
@@ -90,8 +90,10 @@ viewSettings format =
         Amrap { seconds } ->
             [ duration "Time" 60 (\changed -> Amrap { seconds = changed }) seconds ]
 
-        Emom { rounds } ->
-            [ count "Minutes" (\changed -> Emom { rounds = changed }) rounds ]
+        Emom settings ->
+            [ count "Rounds" (\rounds -> Emom { settings | rounds = rounds }) settings.rounds
+            , duration "Every" 30 (\seconds -> Emom { settings | everySeconds = seconds }) settings.everySeconds
+            ]
 
         Intervals settings ->
             [ count "Rounds" (\rounds -> Intervals { settings | rounds = rounds }) settings.rounds

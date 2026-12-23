@@ -32,13 +32,18 @@ suite =
                 [ TimeChosen time, EquipmentToggled item, CompanyChosen WithPartner ]
                     |> List.foldl Page.update Page.init
                     |> Expect.equal { time = time, equipment = [ item ], company = WithPartner }
-        , Test.fuzz Fuzzers.workout "shows a workout for the company you chose" <|
-            \workout ->
+        , Test.fuzz2 Fuzzers.workout Fuzzers.part "shows a workout for the company you chose" <|
+            \workout part ->
+                let
+                    withoutEquipment : Workout
+                    withoutEquipment =
+                        { workout | parts = ( { part | movements = [] }, [] ) }
+                in
                 Page.init
                     |> Page.update (CompanyChosen WithPartner)
                     |> view
-                        [ { workout | name = "Alone", company = Solo, movements = [] }
-                        , { workout | name = "Together", company = WithPartner, movements = [] }
+                        [ { withoutEquipment | name = "Alone", company = Solo }
+                        , { withoutEquipment | name = "Together", company = WithPartner }
                         ]
                     |> Expect.all
                         [ Query.has [ Selector.text "Together" ]

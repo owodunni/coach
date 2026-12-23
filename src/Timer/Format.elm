@@ -7,7 +7,7 @@ module Timer.Format exposing (Format(..), clockTime, describe, explain, tabata, 
 type Format
     = ForTime { rounds : Int, capSeconds : Int }
     | Amrap { seconds : Int }
-    | Emom { rounds : Int }
+    | Emom { rounds : Int, everySeconds : Int }
     | Intervals { rounds : Int, workSeconds : Int, restSeconds : Int }
 
 
@@ -25,8 +25,8 @@ totalSeconds format =
         Amrap { seconds } ->
             seconds
 
-        Emom { rounds } ->
-            rounds * 60
+        Emom { rounds, everySeconds } ->
+            rounds * everySeconds
 
         Intervals { rounds, workSeconds, restSeconds } ->
             rounds * (workSeconds + restSeconds) - restSeconds
@@ -49,8 +49,12 @@ describe format =
         Amrap { seconds } ->
             "AMRAP " ++ clockTime seconds
 
-        Emom { rounds } ->
-            "EMOM " ++ clockTime (rounds * 60)
+        Emom { rounds, everySeconds } ->
+            if everySeconds == 60 then
+                "EMOM " ++ clockTime (rounds * 60)
+
+            else
+                "Every " ++ clockTime everySeconds ++ " × " ++ String.fromInt rounds
 
         Intervals { rounds, workSeconds, restSeconds } ->
             String.fromInt rounds ++ " × " ++ clockTime workSeconds ++ " work, " ++ clockTime restSeconds ++ " rest"
@@ -65,8 +69,12 @@ explain format =
         Amrap _ ->
             "Do as many rounds as you can before the clock runs out."
 
-        Emom _ ->
-            "Start the work at the top of every minute. What is left of the minute is your rest."
+        Emom { everySeconds } ->
+            if everySeconds == 60 then
+                "Start the work at the top of every minute. What is left of the minute is your rest."
+
+            else
+                "Start a new round every " ++ clockTime everySeconds ++ ". What is left of the round is your rest."
 
         Intervals _ ->
             "Work until the clock says rest, then be ready to go again."

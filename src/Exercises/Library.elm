@@ -1,7 +1,7 @@
-module Exercises.Library exposing (airSquat, all, boxJump, burpee, cleanAndJerk, deadlift, devilsPress, doubleUnder, dumbbellSnatch, find, gobletSquat, jumpingJack, kettlebellSwing, lunge, mountainClimber, plank, pullUp, pushUp, run, sitUp, thruster, toesToBar)
+module Exercises.Library exposing (airSquat, all, boxJump, burpee, cleanAndJerk, deadlift, devilsPress, doubleUnder, dumbbellSnatch, find, gobletSquat, hipHinge, jumpingJack, kettlebellSwing, lunge, mountainClimber, plank, pullUp, pushUp, run, scapPullUp, singleUnder, sitUp, thruster, toesToBar)
 
 import Exercises.Equipment exposing (Equipment(..))
-import Exercises.Exercise exposing (Exercise)
+import Exercises.Exercise exposing (Exercise, Skill(..), Substitute(..))
 
 
 all : List Exercise
@@ -26,6 +26,10 @@ all =
     , deadlift
     , thruster
     , cleanAndJerk
+    , hipHinge
+    , scapPullUp
+    , hangingKneeRaise
+    , singleUnder
     ]
 
 
@@ -45,6 +49,9 @@ airSquat =
         , "Send your hips back and down, keeping your heels on the floor and your chest up."
         , "Go below parallel, then stand until your hips are fully open."
         ]
+    , skills = []
+    , scalings = []
+    , substitutes = []
     }
 
 
@@ -57,8 +64,11 @@ pushUp =
     , steps =
         [ "Start in a plank with your hands just outside your shoulders."
         , "Lower until your chest touches the floor, elbows close to your body."
-        , "Press up without letting your hips sag. Drop to your knees if you need to."
+        , "Press up without letting your hips sag."
         ]
+    , skills = []
+    , scalings = [ "Drop to your knees." ]
+    , substitutes = []
     }
 
 
@@ -73,6 +83,9 @@ burpee =
         , "Lower your chest and thighs to the floor."
         , "Jump or step your feet in, then jump and clap overhead."
         ]
+    , skills = []
+    , scalings = []
+    , substitutes = []
     }
 
 
@@ -87,6 +100,9 @@ sitUp =
         , "Touch the floor behind your head."
         , "Sit up until your shoulders are over your hips and touch your toes."
         ]
+    , skills = []
+    , scalings = []
+    , substitutes = []
     }
 
 
@@ -101,6 +117,9 @@ lunge =
         , "Keep your front heel down and your chest up."
         , "Stand up fully before the next step."
         ]
+    , skills = []
+    , scalings = []
+    , substitutes = []
     }
 
 
@@ -115,6 +134,9 @@ mountainClimber =
         , "Drive one knee towards your chest, then switch."
         , "Keep your hips level and move quickly."
         ]
+    , skills = []
+    , scalings = []
+    , substitutes = []
     }
 
 
@@ -129,6 +151,9 @@ plank =
         , "Squeeze your glutes and brace your stomach."
         , "Breathe, and stop when your hips start to sag."
         ]
+    , skills = []
+    , scalings = []
+    , substitutes = []
     }
 
 
@@ -143,6 +168,9 @@ jumpingJack =
         , "Jump your feet apart while your hands meet overhead."
         , "Jump back and repeat at a steady pace."
         ]
+    , skills = []
+    , scalings = []
+    , substitutes = []
     }
 
 
@@ -157,6 +185,9 @@ run =
         , "Take short, quick steps that land under your hips."
         , "No room to run? Run in place for the same time."
         ]
+    , skills = []
+    , scalings = []
+    , substitutes = []
     }
 
 
@@ -169,8 +200,11 @@ pullUp =
     , steps =
         [ "Hang with your hands just outside your shoulders and your arms straight."
         , "Pull your elbows down until your chin is over the bar."
-        , "Lower with control. Use a band or jump if you need to."
+        , "Lower with control."
         ]
+    , skills = [ Skill scapPullUp ]
+    , scalings = [ "Loop a band over the bar and stand in it.", "Jump up and lower yourself slowly." ]
+    , substitutes = []
     }
 
 
@@ -183,8 +217,11 @@ toesToBar =
     , steps =
         [ "Hang with active shoulders."
         , "Pull your toes up until both touch the bar."
-        , "Bring your knees to your chest instead if you need to."
+        , "Lower your legs with control, without swinging."
         ]
+    , skills = [ Skill hangingKneeRaise ]
+    , scalings = [ "Bring your knees to your chest instead." ]
+    , substitutes = [ Substitute sitUp ]
     }
 
 
@@ -197,8 +234,11 @@ doubleUnder =
     , steps =
         [ "Keep your elbows in and turn the rope with your wrists."
         , "Jump a little higher than usual with straight legs."
-        , "Do twice as many single jumps if you do not have them yet."
+        , "Land softly on the balls of your feet."
         ]
+    , skills = [ Skill singleUnder ]
+    , scalings = [ "Do twice as many single-unders." ]
+    , substitutes = [ Substitute jumpingJack ]
     }
 
 
@@ -213,6 +253,9 @@ boxJump =
         , "Land softly with both feet fully on the box."
         , "Stand tall, then step down."
         ]
+    , skills = []
+    , scalings = [ "Step up instead of jumping." ]
+    , substitutes = []
     }
 
 
@@ -227,6 +270,9 @@ kettlebellSwing =
         , "Snap your hips open and let the bell float up."
         , "Keep your back flat and your arms relaxed."
         ]
+    , skills = [ Skill hipHinge ]
+    , scalings = []
+    , substitutes = []
     }
 
 
@@ -241,6 +287,9 @@ gobletSquat =
         , "Squat below parallel with your elbows inside your knees."
         , "Stand up without letting your chest drop."
         ]
+    , skills = []
+    , scalings = []
+    , substitutes = [ Substitute airSquat ]
     }
 
 
@@ -255,6 +304,9 @@ dumbbellSnatch =
         , "Jump and pull it close to your body."
         , "Catch it overhead with a straight arm. Switch arms every rep."
         ]
+    , skills = []
+    , scalings = []
+    , substitutes = []
     }
 
 
@@ -269,6 +321,9 @@ devilsPress =
         , "Swing the dumbbells back between your legs."
         , "Snap your hips and bring them overhead in one move."
         ]
+    , skills = []
+    , scalings = []
+    , substitutes = [ Substitute burpee ]
     }
 
 
@@ -283,6 +338,9 @@ deadlift =
         , "Grip the bar, lift your chest and brace."
         , "Push the floor away and keep the bar against your legs."
         ]
+    , skills = [ Skill hipHinge ]
+    , scalings = []
+    , substitutes = []
     }
 
 
@@ -297,6 +355,9 @@ thruster =
         , "Squat below parallel."
         , "Drive up hard and use the speed to press the bar overhead."
         ]
+    , skills = [ Skill airSquat ]
+    , scalings = []
+    , substitutes = []
     }
 
 
@@ -311,4 +372,75 @@ cleanAndJerk =
         , "Dip and drive the bar overhead."
         , "Stand with your arms straight before you lower it."
         ]
+    , skills = [ Skill hipHinge ]
+    , scalings = []
+    , substitutes = [ Substitute dumbbellSnatch ]
+    }
+
+
+hipHinge : Exercise
+hipHinge =
+    { id = "hip-hinge"
+    , name = "Hip hinges"
+    , equipment = []
+    , summary = "Fold at the hips with a flat back."
+    , steps =
+        [ "Stand tall with your hands on your hips and your knees soft."
+        , "Push your hips straight back until you feel the back of your legs, keeping your back flat."
+        , "Squeeze your glutes to stand up again."
+        ]
+    , skills = []
+    , scalings = []
+    , substitutes = []
+    }
+
+
+scapPullUp : Exercise
+scapPullUp =
+    { id = "scap-pull-up"
+    , name = "Scap pull-ups"
+    , equipment = [ PullUpBar ]
+    , summary = "The first bit of a pull-up, with straight arms."
+    , steps =
+        [ "Hang from the bar with your arms straight."
+        , "Pull your shoulders down, away from your ears, without bending your arms."
+        , "Hold for a moment, then sink back into the hang."
+        ]
+    , skills = []
+    , scalings = []
+    , substitutes = []
+    }
+
+
+hangingKneeRaise : Exercise
+hangingKneeRaise =
+    { id = "hanging-knee-raise"
+    , name = "Hanging knee raises"
+    , equipment = [ PullUpBar ]
+    , summary = "Hang from the bar and lift your knees to your chest."
+    , steps =
+        [ "Hang with active shoulders and your legs together."
+        , "Lift your knees above your hips."
+        , "Lower them slowly, without swinging."
+        ]
+    , skills = []
+    , scalings = []
+    , substitutes = []
+    }
+
+
+singleUnder : Exercise
+singleUnder =
+    { id = "single-under"
+    , name = "Single-unders"
+    , equipment = [ JumpRope ]
+    , summary = "The rope passes once under each jump."
+    , steps =
+        [ "Keep your elbows in and your hands at your hips."
+        , "Turn the rope with your wrists, not your arms."
+        , "Jump just high enough for the rope to pass."
+        ]
+    , skills = []
+    , scalings = []
+    , substitutes = []
     }

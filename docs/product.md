@@ -23,8 +23,9 @@ it.
 | ----------------------------------- | ----------------------------------------- |
 | The workout is on the whiteboard    | Workout of the day                        |
 | The coach explains it               | Briefing: every movement, with how-to     |
-| The coach leads a warm-up           | Not yet                                   |
-| The coach offers a lighter version  | Not yet, beyond hints in the exercises    |
+| The coach leads a warm-up           | In the workouts that have one             |
+| The coach teaches the skills        | In some workouts, and in the exercises    |
+| The coach offers a lighter version  | Scalings and substitutes, to read only    |
 | The clock on the wall               | Full-screen clock with beeps              |
 | The coach calls out rest and rounds | Shown and beeped, not yet spoken          |
 | Your score goes on the board        | Shown when the clock stops, not yet saved |
@@ -33,33 +34,21 @@ it.
 
 - **Today**, where the app starts: the workout of the day and the filters for
   time, equipment and company. The same filters give the same workout all day.
-- **Workout**, the briefing: the format, what it means, and the movements, each
-  linking to its exercise. Starts the clock.
-- **Clock**, full screen: ten seconds to get ready, then the time, the rounds
-  left (or done, in an AMRAP), and work or rest by colour. Beeps through the last
-  five seconds of every part. You tap when a round is done if the clock cannot
-  know. Ends with your result.
+- **Workout**, the briefing: every part with its format, what that means, and its
+  movements, each linking to its exercise. Starts the clock.
+- **Clock**, full screen, one part at a time: ten seconds to get ready, then the
+  time, the rounds left (or done, in an AMRAP), and work or rest by colour. Beeps
+  through the last five seconds of every phase. You tap when a round is done if the clock cannot
+  know. Ends with your result, and goes on to the next part. Pause to skip a part.
 - **Workouts**: every workout in the library, and the way to import.
 - **Import**: a place for pasting a workout as text. It is switched off until
   something can read real boards.
 - **Timer**: the same clock, set by hand, for anything else.
-- **Exercises**: every exercise the app knows, with how to do it and a link to
-  videos.
+- **Exercises**: every exercise the app knows, with how to do it, the skills
+  that prepare for it, scalings, substitutes and a link to videos.
 - **Settings**: which commit the web app and the Android app are from.
 
-## Words
-
-- **Exercise**: something the app can explain, such as a thruster. It knows the
-  equipment it needs.
-- **Movement**: an exercise in a workout, with a dose such as "21 at 43/30 kg".
-- **Workout**: a name, a format, and movements, for one person or for partners.
-- **Format**: how it is timed.
-  - **For time**: finish the work as fast as you can, under a cap.
-  - **AMRAP**: as many rounds as possible in a set time.
-  - **EMOM**: every minute on the minute.
-  - **Intervals**: work and rest in turn. Tabata is eight times 20 seconds of
-    work and 10 of rest.
-- **Library**: the exercises and workouts the app has.
+The words used here are defined in [language.md](language.md).
 
 ## Who it is for
 

@@ -1,7 +1,7 @@
 module Exercises.Page exposing (viewExercise, viewList)
 
 import Exercises.Equipment as Equipment
-import Exercises.Exercise exposing (Exercise)
+import Exercises.Exercise as Exercise exposing (Exercise)
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Route
@@ -14,11 +14,13 @@ import Url.Builder
 viewList : List Exercise -> Html msg
 viewList exercises =
     Screen.view "Exercises"
-        [ exercises
-            |> List.sortBy .name
-            |> List.map (\exercise -> { title = exercise.name, detail = exercise.summary, href = Route.toHref (Route.Exercise exercise.id) })
-            |> RowList.links
-        ]
+        [ exercises |> List.sortBy .name |> viewLinks ]
+
+
+viewLinks : List Exercise -> Html msg
+viewLinks =
+    List.map (\exercise -> { title = exercise.name, detail = exercise.summary, href = Route.toHref (Route.Exercise exercise.id) })
+        >> RowList.links
 
 
 viewExercise : Exercise -> Html msg
@@ -40,7 +42,28 @@ viewExercise exercise =
                 )
             ]
         , Link.external { label = "Find videos on YouTube", href = videoSearch exercise }
+        , viewUnlessEmpty "Skills to practise first" viewLinks (Exercise.skills exercise)
+        , viewUnlessEmpty "Make it easier" viewScalings exercise.scalings
+        , viewUnlessEmpty "Without the equipment" viewLinks (Exercise.substitutes exercise)
         ]
+
+
+viewUnlessEmpty : String -> (List a -> Html msg) -> List a -> Html msg
+viewUnlessEmpty title viewItems items =
+    if List.isEmpty items then
+        Html.text ""
+
+    else
+        Html.section [ Attr.class "flex flex-col gap-3" ]
+            [ Html.h2 [ Attr.class "text-xl font-bold" ] [ Html.text title ]
+            , viewItems items
+            ]
+
+
+viewScalings : List String -> Html msg
+viewScalings scalings =
+    Html.ul [ Attr.class "flex list-disc flex-col gap-2 pl-6" ]
+        (List.map (\scaling -> Html.li [] [ Html.text scaling ]) scalings)
 
 
 videoSearch : Exercise -> String

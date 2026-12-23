@@ -45,8 +45,8 @@ work format =
         Amrap { seconds } ->
             [ ( Work, 1, seconds ) ]
 
-        Emom { rounds } ->
-            List.range 1 rounds |> List.map (\round -> ( Work, round, 60 ))
+        Emom { rounds, everySeconds } ->
+            List.range 1 rounds |> List.map (\round -> ( Work, round, everySeconds ))
 
         Intervals { rounds, workSeconds, restSeconds } ->
             List.range 1 rounds

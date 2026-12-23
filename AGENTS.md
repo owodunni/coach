@@ -6,6 +6,21 @@ is Rust. `docs/product.md` says what it is for;
 build next; `docs/server.md` covers updates and the server. Take a finished task
 off the list in the same change.
 
+## Language
+
+We share one language for training: the same words in conversation, code, docs,
+tests and on the screen. **Read `docs/language.md` before you change anything
+about workouts, exercises, the clock or results.**
+
+- Name types, functions, messages and labels with its words, in its meaning. Its
+  "Words to avoid" lists the ones that mislead.
+- When the person you work with uses another word, say which of ours you take it
+  to mean, or ask. They may have found a better one.
+- For a new concept, or a word that does not fit, change that page first, then
+  `docs/language-map.html`, which draws it, and then the code. All in one change.
+- The types say what the page says. If they disagree, one of them is wrong: fix
+  it, do not work around it.
+
 ## Working here
 
 - Run `pnpm run check` before every commit; it must pass. CI runs the parts a
@@ -17,8 +32,6 @@ off the list in the same change.
   lists what you need first.
 - Never weaken a check to get green (disabling a rule, adding an ignore,
   loosening a config, skipping a test). Fix the code.
-- Use the words in `docs/language.md`, in code, docs and on the screen. For a new
-  concept, or a word that does not fit, change that page first.
 - Name things so the code explains itself instead of adding comments. Comment
   only what no name can say: a why, a constraint, a workaround.
 - Add Elm packages with `pnpm exec elm install <package>`; never edit `elm.json` by

@@ -12,7 +12,7 @@ external { label, href } =
         [ Attr.href href
         , Attr.target "_blank"
         , Attr.rel "noreferrer"
-        , Attr.class "flex min-h-11 items-center font-semibold text-accent underline"
+        , Attr.class "flex min-h-11 items-center link-action"
         ]
         [ Html.text label ]
 

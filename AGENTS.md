@@ -116,19 +116,22 @@ e2e/                what someone using the app sees, one spec per feature;
 
 - Tailwind utilities go in the Elm views. Markup used twice becomes a function
   in `UI/`, not a CSS class.
-- `src/style.css` is the design system; read `docs/design.md` before you change it.
-  Views use its roles and materials (`rounded-button`, `material-card`, `text-title`),
-  never a value from the palette. Tailwind's own colours, radii and shadows are off, so
-  `rounded-lg` does nothing. Every colour role has a dark value.
-- Draw icons with `UI/Icon.elm`.
-- Write class names out in full: Tailwind cannot find ones built from pieces.
+- **Read `docs/design.md` before you style anything.** `src/style.css` is the design
+  system: views use its roles and materials (`rounded-button`, `material-card`,
+  `text-title`), never a colour, size or shape of their own. It lists what `UI/` offers.
+- `lint:elm-review` reports every class that is neither in the design system nor only
+  places things, such as `rounded-lg`, `text-sm`, `border` or `bg-[#fff]`. Add a role;
+  do not add a look to the list in `review/src/DesignSystem.elm`.
+- Write class names out in full, inside `Attr.class`: Tailwind and the lint cannot find
+  ones built from pieces. Pass an `Html.Attribute msg` around, not a string.
 - Design for a phone first; touch targets are at least 44px (`min-h-11`).
 
 ## Testing
 
 - Every new behaviour gets a test: `tests/` (elm-test) for logic and views,
   `e2e/` (Playwright) for what someone using the app sees, a `tests` module
-  beside the code for Rust, and `*.test.ts` beside it in `.cloudflare/`.
+  beside the code for Rust, `*.test.ts` beside it in `.cloudflare/`, and
+  `review/tests/` for our own lint rules.
 - Write a property (`Test.fuzz`) when a rule needs no particular input: round
   trips, order not mattering, nothing lost, a rule that holds after any run of
   messages. Use an example test for a specific expected output.

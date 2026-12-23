@@ -22,6 +22,7 @@ import NoUnused.Modules
 import NoUnused.Parameters
 import NoUnused.Patterns
 import NoUnused.Variables
+import OnlyDesignSystemClasses
 import Review.Rule exposing (Rule)
 import Simplify
 
@@ -59,6 +60,9 @@ config =
     , NoUnused.Parameters.rule
     , NoUnused.Patterns.rule
     , NoUnused.Variables.rule
+
+    -- Design system
+    , OnlyDesignSystemClasses.rule
 
     -- Simplification
     , Simplify.rule Simplify.defaults

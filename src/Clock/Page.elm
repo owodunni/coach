@@ -338,13 +338,13 @@ viewSegment segment model =
         { colours =
             case segment.phase of
                 GetReady ->
-                    "bg-surface text-ink"
+                    Attr.class "bg-surface text-ink"
 
                 Work ->
-                    "bg-accent text-on-accent"
+                    Attr.class "bg-work text-on-work"
 
                 Rest ->
-                    "bg-rest text-on-rest"
+                    Attr.class "bg-rest text-on-rest"
         , title = phaseName segment.phase
         , detail = roundsText model
         , seconds = secondsShown segment model
@@ -391,7 +391,7 @@ viewCurrentOrNextRound model =
 viewOver : Links Route -> Model -> Html Msg
 viewOver links model =
     screen
-        { colours = "bg-surface text-ink"
+        { colours = Attr.class "bg-surface text-ink"
         , title = overTitle model
         , detail = roundsOutOfTotal model
         , seconds = secondsSinceStart model
@@ -486,24 +486,24 @@ viewNextBlock button model =
             Html.text ""
 
 
-screen : { colours : String, title : String, detail : String, seconds : Int } -> List (Html msg) -> Html msg
+screen : { colours : Html.Attribute msg, title : String, detail : String, seconds : Int } -> List (Html msg) -> Html msg
 screen { colours, title, detail, seconds } controls =
     Html.main_
         [ Attr.class "flex min-h-full flex-col items-center justify-between gap-6 px-4 py-8 landscape:flex-row landscape:justify-evenly landscape:py-4"
-        , Attr.class colours
+        , colours
         ]
         [ Html.div [ Attr.class "flex grow flex-col items-center justify-evenly gap-4 landscape:grow-0" ]
             [ Html.div [ Attr.class "flex flex-col items-center gap-1", Attr.attribute "role" "status" ]
-                [ Html.h1 [ Attr.class "text-4xl font-bold" ] [ Html.text title ]
-                , Html.p [ Attr.class "text-2xl" ] [ Html.text detail ]
+                [ Html.h1 [ Attr.class "text-clock-phase" ] [ Html.text title ]
+                , Html.p [ Attr.class "text-clock-rounds" ] [ Html.text detail ]
                 ]
             , Html.p
-                [ Attr.class "text-[30vw] leading-none font-bold tabular-nums landscape:text-[min(20vw,55vh)]"
+                [ Attr.class "text-clock tabular-nums"
                 , Attr.attribute "role" "timer"
                 ]
                 [ Html.text (Format.clockTime seconds) ]
             ]
-        , Html.div [ Attr.class "flex w-full max-w-md flex-col items-center gap-6 landscape:max-w-xs" ] controls
+        , Html.div [ Attr.class "flex w-full max-w-page flex-col items-center gap-6 landscape:max-w-clock-controls" ] controls
         ]
 
 

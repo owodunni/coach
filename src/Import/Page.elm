@@ -14,7 +14,7 @@ view links =
     Screen.view (Html.text "Import a workout")
         [ Screen.message (LinkedText.view links "Coming later: paste the workout from your box and run it here.")
         , Html.div [ Attr.class "flex flex-col gap-1" ]
-            [ Html.label [ Attr.for "board", Attr.class "font-medium" ] [ Html.text "Workout from your box" ]
+            [ Html.label [ Attr.for "board", Attr.class "font-label" ] [ Html.text "Workout from your box" ]
             , Html.textarea
                 [ Attr.id "board"
                 , Attr.rows 8

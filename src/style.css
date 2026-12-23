@@ -10,17 +10,32 @@
    other values. */
 
 @theme {
-  /* No defaults: what is not a role has no class. */
+  /* No defaults: what is not a role has no class. elm-review reports the classes that
+     Tailwind makes without a theme, such as rounded-full. */
   --color-*: initial;
   --radius-*: initial;
+  --text-*: initial;
+  --font-weight-*: initial;
+  --leading-*: initial;
+  --tracking-*: initial;
+  --container-*: initial;
   --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --text-shadow-*: initial;
+  --blur-*: initial;
+  --ease-*: initial;
+  --animate-*: initial;
 
   /* 1. Palette. Tailwind makes no classes from these, so no view can use them. */
   --palette-white: #ffffff;
+  --palette-white-15: #ffffff26;
+  --palette-white-20: #ffffff33;
   --palette-grey-50: #f7f7f5;
   --palette-grey-100: #eef1ef;
   --palette-grey-300: #b0b8b3;
   --palette-grey-500: #7d8580;
+  --palette-grey-500-40: #7d858066;
   --palette-grey-600: #565d59;
   --palette-grey-800: #1f2421;
   --palette-grey-900: #1c1f1d;
@@ -44,20 +59,25 @@
 
   /* 2. Roles: colour. Each has a dark value below. */
   --color-surface: var(--palette-grey-50);
-  --color-card: var(--palette-white);
+  --color-raised: var(--palette-white);
   --color-ink: var(--palette-grey-900);
   --color-ink-soft: var(--palette-grey-600);
   --color-line: var(--palette-grey-500);
+  --color-line-soft: var(--palette-grey-500-40);
   --color-accent: var(--palette-green-600);
   --color-on-accent: var(--palette-white);
+  --color-work: var(--palette-green-600);
+  --color-on-work: var(--palette-white);
   --color-rest: var(--palette-blue-700);
   --color-on-rest: var(--palette-white);
   --color-rest-soft: var(--palette-blue-100);
   --color-on-rest-soft: var(--palette-blue-900);
-  --color-field: var(--palette-green-600);
-  --color-on-field: var(--palette-white);
-  --color-on-field-score: var(--palette-yellow-300);
-  --color-pale: var(--palette-green-100);
+  --color-hero: var(--palette-green-600);
+  --color-on-hero: var(--palette-white);
+  --color-hero-faint: var(--palette-white-15);
+  --color-hero-beam: var(--palette-white-20);
+  --color-on-hero-score: var(--palette-yellow-300);
+  --color-accent-soft: var(--palette-green-100);
   --color-warm-up: var(--palette-yellow-400);
   --color-on-warm-up: var(--palette-grey-900);
   --color-set: var(--palette-red-600);
@@ -69,13 +89,16 @@
   --radius-button: 0.5rem;
   --radius-field: 0.5rem;
   --radius-choice: 1.5rem;
-  --radius-step: calc(infinity * 1px);
+  --radius-stepper: calc(infinity * 1px);
   --radius-tab: calc(infinity * 1px);
-  --radius-piece: 0.25rem;
+  --radius-drawing: 0.25rem;
 
   /* Roles: size. Nothing you tap may be smaller than min-h-11. */
   --spacing-control: 3rem;
   --spacing-tab: 3.5rem;
+  --spacing-icon: 1.5rem;
+  --container-page: 28rem;
+  --container-clock-controls: 20rem;
 
   /* Roles: text. */
   --text-title: 1.875rem;
@@ -87,17 +110,47 @@
   --text-section: 1.25rem;
   --text-section--line-height: calc(1.75 / 1.25);
   --text-section--font-weight: 700;
+  --text-card-title: 1.25rem;
+  --text-card-title--line-height: calc(1.75 / 1.25);
+  --text-card-title--font-weight: 600;
   --text-subsection: 1.125rem;
   --text-subsection--line-height: calc(1.75 / 1.125);
   --text-subsection--font-weight: 700;
+  --text-lead: 1.125rem;
+  --text-lead--line-height: calc(1.75 / 1.125);
+  --text-detail: 0.875rem;
+  --text-detail--line-height: calc(1.25 / 0.875);
   --text-button: 1rem;
   --text-button--line-height: 1.5;
   --text-button--font-weight: 600;
+  --text-value: 1.25rem;
+  --text-value--line-height: calc(1.75 / 1.25);
+  --text-value--font-weight: 700;
+  --text-score: 1.5rem;
+  --text-score--line-height: 1.25;
+  --text-score--font-weight: 700;
+  --text-drawing: 0.75rem;
+  --text-drawing--line-height: 1.25;
+  --text-drawing--font-weight: 600;
+  --text-icon: 1.25rem;
+  --text-icon--line-height: 1;
+  --text-icon-large: 1.5rem;
+  --text-icon-large--line-height: 1;
+  --text-clock: 30vw;
+  --text-clock--line-height: 1;
+  --text-clock--font-weight: 700;
+  --text-clock-phase: 2.25rem;
+  --text-clock-phase--line-height: calc(2.5 / 2.25);
+  --text-clock-phase--font-weight: 700;
+  --text-clock-rounds: 1.5rem;
+  --text-clock-rounds--line-height: calc(2 / 1.5);
+  --font-weight-label: 500;
+  --font-weight-strong: 600;
 
   /* Roles: transparency. */
   --opacity-disabled: 0.5;
 
-  /* Roles: icons. Text, or an image with url(). */
+  /* Roles: icons that are a character. UI/Icon.elm draws the others. */
   --icon-close: "✕";
   --icon-less: "−";
   --icon-more: "+";
@@ -107,20 +160,25 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --color-surface: var(--palette-grey-950);
-    --color-card: var(--palette-grey-800);
+    --color-raised: var(--palette-grey-800);
     --color-ink: var(--palette-grey-100);
     --color-ink-soft: var(--palette-grey-300);
     --color-line: var(--palette-grey-500);
+    --color-line-soft: var(--palette-grey-500-40);
     --color-accent: var(--palette-green-300);
     --color-on-accent: var(--palette-green-900);
+    --color-work: var(--palette-green-300);
+    --color-on-work: var(--palette-green-900);
     --color-rest: var(--palette-blue-300);
     --color-on-rest: var(--palette-blue-900);
     --color-rest-soft: var(--palette-blue-600);
     --color-on-rest-soft: var(--palette-white);
-    --color-field: var(--palette-green-700);
-    --color-on-field: var(--palette-white);
-    --color-on-field-score: var(--palette-yellow-300);
-    --color-pale: var(--palette-green-800);
+    --color-hero: var(--palette-green-700);
+    --color-on-hero: var(--palette-white);
+    --color-hero-faint: var(--palette-white-15);
+    --color-hero-beam: var(--palette-white-20);
+    --color-on-hero-score: var(--palette-yellow-300);
+    --color-accent-soft: var(--palette-green-800);
     --color-warm-up: var(--palette-yellow-500);
     --color-on-warm-up: var(--palette-grey-900);
     --color-set: var(--palette-red-500);
@@ -128,21 +186,28 @@
   }
 }
 
-/* 3. Materials. Each has its own roles, so that a platform can make its bars
+/* The clock is as large as the screen allows. */
+@media (orientation: landscape) {
+  :root {
+    --text-clock: min(20vw, 55vh);
+  }
+}
+
+/* 3. Materials. Each has its own values, so that a platform can make its bars
    see-through and leave its cards solid. */
 @layer theme {
   :root {
-    --card-fill: var(--color-card);
+    --card-fill: var(--color-raised);
     --card-border: 1px solid var(--color-line);
     --card-shadow: none;
     --card-backdrop: none;
 
-    --bar-fill: var(--color-card);
+    --bar-fill: var(--color-raised);
     --bar-border: 1px solid var(--color-line);
     --bar-shadow: none;
     --bar-backdrop: none;
 
-    --control-fill: var(--color-card);
+    --control-fill: var(--color-raised);
     --control-border: 1px solid var(--color-line);
     --control-shadow: none;
     --control-backdrop: none;
@@ -154,6 +219,17 @@
     --primary-border: none;
     --primary-shadow: none;
     --primary-backdrop: none;
+
+    --outline-border: 2px solid var(--color-line);
+    --empty-border: 2px dashed;
+    --separator: 1px solid var(--color-line-soft);
+
+    --link-word-line: underline 1px;
+    --link-title-line: underline;
+    --link-action-line: underline;
+    --tab-chosen-fill: var(--color-accent-soft);
+
+    --icon-stroke: 2;
   }
 }
 
@@ -197,6 +273,62 @@
   color: var(--color-on-accent);
   box-shadow: var(--primary-shadow);
   backdrop-filter: var(--primary-backdrop);
+}
+
+/* A group without a fill of its own. */
+@utility material-outline {
+  border: var(--outline-border);
+}
+
+/* Where something could have been. */
+@utility material-empty {
+  border: var(--empty-border);
+}
+
+/* A list with lines between what is in it. */
+@utility separated {
+  & > :not(:last-child) {
+    border-bottom: var(--separator);
+  }
+}
+
+/* Starts a new part, below a line. */
+@utility separated-above {
+  border-top: var(--outline-border);
+}
+
+/* One of our words, inside a text. */
+@utility link-word {
+  text-decoration: var(--link-word-line);
+  text-underline-offset: 4px;
+}
+
+/* A title that is a link. */
+@utility link-title {
+  text-decoration: var(--link-title-line);
+  text-underline-offset: 4px;
+}
+
+/* A link that stands alone. */
+@utility link-action {
+  color: var(--color-accent);
+  font-weight: var(--font-weight-strong);
+  text-decoration: var(--link-action-line);
+}
+
+/* Behind the icon of the tab you are on. */
+@utility tab-chosen {
+  background: var(--tab-chosen-fill);
+  color: var(--color-accent);
+}
+
+/* What UI/Icon.elm draws with. */
+@utility icon-lines {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--icon-stroke);
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 @utility icon-* {

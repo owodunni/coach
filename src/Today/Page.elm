@@ -92,7 +92,7 @@ viewDescription links workout =
 viewBlock : Links Route -> Block -> Html msg
 viewBlock links { kind, prescription } =
     Html.div [ Attr.class "flex flex-col gap-1" ]
-        [ Html.h3 [ Attr.class "font-semibold" ] [ LinkedText.viewWord links (WordFor.kind kind) (Block.kindName kind) ]
+        [ Html.h3 [ Attr.class "font-strong" ] [ LinkedText.viewWord links (WordFor.kind kind) (Block.kindName kind) ]
         , case Prescription.overview prescription of
             EveryRound rows ->
                 viewRows rows
@@ -119,7 +119,7 @@ viewFilter : Links Route -> Model -> Html Msg
 viewFilter links model =
     Html.details [ Attr.class "material-card rounded-card px-5" ]
         [ Html.summary [ Attr.class "min-h-12 cursor-pointer py-3" ]
-            [ Html.span [ Attr.class "font-semibold" ] [ Html.text "Filters" ]
+            [ Html.span [ Attr.class "font-strong" ] [ Html.text "Filters" ]
             , Html.span [ Attr.class "text-ink-soft" ] [ Html.text (" · " ++ summary model) ]
             ]
         , Html.div [ Attr.class "flex flex-col gap-5 pt-2 pb-5" ]

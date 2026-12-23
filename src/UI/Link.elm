@@ -24,6 +24,6 @@ icon link =
     Html.a
         [ Attr.href link.href
         , Attr.attribute "aria-label" link.label
-        , Attr.class "-mt-1 -mr-2.5 flex size-11 shrink-0 items-center justify-center rounded-lg text-ink-soft"
+        , Attr.class "flex size-11 shrink-0 items-center justify-center rounded-lg text-ink-soft"
         ]
         [ link.icon ]

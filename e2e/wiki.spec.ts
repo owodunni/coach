@@ -36,6 +36,14 @@ test("leads from a word to what it is made of, and back", async ({ page }) => {
   ).toBeVisible();
 });
 
+test("opens from the book on Today", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Wiki", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "The language of CrossFit" }),
+  ).toBeVisible();
+});
+
 test("links the words in a text to their pages", async ({ page }) => {
   await page.goto("/wiki/skill");
   await expect(

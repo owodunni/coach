@@ -1,9 +1,14 @@
-module UI.Icon exposing (calendar, clipboard, dumbbell, gear, stopwatch)
+module UI.Icon exposing (book, calendar, clipboard, dumbbell, gear, stopwatch)
 
 import Html exposing (Html)
 import Html.Attributes
 import Svg exposing (Svg)
 import Svg.Attributes as Attr
+
+
+book : Html msg
+book =
+    view [ line "M12 7v13M12 7c-2-2-5-2.5-9-2.5V17c4 0 7 .8 9 3 2-2.2 5-3 9-3V4.5c-4 0-7 .5-9 2.5" ]
 
 
 calendar : Html msg

@@ -41,8 +41,8 @@ Today, Workouts, Timer and Exercises are the tabs. The others open from inside a
 - **Wiki**: explains the language of CrossFit that the app is built on. It opens
   with an illustrated introduction, from a whole workout down to one set. Every word
   has an article: what it means, an example, what it is made of and where it is used.
-  It has no tab: you get there by tapping a linked word on any screen, and every
-  article leads to the introduction.
+  Opens from the book on Today, and its articles from the linked words on any screen.
+  Every article leads to the introduction.
 - **Settings**: which commit the web app and the Android app are from. Opens from
   the gear on Today.
 

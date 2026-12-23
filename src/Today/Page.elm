@@ -54,8 +54,10 @@ update msg model =
 
 view : Links Route -> Date -> List Workout -> Model -> Html Msg
 view links date workouts model =
-    Screen.viewWithCorner
-        (Link.icon { label = "Settings", icon = Icon.gear, href = Route.toHref Route.Settings })
+    Screen.viewWithIcons
+        [ Link.icon { label = "Wiki", icon = Icon.book, href = Route.toHref Route.Wiki }
+        , Link.icon { label = "Settings", icon = Icon.gear, href = Route.toHref Route.Settings }
+        ]
         (LinkedText.viewWord links (Word.definition Glossary.workoutOfTheDay) "Workout of the day")
         [ viewFilter links model
         , case Filter.workoutOfTheDay date model workouts of

@@ -1,4 +1,4 @@
-module UI.Screen exposing (card, message, view, viewWithCorner)
+module UI.Screen exposing (card, message, view, viewWithIcons)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -9,11 +9,11 @@ view title content =
     viewBelow (viewTitle title) content
 
 
-{-| With something small in the top right corner, beside the title.
+{-| With icons to tap in the top right corner. Their own padding keeps them off the title.
 -}
-viewWithCorner : Html msg -> Html msg -> List (Html msg) -> Html msg
-viewWithCorner corner title content =
-    viewBelow (Html.div [ Attr.class "flex items-start justify-between gap-2" ] [ viewTitle title, corner ]) content
+viewWithIcons : List (Html msg) -> Html msg -> List (Html msg) -> Html msg
+viewWithIcons icons title content =
+    viewBelow (Html.div [ Attr.class "flex items-start justify-between" ] [ viewTitle title, Html.div [ Attr.class "-mt-1 -mr-2.5 flex" ] icons ]) content
 
 
 viewTitle : Html msg -> Html msg

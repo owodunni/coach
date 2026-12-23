@@ -37,11 +37,12 @@ src/
     Library.elm     the workouts or exercises the app comes with
   Clock/Sound.elm   a port, played by Clock/sound.ts
   Builds/           updates and previews; Shell.elm is the port to updates.ts
+  Settings/         which commits are running
   UI/               controls that know nothing about any feature
   style.css         the theme
-src-tauri/src/      the Android shell; builds.rs picks the web code to show
+src-tauri/src/      the Android shell; builds.rs picks the web app to run
 server/             the Cloudflare Worker, tested beside the code
-cloudflare/         names previews, and signs the web build for the app
+.cloudflare/        names previews, and signs the web build for the app
 tests/              mirrors src/: src/A/B.elm is tested by tests/A/BTest.elm;
                     UI/ is tested through the pages that use it
 e2e/                what someone using the app sees, one spec per feature;
@@ -64,9 +65,9 @@ e2e/                what someone using the app sees, one spec per feature;
 - Make impossible states impossible: a custom type instead of several flags,
   and an opaque type with a `from...` function for a value that has rules
   (like `Clock.Timeline`).
-- When the web code starts to use a new Rust command, raise
-  `src-tauri/native-level.txt` by one. Never change or remove a released command:
-  downloaded web code runs on older and newer APKs.
+- When the web app starts to use a new Rust command, raise
+  `src-tauri/native-api-version.txt` by one. Never change or remove a released command:
+  a downloaded web app runs on older and newer APKs.
 - No check compares the two sides of a port. Change the Elm module, its `.ts` file
   and `elm.d.ts` together, and try it in the app.
 - Split a module when it holds a second concept, not when it gets long.

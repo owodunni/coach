@@ -2,6 +2,16 @@
 declare module "*.elm" {
   export type Cue = "countdown" | "go" | "rest" | "finished";
 
+  /** `BuildInfo` in `src-tauri/src/builds/bundle.rs`. */
+  export interface BuildInfo {
+    readonly commit: string;
+    readonly builtAt: number;
+    readonly nativeCommit: string;
+    readonly nativeChangedAt: number;
+    readonly nativeApiVersion: number;
+    readonly preview: string | null;
+  }
+
   export interface Notice {
     readonly kind:
       | "openingPreview"
@@ -16,6 +26,13 @@ declare module "*.elm" {
   export interface Ports {
     readonly buildNotices: {
       send: (notice: Notice) => void;
+    };
+    readonly runningBuilds: {
+      send: (builds: {
+        readonly webApp: BuildInfo;
+        /** Null in a browser. */
+        readonly apk: BuildInfo | null;
+      }) => void;
     };
     readonly acceptUpdate: {
       subscribe: (callback: () => void) => void;

@@ -1,33 +1,37 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { getCurrent, onOpenUrl } from "@tauri-apps/plugin-deep-link";
-import type { Ports } from "../Main.elm";
+import type { BuildInfo, Ports } from "../Main.elm";
 
 /** `Status` in `src-tauri/src/builds.rs`. */
 interface Status {
-  readonly apkChangedAt: number;
-  /** The one this APK was built for, or null for main and local builds. */
-  readonly apkPreview: string | null;
+  readonly apk: BuildInfo;
   readonly followsMain: boolean;
-  readonly nativeLevel: number;
-  readonly newestKnown: number;
+  readonly newestBuildSeen: number;
   readonly preview: string | null;
 }
 
-/** `BuildInfo` in `src-tauri/src/builds/bundle.rs`. */
-interface BuildInfo {
-  readonly builtAt: number;
-  readonly nativeChangedAt: number;
-  readonly nativeLevel: number;
-}
-
 /** `cloudflare.config.ts` serves main here, and each preview at a subdomain. */
-const site = "coach.jardoole.xyz";
+const site = "https://coach.jardoole.xyz";
+
+function addressOf(preview: string): string {
+  return `https://${preview}.coach.jardoole.xyz`;
+}
 
 /** `.github/workflows/android.yml` describes the newest APK there. */
 const newestApk =
   "https://api.github.com/repos/owodunni/coach/releases/tags/main-latest";
 
 const handledLinkKey = "handledPreviewLink";
+
+/** For the settings. The dev server has no `build.json`. */
+export async function tellRunningBuilds(ports: Ports): Promise<void> {
+  if (import.meta.env.DEV) {
+    return;
+  }
+  const webApp = await downloadInfo(location.origin);
+  const apk = isTauri() ? (await invoke<Status>("build_status")).apk : null;
+  ports.runningBuilds.send({ webApp, apk });
+}
 
 export function keepUpToDate(ports: Ports): void {
   // `tauri dev` shows the code on the computer, which no update should replace.
@@ -38,7 +42,7 @@ export function keepUpToDate(ports: Ports): void {
 
 async function start(ports: Ports): Promise<void> {
   ports.closePreview.subscribe(() => {
-    void invoke("leave_preview").then(showChosenBuild);
+    void showInstalledBuild();
   });
   await onOpenUrl((links) => {
     void openLink(ports, links[0]);
@@ -46,12 +50,15 @@ async function start(ports: Ports): Promise<void> {
   const status = await invoke<Status>("build_status");
 
   // Only now, so that a build that does not get this far is undone.
-  await invoke("confirm_build");
+  await invoke("confirm_started");
 
-  const { apkPreview } = status;
+  const apkPreview = status.apk.preview;
   if (apkPreview !== null) {
     ports.acceptUpdate.subscribe(() => {
-      void openBuild(ports, apkPreview, "update_now");
+      void openBuild(ports, apkPreview, async (signed) => {
+        await invoke("install_update", { signed });
+        await showInstalledBuild();
+      });
     });
   }
 
@@ -87,19 +94,21 @@ async function openLink(ports: Ports, link: string | undefined): Promise<void> {
     return;
   }
   sessionStorage.setItem(handledLinkKey, link);
-  await openBuild(ports, preview, "start_preview");
+  await openBuild(ports, preview, async (signed) => {
+    await invoke("start_preview", { signed });
+    reload();
+  });
 }
 
 async function openBuild(
   ports: Ports,
   preview: string,
-  command: "start_preview" | "update_now",
+  show: (signed: string) => Promise<void>,
 ): Promise<void> {
   ports.buildNotices.send({ kind: "openingPreview", preview });
   try {
-    const signed = await download(`${preview}.${site}`, "bundle.json");
-    await invoke(command, { signed: await signed.text() });
-    showChosenBuild();
+    const signed = await download(addressOf(preview), "bundle.json");
+    await show(await signed.text());
   } catch (error) {
     const kind = error === "needsNewApp" ? "needsNewApp" : "previewFailed";
     ports.buildNotices.send({ kind, preview });
@@ -112,10 +121,10 @@ async function offerUpdate(
   status: Status,
   preview: string,
 ): Promise<void> {
-  const newest = await downloadInfo(`${preview}.${site}`);
-  if (newest.builtAt > status.newestKnown) {
+  const newest = await downloadInfo(addressOf(preview));
+  if (newest.builtAt > status.newestBuildSeen) {
     const kind =
-      newest.nativeChangedAt > status.apkChangedAt
+      newest.nativeChangedAt > status.apk.nativeChangedAt
         ? "needsNewApp"
         : "updateReady";
     ports.buildNotices.send({ kind, preview });
@@ -126,8 +135,8 @@ async function offerUpdate(
 async function installNewestRelease(status: Status): Promise<void> {
   const newest = await downloadInfo(site);
   if (
-    newest.builtAt > status.newestKnown &&
-    newest.nativeLevel <= status.nativeLevel
+    newest.builtAt > status.newestBuildSeen &&
+    newest.nativeApiVersion <= status.apk.nativeApiVersion
   ) {
     const signed = await download(site, "bundle.json");
     await invoke("install_update", { signed: await signed.text() });
@@ -139,18 +148,18 @@ async function tellAboutNewApp(ports: Ports, status: Status): Promise<void> {
   const response = await fetch(newestApk);
   const release = (await response.json()) as { readonly body: string };
   const changedAt = /nativeChangedAt: (\d+)/.exec(release.body)?.[1];
-  if (Number(changedAt ?? 0) > status.apkChangedAt) {
+  if (Number(changedAt ?? 0) > status.apk.nativeChangedAt) {
     ports.buildNotices.send({ kind: "needsNewApp", preview: null });
   }
 }
 
-async function downloadInfo(host: string): Promise<BuildInfo> {
-  const response = await download(host, "build.json");
+async function downloadInfo(address: string): Promise<BuildInfo> {
+  const response = await download(address, "build.json");
   return (await response.json()) as BuildInfo;
 }
 
-async function download(host: string, file: string): Promise<Response> {
-  const response = await fetch(`https://${host}/${file}`, {
+async function download(address: string, file: string): Promise<Response> {
+  const response = await fetch(`${address}/${file}`, {
     cache: "no-store",
   });
   if (!response.ok) {
@@ -159,6 +168,11 @@ async function download(host: string, file: string): Promise<Response> {
   return response;
 }
 
-function showChosenBuild(): void {
+async function showInstalledBuild(): Promise<void> {
+  await invoke("show_installed");
+  reload();
+}
+
+function reload(): void {
   location.replace("/");
 }

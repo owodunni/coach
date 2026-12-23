@@ -6,7 +6,7 @@ import type { Plugin } from "vite";
 
 /**
  * Adds what the app downloads: every file of the site in one signed bundle. The
- * key comes from TAURI_SIGNING_PRIVATE_KEY and its _PASSWORD.
+ * private key comes from TAURI_SIGNING_PRIVATE_KEY and its _PASSWORD.
  */
 export function signedBuild(preview: string | null): Plugin {
   return {
@@ -49,7 +49,7 @@ export function signedBuild(preview: string | null): Plugin {
           this.emitFile({
             type: "asset",
             fileName: "open.html",
-            source: readFileSync("cloudflare/open.html", "utf8").replaceAll(
+            source: readFileSync(".cloudflare/open.html", "utf8").replaceAll(
               "PREVIEW_NAME",
               preview,
             ),
@@ -79,7 +79,7 @@ function sign(payload: string, publicKey: string): string {
   }
 }
 
-/** Keys and signatures are minisign's: a comment, then 2 bytes and the key's ID. */
+/** Each is a file in base64: a line of comment, then 2 bytes and the key's ID. */
 function keyId(file: string): Buffer {
   const [, line = ""] = Buffer.from(file, "base64").toString().split("\n");
   return Buffer.from(line, "base64").subarray(2, 10);

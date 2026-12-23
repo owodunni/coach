@@ -26,6 +26,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # vite.config.ts looks for the last native change
+          # Not GitHub's merge with main: the app shows the commit it was built from.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
@@ -131,7 +133,7 @@ jobs:
       - name: Name the APK after the preview
         env:
           PREVIEW_BRANCH: ${{ github.head_ref }}
-        run: echo "APK=coach-$(node cloudflare/preview-name.ts).apk" >> "$GITHUB_ENV"
+        run: echo "APK=coach-$(node .cloudflare/preview-name.ts).apk" >> "$GITHUB_ENV"
       - uses: actions/download-artifact@v8
         with:
           name: coach-debug.apk

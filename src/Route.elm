@@ -12,6 +12,7 @@ type Route
     | Exercise String
     | Timer
     | Clock
+    | Settings
 
 
 toHref : Route -> String
@@ -41,6 +42,9 @@ toHref route =
         Clock ->
             "/clock"
 
+        Settings ->
+            "/settings"
+
 
 fromUrl : Url -> Route
 fromUrl url =
@@ -65,6 +69,9 @@ fromUrl url =
 
         [ "", "clock" ] ->
             Clock
+
+        [ "", "settings" ] ->
+            Settings
 
         _ ->
             Today

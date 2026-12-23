@@ -5,8 +5,8 @@ import { cloudflare } from "@cloudflare/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, type Plugin } from "vite";
 import elm from "vite-plugin-elm";
-import { previewBeingBuilt } from "./cloudflare/preview-name.ts";
-import { signedBuild } from "./cloudflare/signed-build.ts";
+import { previewBeingBuilt } from "./.cloudflare/preview-name.ts";
+import { signedBuild } from "./.cloudflare/signed-build.ts";
 
 // Set by `tauri android dev` so that a phone can reach this computer.
 const tauriDevHost = process.env["TAURI_DEV_HOST"];
@@ -28,13 +28,13 @@ function fetchHistory(): void {
 }
 
 /** Along main only, because a merge brings commits older than the last APK. */
-function lastCommitTime(path: string): number {
-  const time = execFileSync(
+function lastCommit(path: string): { id: string; time: number } {
+  const [id = "", time] = execFileSync(
     "git",
-    ["log", "-1", "--first-parent", "--format=%ct", "--", path],
+    ["log", "-1", "--first-parent", "--format=%H %ct", "--", path],
     { cwd: import.meta.dirname, encoding: "utf8" },
-  );
-  return Number(time);
+  ).split(" ");
+  return { id, time: Number(time) };
 }
 
 /** Says which build this is, to `src-tauri/src/builds/bundle.rs` and `updates.ts`. */
@@ -44,17 +44,21 @@ function buildInfo(): Plugin {
     apply: "build",
     applyToEnvironment: ({ name }) => name === "client",
     generateBundle(): void {
-      const nativeLevel = readFileSync(
-        new URL("src-tauri/native-level.txt", import.meta.url),
+      const newest = lastCommit(".");
+      const newestNative = lastCommit("src-tauri");
+      const nativeApiVersion = readFileSync(
+        new URL("src-tauri/native-api-version.txt", import.meta.url),
         "utf8",
       );
       this.emitFile({
         type: "asset",
         fileName: "build.json",
         source: JSON.stringify({
-          builtAt: lastCommitTime("."),
-          nativeChangedAt: lastCommitTime("src-tauri"),
-          nativeLevel: Number(nativeLevel),
+          commit: newest.id,
+          builtAt: newest.time,
+          nativeCommit: newestNative.id,
+          nativeChangedAt: newestNative.time,
+          nativeApiVersion: Number(nativeApiVersion),
           preview,
         }),
       });

@@ -10,6 +10,11 @@ interface Status {
   readonly preview: string | null;
 }
 
+/** `build.json`, as `vite.config.ts` writes it. Rust leaves out the branch. */
+interface WebAppInfo extends BuildInfo {
+  readonly branch: string | null;
+}
+
 /** `cloudflare.config.ts` serves main here, and each preview at a subdomain. */
 const site = "https://coach.jardoole.xyz";
 
@@ -25,14 +30,43 @@ const releases = "https://api.github.com/repos/owodunni/coach/releases/tags";
 
 const handledLinkKey = "handledPreviewLink";
 
+/** Every preview has the same storage as Coach itself, so each can list the others. */
+const openedPreviewsKey = "openedPreviews";
+
 /** For the settings. The dev server has no `build.json`. */
 export async function tellRunningBuilds(ports: Ports): Promise<void> {
   if (import.meta.env.DEV) {
     return;
   }
   const webApp = await downloadInfo(location.origin);
-  const apk = isTauri() ? (await invoke<Status>("build_status")).apk : null;
-  ports.runningBuilds.send({ webApp, apk });
+  const status = isTauri() ? await invoke<Status>("build_status") : null;
+  const { preview: name, branch } = webApp;
+  ports.runningBuilds.send({
+    webApp,
+    apk: status?.apk ?? null,
+    preview:
+      name === null || branch === null
+        ? null
+        : { name, branch, canBeLeft: (status?.preview ?? null) !== null },
+    otherPreviews: openedPreviews().filter((opened) => opened !== name),
+  });
+}
+
+function openedPreviews(): string[] {
+  return JSON.parse(
+    localStorage.getItem(openedPreviewsKey) ?? "[]",
+  ) as string[];
+}
+
+function rememberPreview(preview: string): void {
+  saveOpenedPreviews([
+    preview,
+    ...openedPreviews().filter((opened) => opened !== preview),
+  ]);
+}
+
+function saveOpenedPreviews(previews: string[]): void {
+  localStorage.setItem(openedPreviewsKey, JSON.stringify(previews));
 }
 
 export function keepUpToDate(ports: Ports): void {
@@ -45,6 +79,13 @@ export function keepUpToDate(ports: Ports): void {
 async function start(ports: Ports): Promise<void> {
   ports.closePreview.subscribe(() => {
     void showInstalledBuild();
+  });
+  ports.openPreview.subscribe((preview) => {
+    void openPreview(ports, preview);
+  });
+  ports.forgetPreview.subscribe((preview) => {
+    saveOpenedPreviews(openedPreviews().filter((opened) => opened !== preview));
+    void tellRunningBuilds(ports);
   });
   await onOpenUrl((links) => {
     void openLink(ports, links[0]);
@@ -61,13 +102,6 @@ async function start(ports: Ports): Promise<void> {
         await invoke("install_update", { signed });
         await showInstalledBuild();
       });
-    });
-  }
-
-  if (status.preview !== null) {
-    ports.buildNotices.send({
-      kind: "showingPreview",
-      preview: status.preview,
     });
   }
 
@@ -96,8 +130,13 @@ async function openLink(ports: Ports, link: string | undefined): Promise<void> {
     return;
   }
   sessionStorage.setItem(handledLinkKey, link);
+  await openPreview(ports, preview);
+}
+
+async function openPreview(ports: Ports, preview: string): Promise<void> {
   await openBuild(ports, preview, async (signed) => {
     await invoke("start_preview", { signed });
+    rememberPreview(preview);
     reload();
   });
 }
@@ -172,9 +211,9 @@ async function tellAboutNewApp(ports: Ports, status: Status): Promise<void> {
   }
 }
 
-async function downloadInfo(address: string): Promise<BuildInfo> {
+async function downloadInfo(address: string): Promise<WebAppInfo> {
   const response = await download(address, "build.json");
-  return (await response.json()) as BuildInfo;
+  return (await response.json()) as WebAppInfo;
 }
 
 async function download(address: string, file: string): Promise<Response> {

@@ -13,11 +13,10 @@ suite =
     Test.describe "Builds.Notice"
         [ Test.fuzz Fuzz.string "reads what is told about a preview" <|
             \name ->
-                [ "openingPreview", "showingPreview", "previewFailed", "needsNewApp", "updateReady" ]
+                [ "openingPreview", "previewFailed", "needsNewApp", "updateReady" ]
                     |> List.map (\kind -> decode kind (Encode.string name))
                     |> Expect.equal
                         [ Just (OpeningPreview name)
-                        , Just (ShowingPreview name)
                         , Just (PreviewFailed name)
                         , Just (NeedsNewApp (OfPreview name))
                         , Just (UpdateReady name)
@@ -28,7 +27,7 @@ suite =
                     |> Expect.equal (Just (NeedsNewApp Latest))
         , Test.test "ignores a preview without a name" <|
             \_ ->
-                decode "showingPreview" Encode.null
+                decode "updateReady" Encode.null
                     |> Expect.equal Nothing
         , Test.test "finds the APK of a preview" <|
             \_ ->

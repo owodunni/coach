@@ -1,4 +1,4 @@
-port module Builds.Shell exposing (leavePreview, notices, running, updateNow)
+port module Builds.Shell exposing (forget, leavePreview, notices, open, running, updateNow)
 
 import Builds.Notice as Notice exposing (Notice)
 import Builds.Running as Running exposing (Running)
@@ -17,6 +17,12 @@ port acceptUpdate : () -> Cmd msg
 port closePreview : () -> Cmd msg
 
 
+port openPreview : String -> Cmd msg
+
+
+port forgetPreview : String -> Cmd msg
+
+
 notices : (Maybe Notice -> msg) -> Sub msg
 notices toMsg =
     buildNotices (Decode.decodeValue Notice.decoder >> Result.toMaybe >> toMsg)
@@ -30,6 +36,16 @@ running toMsg =
 leavePreview : Cmd msg
 leavePreview =
     closePreview ()
+
+
+open : String -> Cmd msg
+open =
+    openPreview
+
+
+forget : String -> Cmd msg
+forget =
+    forgetPreview
 
 
 updateNow : Cmd msg

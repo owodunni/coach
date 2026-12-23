@@ -12,6 +12,7 @@ interface Shell {
   readonly apkPreview?: string;
   readonly debugApk?: boolean;
   readonly link?: string;
+  readonly opened?: readonly string[];
   readonly preview?: string;
   readonly rejection?: string;
 }
@@ -23,6 +24,9 @@ interface Shell {
 async function openInApp(page: Page, shell: Shell = {}): Promise<void> {
   await page.addInitScript((shell) => {
     let shown = shell.preview ?? null;
+    if (shell.opened !== undefined) {
+      localStorage.setItem("openedPreviews", JSON.stringify(shell.opened));
+    }
     const answers: Record<string, () => unknown> = {
       build_status: () => ({
         apk: {
@@ -72,6 +76,26 @@ async function openInApp(page: Page, shell: Shell = {}): Promise<void> {
     });
   }, shell);
   await page.goto("/");
+}
+
+/** A preview's own build.json, which the tests' build of main does not have. */
+async function runPreview(page: Page): Promise<void> {
+  await page.route("**/build.json", (route) =>
+    route.fulfill({
+      json: {
+        commit: "1234567abcdef",
+        builtAt: 200,
+        nativeCommit: "fedcba7654321",
+        preview: "fix-timer",
+        branch: "fix/timer",
+      },
+    }),
+  );
+}
+
+async function openSettings(page: Page): Promise<void> {
+  await page.getByRole("link", { name: "Settings" }).click();
+  await expect(page.getByRole("heading", { name: "Web app" })).toBeVisible();
 }
 
 async function serve(page: Page, url: string, body: unknown): Promise<void> {
@@ -198,10 +222,66 @@ test("offers a new APK when the native code changed", async ({ page }) => {
 
 test("opens a preview from its link, and leaves it", async ({ page }) => {
   await serve(page, `${preview}/bundle.json`, "preview");
+  await runPreview(page);
   await openInApp(page, { link: "coach://preview/fix-timer" });
-  await expect(page.getByText("Preview of “fix-timer”")).toBeVisible();
+  // The preview starts after a reload, which would undo opening the settings.
+  await expect(async () => {
+    const starts = (await calls(page)).filter(
+      (call) => call === "confirm_started",
+    );
+    expect(starts).toHaveLength(2);
+  }).toPass({ timeout: 5000 });
+  await openSettings(page);
+  await expect(page.getByText("You are trying “fix-timer”.")).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Pull request" }),
+  ).toHaveAttribute(
+    "href",
+    "https://github.com/owodunni/coach/pull/fix%2Ftimer",
+  );
+
+  await page.unroute("**/build.json");
   await page.getByRole("button", { name: "Leave the preview" }).click();
-  await expect(page.getByText("Preview of “fix-timer”")).toBeHidden();
+  await expect(
+    page.getByRole("heading", { name: "Workout of the day" }),
+  ).toBeVisible();
+  await openSettings(page);
+  await expect(page.getByText("You are trying")).toBeHidden();
+  await expect(
+    page.getByRole("button", { name: "fix-timer", exact: true }),
+  ).toBeVisible();
+});
+
+test("the settings switch to a preview opened before", async ({ page }) => {
+  await serve(page, `${preview}/bundle.json`, "preview");
+  await openInApp(page, { opened: ["other", "fix-timer"] });
+  await openSettings(page);
+  await page.getByRole("button", { name: "fix-timer", exact: true }).click();
+  await expect(async () => {
+    expect(await calls(page)).toContain('start_preview "preview"');
+  }).toPass({ timeout: 5000 });
+});
+
+test("the settings forget a preview", async ({ page }) => {
+  await openInApp(page, { opened: ["other", "fix-timer"] });
+  await openSettings(page);
+  await page.getByRole("button", { name: "Forget fix-timer" }).click();
+  await expect(
+    page.getByRole("button", { name: "fix-timer", exact: true }),
+  ).toBeHidden();
+  await expect(
+    page.getByRole("button", { name: "other", exact: true }),
+  ).toBeVisible();
+});
+
+test("a preview in its own APK cannot be left", async ({ page }) => {
+  await runPreview(page);
+  await openInApp(page, { debugApk: true, apkPreview: "fix-timer" });
+  await openSettings(page);
+  await expect(page.getByRole("link", { name: "Pull request" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Leave the preview" }),
+  ).toBeHidden();
 });
 
 test("offers the APK of a preview that needs one", async ({ page }) => {
@@ -257,8 +337,22 @@ test("the settings show the commits of the APK", async ({ page }) => {
 for (const colorScheme of ["light", "dark"] as const) {
   test(`the notice is accessible in ${colorScheme} mode`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
-    await openInApp(page, { preview: "fix-timer" });
-    await expect(page.getByText("Preview of “fix-timer”")).toBeVisible();
+    await openInApp(page, { link: "coach://preview/fix-timer" });
+    await expect(page.getByText("Could not open the preview")).toBeVisible();
+    const accessibility = await new AxeBuilder({ page }).analyze();
+    expect(accessibility.violations).toEqual([]);
+  });
+
+  test(`the previews are accessible in ${colorScheme} mode`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    await runPreview(page);
+    await openInApp(page, { preview: "fix-timer", opened: ["other"] });
+    await openSettings(page);
+    await expect(
+      page.getByRole("button", { name: "Leave the preview" }),
+    ).toBeVisible();
     const accessibility = await new AxeBuilder({ page }).analyze();
     expect(accessibility.violations).toEqual([]);
   });

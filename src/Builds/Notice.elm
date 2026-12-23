@@ -7,7 +7,6 @@ import Json.Decode as Decode exposing (Decoder)
 -}
 type Notice
     = OpeningPreview String
-    | ShowingPreview String
     | PreviewFailed String
     | NeedsNewApp Apk
     | UpdateReady String
@@ -42,9 +41,6 @@ decoder =
                 case notice of
                     ( "openingPreview", Just name ) ->
                         Decode.succeed (OpeningPreview name)
-
-                    ( "showingPreview", Just name ) ->
-                        Decode.succeed (ShowingPreview name)
 
                     ( "previewFailed", Just name ) ->
                         Decode.succeed (PreviewFailed name)

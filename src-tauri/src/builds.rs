@@ -19,9 +19,8 @@ use tauri::{
 
 use bundle::{BuildInfo, Bundle, Rejected, Verifier};
 
-/// Raise it by one when the web app starts to use a new command, or when the format of
-/// `bundle.signed` changes: a web app is only installed in an APK of at least its
-/// version. `vite.config.ts` reads it from here.
+/// Raise it by one when the web app starts to use a new command, or `bundle.signed`
+/// changes format: older APKs then refuse the web app. `vite.config.ts` reads it.
 const NATIVE_API_VERSION: u32 = 2;
 
 /// A web app downloaded to replace the one in the APK at the next start. It does

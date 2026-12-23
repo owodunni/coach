@@ -47,10 +47,9 @@ impl Bundle {
         let mut files = HashMap::new();
         for index in 0..zip.len() {
             let mut file = zip.by_index(index).ok()?;
-            let path = format!("/{}", file.name().ok()?);
             let mut content = Vec::new();
             file.read_to_end(&mut content).ok()?;
-            files.insert(path, content);
+            files.insert(format!("/{}", file.name().ok()?), content);
         }
         let info = serde_json::from_slice(files.get(BUILD_INFO)?).ok()?;
         Some(Self { info, files })
@@ -68,13 +67,6 @@ pub enum Rejected {
     NoStorage,
 }
 
-/// The signature comes on a line before the zip, so that nothing is unzipped
-/// before it is checked.
-struct Signed<'a> {
-    signature: Signature,
-    zip: &'a [u8],
-}
-
 /// Tells who signed a bundle. Only main can sign with the release key; any branch
 /// can sign with the preview key.
 pub struct Verifier {
@@ -84,20 +76,21 @@ pub struct Verifier {
 
 impl Verifier {
     pub fn of_this_apk() -> Self {
-        let decode = |file| decode_key(file).expect("the .pub files hold public keys");
+        let decode = |file: &[u8]| decode_key(file).expect("the .pub files hold public keys");
         Self {
-            release_pub_key: decode(include_str!("../../releases.pub")),
-            preview_pub_key: decode(include_str!("../../previews.pub")),
+            release_pub_key: decode(include_bytes!("../../releases.pub")),
+            preview_pub_key: decode(include_bytes!("../../previews.pub")),
         }
     }
 
     pub fn open(&self, signed: &[u8]) -> Result<Bundle, Rejected> {
-        let signed = Signed::split(signed).ok_or(Rejected::Unreadable)?;
-        let is_release = signed.is_by(&self.release_pub_key);
-        if !is_release && !signed.is_by(&self.preview_pub_key) {
+        let (signature, zip) = split(signed).ok_or(Rejected::Unreadable)?;
+        let is_signed_by = |key: &PublicKey| key.verify(zip, &signature, false).is_ok();
+        let is_release = is_signed_by(&self.release_pub_key);
+        if !is_release && !is_signed_by(&self.preview_pub_key) {
             return Err(Rejected::BadSignature);
         }
-        let bundle = Bundle::unzip(signed.zip).ok_or(Rejected::Unreadable)?;
+        let bundle = Bundle::unzip(zip).ok_or(Rejected::Unreadable)?;
         if bundle.info.preview.is_none() != is_release {
             return Err(Rejected::BadSignature);
         }
@@ -105,28 +98,20 @@ impl Verifier {
     }
 }
 
-impl<'a> Signed<'a> {
-    fn split(signed: &'a [u8]) -> Option<Self> {
-        let end = signed.iter().position(|&byte| byte == b'\n')?;
-        let line = str::from_utf8(&signed[..end]).ok()?;
-        Some(Self {
-            signature: Signature::decode(&decode_text(line)?).ok()?,
-            zip: &signed[end + 1..],
-        })
-    }
-
-    fn is_by(&self, key: &PublicKey) -> bool {
-        key.verify(self.zip, &self.signature, false).is_ok()
-    }
+/// The signature is outside the zip, so that nothing is unzipped before it is checked.
+fn split(signed: &[u8]) -> Option<(Signature, &[u8])> {
+    let end = signed.iter().position(|&byte| byte == b'\n')?;
+    let signature = Signature::decode(&decode_text(&signed[..end])?).ok()?;
+    Some((signature, &signed[end + 1..]))
 }
 
-fn decode_key(file: &str) -> Option<PublicKey> {
+fn decode_key(file: &[u8]) -> Option<PublicKey> {
     PublicKey::decode(&decode_text(file)?).ok()
 }
 
 /// `tauri signer` writes its keys and signatures as text in base64.
-fn decode_text(base64: &str) -> Option<String> {
-    let bytes = BASE64_STANDARD.decode(base64.trim()).ok()?;
+fn decode_text(base64: &[u8]) -> Option<String> {
+    let bytes = BASE64_STANDARD.decode(base64.trim_ascii()).ok()?;
     String::from_utf8(bytes).ok()
 }
 

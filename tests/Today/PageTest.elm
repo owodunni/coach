@@ -13,6 +13,7 @@ import Test.Html.Selector as Selector
 import Timer.Format exposing (Format(..))
 import Today.Filter exposing (TimeLimit(..))
 import Today.Page as Page exposing (Msg(..))
+import Wiki.Links as Links
 import Workouts.Block exposing (MainBlock, MainKind(..))
 import Workouts.Set as Set
 import Workouts.Workout exposing (Company(..), Workout)
@@ -82,5 +83,5 @@ airSquats =
 
 view : List Workout -> Page.Model -> Query.Single Msg
 view workouts model =
-    Page.view (Date.fromRataDie 1) workouts model
+    Page.view (Links.fromNames []) (Date.fromRataDie 1) workouts model
         |> Query.fromHtml

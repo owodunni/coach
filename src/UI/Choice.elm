@@ -5,10 +5,10 @@ import Html.Attributes as Attr
 import Html.Events as Events
 
 
-view : { title : String, options : List { label : String, chosen : Bool, onPress : msg } } -> Html msg
+view : { title : Html msg, options : List { label : String, chosen : Bool, onPress : msg } } -> Html msg
 view { title, options } =
     Html.fieldset []
-        [ Html.legend [ Attr.class "mb-2 font-medium" ] [ Html.text title ]
+        [ Html.legend [ Attr.class "mb-2 font-medium" ] [ title ]
         , Html.div [ Attr.class "flex flex-wrap gap-2" ] (List.map viewOption options)
         ]
 

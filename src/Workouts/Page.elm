@@ -6,13 +6,18 @@ import Exercises.Exercise exposing (Exercise)
 import Html exposing (Html)
 import Html.Attributes as Attr
 import NonEmpty exposing (NonEmpty)
-import Route
+import Route exposing (Route)
 import Timer.Format as Format
 import UI.Button as Button
 import UI.Choice as Choice
 import UI.RowList as RowList
 import UI.Screen as Screen
-import Workouts.Attempt as Attempt exposing (Attempt, Change)
+import Wiki.Glossary as Glossary
+import Wiki.LinkedText as LinkedText
+import Wiki.Links exposing (Links)
+import Wiki.Word as Word
+import Wiki.WordFor as WordFor
+import Workouts.Attempt as Attempt exposing (Attempt, Change, Rating(..))
 import Workouts.Block as Block exposing (Block)
 import Workouts.Prescription as Prescription exposing (Overview(..), Prescription, Row)
 import Workouts.Workout as Workout exposing (Company(..), Workout)
@@ -70,46 +75,67 @@ placeOf workout blockNumber exercise =
     ( workout.id, blockNumber, exercise.id )
 
 
-viewList : List Workout -> Html msg
-viewList workouts =
-    Screen.view "Workouts"
+viewList : Links Route -> List Workout -> Html msg
+viewList links workouts =
+    Screen.view (LinkedText.viewWord links (Word.definition Glossary.workout) "Workouts")
         [ Button.link { label = "Import a workout", href = Route.toHref Route.Import }
         , workouts
-            |> List.map (\workout -> { title = workout.name, detail = detail workout, href = Route.toHref (Route.Workout workout.id) })
+            |> List.map (\workout -> { title = workout.name, detail = String.join " · " (Workout.describe workout :: needs workout), href = Route.toHref (Route.Workout workout.id) })
             |> RowList.links
         ]
 
 
-detail : Workout -> String
-detail workout =
-    [ [ Workout.describe workout ]
-    , List.map Equipment.name (Workout.equipment workout)
-    , case workout.company of
-        Solo ->
-            []
+needs : Workout -> List String
+needs workout =
+    List.map Equipment.name (Workout.equipment workout)
+        ++ (case workout.company of
+                Solo ->
+                    []
 
-        WithPartner ->
-            [ "With a partner" ]
-    ]
-        |> List.concat
-        |> String.join " · "
+                WithPartner ->
+                    [ "With a partner" ]
+           )
 
 
-viewBriefing : Workout -> Model -> Html Msg
-viewBriefing workout model =
-    Screen.view workout.name
-        [ Html.p [ Attr.class "font-semibold" ] [ Html.text (detail workout) ]
+viewBriefing : Links Route -> Workout -> Model -> Html Msg
+viewBriefing links workout model =
+    Screen.view (Html.text workout.name)
+        [ Html.p [ Attr.class "font-semibold" ] (Html.text (Workout.describe workout) :: viewNeeds links workout)
         , Html.div [ Attr.class "flex flex-col gap-8" ]
             (numberedBlocks workout
                 |> NonEmpty.toList
-                |> List.map (\( number, block ) -> viewBlock (placeOf workout number) (startAttempt workout number block model) model)
+                |> List.map (\( number, block ) -> viewBlock links (placeOf workout number) (startAttempt workout number block model) model)
             )
         , Button.primary { label = "Start the clock", onPress = StartPressed workout }
         ]
 
 
-viewBlock : (Exercise -> Place) -> Attempt -> Model -> Html Msg
-viewBlock toPlace attempt model =
+viewNeeds : Links Route -> Workout -> List (Html msg)
+viewNeeds links workout =
+    let
+        equipment : List (Html msg)
+        equipment =
+            case Workout.equipment workout of
+                [] ->
+                    []
+
+                needed ->
+                    [ needed |> List.map Equipment.name |> String.join ", " |> LinkedText.viewWord links (Word.definition Glossary.equipment) ]
+
+        company : List (Html msg)
+        company =
+            case workout.company of
+                Solo ->
+                    []
+
+                WithPartner ->
+                    [ LinkedText.viewWord links (Word.definition Glossary.company) "With a partner" ]
+    in
+    List.concatMap (\need -> [ Html.text " · ", need ]) (equipment ++ company)
+
+
+viewBlock : Links Route -> (Exercise -> Place) -> Attempt -> Model -> Html Msg
+viewBlock links toPlace attempt model =
     let
         { block } =
             attempt
@@ -119,9 +145,9 @@ viewBlock toPlace attempt model =
     in
     Html.section [ Attr.class "flex flex-col gap-3" ]
         [ Html.div [ Attr.class "flex flex-col gap-1" ]
-            [ Html.h2 [ Attr.class "text-xl font-bold" ] [ Html.text (Block.kindName block.kind) ]
-            , Html.p [ Attr.class "font-medium" ] [ Html.text (Format.describe format) ]
-            , Html.p [ Attr.class "text-ink-soft" ] [ Html.text (Format.explain format) ]
+            [ Html.h2 [ Attr.class "text-xl font-bold" ] [ LinkedText.viewWord links (WordFor.kind block.kind) (Block.kindName block.kind) ]
+            , Html.p [ Attr.class "font-medium" ] [ LinkedText.viewWord links (WordFor.format format) (Format.describe format) ]
+            , Html.p [ Attr.class "text-ink-soft" ] (LinkedText.view links (Format.explain format))
             ]
         , viewRounds (Attempt.prescriptionWithChanges attempt)
         , case Attempt.changeableExercises block of
@@ -135,9 +161,25 @@ viewBlock toPlace attempt model =
                         , Html.span [ Attr.class "text-ink-soft" ] [ Html.text " · Change an exercise" ]
                         ]
                     , Html.div [ Attr.class "flex flex-col gap-5 pt-2 pb-4" ]
-                        (changeable |> List.map (\( exercise, changes ) -> viewChanges (toPlace exercise) exercise changes model))
+                        (viewRating links (Attempt.rating attempt)
+                            :: List.map (\( exercise, changes ) -> viewChanges (toPlace exercise) exercise changes model) changeable
+                        )
                     ]
         ]
+
+
+viewRating : Links Route -> Rating -> Html msg
+viewRating links rating =
+    let
+        { title, summary } =
+            case rating of
+                Rx ->
+                    Word.definition Glossary.rx
+
+                Scaled ->
+                    Word.definition Glossary.scaled
+    in
+    Html.p [ Attr.class "text-ink-soft" ] (LinkedText.view links (title ++ ". " ++ summary))
 
 
 viewChanges : Place -> Exercise -> List Change -> Model -> Html Msg
@@ -148,7 +190,7 @@ viewChanges place exercise changes model =
             Dict.get place model
     in
     Choice.view
-        { title = exercise.name
+        { title = Html.text exercise.name
         , options =
             (( "As prescribed", Nothing ) :: List.map (\change -> ( Attempt.changeName change, Just change )) changes)
                 |> List.map (\( label, change ) -> { label = label, chosen = chosen == change, onPress = ChangeChosen place change })

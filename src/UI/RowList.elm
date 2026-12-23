@@ -1,4 +1,4 @@
-module UI.RowList exposing (amounts, link, links, view)
+module UI.RowList exposing (amounts, labelled, link, links, view)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -24,14 +24,16 @@ view rows =
 
 
 amounts : List ( String, String ) -> Html msg
-amounts rows =
+amounts =
+    List.map (\( amount, name ) -> { label = Html.text amount, content = [ Html.text name ] }) >> labelled
+
+
+labelled : List { label : Html msg, content : List (Html msg) } -> Html msg
+labelled rows =
     Html.ul [ Attr.class "flex flex-col gap-1 text-lg" ]
         (List.map
-            (\( amount, name ) ->
-                Html.li []
-                    [ Html.strong [] [ Html.text amount ]
-                    , Html.text (" " ++ name)
-                    ]
+            (\{ label, content } ->
+                Html.li [] (Html.strong [] [ label ] :: Html.text " " :: content)
             )
             rows
         )

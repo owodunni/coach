@@ -70,7 +70,7 @@ test("fits a narrow phone, tabs included on a narrow phone", async ({
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/wiki");
   const tabs = page.getByRole("navigation");
-  await expect(tabs.getByRole("link")).toHaveCount(5);
+  await expect(tabs.getByRole("link")).toHaveCount(6);
   const wiki = page.getByRole("main");
   expect(await wiki.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
     true,

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { skip } from "./clockTime.ts";
 
 test("goes from the workout of the day to the clock and back", async ({
   page,
@@ -12,6 +13,87 @@ test("goes from the workout of the day to the clock and back", async ({
   await expect(page.getByRole("heading", { name: "Get ready" })).toBeVisible();
   await expect(page.getByRole("navigation")).toBeHidden();
   await page.getByRole("button", { name: "Stop" }).click();
+  await expect(
+    page.getByRole("button", { name: "Start the clock" }),
+  ).toBeVisible();
+});
+
+for (const { address, folded = [], links } of [
+  {
+    address: "/",
+    folded: ["Filters"],
+    links: {
+      "Workout of the day": "workout-of-the-day",
+      "Time you have": "filter",
+      "Equipment you have": "equipment",
+      "Who is training": "company",
+    },
+  },
+  { address: "/workouts", links: { Workouts: "workout" } },
+  {
+    address: "/workouts/heavy-fives",
+    links: {
+      "Warm-up": "warm-up",
+      Skill: "skill-block",
+      Strength: "strength",
+      Metcon: "metcon",
+      Barbell: "equipment",
+    },
+  },
+  {
+    address: "/workouts/core-forty",
+    links: { "10 × 0:40 work, 0:20 rest": "intervals", rest: "rest" },
+  },
+  {
+    address: "/workouts/heavy-air",
+    folded: ["Change an exercise"],
+    links: { Rx: "rx" },
+  },
+  { address: "/workouts/quick-pair", links: { "With a partner": "company" } },
+  { address: "/import", links: { workout: "workout", box: "box" } },
+  { address: "/exercises", links: { Exercises: "exercise" } },
+  {
+    address: "/exercises/double-under",
+    links: {
+      Equipment: "equipment",
+      "Skills to practise first": "skill",
+      "Make it easier": "scaling",
+      "Without the equipment": "substitute",
+    },
+  },
+  {
+    address: "/timer",
+    links: { Timer: "timer", Format: "format", AMRAP: "amrap" },
+  },
+  { address: "/settings", links: { workouts: "workout" } },
+]) {
+  test(`${address} links its words to the wiki`, async ({ page }) => {
+    await page.goto(address);
+    for (const title of folded) await page.getByText(title).click();
+    for (const [name, article] of Object.entries(links))
+      await expect(
+        page.getByRole("main").getByRole("link", { name, exact: true }).first(),
+      ).toHaveAttribute("href", `/wiki/${article}`);
+  });
+}
+
+test("keeps your score while you read about it in the wiki", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto("/workouts/cindy");
+  await page.getByRole("button", { name: "Start the clock" }).click();
+  await skip(page, 60_000);
+  await expect(page.getByRole("link")).toHaveCount(0);
+  await page.getByRole("button", { name: "Round done" }).click();
+  await skip(page, 1_200_000);
+  await page.getByLabel("Extra reps").fill("12");
+  await page.getByRole("link", { name: "Rx" }).click();
+  await expect(page.getByRole("heading", { name: "Rx" })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByText("1 round + 12, Rx")).toBeVisible();
+  await expect(page.getByLabel("Extra reps")).toHaveValue("12");
+  await page.getByRole("button", { name: "Done" }).click();
   await expect(
     page.getByRole("button", { name: "Start the clock" }),
   ).toBeVisible();

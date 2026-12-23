@@ -2,11 +2,17 @@ module Timer.Page exposing (Effect(..), Model, Msg(..), init, update, view)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
+import Route exposing (Route)
 import Timer.Format as Format exposing (Format(..))
 import UI.Button as Button
 import UI.Choice as Choice
 import UI.Screen as Screen
 import UI.Stepper as Stepper
+import Wiki.Glossary as Glossary
+import Wiki.LinkedText as LinkedText
+import Wiki.Links exposing (Links)
+import Wiki.Word as Word
+import Wiki.WordFor as WordFor
 
 
 type alias Model =
@@ -43,11 +49,11 @@ amrap =
     Amrap { seconds = 12 * 60 }
 
 
-view : Model -> Html Msg
-view model =
-    Screen.view "Timer"
+view : Links Route -> Model -> Html Msg
+view links model =
+    Screen.view (LinkedText.viewWord links (Word.definition Glossary.timer) "Timer")
         [ Choice.view
-            { title = "Format"
+            { title = LinkedText.viewWord links (Word.definition Glossary.format) "Format"
             , options =
                 [ amrap
                 , ForTime { rounds = 1, capSeconds = 15 * 60 }
@@ -55,75 +61,64 @@ view model =
                 , Emom { rounds = 10, everySeconds = 60 }
                 , Format.tabata
                 ]
-                    |> List.map (\format -> { label = formatName format, chosen = formatName format == formatName model, onPress = FormatSet format })
+                    |> List.map (\format -> { label = Format.name format, chosen = Format.name format == Format.name model, onPress = FormatSet format })
             }
-        , Html.p [ Attr.class "text-ink-soft" ] [ Html.text (Format.explain model) ]
-        , Html.div [ Attr.class "flex flex-col gap-4" ] (viewSettings model)
+        , Html.p [ Attr.class "text-ink-soft" ] (LinkedText.viewWord links (WordFor.format model) (Format.name model) :: Html.text ". " :: LinkedText.view links (Format.explain model))
+        , Html.div [ Attr.class "flex flex-col gap-4" ] (viewSettings links model)
         , Html.p [] [ Html.text ("Total " ++ Format.clockTime (Format.totalSeconds model)) ]
         , Button.primary { label = "Start the clock", onPress = StartPressed }
         ]
 
 
-formatName : Format -> String
-formatName format =
-    case format of
-        ForTime _ ->
-            "For time"
+viewSettings : Links Route -> Format -> List (Html Msg)
+viewSettings links format =
+    let
+        rounds : (Int -> Format) -> Int -> Html Msg
+        rounds =
+            stepper { label = "Rounds", shownLabel = LinkedText.viewWord links (Word.definition Glossary.round) "Rounds", step = 1, highest = 99, show = String.fromInt }
 
-        Amrap _ ->
-            "AMRAP"
+        rest : Int -> (Int -> Format) -> Int -> Html Msg
+        rest =
+            duration "Rest" (LinkedText.viewWord links (Word.definition Glossary.rest) "Rest")
 
-        RoundsWithRest _ ->
-            "Rounds with rest"
-
-        Emom _ ->
-            "EMOM"
-
-        Intervals _ ->
-            "Intervals"
-
-
-viewSettings : Format -> List (Html Msg)
-viewSettings format =
+        cap : (Int -> Format) -> Int -> Html Msg
+        cap =
+            duration "Time cap" (LinkedText.viewWord links (Word.definition Glossary.cap) "Time cap") 60
+    in
     case format of
         ForTime settings ->
-            [ count "Rounds" (\rounds -> ForTime { settings | rounds = rounds }) settings.rounds
-            , duration "Time cap" 60 (\seconds -> ForTime { settings | capSeconds = seconds }) settings.capSeconds
+            [ rounds (\changed -> ForTime { settings | rounds = changed }) settings.rounds
+            , cap (\seconds -> ForTime { settings | capSeconds = seconds }) settings.capSeconds
             ]
 
         Amrap { seconds } ->
-            [ duration "Time" 60 (\changed -> Amrap { seconds = changed }) seconds ]
+            [ duration "Time" (Html.text "Time") 60 (\changed -> Amrap { seconds = changed }) seconds ]
 
         RoundsWithRest settings ->
-            [ count "Rounds" (\rounds -> RoundsWithRest { settings | rounds = rounds }) settings.rounds
-            , duration "Rest" 15 (\seconds -> RoundsWithRest { settings | restSeconds = seconds }) settings.restSeconds
-            , duration "Time cap" 60 (\seconds -> RoundsWithRest { settings | capSeconds = seconds }) settings.capSeconds
+            [ rounds (\changed -> RoundsWithRest { settings | rounds = changed }) settings.rounds
+            , rest 15 (\seconds -> RoundsWithRest { settings | restSeconds = seconds }) settings.restSeconds
+            , cap (\seconds -> RoundsWithRest { settings | capSeconds = seconds }) settings.capSeconds
             ]
 
         Emom settings ->
-            [ count "Rounds" (\rounds -> Emom { settings | rounds = rounds }) settings.rounds
-            , duration "Every" 30 (\seconds -> Emom { settings | everySeconds = seconds }) settings.everySeconds
+            [ rounds (\changed -> Emom { settings | rounds = changed }) settings.rounds
+            , duration "Every" (Html.text "Every") 30 (\seconds -> Emom { settings | everySeconds = seconds }) settings.everySeconds
             ]
 
         Intervals settings ->
-            [ count "Rounds" (\rounds -> Intervals { settings | rounds = rounds }) settings.rounds
-            , duration "Work" 5 (\seconds -> Intervals { settings | workSeconds = seconds }) settings.workSeconds
-            , duration "Rest" 5 (\seconds -> Intervals { settings | restSeconds = seconds }) settings.restSeconds
+            [ rounds (\changed -> Intervals { settings | rounds = changed }) settings.rounds
+            , duration "Work" (Html.text "Work") 5 (\seconds -> Intervals { settings | workSeconds = seconds }) settings.workSeconds
+            , rest 5 (\seconds -> Intervals { settings | restSeconds = seconds }) settings.restSeconds
             ]
 
 
-count : String -> (Int -> Format) -> Int -> Html Msg
-count label toFormat value =
-    stepper { label = label, step = 1, highest = 99, show = String.fromInt } toFormat value
+duration : String -> Html Msg -> Int -> (Int -> Format) -> Int -> Html Msg
+duration label shownLabel step toFormat value =
+    stepper { label = label, shownLabel = shownLabel, step = step, highest = 60 * 60, show = Format.clockTime } toFormat value
 
 
-duration : String -> Int -> (Int -> Format) -> Int -> Html Msg
-duration label step toFormat value =
-    stepper { label = label, step = step, highest = 60 * 60, show = Format.clockTime } toFormat value
-
-
-stepper : { label : String, step : Int, highest : Int, show : Int -> String } -> (Int -> Format) -> Int -> Html Msg
-stepper { label, step, highest, show } toFormat value =
+stepper : { label : String, shownLabel : Html Msg, step : Int, highest : Int, show : Int -> String } -> (Int -> Format) -> Int -> Html Msg
+stepper { label, shownLabel, step, highest, show } toFormat value =
     let
         changeTo : Int -> Maybe Msg
         changeTo changed =
@@ -135,6 +130,7 @@ stepper { label, step, highest, show } toFormat value =
     in
     Stepper.view
         { label = label
+        , shownLabel = shownLabel
         , value = show value
         , less = changeTo (value - step)
         , more = changeTo (value + step)

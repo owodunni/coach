@@ -1,5 +1,6 @@
-module Wiki.Article exposing (Article, Section, about, idOf, idea, mentions, withPicture)
+module Wiki.Article exposing (Article, Section, about, idOf, idea, mentions, route, withPicture)
 
+import Route exposing (Route)
 import Wiki.Parts as Parts exposing (Name(..), Part, Parts)
 import Wiki.Picture exposing (Picture)
 import Wiki.Word as Word exposing (Definition, Word)
@@ -47,6 +48,11 @@ withPicture picture article =
 idOf : Definition -> String
 idOf { title } =
     title |> String.toLower |> String.replace " " "-"
+
+
+route : Definition -> Route
+route =
+    idOf >> Route.Article
 
 
 mentions : Definition -> Article -> Bool

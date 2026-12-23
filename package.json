@@ -25,7 +25,7 @@
     "lint:eslint": "eslint --flag unstable_native_nodejs_ts_config --max-warnings 0 .",
     "lint:html": "html-validate index.html .cloudflare/open.html",
     "lint:rust-format": "cargo fmt --manifest-path src-tauri/Cargo.toml --check",
-    "lint:clippy": "cargo clippy --manifest-path src-tauri/Cargo.toml --target aarch64-linux-android --all-targets --locked -- -D warnings",
+    "lint:rust-clippy": "cargo clippy --manifest-path src-tauri/Cargo.toml --target aarch64-linux-android --all-targets --locked -- -D warnings",
     "lint:shell": "shellcheck --severity=style .claude/hooks/*.sh",
     "lint:actions": "go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12",
     "lint:unused": "knip",

@@ -7,8 +7,11 @@ the list in the same change.
 
 ## Working here
 
-- Run `pnpm run check` before every commit; it must pass. CI runs it too, and
-  fails if it changes or creates files. `pnpm run format` fixes formatting.
+- Run `pnpm run check` before every commit; it must pass. CI runs the parts a
+  change can affect, and fails if they change or create files. `pnpm run format`
+  fixes formatting.
+- CI picks scripts by name: `lint:rust-*` and `test:rust` need Rust, and every other
+  `lint:*` and `test:*` runs without it.
 - `pnpm run setup` installs the dependencies and the test browser. `README.md`
   lists what you need first.
 - Never weaken a check to get green (disabling a rule, adding an ignore,

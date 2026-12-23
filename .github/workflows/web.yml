@@ -1,0 +1,43 @@
+name: Web
+
+on:
+  pull_request:
+    paths: &web
+      - "**"
+      - "!**.md"
+      - "!src-tauri/**"
+      - "!rust-toolchain.toml"
+      - src-tauri/src/builds.rs # vite.config.ts reads NATIVE_API_VERSION from it
+  push:
+    branches: [main]
+    paths: *web
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: Test all but Rust
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+
+      # Headless tests run in Chromium's headless shell, so the full browser is
+      # not needed. The runner image already has the shared libraries it links
+      # against, so `--with-deps` (a slow apt-get) is not needed either. The
+      # shell downloads in about as long as a cache would take to restore it.
+      - run: pnpm exec playwright install --only-shell chromium
+
+      - run: pnpm exec run-s 'test:!(rust)'
+
+      - name: Fail if the checks changed or created files
+        run: |
+          git status --porcelain
+          test -z "$(git status --porcelain)"

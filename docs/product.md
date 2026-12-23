@@ -17,19 +17,6 @@ it.
 5. **Your box comes along.** A workout from your box, or anywhere else, can be
    pasted in and run like any other. Not built yet.
 
-## What a class is, and where the app stands
-
-| In the box                          | In the app                             |
-| ----------------------------------- | -------------------------------------- |
-| The workout is on the whiteboard    | Workout of the day                     |
-| The coach explains it               | Briefing: every exercise, with how-to  |
-| The coach leads a warm-up           | In the workouts that have one          |
-| The coach teaches the skills        | In some workouts, and in the exercises |
-| The coach offers a lighter version  | Scalings and substitutes, to choose    |
-| The clock on the wall               | Full-screen clock with beeps           |
-| The coach calls out rest and rounds | Shown and beeped, not yet spoken       |
-| Your score goes on the board        | A score for each block, not yet saved  |
-
 ## Screens
 
 - **Today**, where the app starts: the workout of the day and the filters for

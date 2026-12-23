@@ -1,7 +1,9 @@
 # Language
 
-We use one language for training: the same words, with the same meanings, in
-conversation, on the screen, in the docs and in the code.
+We use one language, a ubiquitous language model, throughout the code, the docs and
+the app. Following Domain-Driven Design, and using the correct language as the basis
+that we model our software on, allows us to build software that matches the real world
+that it models.
 
 **The app's wiki is the glossary.** Read it in the app, under Wiki, or in the code:
 

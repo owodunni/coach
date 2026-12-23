@@ -54,7 +54,7 @@ Remove a task when it is done.
 The screen is there but switched off.
 
 - **Decide how workouts get in**: a language model on the server, or Claude Code
-  adding them to the library. See "To decide" in [server.md](server.md).
+  adding them to the library, which is Elm code and needs no server.
 - **Let a workout hold what real boards say.** Boards from a Swedish box
   showed what is missing. The model import needs this first:
 
@@ -68,9 +68,11 @@ The screen is there but switched off.
     work
 
 - **Read workouts with a language model**, for admins only at first, on the
-  server in [server.md](server.md). Test it on boards in Swedish and English,
-  with misspellings, and pasted as one long line. Do not commit a box's own
-  text: the repository is public.
+  server in [server.md](server.md). Compare a few cheap models through OpenRouter,
+  with its key on the Worker and a limit on what it may spend. Show the lines and
+  exercises it did not recognise; never swap one for something similar. Test it on
+  boards in Swedish and English, with misspellings, and pasted as one long line. Do
+  not commit a box's own text: the repository is public.
 - **Add the exercises those boards use**:
   V-ups, front squat, bent-over row, push press, power and squat snatch,
   rower and ski, ring row, burpee box jump, burpee to plate, Copenhagen hold,
@@ -82,13 +84,14 @@ The screen is there but switched off.
 
 ## Release to everyone
 
-- **Turn on updates and previews**: follow "Setting it up" in
-  [server.md](server.md), then try them on a phone: an update, a preview from a
-  pull request, and the way to a new APK.
+- **Try updates and previews on a phone**: an update of main, a preview from a
+  pull request, going back from a build that does not start, and the way to a new
+  APK. [server.md](server.md) says how they should work.
 - **Publish on Google Play**: store page, privacy policy, and a check of the
   rules on downloaded code.
 - **Accounts and payment** for importing with the language model. Everything
-  else stays free and needs no account.
+  else stays free and needs no account. Google Play requires its own billing for
+  digital features, with exceptions that depend on the country.
 - **Export and import your own workouts** as a file.
 
 ## Look back

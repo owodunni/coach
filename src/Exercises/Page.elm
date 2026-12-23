@@ -5,6 +5,7 @@ import Exercises.Exercise exposing (Exercise)
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Route
+import UI.Link as Link
 import UI.RowList as RowList
 import UI.Screen as Screen
 import Url.Builder
@@ -38,13 +39,7 @@ viewExercise exercise =
                        )
                 )
             ]
-        , Html.a
-            [ Attr.href (videoSearch exercise)
-            , Attr.target "_blank"
-            , Attr.rel "noreferrer"
-            , Attr.class "flex min-h-11 items-center font-semibold text-accent underline"
-            ]
-            [ Html.text "Find videos on YouTube" ]
+        , Link.external { label = "Find videos on YouTube", href = videoSearch exercise }
         ]
 
 

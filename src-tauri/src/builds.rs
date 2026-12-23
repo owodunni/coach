@@ -1,110 +1,125 @@
-//! Which web code the app shows: the copy in the APK, a newer one downloaded
+//! Which web app to run: the copy in the APK, a newer one downloaded
 //! since, or a pull request's preview. `docs/server.md` explains the rules.
 
+pub mod assets;
 mod bundle;
-mod store;
 
 use std::{
-    borrow::Cow,
+    fs, io,
     path::PathBuf,
     sync::{Arc, Mutex, MutexGuard, PoisonError},
 };
 
 use serde::Serialize;
 use tauri::{
-    Assets, Context, Manager, Runtime, State,
+    Runtime, State,
     ipc::{CommandArg, CommandItem, InvokeError},
-    plugin::{Builder, TauriPlugin},
-    utils::assets::{AssetKey, AssetsIter, CspHash},
 };
 
-use bundle::{BUILD_INFO, BuildInfo, Bundle, Rejected, Verifier};
-use store::Store;
+use bundle::{BuildInfo, Bundle, Rejected, Verifier};
 
-type SharedBuilds = Arc<Mutex<Builds>>;
+/// A web app downloaded to replace the one in the APK at the next start. It does
+/// not replace the current one until it has started correctly.
+const CANDIDATE: &str = "candidate.json";
+/// The candidate while it starts for the first time.
+const STARTING: &str = "starting.json";
+/// The last one that started correctly.
+const CURRENT: &str = "current.json";
+/// The last one that did not. Kept so that it is not downloaded again.
+const FAILED: &str = "failed.json";
 
 pub struct Builds {
-    in_apk: BuildInfo,
+    apk: BuildInfo,
     verifier: Verifier,
-    store: Option<Store>,
-    release: Option<Arc<Bundle>>,
+    folder: Option<PathBuf>,
+    installed: Option<Arc<Bundle>>,
     preview: Option<Arc<Bundle>>,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Status {
-    apk_changed_at: u64,
-    apk_preview: Option<String>,
+    apk: BuildInfo,
     follows_main: bool,
-    native_level: u32,
-    newest_known: u64,
+    newest_build_seen: u64,
     preview: Option<String>,
 }
 
 impl Builds {
-    fn new(in_apk: BuildInfo, verifier: Verifier) -> Self {
+    fn new(apk: BuildInfo, verifier: Verifier) -> Self {
         Self {
-            in_apk,
+            apk,
             verifier,
-            store: None,
-            release: None,
+            folder: None,
+            installed: None,
             preview: None,
         }
     }
 
     fn load(&mut self, folder: PathBuf) {
-        let mut store = Store::new(folder, self.in_apk.clone());
-        self.release = store.start(&self.verifier).map(Arc::new);
-        self.store = Some(store);
+        self.folder = Some(folder);
+        self.show_installed();
     }
 
     /// Nothing when the copy in the APK is the one to show.
     fn shown(&self) -> Option<Arc<Bundle>> {
-        self.preview.clone().or_else(|| self.release.clone())
+        self.preview.clone().or_else(|| self.installed.clone())
     }
 
     fn status(&self) -> Status {
         Status {
-            apk_changed_at: self.in_apk.native_changed_at,
-            apk_preview: self.in_apk.preview.clone(),
+            apk: self.apk.clone(),
             // A debug build is for trying other code than main's.
             follows_main: !cfg!(debug_assertions),
-            native_level: self.verifier.native_level,
-            newest_known: self.store.as_ref().map_or(self.in_apk.built_at, |store| {
-                store.newest_known(&self.verifier)
-            }),
+            newest_build_seen: self.newest_build_seen(),
             preview: self
                 .preview
                 .as_ref()
-                .and_then(|preview| preview.info.preview.clone()),
+                .and_then(|bundle| bundle.info.preview.clone()),
         }
     }
 
-    fn confirm(&mut self) -> Result<(), Rejected> {
-        // A preview that starts says nothing about the release behind it.
-        match (&self.preview, &mut self.store) {
-            (None, Some(store)) => store.confirm(),
+    fn install(&self, signed: &str) -> Result<(), Rejected> {
+        let info = self.open(signed)?.info;
+        if info.preview != self.apk.preview {
+            return Err(Rejected::WrongKind);
+        }
+        if info.built_at <= self.newest_build_seen() {
+            return Err(Rejected::NotNewer);
+        }
+        self.write(CANDIDATE, signed)
+            .map_err(|_| Rejected::NoStorage)
+    }
+
+    fn show_installed(&mut self) {
+        self.preview = None;
+        // One that is still starting never got as far as `confirm_started`.
+        let _ = self.rename(STARTING, FAILED);
+        self.installed = self
+            .start_candidate()
+            .or_else(|| self.read(CURRENT))
+            .map(Arc::new);
+    }
+
+    fn start_candidate(&self) -> Option<Bundle> {
+        let candidate = self.read(CANDIDATE)?;
+        self.rename(CANDIDATE, STARTING).ok()?;
+        Some(candidate)
+    }
+
+    fn confirm_started(&self) -> Result<(), Rejected> {
+        // A preview that starts says nothing about the installed one behind it.
+        if self.preview.is_some() {
+            return Ok(());
+        }
+        match self.rename(STARTING, CURRENT) {
+            Err(error) if error.kind() != io::ErrorKind::NotFound => Err(Rejected::NoStorage),
             _ => Ok(()),
         }
     }
 
-    fn install(&mut self, signed: &str) -> Result<(), Rejected> {
-        self.store
-            .as_mut()
-            .ok_or(Rejected::NoStorage)?
-            .install(signed, &self.verifier)
-    }
-
-    fn update_now(&mut self, signed: &str) -> Result<(), Rejected> {
-        let store = self.store.as_mut().ok_or(Rejected::NoStorage)?;
-        store.install(signed, &self.verifier)?;
-        self.release = store.start(&self.verifier).map(Arc::new);
-        Ok(())
-    }
-
     fn start_preview(&mut self, signed: &str) -> Result<(), Rejected> {
-        let bundle = self.verifier.open(signed)?;
+        let bundle = self.open(signed)?;
         if bundle.info.preview.is_none() {
             return Err(Rejected::WrongKind);
         }
@@ -112,79 +127,47 @@ impl Builds {
         Ok(())
     }
 
-    fn leave_preview(&mut self) {
-        self.preview = None;
+    fn newest_build_seen(&self) -> u64 {
+        [CANDIDATE, STARTING, CURRENT, FAILED]
+            .into_iter()
+            .filter_map(|file| self.read(file))
+            .map(|bundle| bundle.info.built_at)
+            .fold(self.apk.built_at, u64::max)
     }
-}
 
-struct ShownAssets<R: Runtime> {
-    in_apk: Box<dyn Assets<R>>,
-    builds: SharedBuilds,
-}
-
-impl<R: Runtime> Assets<R> for ShownAssets<R> {
-    fn get(&self, key: &AssetKey) -> Option<Cow<'_, [u8]>> {
-        // A file missing from a downloaded build must stay missing: the APK's
-        // copy of it belongs to other code.
-        match lock(&self.builds).shown() {
-            Some(bundle) => bundle.file(key.as_ref()).map(|file| file.to_vec().into()),
-            None => self.in_apk.get(key),
+    fn open(&self, signed: &str) -> Result<Bundle, Rejected> {
+        let bundle = self.verifier.open(signed)?;
+        if bundle.info.native_api_version > self.apk.native_api_version {
+            return Err(Rejected::NeedsNewApp);
         }
+        Ok(bundle)
     }
 
-    fn iter(&self) -> Box<AssetsIter<'_>> {
-        self.in_apk.iter()
-    }
-
-    fn csp_hashes(&self, html_path: &AssetKey) -> Box<dyn Iterator<Item = CspHash<'_>> + '_> {
-        self.in_apk.csp_hashes(html_path)
-    }
-}
-
-struct NoAssets;
-
-impl<R: Runtime> Assets<R> for NoAssets {
-    fn get(&self, _key: &AssetKey) -> Option<Cow<'_, [u8]>> {
-        None
-    }
-
-    fn iter(&self) -> Box<AssetsIter<'_>> {
-        Box::new(std::iter::empty())
-    }
-
-    fn csp_hashes(&self, _html_path: &AssetKey) -> Box<dyn Iterator<Item = CspHash<'_>> + '_> {
-        Box::new(std::iter::empty())
-    }
-}
-
-/// Makes the app show whichever build is chosen instead of only the APK's.
-pub fn serve_from<R: Runtime>(context: &mut Context<R>) -> SharedBuilds {
-    let in_apk = context.set_assets(Box::new(NoAssets));
-    let info = in_apk
-        .get(&AssetKey::from(BUILD_INFO))
-        .and_then(|json| serde_json::from_slice(&json).ok())
-        .unwrap_or_default();
-    let builds = Arc::new(Mutex::new(Builds::new(info, Verifier::of_this_apk())));
-    context.set_assets(Box::new(ShownAssets {
-        in_apk,
-        builds: builds.clone(),
-    }));
-    builds
-}
-
-/// A plugin, because those are set up before the window asks for its first file.
-pub fn load_stored<R: Runtime>(builds: SharedBuilds) -> TauriPlugin<R> {
-    Builder::new("builds")
-        .setup(move |app, _| {
-            // The cache is left out of Android's backup, and a build that is
-            // cleared from it is downloaded again.
-            if let Ok(cache) = app.path().app_cache_dir() {
-                lock(&builds).load(cache.join("builds"));
-            }
-            Ok(())
+    /// Nothing for a file this APK cannot use: one older than the APK, of another
+    /// preview, signed with another key, or cut off while it was written.
+    fn read(&self, file: &str) -> Option<Bundle> {
+        let signed = fs::read_to_string(self.path(file).ok()?).ok()?;
+        self.open(&signed).ok().filter(|Bundle { info, .. }| {
+            info.preview == self.apk.preview && info.built_at > self.apk.built_at
         })
-        .build()
+    }
+
+    fn write(&self, file: &str, signed: &str) -> io::Result<()> {
+        fs::create_dir_all(self.path("")?)?;
+        fs::write(self.path(file)?, signed)
+    }
+
+    fn rename(&self, from: &str, to: &str) -> io::Result<()> {
+        fs::rename(self.path(from)?, self.path(to)?)
+    }
+
+    fn path(&self, file: &str) -> io::Result<PathBuf> {
+        let folder = self.folder.as_ref().ok_or(io::ErrorKind::NotFound)?;
+        Ok(folder.join(file))
+    }
 }
+
+type SharedBuilds = Arc<Mutex<Builds>>;
 
 fn lock(builds: &SharedBuilds) -> MutexGuard<'_, Builds> {
     builds.lock().unwrap_or_else(PoisonError::into_inner)
@@ -207,8 +190,8 @@ pub fn build_status(builds: TheBuilds<'_>) -> Status {
 }
 
 #[tauri::command(async)]
-pub fn confirm_build(builds: TheBuilds<'_>) -> Result<(), Rejected> {
-    lock(builds.0).confirm()
+pub fn confirm_started(builds: TheBuilds<'_>) -> Result<(), Rejected> {
+    lock(builds.0).confirm_started()
 }
 
 #[tauri::command(async)]
@@ -217,8 +200,8 @@ pub fn install_update(builds: TheBuilds<'_>, signed: &str) -> Result<(), Rejecte
 }
 
 #[tauri::command(async)]
-pub fn update_now(builds: TheBuilds<'_>, signed: &str) -> Result<(), Rejected> {
-    lock(builds.0).update_now(signed)
+pub fn show_installed(builds: TheBuilds<'_>) {
+    lock(builds.0).show_installed();
 }
 
 #[tauri::command(async)]
@@ -226,106 +209,203 @@ pub fn start_preview(builds: TheBuilds<'_>, signed: &str) -> Result<(), Rejected
     lock(builds.0).start_preview(signed)
 }
 
-#[tauri::command(async)]
-pub fn leave_preview(builds: TheBuilds<'_>) {
-    lock(builds.0).leave_preview();
-}
-
 #[cfg(test)]
 mod tests {
-    use super::{Builds, bundle::Rejected, bundle::testing::Signer};
+    use tempfile::TempDir;
 
-    fn builds(signer: &Signer, folder: &tempfile::TempDir) -> Builds {
-        let mut builds = Builds::new(Signer::release(10), signer.verifier());
-        builds.load(folder.path().to_owned());
-        builds
+    use super::{
+        Builds,
+        bundle::{
+            BuildInfo, Rejected,
+            testing::{Signer, preview, release},
+        },
+    };
+
+    const IN_APK: u64 = 10;
+
+    struct Phone {
+        signer: Signer,
+        cache: TempDir,
+    }
+
+    impl Phone {
+        fn new() -> Self {
+            Self {
+                signer: Signer::new(),
+                cache: tempfile::tempdir().unwrap(),
+            }
+        }
+
+        fn start(&self) -> Builds {
+            self.start_apk(release(IN_APK))
+        }
+
+        fn start_apk(&self, apk: BuildInfo) -> Builds {
+            let mut builds = Builds::new(apk, self.signer.verifier());
+            builds.load(self.cache.path().join("builds"));
+            builds
+        }
+
+        fn install(&self, builds: &Builds, info: &BuildInfo) -> Result<(), Rejected> {
+            builds.install(&self.signer.sign(info))
+        }
+
+        fn update_to(&self, built_at: u64) {
+            self.install(&self.start(), &release(built_at)).unwrap();
+            self.start().confirm_started().unwrap();
+        }
+    }
+
+    fn shown(builds: &Builds) -> Option<u64> {
+        builds.shown().map(|bundle| bundle.info.built_at)
     }
 
     #[test]
-    fn shows_a_preview_until_it_is_left() {
-        let (signer, folder) = (Signer::new(), tempfile::tempdir().unwrap());
-        let mut builds = builds(&signer, &folder);
+    fn shows_an_update_from_the_next_start_and_keeps_it() {
+        let phone = Phone::new();
+        let builds = phone.start();
+        phone.install(&builds, &release(20)).unwrap();
+        assert_eq!(shown(&builds), None);
 
-        builds
-            .start_preview(&signer.sign(&Signer::preview(5, "fix-timer")))
-            .unwrap();
-        assert_eq!(builds.status().preview.as_deref(), Some("fix-timer"));
+        let builds = phone.start();
+        assert_eq!(shown(&builds), Some(20));
+        builds.confirm_started().unwrap();
+
+        assert_eq!(shown(&phone.start()), Some(20));
+    }
+
+    #[test]
+    fn goes_back_from_an_update_that_never_started() {
+        let phone = Phone::new();
+        phone.update_to(20);
+        phone.install(&phone.start(), &release(30)).unwrap();
+        assert_eq!(shown(&phone.start()), Some(30));
+
+        let builds = phone.start();
+        assert_eq!(shown(&builds), Some(20));
         assert_eq!(
-            builds.shown().unwrap().info.preview.as_deref(),
-            Some("fix-timer")
+            phone.install(&builds, &release(30)),
+            Err(Rejected::NotNewer)
         );
+        phone.install(&builds, &release(40)).unwrap();
+        assert_eq!(shown(&phone.start()), Some(40));
+    }
 
-        builds.leave_preview();
-        assert_eq!(builds.status().preview, None);
-        assert!(builds.shown().is_none());
+    #[test]
+    fn goes_back_from_an_update_that_was_cut_off_while_saving() {
+        let phone = Phone::new();
+        phone.update_to(20);
+        let signed = phone.signer.sign(&release(30));
+        let builds = phone.start();
+        builds.write("candidate.json", &signed[..100]).unwrap();
+
+        assert_eq!(shown(&phone.start()), Some(20));
+        assert_eq!(phone.install(&builds, &release(30)), Ok(()));
+    }
+
+    #[test]
+    fn shows_an_accepted_update_at_once() {
+        let phone = Phone::new();
+        let mut builds = phone.start();
+        phone.install(&builds, &release(20)).unwrap();
+        builds.show_installed();
+
+        assert_eq!(shown(&builds), Some(20));
+    }
+
+    #[test]
+    fn prefers_a_newer_apk() {
+        let phone = Phone::new();
+        phone.update_to(20);
+
+        assert_eq!(shown(&phone.start_apk(release(30))), None);
     }
 
     #[test]
     fn tells_the_age_of_the_apk_and_not_of_the_update_it_shows() {
-        let (signer, folder) = (Signer::new(), tempfile::tempdir().unwrap());
-        builds(&signer, &folder)
-            .install(&signer.sign(&Signer::release(20)))
-            .unwrap();
+        let phone = Phone::new();
+        phone.update_to(20);
 
-        let status = builds(&signer, &folder).status();
-        assert_eq!((status.apk_changed_at, status.newest_known), (10, 20));
+        let status = phone.start().status();
+        assert_eq!((status.apk.built_at, status.newest_build_seen), (10, 20));
     }
 
     #[test]
-    fn an_accepted_update_shows_at_once_and_stays_when_it_starts() {
-        let (signer, folder) = (Signer::new(), tempfile::tempdir().unwrap());
-        let shown = |builds: &Builds| builds.shown().map(|bundle| bundle.info.built_at);
-
-        let mut first_start = builds(&signer, &folder);
-        first_start
-            .update_now(&signer.sign(&Signer::release(20)))
-            .unwrap();
-        assert_eq!(shown(&first_start), Some(20));
-        first_start.confirm().unwrap();
-        assert_eq!(shown(&builds(&signer, &folder)), Some(20));
+    fn installs_only_newer_builds_of_what_the_apk_follows() {
+        let phone = Phone::new();
+        for (apk, update, expected) in [
+            (release(10), release(10), Err(Rejected::NotNewer)),
+            (release(10), preview(20, "a"), Err(Rejected::WrongKind)),
+            (preview(10, "a"), release(20), Err(Rejected::WrongKind)),
+            (preview(10, "a"), preview(20, "b"), Err(Rejected::WrongKind)),
+            (preview(10, "a"), preview(20, "a"), Ok(())),
+        ] {
+            assert_eq!(phone.install(&phone.start_apk(apk), &update), expected);
+        }
     }
 
     #[test]
-    fn an_accepted_update_that_never_started_is_undone() {
-        let (signer, folder) = (Signer::new(), tempfile::tempdir().unwrap());
-        builds(&signer, &folder)
-            .update_now(&signer.sign(&Signer::release(20)))
+    fn the_apk_of_another_preview_ignores_what_was_downloaded() {
+        let phone = Phone::new();
+        let first = preview(IN_APK, "fix-timer");
+        phone
+            .install(&phone.start_apk(first.clone()), &preview(20, "fix-timer"))
             .unwrap();
 
-        assert!(builds(&signer, &folder).shown().is_none());
+        assert_eq!(shown(&phone.start_apk(preview(15, "other"))), None);
+        assert_eq!(shown(&phone.start_apk(first)), Some(20));
     }
 
     #[test]
-    fn forgets_a_preview_when_the_app_starts_again() {
-        let (signer, folder) = (Signer::new(), tempfile::tempdir().unwrap());
-        builds(&signer, &folder)
-            .start_preview(&signer.sign(&Signer::preview(20, "fix-timer")))
-            .unwrap();
+    fn refuses_a_build_that_needs_a_newer_apk() {
+        let phone = Phone::new();
+        let newer = BuildInfo {
+            native_api_version: 1,
+            ..release(20)
+        };
 
-        assert!(builds(&signer, &folder).shown().is_none());
+        assert_eq!(
+            phone.install(&phone.start(), &newer),
+            Err(Rejected::NeedsNewApp)
+        );
+    }
+
+    #[test]
+    fn shows_a_preview_until_it_is_left_or_the_app_starts_again() {
+        let phone = Phone::new();
+        let mut builds = phone.start();
+        builds
+            .start_preview(&phone.signer.sign(&preview(5, "fix-timer")))
+            .unwrap();
+        assert_eq!(builds.status().preview.as_deref(), Some("fix-timer"));
+        assert_eq!(shown(&builds), Some(5));
+        assert_eq!(shown(&phone.start()), None);
+
+        builds.show_installed();
+        assert_eq!(builds.status().preview, None);
+        assert_eq!(shown(&builds), None);
     }
 
     #[test]
     fn does_not_open_a_release_as_a_preview() {
-        let (signer, folder) = (Signer::new(), tempfile::tempdir().unwrap());
-        let result = builds(&signer, &folder).start_preview(&signer.sign(&Signer::release(20)));
+        let phone = Phone::new();
+        let result = phone
+            .start()
+            .start_preview(&phone.signer.sign(&release(20)));
 
         assert_eq!(result, Err(Rejected::WrongKind));
     }
 
     #[test]
-    fn a_preview_that_starts_does_not_confirm_the_release_behind_it() {
-        let (signer, folder) = (Signer::new(), tempfile::tempdir().unwrap());
-        builds(&signer, &folder)
-            .install(&signer.sign(&Signer::release(20)))
+    fn a_preview_that_starts_does_not_confirm_the_update_behind_it() {
+        let phone = Phone::new();
+        phone.install(&phone.start(), &release(20)).unwrap();
+        let mut builds = phone.start();
+        builds
+            .start_preview(&phone.signer.sign(&preview(30, "fix-timer")))
             .unwrap();
+        builds.confirm_started().unwrap();
 
-        let mut second_start = builds(&signer, &folder);
-        second_start
-            .start_preview(&signer.sign(&Signer::preview(30, "fix-timer")))
-            .unwrap();
-        second_start.confirm().unwrap();
-
-        assert!(builds(&signer, &folder).shown().is_none());
+        assert_eq!(shown(&phone.start()), None);
     }
 }

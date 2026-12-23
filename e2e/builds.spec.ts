@@ -14,17 +14,25 @@ interface Shell {
   readonly rejection?: string;
 }
 
-/** Stands in for the Rust side, which has its own tests. */
+/**
+ * Tests what `src/Builds/updates.ts` decides: what to download, install and offer.
+ * This stands in for the Rust side, which has its own tests.
+ */
 async function openInApp(page: Page, shell: Shell = {}): Promise<void> {
   await page.addInitScript((shell) => {
     let shown = shell.preview ?? null;
     const answers: Record<string, () => unknown> = {
       build_status: () => ({
-        apkChangedAt: 100,
-        apkPreview: shell.apkPreview ?? null,
+        apk: {
+          commit: "abcdef1234567",
+          builtAt: 100,
+          nativeCommit: "fedcba7654321",
+          nativeChangedAt: 100,
+          nativeApiVersion: 1,
+          preview: shell.apkPreview ?? null,
+        },
         followsMain: shell.debugApk !== true,
-        nativeLevel: 1,
-        newestKnown: 100,
+        newestBuildSeen: 100,
         preview:
           sessionStorage.getItem("started") === "yes" ? "fix-timer" : shown,
       }),
@@ -35,7 +43,7 @@ async function openInApp(page: Page, shell: Shell = {}): Promise<void> {
         sessionStorage.setItem("started", "yes");
         return null;
       },
-      leave_preview: () => {
+      show_installed: () => {
         shown = null;
         sessionStorage.removeItem("started");
       },
@@ -84,20 +92,26 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("installs a newer release for the next start", async ({ page }) => {
-  await serve(page, `${release}/build.json`, { builtAt: 200, nativeLevel: 1 });
+  await serve(page, `${release}/build.json`, {
+    builtAt: 200,
+    nativeApiVersion: 1,
+  });
   await serve(page, `${release}/bundle.json`, "newest");
   await openInApp(page);
   await expect
     .poll(() => calls(page))
     .toEqual(
-      expect.arrayContaining(["confirm_build", 'install_update "newest"']),
+      expect.arrayContaining(["confirm_started", 'install_update "newest"']),
     );
 });
 
 test("keeps the build it has when the newest needs a newer APK", async ({
   page,
 }) => {
-  await serve(page, `${release}/build.json`, { builtAt: 200, nativeLevel: 2 });
+  await serve(page, `${release}/build.json`, {
+    builtAt: 200,
+    nativeApiVersion: 2,
+  });
   await serve(page, `${release}/bundle.json`, "newest");
   await serve(page, newestApk, { body: "nativeChangedAt: 200" });
   await openInApp(page);
@@ -127,18 +141,19 @@ test("offers the APK of a preview its newer builds", async ({ page }) => {
   await expect(
     page.getByText("There is a newer build of “fix-timer”."),
   ).toBeVisible();
-  expect(await calls(page)).not.toContain('update_now "newest"');
+  expect(await calls(page)).not.toContain('install_update "newest"');
 
   await page.getByRole("button", { name: "Update now" }).click();
   // Not `poll`, which gives up when the app reloads while it asks.
   await expect(async () => {
     const updates = (await calls(page)).filter((call) =>
-      /^(update|confirm)/.test(call),
+      /^(install|show|confirm)/.test(call),
     );
     expect(updates).toEqual([
-      "confirm_build",
-      'update_now "newest"',
-      "confirm_build",
+      "confirm_started",
+      'install_update "newest"',
+      "show_installed",
+      "confirm_started",
     ]);
   }).toPass({ timeout: 5000 });
 });
@@ -206,8 +221,18 @@ test("says so when a preview cannot be opened", async ({ page }) => {
 
 test("ignores a link to anything but a preview", async ({ page }) => {
   await openInApp(page, { link: "coach://preview/evil.example" });
-  await expect.poll(() => calls(page)).toContain("confirm_build");
+  await expect.poll(() => calls(page)).toContain("confirm_started");
   await expect(page.getByText("preview")).toBeHidden();
+});
+
+test("the settings show the commits of the APK", async ({ page }) => {
+  await openInApp(page);
+  await page.getByRole("link", { name: "Settings" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Android app" }),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "abcdef1" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "fedcba7" })).toBeVisible();
 });
 
 for (const colorScheme of ["light", "dark"] as const) {

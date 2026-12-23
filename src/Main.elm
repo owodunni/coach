@@ -4,6 +4,7 @@ import Browser
 import Browser.Navigation as Nav
 import Builds.Banner as Banner
 import Builds.Notice exposing (Notice)
+import Builds.Running exposing (Running)
 import Builds.Shell as Shell
 import Clock.Page as Clock
 import Clock.Sound as Sound
@@ -15,6 +16,7 @@ import Html.Attributes as Attr
 import Html.Keyed as Keyed
 import Import.Page as Import
 import Route exposing (Route)
+import Settings.Page as Settings
 import Task
 import Time
 import Timer.Format exposing (Format)
@@ -35,6 +37,7 @@ type alias Model =
     , timer : Timer.Model
     , clock : Maybe Clock.Model
     , notice : Maybe Notice
+    , running : Maybe Running
     }
 
 
@@ -49,6 +52,7 @@ type Msg
     | ClockMsg Clock.Msg
     | NoticeReceived (Maybe Notice)
     | NoticeClosed
+    | RunningReceived (Maybe Running)
     | PreviewLeft
     | UpdateAccepted
 
@@ -77,6 +81,7 @@ init url key =
                 , timer = Timer.init
                 , clock = Nothing
                 , notice = Nothing
+                , running = Nothing
                 }
     in
     ( model, Cmd.batch [ showRoute, readDate ] )
@@ -93,6 +98,7 @@ subscriptions model =
         [ -- Android keeps the app alive overnight, and tomorrow has its own workout.
           Time.every (60 * 1000) (\_ -> DateMayHaveChanged)
         , Shell.notices NoticeReceived
+        , Shell.running RunningReceived
         , if model.clock |> Maybe.map Clock.isTicking |> Maybe.withDefault False then
             Time.every 100 (Clock.Ticked >> ClockMsg)
 
@@ -145,6 +151,9 @@ update msg model =
 
         NoticeClosed ->
             ( { model | notice = Nothing }, Cmd.none )
+
+        RunningReceived running ->
+            ( { model | running = running }, Cmd.none )
 
         PreviewLeft ->
             ( model, Shell.leavePreview )
@@ -252,6 +261,9 @@ viewScreen model =
                 |> Maybe.map (Clock.view >> Html.map ClockMsg)
                 |> Maybe.withDefault (Html.text "")
 
+        Route.Settings ->
+            Settings.view model.running
+
 
 viewNotFound : Html msg
 viewNotFound =
@@ -260,11 +272,12 @@ viewNotFound =
 
 viewTabs : Route -> Html msg
 viewTabs current =
-    Html.nav [ Attr.class "grid grid-cols-4 border-t border-line bg-card" ]
+    Html.nav [ Attr.class "grid grid-cols-5 border-t border-line bg-card" ]
         ([ ( Route.Today, "Today" )
          , ( Route.Workouts, "Workouts" )
          , ( Route.Timer, "Timer" )
          , ( Route.Exercises, "Exercises" )
+         , ( Route.Settings, "Settings" )
          ]
             |> List.map
                 (\( route, label ) ->

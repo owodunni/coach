@@ -45,6 +45,7 @@ it.
 - **Timer**: the same clock, set by hand, for anything else.
 - **Exercises**: every exercise the app knows, with how to do it and a link to
   videos.
+- **Settings**: which commit the web app and the Android app are from.
 
 ## Words
 

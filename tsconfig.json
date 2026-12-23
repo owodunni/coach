@@ -24,6 +24,6 @@
     "allowUnusedLabels": false,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["**/*.ts"],
+  "include": ["**/*.ts", ".cloudflare/*.ts"],
   "exclude": ["src-tauri", "server/index.ts", "cloudflare.config.ts"]
 }

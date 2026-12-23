@@ -1,4 +1,4 @@
-module UI.Link exposing (external)
+module UI.Link exposing (external, icon)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -15,3 +15,15 @@ external { label, href } =
         , Attr.class "flex min-h-11 items-center font-semibold text-accent underline"
         ]
         [ Html.text label ]
+
+
+{-| The label is for screen readers.
+-}
+icon : { label : String, icon : Html msg, href : String } -> Html msg
+icon link =
+    Html.a
+        [ Attr.href link.href
+        , Attr.attribute "aria-label" link.label
+        , Attr.class "-mt-1 -mr-2.5 flex size-11 shrink-0 items-center justify-center rounded-lg text-ink-soft"
+        ]
+        [ link.icon ]

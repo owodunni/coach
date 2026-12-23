@@ -14,7 +14,10 @@ test("says what each block is scored by", async ({ page }) => {
 
 test("leads from a word to what it is made of, and back", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Wiki" }).click();
+  await page
+    .getByRole("link", { name: "Workout of the day", exact: true })
+    .click();
+  await page.getByRole("link", { name: /^The language of CrossFit/ }).click();
   await page
     .getByRole("region", { name: "Every word" })
     .getByRole("link", { name: "Round", exact: true })
@@ -70,7 +73,7 @@ test("fits a narrow phone, tabs included on a narrow phone", async ({
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/wiki");
   const tabs = page.getByRole("navigation");
-  await expect(tabs.getByRole("link")).toHaveCount(6);
+  await expect(tabs.getByRole("link")).toHaveCount(4);
   const wiki = page.getByRole("main");
   expect(await wiki.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
     true,

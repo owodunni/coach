@@ -47,9 +47,14 @@ viewIntroduction contents =
         ]
 
 
+titleOfIntroduction : String
+titleOfIntroduction =
+    "The language of CrossFit"
+
+
 viewZoomedIn : Links Route -> Workout -> Html msg
 viewZoomedIn links workout =
-    viewHero "The language of CrossFit"
+    viewHero titleOfIntroduction
         [ paragraph links "These are the words this app is built on. Each one here is a closer look at the one before."
         , Drawing.viewZoom links workout
         , Html.p [ Attr.class "text-sm" ]
@@ -288,6 +293,11 @@ viewArticle contents { definition, parts, picture } =
                    , viewUnlessEmpty "What it has" (viewParts links) others
                    , viewUnlessEmpty "One of these" (viewParts links) alternatives
                    , viewUnlessEmpty "Where it is used" viewLinks (List.filter (Article.mentions definition) (Contents.articles contents))
+                   , RowList.link
+                        { title = titleOfIntroduction
+                        , detail = "How the words connect, and a list of them all"
+                        , href = Route.toHref Route.Wiki
+                        }
                    ]
             )
         ]

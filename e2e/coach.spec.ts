@@ -18,6 +18,18 @@ test("goes from the workout of the day to the clock and back", async ({
   ).toBeVisible();
 });
 
+test("the tabs show where you are", async ({ page }) => {
+  await page.goto("/exercises/thruster");
+  const tabs = page.getByRole("navigation");
+  const current = tabs.locator("[aria-current=page]");
+  await expect(current).toHaveText("Exercises");
+  await tabs.getByRole("link", { name: "Timer" }).click();
+  await expect(current).toHaveText("Timer");
+  await page.goto("/settings");
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+  await expect(current).toHaveCount(0);
+});
+
 for (const { address, folded = [], links } of [
   {
     address: "/",

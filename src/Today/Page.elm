@@ -10,6 +10,8 @@ import Timer.Format as Format
 import Today.Filter as Filter exposing (Filter, TimeLimit(..))
 import UI.Button as Button
 import UI.Choice as Choice
+import UI.Icon as Icon
+import UI.Link as Link
 import UI.RowList as RowList
 import UI.Screen as Screen
 import Wiki.Glossary as Glossary
@@ -52,7 +54,9 @@ update msg model =
 
 view : Links Route -> Date -> List Workout -> Model -> Html Msg
 view links date workouts model =
-    Screen.view (LinkedText.viewWord links (Word.definition Glossary.workoutOfTheDay) "Workout of the day")
+    Screen.viewWithCorner
+        (Link.icon { label = "Settings", icon = Icon.gear, href = Route.toHref Route.Settings })
+        (LinkedText.viewWord links (Word.definition Glossary.workoutOfTheDay) "Workout of the day")
         [ viewFilter links model
         , case Filter.workoutOfTheDay date model workouts of
             Just workout ->

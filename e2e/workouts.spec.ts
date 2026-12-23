@@ -55,6 +55,15 @@ test("asks for what the clock cannot know", async ({ page }) => {
   await expect(page.getByText("1 round + 12, Rx")).toBeVisible();
 });
 
+test("says which exercise belongs to which round", async ({ page }) => {
+  await page.goto("/workouts/core-forty");
+  await expect(page.getByRole("heading", { level: 3 })).toHaveText([
+    "Round 1",
+    "Round 2",
+  ]);
+  await expect(page.getByText("Then start over.")).toBeVisible();
+});
+
 testAccessibility("the list of workouts", async (page) => {
   await page.goto("/workouts");
 });

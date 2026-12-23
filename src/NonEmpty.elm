@@ -1,7 +1,4 @@
-module NonEmpty exposing (NonEmpty, get, map, toList)
-
-{-| A list with at least one item: the first, and the others.
--}
+module NonEmpty exposing (NonEmpty, getCycling, map, toList)
 
 
 type alias NonEmpty a =
@@ -18,10 +15,8 @@ map change ( first, others ) =
     ( change first, List.map change others )
 
 
-{-| Starts over when the index is past the end.
--}
-get : Int -> NonEmpty a -> a
-get index (( first, others ) as items) =
+getCycling : Int -> NonEmpty a -> a
+getCycling index (( first, others ) as items) =
     toList items
         |> List.drop (modBy (1 + List.length others) index)
         |> List.head

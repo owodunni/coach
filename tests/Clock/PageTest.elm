@@ -11,10 +11,10 @@ import Test.Html.Query as Query
 import Test.Html.Selector as Selector
 import Time
 import Timer.Format as Format exposing (Format(..))
-import Workouts.Attempt exposing (Attempt, Change(..))
+import Workouts.Attempt as Attempt exposing (Attempt, Change(..))
 import Workouts.Block as Block exposing (Kind(..), MainKind(..))
 import Workouts.Prescription as Prescription
-import Workouts.Set as Set exposing (Load(..))
+import Workouts.Set as Set exposing (Load(..), Set)
 
 
 suite : Test
@@ -61,7 +61,7 @@ suite =
         , Test.fuzz Fuzzers.attempt "shows what to do in the first round" <|
             \attempt ->
                 Page.runBlocks ( attempt, [] )
-                    |> shows (Prescription.roundRows 1 attempt.block.prescription |> List.concatMap (\{ amount, name } -> [ amount, name ]))
+                    |> shows (Prescription.roundRows 1 (Attempt.prescriptionWithChanges attempt) |> List.concatMap (\{ amount, name } -> [ amount, name ]))
         , Test.test "shows only the reps of the round you are in" <|
             \() ->
                 Page.runBlocks ( twentyOneFifteenNine, [] )
@@ -105,6 +105,14 @@ suite =
                     |> press (tickAt 9999)
                     |> press (NumberTyped "7")
                     |> shows [ "102.5 kg, Scaled", "Cap at 1 round + 7, Rx" ]
+        , Test.fuzz (Fuzz.oneOfValues [ Set.reps 5 Exercises.pullUp, Set.reps 5 Exercises.deadlift |> Set.lifting Heavy ]) "is not completed when the cap comes before the last round" <|
+            \set ->
+                Page.runBlocks ( strengthWithRest set, [] )
+                    |> press (tickAt 0)
+                    |> press (tickAt 40)
+                    |> press RoundDone
+                    |> press (tickAt 9999)
+                    |> shows [ "Time cap", "Cap at 1 round, Rx" ]
         , Test.test "time does not pass while paused" <|
             \() ->
                 after 20 fran
@@ -124,11 +132,11 @@ suite =
                 Expect.all
                     [ Page.isTicking >> Expect.equal False
                     , \over ->
-                        case format of
-                            ForTime { rounds } ->
+                        case Format.fixedRoundCount format of
+                            Just rounds ->
                                 Page.roundsDone over |> Expect.atMost rounds
 
-                            _ ->
+                            Nothing ->
                                 Expect.pass
                     , \over -> List.foldl press over msgs |> (\later -> { later | typed = over.typed }) |> Expect.equal over
                     ]
@@ -154,6 +162,19 @@ twentyOneFifteenNine =
     }
 
 
+strengthWithRest : Set -> Attempt
+strengthWithRest set =
+    { block =
+        { kind = Main Strength
+        , prescription =
+            { format = RoundsWithRest { rounds = 4, restSeconds = 90, capSeconds = 480 }
+            , rounds = ( ( set, [] ), [] )
+            }
+        }
+    , changes = []
+    }
+
+
 heavyDeadlifts : Attempt
 heavyDeadlifts =
     { block =
@@ -163,7 +184,7 @@ heavyDeadlifts =
             , rounds = ( ( Set.reps 5 Exercises.deadlift |> Set.lifting Heavy, [] ), [] )
             }
         }
-    , changes = [ Scale "lighter" ]
+    , changes = [ ( Exercises.deadlift, Scale "lighter" ) ]
     }
 
 

@@ -1,16 +1,14 @@
-module Workouts.Attempt exposing (Attempt, Change(..), changeName, options, rating, start)
+module Workouts.Attempt exposing (Attempt, Change(..), changeName, changeableExercises, prescriptionWithChanges, rating, start)
 
 import Exercises.Exercise as Exercise exposing (Exercise)
 import Workouts.Block exposing (Block)
-import Workouts.Prescription as Prescription
-import Workouts.Set exposing (Load(..), Set)
+import Workouts.Prescription as Prescription exposing (Prescription)
+import Workouts.Set as Set exposing (Set)
 
 
-{-| A block as the athlete does it. The changes are already made in its sets.
--}
 type alias Attempt =
     { block : Block
-    , changes : List Change
+    , changes : List ( Exercise, Change )
     }
 
 
@@ -19,19 +17,32 @@ type Change
     | SubstituteWith Exercise
 
 
-{-| Changes the exercises for which the athlete has chosen something.
--}
 start : (Exercise -> Maybe Change) -> Block -> Attempt
 start chosen block =
-    { block = { block | prescription = Prescription.mapSets (\set -> chosen set.exercise |> Maybe.map (change set) |> Maybe.withDefault set) block.prescription }
+    { block = block
     , changes =
-        options block |> List.map Tuple.first |> List.filterMap chosen
+        exercises block
+            |> List.filterMap (\exercise -> chosen exercise |> Maybe.map (Tuple.pair exercise))
     }
 
 
-change : Set -> Change -> Set
-change set chosen =
-    case chosen of
+prescriptionWithChanges : Attempt -> Prescription
+prescriptionWithChanges { block, changes } =
+    let
+        changeSet : Set -> Set
+        changeSet set =
+            changes
+                |> List.filter (\( exercise, _ ) -> exercise.id == set.exercise.id)
+                |> List.head
+                |> Maybe.map (\( _, change ) -> apply change set)
+                |> Maybe.withDefault set
+    in
+    Prescription.mapSets changeSet block.prescription
+
+
+apply : Change -> Set -> Set
+apply change set =
+    case change of
         Scale how ->
             { set | note = [ set.note, Just how ] |> List.filterMap identity |> String.join ", " |> Just }
 
@@ -40,42 +51,46 @@ change set chosen =
             { set | exercise = exercise, load = Nothing }
 
 
-{-| Every exercise in the block that can be changed, and how.
--}
-options : Block -> List ( Exercise, List Change )
-options block =
-    Prescription.allSets block.prescription
+exercises : Block -> List Exercise
+exercises { prescription } =
+    Prescription.allSets prescription
+        |> List.map .exercise
         |> List.foldl
-            (\set found ->
-                if List.any (\( exercise, _ ) -> exercise.id == set.exercise.id) found then
+            (\exercise found ->
+                if List.any (\{ id } -> id == exercise.id) found then
                     found
 
                 else
-                    found ++ [ ( set.exercise, changesFor set ) ]
+                    found ++ [ exercise ]
             )
             []
+
+
+changeableExercises : Block -> List ( Exercise, List Change )
+changeableExercises block =
+    exercises block
+        |> List.map (\exercise -> ( exercise, changesFor exercise block ))
         |> List.filter (\( _, changes ) -> not (List.isEmpty changes))
 
 
-changesFor : Set -> List Change
-changesFor { load, exercise } =
+changesFor : Exercise -> Block -> List Change
+changesFor exercise block =
     List.concat
-        [ case load of
-            Just (Kilograms _) ->
-                [ Scale "lighter" ]
+        [ if Prescription.allSets block.prescription |> List.any (\set -> set.exercise.id == exercise.id && Set.isWeighed set) then
+            [ Scale "lighter" ]
 
-            _ ->
-                []
+          else
+            []
         , List.map Scale exercise.scalings
         , List.map SubstituteWith (Exercise.substitutes exercise)
         ]
 
 
 changeName : Change -> String
-changeName chosen =
-    case chosen of
+changeName change =
+    case change of
         Scale how ->
-            String.toUpper (String.left 1 how) ++ String.dropLeft 1 how
+            Exercise.scalingTitle how
 
         SubstituteWith exercise ->
             exercise.name

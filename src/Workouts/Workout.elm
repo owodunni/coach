@@ -25,7 +25,7 @@ blocks : Workout -> NonEmpty Block
 blocks { warmUp, mainBlocks } =
     let
         ( ( first, untilFirstMain ), later ) =
-            NonEmpty.map Block.withSkills mainBlocks
+            NonEmpty.map Block.withSkillBlocks mainBlocks
 
         others : List Block
         others =

@@ -9,7 +9,7 @@ import Timer.Format as Format exposing (Format(..))
 import UI.Button as Button
 import UI.NumberField as NumberField
 import UI.RowList as RowList
-import Workouts.Attempt exposing (Attempt)
+import Workouts.Attempt as Attempt exposing (Attempt)
 import Workouts.Block as Block
 import Workouts.BlockResult as BlockResult exposing (BlockResult)
 import Workouts.Prescription as Prescription
@@ -26,8 +26,6 @@ type alias Model =
     }
 
 
-{-| What the clock is for. A result is only there for a block that was not skipped.
--}
 type Subject
     = SetByHand Format
     | Blocks { current : Attempt, later : List Attempt, results : List BlockResult }
@@ -185,21 +183,43 @@ score model measure =
             model.typed |> Maybe.map floor |> Maybe.withDefault 0
     in
     case measure of
-        ByTime { rounds } ->
-            if roundsDone model == rounds then
-                Time (workedSeconds model)
+        ByTime ->
+            if stoppedByCap model then
+                StoppedByCap { rounds = roundsDone model, extraReps = extraReps }
 
             else
-                StoppedByCap { rounds = roundsDone model, extraReps = extraReps }
+                Time (secondsSinceStart model)
 
         ByRounds ->
             RoundsAndReps { rounds = roundsDone model, extraReps = extraReps }
 
-        ByLoad ->
-            model.typed |> Maybe.map HeaviestLoad |> Maybe.withDefault Completed
+        ByFinishing ->
+            if stoppedByCap model then
+                StoppedByCap { rounds = roundsDone model, extraReps = extraReps }
+
+            else
+                Completed
+
+        ByLoad { withoutLoad } ->
+            case model.typed of
+                Just load ->
+                    HeaviestLoad load
+
+                Nothing ->
+                    score model withoutLoad
 
         ByCompletion ->
             Completed
+
+
+stoppedByCap : Model -> Bool
+stoppedByCap model =
+    case Format.fixedRoundCount (formatOf model) of
+        Just rounds ->
+            roundsDone model < rounds
+
+        Nothing ->
+            False
 
 
 advance : Int -> Model -> ( Model, Effect )
@@ -267,7 +287,7 @@ currentSegment model =
 
 roundsLeftIncludingCurrent : Model -> Maybe Int
 roundsLeftIncludingCurrent model =
-    Format.roundCount (formatOf model) |> Maybe.map (\rounds -> rounds - roundsDone model)
+    Format.fixedRoundCount (formatOf model) |> Maybe.map (\rounds -> rounds - roundsDone model)
 
 
 roundsDone : Model -> Int
@@ -285,7 +305,7 @@ roundsDone model =
                     segment.round - 1
 
             Nothing ->
-                Format.roundCount (formatOf model) |> Maybe.withDefault 0
+                Format.fixedRoundCount (formatOf model) |> Maybe.withDefault 0
 
 
 view : Model -> Html Msg
@@ -318,7 +338,7 @@ viewSegment segment model =
         , detail = roundsText model
         , seconds = secondsShown segment model
         }
-        [ viewRound (roundsDone model + 1) model
+        [ viewCurrentOrNextRound model
         , Html.div [ Attr.class "flex w-full flex-col gap-3" ]
             [ if canCountRound model then
                 Button.secondary
@@ -345,16 +365,14 @@ viewSegment segment model =
         ]
 
 
-{-| While resting, this is the round to come.
--}
-viewRound : Int -> Model -> Html msg
-viewRound number model =
+viewCurrentOrNextRound : Model -> Html msg
+viewCurrentOrNextRound model =
     case model.subject of
         SetByHand _ ->
             Html.text ""
 
         Blocks { current } ->
-            Prescription.roundRows number current.block.prescription
+            Prescription.roundRows (roundsDone model + 1) (Attempt.prescriptionWithChanges current)
                 |> List.map (\{ amount, name } -> ( amount, name ))
                 |> RowList.amounts
 
@@ -364,10 +382,10 @@ viewOver model =
     screen
         { colours = "bg-surface text-ink"
         , title = overTitle model
-        , detail = resultText model
-        , seconds = workedSeconds model
+        , detail = roundsOutOfTotal model
+        , seconds = secondsSinceStart model
         }
-        [ viewNumberField model
+        [ viewMissingPartOfScore model
         , viewSplits model.splits
         , viewResults (resultsSoFar model)
         , Html.div [ Attr.class "flex w-full flex-col gap-3" ]
@@ -383,10 +401,8 @@ viewOver model =
         ]
 
 
-{-| Asks for the part of the score that the clock cannot know.
--}
-viewNumberField : Model -> Html Msg
-viewNumberField model =
+viewMissingPartOfScore : Model -> Html Msg
+viewMissingPartOfScore model =
     let
         ask : String -> Html Msg
         ask label =
@@ -397,18 +413,26 @@ viewNumberField model =
             Html.text ""
 
         Blocks { current } ->
-            case Score.measure current.block of
-                ByTime { rounds } ->
-                    if roundsDone model == rounds then
-                        Html.text ""
+            let
+                askExtraRepsAtCap : Html Msg
+                askExtraRepsAtCap =
+                    if stoppedByCap model then
+                        ask "Extra reps"
 
                     else
-                        ask "Extra reps"
+                        Html.text ""
+            in
+            case Score.measure current.block of
+                ByTime ->
+                    askExtraRepsAtCap
+
+                ByFinishing ->
+                    askExtraRepsAtCap
 
                 ByRounds ->
                     ask "Extra reps"
 
-                ByLoad ->
+                ByLoad _ ->
                     ask "Heaviest load, kg"
 
                 ByCompletion ->
@@ -506,37 +530,32 @@ secondsShown : Segment -> Model -> Int
 secondsShown segment model =
     case ( formatOf model, segment.phase ) of
         ( ForTime _, Work ) ->
-            workedSeconds model
+            secondsSinceStart model
 
         ( RoundsWithRest _, Work ) ->
-            workedSeconds model
+            secondsSinceStart model
 
         _ ->
             (segment.endMillis - model.elapsedMillis + 999) // 1000
 
 
-workedSeconds : Model -> Int
-workedSeconds model =
+secondsSinceStart : Model -> Int
+secondsSinceStart model =
     (model.elapsedMillis - Timeline.getReadyMillis) // 1000
 
 
 overTitle : Model -> String
 overTitle model =
-    case Format.roundCount (formatOf model) of
-        Just rounds ->
-            if roundsDone model == rounds then
-                "Well done!"
+    if stoppedByCap model then
+        "Time cap"
 
-            else
-                "Time cap"
-
-        Nothing ->
-            "Well done!"
+    else
+        "Well done!"
 
 
-resultText : Model -> String
-resultText model =
-    case Format.roundCount (formatOf model) of
+roundsOutOfTotal : Model -> String
+roundsOutOfTotal model =
+    case Format.fixedRoundCount (formatOf model) of
         Just rounds ->
             String.fromInt (roundsDone model) ++ " of " ++ String.fromInt rounds ++ " rounds"
 

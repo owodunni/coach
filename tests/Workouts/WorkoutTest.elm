@@ -30,14 +30,14 @@ suite =
             \() ->
                 Workout.describe (workout ( strength, [] ))
                     |> Expect.equal "Every 2:00 × 5"
-        , Test.fuzz Fuzzers.workout "starts with the warm-up, and leads up to each main block with its skills" <|
+        , Test.fuzz Fuzzers.workout "starts with the warm-up, and leads up to each main block with its skill blocks" <|
             \found ->
                 Workout.blocks found
                     |> NonEmpty.toList
                     |> Expect.equal
                         (List.map (Block WarmUp) (List.filterMap identity [ found.warmUp ])
                             ++ List.concatMap
-                                (\main -> List.map (Block Skill) main.skills ++ [ Block (Main main.kind) main.prescription ])
+                                (\main -> List.map (Block SkillBlock) main.skillBlocks ++ [ Block (Main main.kind) main.prescription ])
                                 (NonEmpty.toList found.mainBlocks)
                         )
         ]
@@ -50,7 +50,7 @@ workout =
 
 strength : MainBlock
 strength =
-    { skills = []
+    { skillBlocks = []
     , kind = Strength
     , prescription =
         { format = Emom { rounds = 5, everySeconds = 120 }
@@ -61,7 +61,7 @@ strength =
 
 metcon : MainBlock
 metcon =
-    { skills = []
+    { skillBlocks = []
     , kind = Metcon
     , prescription =
         { format = Amrap { seconds = 600 }

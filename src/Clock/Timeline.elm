@@ -77,9 +77,6 @@ append ( phase, round, seconds ) before =
     { phase = phase, round = round, startMillis = startMillis, endMillis = startMillis + seconds * 1000 } :: before
 
 
-{-| The athlete says the round is done: rest if there is any, then the next round.
-The timeline ends when it would have.
--}
 endRound : { atMillis : Int, restSeconds : Int } -> Timeline -> Timeline
 endRound { atMillis, restSeconds } (ConsecutiveSegments segments) =
     let

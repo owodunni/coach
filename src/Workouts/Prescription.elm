@@ -1,13 +1,11 @@
-module Workouts.Prescription exposing (Prescription, Round, Row, allSets, mapSets, overview, roundRows)
+module Workouts.Prescription exposing (Overview(..), Prescription, Round, Row, allSets, mapSets, overview, roundRows, startsOver)
 
 import Exercises.Exercise exposing (Exercise)
 import NonEmpty exposing (NonEmpty)
-import Timer.Format exposing (Format)
+import Timer.Format as Format exposing (Format)
 import Workouts.Set as Set exposing (Set)
 
 
-{-| The rounds are done in order, and start over when the format has more of them.
--}
 type alias Prescription =
     { format : Format
     , rounds : NonEmpty Round
@@ -27,7 +25,7 @@ type alias Row =
 
 roundRows : Int -> Prescription -> List Row
 roundRows number { rounds } =
-    NonEmpty.get (number - 1) rounds |> NonEmpty.toList |> List.map (\set -> row set [ set ])
+    NonEmpty.getCycling (number - 1) rounds |> NonEmpty.toList |> List.map (\set -> row set [ set ])
 
 
 allSets : Prescription -> List Set
@@ -40,24 +38,42 @@ mapSets change prescription =
     { prescription | rounds = NonEmpty.map (NonEmpty.map change) prescription.rounds }
 
 
-{-| One list for all rounds when they hold the same exercises, as in 21-15-9.
-Otherwise one list for each round.
--}
-overview : Prescription -> NonEmpty (List Row)
+type Overview
+    = EveryRound (List Row)
+    | RoundByRound (NonEmpty (List Row))
+
+
+overview : Prescription -> Overview
 overview { rounds } =
     let
         ( first, others ) =
             NonEmpty.map NonEmpty.toList rounds
     in
-    if List.all (\round -> List.map Set.name round == List.map Set.name first) others then
-        ( List.indexedMap (\index set -> row set (List.filterMap (List.drop index >> List.head) (first :: others))) first
-        , []
-        )
+    if List.all (sameButForAmounts first) others then
+        first
+            |> List.indexedMap (\index set -> row set (List.filterMap (List.drop index >> List.head) (first :: others)))
+            |> EveryRound
 
     else
-        NonEmpty.map (List.map (\set -> row set [ set ])) ( first, others )
+        RoundByRound (NonEmpty.map (List.map (\set -> row set [ set ])) ( first, others ))
+
+
+sameButForAmounts : List Set -> List Set -> Bool
+sameButForAmounts one other =
+    (List.length one == List.length other)
+        && List.all identity (List.map2 Set.differOnlyInAmount one other)
+
+
+startsOver : Prescription -> Bool
+startsOver { format, rounds } =
+    case rounds of
+        ( _, [] ) ->
+            False
+
+        ( _, others ) ->
+            Format.fixedRoundCount format /= Just (1 + List.length others)
 
 
 row : Set -> List Set -> Row
 row set inEachRound =
-    { amount = Set.amount inEachRound, name = Set.name set, exercise = set.exercise }
+    { amount = Set.amountInEachRound inEachRound, name = Set.name set, exercise = set.exercise }

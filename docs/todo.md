@@ -59,7 +59,7 @@ The screen is there but switched off.
   showed what is missing. The model import needs this first:
 
   - accessory work and a cool-down, which are not kinds of blocks yet
-  - numbered lines that cover some of the rounds (sets 1-3, 4-6, 7-9). Lines that
+  - numbered lines that cover some of the rounds (rounds 1-3, 4-6, 7-9). Lines that
     take turns (1:, 2:, 3: in an EMOM 15) already fit, as rounds that start over
   - rest between rounds for time ("3 set på tid, 2 min vila"), scored by time
   - an exercise the library does not know, under the name on the board
@@ -98,6 +98,7 @@ The screen is there but switched off.
 ## Look back
 
 - **Save your result**: the score of every block, and the changes you made. It is
-  shown when the clock stops, and then lost.
+  shown when the clock stops, and then lost. Leaving in the last block also loses
+  the scores of the blocks before it.
 - **History**, and your best result on a workout you have done before.
 - **Another workout, please**: skip today's and get the next that fits.

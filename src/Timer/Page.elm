@@ -47,7 +47,7 @@ view : Model -> Html Msg
 view model =
     Screen.view "Timer"
         [ Choice.view
-            { title = "Kind of clock"
+            { title = "Format"
             , options =
                 [ amrap
                 , ForTime { rounds = 1, capSeconds = 15 * 60 }
@@ -55,7 +55,7 @@ view model =
                 , Emom { rounds = 10, everySeconds = 60 }
                 , Format.tabata
                 ]
-                    |> List.map (\format -> { label = kindName format, chosen = kindName format == kindName model, onPress = FormatSet format })
+                    |> List.map (\format -> { label = formatName format, chosen = formatName format == formatName model, onPress = FormatSet format })
             }
         , Html.p [ Attr.class "text-ink-soft" ] [ Html.text (Format.explain model) ]
         , Html.div [ Attr.class "flex flex-col gap-4" ] (viewSettings model)
@@ -64,8 +64,8 @@ view model =
         ]
 
 
-kindName : Format -> String
-kindName format =
+formatName : Format -> String
+formatName format =
     case format of
         ForTime _ ->
             "For time"

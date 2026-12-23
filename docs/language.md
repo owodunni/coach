@@ -26,10 +26,11 @@ Workout
 
 ## The plan
 
-- **Workout**: everything you do in one session: a name, its blocks in order, and
+- **Workout**: all the training you do in one go: a name, its blocks in order, and
   whether it is for one person or for partners.
 - **Block**: a piece of a workout with its own prescription. It is almost a
   workout of its own, but it has no name, only a kind. Blocks do not hold blocks.
+- **Kind**: what a block is for:
   - **Warm-up**: gets you warm. A workout has at most one, and it comes first. It
     counts towards the time you have.
   - **Skill block**: practises skills for an exercise that comes later in the
@@ -63,8 +64,8 @@ warm-up and the skills to the coach. Such a workout is still complete here.
   its blocks.
 - **Skill**: a small exercise that prepares for a bigger one, as single-unders do
   for double-unders. It is an exercise like any other; being a skill is what it
-  is _to the bigger one_. Where you practise it is a **skill block**, never just
-  "a skill".
+  is _to the bigger one_. Where you practise it is a **skill block**. Only as the
+  heading of such a block, beside Strength and Metcon, may "Skill" stand alone.
 - **Scaling**: a way to make an exercise easier for the athlete, such as push-ups
   on your knees or a lighter load. You scale because of your **level**.
 - **Substitute**: another exercise that does a similar job with other equipment,
@@ -81,15 +82,20 @@ warm-up and the skills to the coach. Such a workout is still complete here.
   can do the strength Rx and scale the metcon.
 - **Scaled**: done with any change, whether for level or for equipment. The
   attempt remembers which.
+- **Rating**: whether an attempt is Rx or scaled.
 - **Score**: how a block went. What it is depends on the kind and the format:
 
-  | Block                             | Score                                |
-  | --------------------------------- | ------------------------------------ |
-  | Warm-up or skill block            | Completed                            |
-  | Strength with a load              | The heaviest load                    |
-  | For time                          | The time, or how far the cap let you |
-  | AMRAP                             | Rounds, and extra repetitions        |
-  | Rounds with rest, EMOM, intervals | Completed                            |
+  | Block                  | Score                                 |
+  | ---------------------- | ------------------------------------- |
+  | Warm-up or skill block | Completed                             |
+  | Strength with a load   | The heaviest load                     |
+  | For time               | The time, or how far the cap let you  |
+  | AMRAP                  | Rounds, and extra repetitions         |
+  | Rounds with rest       | Completed, or how far the cap let you |
+  | EMOM, intervals        | Completed                             |
+
+  The **measure** is which of these a block is scored by. A strength block for which
+  the athlete gives no load is scored by its format instead.
 
 - **Result**: an attempt and its score. A workout's result is the results of its
   blocks. A skipped block has none.
@@ -104,11 +110,13 @@ warm-up and the skills to the coach. Such a workout is still complete here.
       time, under a cap.
   - The clock does:
     - **EMOM**: a new round starts every minute, or at another fixed time such as
-      every two minutes. What is left of the round is rest.
+      every two minutes. What is left of the round is rest,
+      but the clock shows work throughout: it cannot know when you are done.
     - **Intervals**: work and rest in turn, both of a set length. Tabata is eight
       times 20 seconds of work and 10 of rest.
-- **Rest**: time to recover. It is part of the round it follows.
-- **Cap**: the longest a block may take when the athlete ends the rounds.
+- **Rest**: time to recover. It is part of the round it follows, but
+  the last round has none. For now the format sets it, the same for every round.
+- **Cap**, or time cap in full: the longest a block may take when the athlete ends the rounds.
 - **Split**: how long the athlete worked on one round, without its rest.
 - **Clock**: what runs one block and shows it. After a block it offers the next.
 - **Timer**: a clock you set by hand, with a format but no workout.

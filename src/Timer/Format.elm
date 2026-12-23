@@ -1,4 +1,4 @@
-module Timer.Format exposing (Format(..), athleteEndsRounds, clockTime, describe, explain, roundCount, tabata, totalSeconds)
+module Timer.Format exposing (Format(..), athleteEndsRounds, clockTime, describe, explain, fixedRoundCount, tabata, totalSeconds)
 
 {-| Every number is at least 1.
 -}
@@ -17,8 +17,6 @@ tabata =
     Intervals { rounds = 8, workSeconds = 20, restSeconds = 10 }
 
 
-{-| Otherwise the clock does.
--}
 athleteEndsRounds : Format -> Bool
 athleteEndsRounds format =
     case format of
@@ -38,10 +36,8 @@ athleteEndsRounds format =
             False
 
 
-{-| Nothing when the athlete does as many as they can.
--}
-roundCount : Format -> Maybe Int
-roundCount format =
+fixedRoundCount : Format -> Maybe Int
+fixedRoundCount format =
     case format of
         ForTime { rounds } ->
             Just rounds

@@ -1,4 +1,4 @@
-module Wiki.Examples exposing (amrap, asPrescribed, chipper, emom, forTime, heavySet, intervals, introduction, repScheme, roundsWithRest, scaled, takingTurns)
+module Wiki.Examples exposing (amrap, asPrescribed, chipper, emom, forTime, heavySet, intervals, introduction, repScheme, roundsWithRest, scaled, scores, takingTurns)
 
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Library as Exercises
@@ -7,7 +7,7 @@ import Wiki.Glossary as Glossary
 import Wiki.Introduction exposing (Introduction)
 import Wiki.Word as Word
 import Workouts.Attempt as Attempt exposing (Change(..))
-import Workouts.Block exposing (Kind(..), MainKind(..))
+import Workouts.Block exposing (Block, Kind(..), MainKind(..))
 import Workouts.BlockResult exposing (BlockResult)
 import Workouts.Library
 import Workouts.Prescription exposing (Prescription)
@@ -49,6 +49,17 @@ introduction =
         ]
     , exercise = Exercises.toesToBar
     }
+
+
+scores : List ( String, Block )
+scores =
+    [ ( "Warm-up", { kind = WarmUp, prescription = chipper } )
+    , ( "Skill block", { kind = SkillBlock, prescription = chipper } )
+    , ( "Strength with a load", { kind = Main Strength, prescription = takingTurns } )
+    ]
+        ++ List.map
+            (\( { title }, format ) -> ( title, { kind = Main Metcon, prescription = { chipper | format = format } } ))
+            introduction.formats
 
 
 strengthInTwentyMinutes : Workout

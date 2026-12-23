@@ -110,7 +110,7 @@ set =
     Word.define
         { title = "Set"
         , summary = "One go at one exercise."
-        , details = [ "Five deadlifts are a set. Five deadlifts and then five thrusters are two sets, and together they can make a round. A note can say how to do it, such as slowly." ]
+        , details = [ "Five deadlifts are a set. Five deadlifts and then five thrusters are two sets, and together they can make a round. A note can say how to do it, such as slowly. A set has no length in time, unless time is its target." ]
         }
 
 
@@ -191,7 +191,7 @@ skill =
     Word.define
         { title = "Skill"
         , summary = "A small exercise that prepares for a bigger one."
-        , details = [ "Single-unders are a skill for double-unders. It is an exercise like any other: it is a skill only to the bigger one." ]
+        , details = [ "Single-unders are a skill for double-unders. It is an exercise like any other: it is a skill only to the bigger one. You practise it in a skill block." ]
         }
 
 
@@ -254,7 +254,7 @@ scaled =
     Word.define
         { title = "Scaled"
         , summary = "Done with any change, whether for your level or your equipment."
-        , details = [ "A scaling is for your level, and a substitute for your equipment. A scaled attempt still gets a score." ]
+        , details = [ "A scaling is for your level, and a substitute for your equipment. A scaled attempt still gets a score, and remembers which changes you made." ]
         }
 
 
@@ -307,7 +307,7 @@ forTime : Word Format
 forTime =
     Word.define
         { title = "For time"
-        , summary = "Finish the rounds as fast as you can."
+        , summary = "Finish the rounds as fast as you can, under a cap."
         , details = [ "Your score is your time, or how far you were at the cap. The clock also shows a split for every round." ]
         }
 
@@ -326,7 +326,7 @@ roundsWithRest =
     Word.define
         { title = "Rounds with rest"
         , summary = "Do each round at your own pace, then rest for a fixed time."
-        , details = [ "You say when the round is done, and the clock counts your rest." ]
+        , details = [ "You say when the round is done, and the clock counts your rest. It has a cap too. Your score is completed, or how far you were at the cap." ]
         }
 
 
@@ -335,7 +335,7 @@ emom =
     Word.define
         { title = "EMOM"
         , summary = "A new round starts every minute, or at another fixed time."
-        , details = [ "Short for every minute on the minute. What is left of the round when you are done is your rest, so going faster gives you more of it." ]
+        , details = [ "Short for every minute on the minute. What is left of the round when you are done is your rest, so going faster gives you more of it. The clock shows work throughout, because it cannot know when you are done." ]
         }
 
 
@@ -353,7 +353,7 @@ rest =
     Word.define
         { title = "Rest"
         , summary = "Time to recover."
-        , details = [ "It is part of the round it follows. The last round has none." ]
+        , details = [ "It is part of the round it follows. In rounds with rest and in intervals, the last round has none. The format decides how long it is, the same for every round. The app cannot rest between the sets of a round yet." ]
         }
 
 

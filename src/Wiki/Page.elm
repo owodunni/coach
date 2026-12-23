@@ -244,28 +244,9 @@ viewScored links text measure =
         (LinkedText.view links text
             ++ [ Html.text " "
                , Html.strong [ Attr.class "font-semibold text-on-field-score" ]
-                    (LinkedText.view links ("Score: " ++ scoredBy measure ++ "."))
+                    (LinkedText.view links ("Score: " ++ Drawing.scoredBy measure ++ "."))
                ]
         )
-
-
-scoredBy : Measure -> String
-scoredBy measure =
-    case measure of
-        ByTime ->
-            "your time, or how far you were at the cap"
-
-        ByRounds ->
-            "rounds plus extra repetitions, such as 7 + 14"
-
-        ByFinishing ->
-            "completed, or how far you were at the cap"
-
-        ByLoad _ ->
-            "the heaviest load"
-
-        ByCompletion ->
-            "completed"
 
 
 viewFromLibraryToResult : Links Route -> Html msg

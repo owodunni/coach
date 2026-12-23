@@ -2,34 +2,34 @@
 
 Coach is a Tauri 2 app for Android: the UI is Elm and Tailwind, the backend
 is Rust. `docs/product.md` says what it is for;
-`docs/language.md` defines the words we use; `docs/todo.md` lists what to
+`src/Wiki/Glossary.elm` defines the words we use; `docs/todo.md` lists what to
 build next; `docs/server.md` covers updates and the server. Take a finished task
 off the list in the same change.
 
 ## Language
 
 We share one language for training: the same words in conversation, code, docs,
-tests and on the screen. **Read `docs/language.md` before you change anything
-about workouts, exercises, the clock or results.**
+tests and on the screen. The app's wiki is the glossary. **Read
+`src/Wiki/Glossary.elm` and `docs/language.md` before you change anything about
+workouts, exercises, the clock or results.** The first says what every word means,
+the second which words to avoid and what we left out.
 
-- Name types, functions, messages and labels with its words, in its meaning. Its
-  "Words to avoid" lists the ones that mislead.
+- Name types, functions, messages and labels with our words, in their meaning.
 - When the person you work with uses another word, say which of ours you take it
   to mean, or ask. They may have found a better one.
-- For a new concept, or a word that does not fit, change that page first, then
-  the code, and then the wiki. All in one change.
-- The wiki, in `src/Wiki/`, explains every word to athletes: the texts are in
-  `Glossary.elm`, and `Library.elm` says what each word is made of. That is checked
-  against the types, so when you change a type and the wiki stops compiling, rewrite
-  the article. Do not reach for `called` or `notShown` to silence it.
+- For a new concept, or a word that does not fit, change `Glossary.elm` first, then
+  the code. All in one change. Do not define a word anywhere else.
+- `src/Wiki/Library.elm` says what each word is made of, checked against the types.
+  When you change a type and the wiki stops compiling, rewrite the article. Do not
+  reach for `called` or `notShown` to silence it.
+- The compiler does not read the texts. When you change what something does, check
+  what its article says.
 - The wiki's pictures are drawn by `Wiki/Drawing.elm` from the values in
   `Wiki/Examples.elm`: a real workout, format or result. To draw something new, add
   an example and a `Picture`, not a picture with its own numbers.
 - Every word, exercise and piece of equipment that a wiki text mentions becomes a
   link by itself (`Wiki/Links.elm`). It goes by the word alone, so use each word only
   in our meaning there: "a fixed time", not "a set time".
-- The types say what the page says. If they disagree, one of them is wrong: fix
-  it, do not work around it.
 
 ## Working here
 

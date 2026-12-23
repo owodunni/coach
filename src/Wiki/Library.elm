@@ -307,7 +307,7 @@ whatYouDid =
             |> or (called "Completed")
             |> endOneOf
         )
-        |> Article.withPicture (Result Examples.asPrescribed)
+        |> Article.withPicture (Scores Examples.scores)
     , Article.about Glossary.measure
         (oneOf
             (\byTime byRounds byFinishing byLoad byCompletion value ->
@@ -334,6 +334,7 @@ whatYouDid =
             |> or (called "By completing it")
             |> endOneOf
         )
+        |> Article.withPicture (Scores Examples.scores)
     , Article.about Glossary.result
         (record BlockResult
             |> field .attempt (one Glossary.attempt)

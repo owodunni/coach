@@ -1,0 +1,32 @@
+name: Open preview
+
+# Cloudflare builds the preview. Its address stays the same, so one comment is enough.
+on:
+  pull_request:
+    types: [opened, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  comment:
+    # Forks and Dependabot get a read-only token.
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Name the preview
+        env:
+          PREVIEW_BRANCH: ${{ github.head_ref }}
+        run: echo "SITE=https://$(node cloudflare/preview-name.ts).coach.jardoole.xyz" >> "$GITHUB_ENV"
+      - uses: ./.github/actions/comment
+        with:
+          marker: open-preview
+          body: |
+            ### [Open in Coach](${{ env.SITE }}/open)
+            Or [in the browser](${{ env.SITE }}). Always the newest build, once Cloudflare is done with it.

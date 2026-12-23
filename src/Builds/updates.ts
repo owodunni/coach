@@ -1,24 +1,31 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { getCurrent, onOpenUrl } from "@tauri-apps/plugin-deep-link";
-import pages from "../../wrangler.json" with { type: "json" };
 import type { Ports } from "../Main.elm";
 
 /** `Status` in `src-tauri/src/builds.rs`. */
 interface Status {
   readonly apkChangedAt: number;
-  /** The one this APK was built from, or null for main and local builds. */
-  readonly apkPullRequest: number | null;
+  /** The one this APK was built for, or null for main and local builds. */
+  readonly apkPreview: string | null;
   readonly followsMain: boolean;
   readonly nativeLevel: number;
   readonly newestKnown: number;
-  readonly preview: number | null;
+  readonly preview: string | null;
 }
 
 /** `BuildInfo` in `src-tauri/src/builds/bundle.rs`. */
 interface BuildInfo {
   readonly builtAt: number;
   readonly nativeChangedAt: number;
+  readonly nativeLevel: number;
 }
+
+/** `cloudflare.config.ts` serves main here, and each preview at a subdomain. */
+const site = "coach.jardoole.xyz";
+
+/** `.github/workflows/android.yml` describes the newest APK there. */
+const newestApk =
+  "https://api.github.com/repos/owodunni/coach/releases/tags/main-latest";
 
 const handledLinkKey = "handledPreviewLink";
 
@@ -41,10 +48,10 @@ async function start(ports: Ports): Promise<void> {
   // Only now, so that a build that does not get this far is undone.
   await invoke("confirm_build");
 
-  const { apkPullRequest } = status;
-  if (apkPullRequest !== null) {
+  const { apkPreview } = status;
+  if (apkPreview !== null) {
     ports.acceptUpdate.subscribe(() => {
-      void openBuild(ports, apkPullRequest, "update_now");
+      void openBuild(ports, apkPreview, "update_now");
     });
   }
 
@@ -61,8 +68,8 @@ async function start(ports: Ports): Promise<void> {
     await openLink(ports, link);
   } else if (status.preview !== null) {
     return;
-  } else if (apkPullRequest !== null) {
-    await offerUpdate(ports, status, apkPullRequest);
+  } else if (apkPreview !== null) {
+    await offerUpdate(ports, status, apkPreview);
   } else if (status.followsMain) {
     await Promise.allSettled([
       installNewestRelease(status),
@@ -72,23 +79,25 @@ async function start(ports: Ports): Promise<void> {
 }
 
 async function openLink(ports: Ports, link: string | undefined): Promise<void> {
-  // Any web page can open such a link, so it can only name a pull request.
-  const number = /^coach:\/\/preview\/([1-9]\d{0,8})$/.exec(link ?? "")?.[1];
-  if (link === undefined || number === undefined) {
+  // Any web page can open such a link, so it can only name a preview.
+  const preview = /^coach:\/\/preview\/([a-z0-9-]{1,40})$/.exec(
+    link ?? "",
+  )?.[1];
+  if (link === undefined || preview === undefined) {
     return;
   }
   sessionStorage.setItem(handledLinkKey, link);
-  await openBuild(ports, Number(number), "start_preview");
+  await openBuild(ports, preview, "start_preview");
 }
 
 async function openBuild(
   ports: Ports,
-  preview: number,
+  preview: string,
   command: "start_preview" | "update_now",
 ): Promise<void> {
   ports.buildNotices.send({ kind: "openingPreview", preview });
   try {
-    const signed = await download(pullRequestChannel(preview), "bundle.json");
+    const signed = await download(`${preview}.${site}`, "bundle.json");
     await invoke(command, { signed: await signed.text() });
     showChosenBuild();
   } catch (error) {
@@ -101,9 +110,9 @@ async function openBuild(
 async function offerUpdate(
   ports: Ports,
   status: Status,
-  preview: number,
+  preview: string,
 ): Promise<void> {
-  const newest = await downloadInfo(pullRequestChannel(preview));
+  const newest = await downloadInfo(`${preview}.${site}`);
   if (newest.builtAt > status.newestKnown) {
     const kind =
       newest.nativeChangedAt > status.apkChangedAt
@@ -113,38 +122,37 @@ async function offerUpdate(
   }
 }
 
-function pullRequestChannel(number: number): string {
-  return `pr-${String(number)}.`;
-}
-
-/** Each native level has its own address, which keeps the last build it can run. */
+/** An APK too old for the newest build keeps the one it has, and is told so. */
 async function installNewestRelease(status: Status): Promise<void> {
-  const channel = `native-${String(status.nativeLevel)}.`;
-  const newest = await downloadInfo(channel);
-  if (newest.builtAt > status.newestKnown) {
-    const signed = await download(channel, "bundle.json");
+  const newest = await downloadInfo(site);
+  if (
+    newest.builtAt > status.newestKnown &&
+    newest.nativeLevel <= status.nativeLevel
+  ) {
+    const signed = await download(site, "bundle.json");
     await invoke("install_update", { signed: await signed.text() });
   }
 }
 
 /** Most APKs differ only in their web code, which updates without them. */
 async function tellAboutNewApp(ports: Ports, status: Status): Promise<void> {
-  const newestApk = await downloadInfo("apk.");
-  if (newestApk.nativeChangedAt > status.apkChangedAt) {
+  const response = await fetch(newestApk);
+  const release = (await response.json()) as { readonly body: string };
+  const changedAt = /nativeChangedAt: (\d+)/.exec(release.body)?.[1];
+  if (Number(changedAt ?? 0) > status.apkChangedAt) {
     ports.buildNotices.send({ kind: "needsNewApp", preview: null });
   }
 }
 
-async function downloadInfo(channel: string): Promise<BuildInfo> {
-  const response = await download(channel, "build.json");
+async function downloadInfo(host: string): Promise<BuildInfo> {
+  const response = await download(host, "build.json");
   return (await response.json()) as BuildInfo;
 }
 
-async function download(channel: string, file: string): Promise<Response> {
-  const response = await fetch(
-    `https://${channel}${pages.name}.pages.dev/${file}`,
-    { cache: "no-store" },
-  );
+async function download(host: string, file: string): Promise<Response> {
+  const response = await fetch(`https://${host}/${file}`, {
+    cache: "no-store",
+  });
   if (!response.ok) {
     throw new Error(`${file}: ${String(response.status)}`);
   }

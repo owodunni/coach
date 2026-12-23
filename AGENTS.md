@@ -41,7 +41,7 @@ src/
   style.css         the theme
 src-tauri/src/      the Android shell; builds.rs picks the web code to show
 server/             the Cloudflare Worker, tested beside the code
-cloudflare/         signs a web build and lays it out for Cloudflare Pages
+cloudflare/         names previews, and signs the web build for the app
 tests/              mirrors src/: src/A/B.elm is tested by tests/A/BTest.elm;
                     UI/ is tested through the pages that use it
 e2e/                what someone using the app sees, one spec per feature;

@@ -10,8 +10,8 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
-deploy
-.wrangler
+.cloudflare
+.dev.vars*
 *.local
 
 # Editor directories and files

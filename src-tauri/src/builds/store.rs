@@ -85,7 +85,7 @@ impl Store {
     }
 
     /// Checked at every start: a new APK can be newer than what was downloaded,
-    /// come from another pull request, or have another key.
+    /// be of another preview, or have another key.
     fn usable(&self, file: &PathBuf, verifier: &Verifier) -> Option<Bundle> {
         let bundle = verifier.open(&fs::read_to_string(file).ok()?).ok()?;
         (bundle.info.preview == self.in_apk.preview && bundle.info.built_at > self.in_apk.built_at)
@@ -197,7 +197,7 @@ mod tests {
         assert_eq!(phone.install(&mut store, IN_APK), Err(Rejected::NotNewer));
         assert_eq!(
             store.install(
-                &phone.signer.sign(&Signer::preview(20, 12)),
+                &phone.signer.sign(&Signer::preview(20, "fix-timer")),
                 &phone.signer.verifier()
             ),
             Err(Rejected::WrongKind)
@@ -205,31 +205,34 @@ mod tests {
     }
 
     #[test]
-    fn the_apk_of_a_pull_request_takes_only_builds_of_that_pull_request() {
+    fn the_apk_of_a_preview_takes_only_builds_of_that_preview() {
         let phone = Phone::new();
-        let (mut store, _) = phone.start_with_apk(&Signer::preview(IN_APK, 12));
+        let (mut store, _) = phone.start_with_apk(&Signer::preview(IN_APK, "fix-timer"));
         let mut install =
             |info: &BuildInfo| store.install(&phone.signer.sign(info), &phone.signer.verifier());
 
         assert_eq!(install(&Signer::release(20)), Err(Rejected::WrongKind));
-        assert_eq!(install(&Signer::preview(20, 13)), Err(Rejected::WrongKind));
-        assert_eq!(install(&Signer::preview(20, 12)), Ok(()));
+        assert_eq!(
+            install(&Signer::preview(20, "other")),
+            Err(Rejected::WrongKind)
+        );
+        assert_eq!(install(&Signer::preview(20, "fix-timer")), Ok(()));
     }
 
     #[test]
-    fn the_apk_of_another_pull_request_drops_what_was_downloaded() {
+    fn the_apk_of_another_preview_drops_what_was_downloaded() {
         let phone = Phone::new();
-        let first = Signer::preview(IN_APK, 12);
+        let first = Signer::preview(IN_APK, "fix-timer");
         phone
             .start_with_apk(&first)
             .0
             .install(
-                &phone.signer.sign(&Signer::preview(20, 12)),
+                &phone.signer.sign(&Signer::preview(20, "fix-timer")),
                 &phone.signer.verifier(),
             )
             .unwrap();
 
-        assert_eq!(phone.start_with_apk(&Signer::preview(15, 13)).1, None);
+        assert_eq!(phone.start_with_apk(&Signer::preview(15, "other")).1, None);
         assert_eq!(phone.start_with_apk(&first).1, Some(20));
     }
 

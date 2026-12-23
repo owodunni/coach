@@ -35,11 +35,11 @@ pub struct Builds {
 #[serde(rename_all = "camelCase")]
 pub struct Status {
     apk_changed_at: u64,
-    apk_pull_request: Option<u32>,
+    apk_preview: Option<String>,
     follows_main: bool,
     native_level: u32,
     newest_known: u64,
-    preview: Option<u32>,
+    preview: Option<String>,
 }
 
 impl Builds {
@@ -67,7 +67,7 @@ impl Builds {
     fn status(&self) -> Status {
         Status {
             apk_changed_at: self.in_apk.native_changed_at,
-            apk_pull_request: self.in_apk.preview,
+            apk_preview: self.in_apk.preview.clone(),
             // A debug build is for trying other code than main's.
             follows_main: !cfg!(debug_assertions),
             native_level: self.verifier.native_level,
@@ -77,7 +77,7 @@ impl Builds {
             preview: self
                 .preview
                 .as_ref()
-                .and_then(|preview| preview.info.preview),
+                .and_then(|preview| preview.info.preview.clone()),
         }
     }
 
@@ -247,10 +247,13 @@ mod tests {
         let mut builds = builds(&signer, &folder);
 
         builds
-            .start_preview(&signer.sign(&Signer::preview(5, 12)))
+            .start_preview(&signer.sign(&Signer::preview(5, "fix-timer")))
             .unwrap();
-        assert_eq!(builds.status().preview, Some(12));
-        assert_eq!(builds.shown().unwrap().info.preview, Some(12));
+        assert_eq!(builds.status().preview.as_deref(), Some("fix-timer"));
+        assert_eq!(
+            builds.shown().unwrap().info.preview.as_deref(),
+            Some("fix-timer")
+        );
 
         builds.leave_preview();
         assert_eq!(builds.status().preview, None);
@@ -296,7 +299,7 @@ mod tests {
     fn forgets_a_preview_when_the_app_starts_again() {
         let (signer, folder) = (Signer::new(), tempfile::tempdir().unwrap());
         builds(&signer, &folder)
-            .start_preview(&signer.sign(&Signer::preview(20, 12)))
+            .start_preview(&signer.sign(&Signer::preview(20, "fix-timer")))
             .unwrap();
 
         assert!(builds(&signer, &folder).shown().is_none());
@@ -319,7 +322,7 @@ mod tests {
 
         let mut second_start = builds(&signer, &folder);
         second_start
-            .start_preview(&signer.sign(&Signer::preview(30, 12)))
+            .start_preview(&signer.sign(&Signer::preview(30, "fix-timer")))
             .unwrap();
         second_start.confirm().unwrap();
 

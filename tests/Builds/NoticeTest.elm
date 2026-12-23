@@ -11,29 +11,29 @@ import Test exposing (Test)
 suite : Test
 suite =
     Test.describe "Builds.Notice"
-        [ Test.fuzz (Fuzz.intRange 1 9999) "reads what is told about a pull request" <|
-            \number ->
+        [ Test.fuzz Fuzz.string "reads what is told about a preview" <|
+            \name ->
                 [ "openingPreview", "showingPreview", "previewFailed", "needsNewApp", "updateReady" ]
-                    |> List.map (\kind -> decode kind (Encode.int number))
+                    |> List.map (\kind -> decode kind (Encode.string name))
                     |> Expect.equal
-                        [ Just (OpeningPreview number)
-                        , Just (ShowingPreview number)
-                        , Just (PreviewFailed number)
-                        , Just (NeedsNewApp (OfPullRequest number))
-                        , Just (UpdateReady number)
+                        [ Just (OpeningPreview name)
+                        , Just (ShowingPreview name)
+                        , Just (PreviewFailed name)
+                        , Just (NeedsNewApp (OfPreview name))
+                        , Just (UpdateReady name)
                         ]
         , Test.test "reads that a release needs a new app" <|
             \_ ->
                 decode "needsNewApp" Encode.null
                     |> Expect.equal (Just (NeedsNewApp Latest))
-        , Test.test "ignores a preview without a pull request" <|
+        , Test.test "ignores a preview without a name" <|
             \_ ->
                 decode "showingPreview" Encode.null
                     |> Expect.equal Nothing
-        , Test.test "finds the APK of a pull request" <|
+        , Test.test "finds the APK of a preview" <|
             \_ ->
-                Notice.apkUrl (OfPullRequest 12)
-                    |> Expect.equal "https://github.com/owodunni/coach/releases/download/previews/coach-pr-12.apk"
+                Notice.apkUrl (OfPreview "fix-timer")
+                    |> Expect.equal "https://github.com/owodunni/coach/releases/download/previews/coach-fix-timer.apk"
         ]
 
 

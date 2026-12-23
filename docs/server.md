@@ -8,13 +8,14 @@ are built; the rest is a proposal. Limits were checked in December 2026.
 
 One Cloudflare Worker in TypeScript, in `server/`, with a folder for each feature
 as in `src/`: `server/import/`, `server/workouts/`. It only answers `/health` so
-far. Cloudflare Pages serves the builds of the web code, without the Worker.
+far. The same Worker serves the web code. `cloudflare.config.ts` describes it, and
+Cloudflare builds and deploys it from GitHub.
 
 | Need                     | Use         | Why                                                             |
 | ------------------------ | ----------- | --------------------------------------------------------------- |
 | Endpoints                | Worker      | Free up to 100,000 requests a day                               |
 | Workouts, exercises      | D1 (SQLite) | Rows we filter by equipment and time                            |
-| Builds of the web code   | Pages       | An address for each pull request and each native level          |
+| Builds of the web code   | Worker      | Its static files, with an address for each branch               |
 | Reading a pasted workout | OpenRouter  | Change model without changing code; the key stays on the Worker |
 
 Not Durable Objects: they are for state that several people change at the same
@@ -76,27 +77,25 @@ of imports for each, and a spending limit on the OpenRouter key.
 ## Updating the screens
 
 The APK keeps a copy of the web code, so it always starts. In the background it
-asks Pages for a newer build, checks it, and uses it from the next start. It
+asks the Worker for a newer build, checks it, and uses it from the next start. It
 never changes under a running clock.
 
 Not the simpler way, opening the address of the site in the app: then the app
 does not start without a network, and whatever that address serves can call Rust.
 
-`.github/workflows/cloudflare.yml` deploys each build to these addresses:
+Cloudflare deploys each push to one of these addresses:
 
-| Address                             | Holds                                             |
-| ----------------------------------- | ------------------------------------------------- |
-| `coach-owodunni.pages.dev`          | The newest build of main                          |
-| `apk.coach-owodunni.pages.dev`      | Only the `build.json` of the newest published APK |
-| `native-1.coach-owodunni.pages.dev` | The newest build that level 1 can run             |
-| `pr-12.coach-owodunni.pages.dev`    | The newest build of pull request 12               |
+| Address                        | Holds                                  |
+| ------------------------------ | -------------------------------------- |
+| `coach.jardoole.xyz`           | The newest build of main               |
+| `fix-timer.coach.jardoole.xyz` | The newest build of branch `fix-timer` |
 
-The others have the site itself, `build.json` with the build's time and native
-level, and `bundle.json` with all its files, signed.
+Both have the site itself, `build.json` with the build's time and native level, and
+`bundle.json` with all its files, signed.
 
-- **Signed.** CI signs each build, and Rust checks it. Web code can call Rust, so
-  an unsigned build is never used.
-- **Two keys.** The code of a pull request can read the secrets its own workflow
+- **Signed.** The build signs itself (`cloudflare/signed-build.ts`), and Rust checks
+  it. Web code can call Rust, so an unsigned build is never used.
+- **Two keys.** The code of a pull request can read the secrets its own build
   gets, before anyone reviewed it. So main signs with a key that only main can use
   (`src-tauri/releases.pub`), and pull requests with another
   (`src-tauri/previews.pub`). What that one signs is only ever shown as a preview,
@@ -113,8 +112,8 @@ level, and `bundle.json` with all its files, signed.
 
 The app offers the newest APK when `src-tauri/` has changed on main since its own
 was built. An APK that differs only in its web code is not worth installing.
-`.github/workflows/android.yml` publishes the APK first and its `build.json` after,
-so what the app offers is there to download.
+`.github/workflows/android.yml` publishes the APK first and writes its time in the
+release after, where the app reads it, so what it offers is there to download.
 
 The APK of a pull request is a debug build that installs beside the real app. It
 looks only at its own pull request, and asks before it changes, so what you are
@@ -122,13 +121,15 @@ testing stays the same until you say so. A local debug build never updates.
 
 ### Previews of pull requests
 
-A comment on the pull request links to a page that opens `coach://preview/12`. The
-app downloads that build and shows it until you leave it or the app is closed.
+A comment on the pull request links to a page that opens
+`coach://preview/fix-timer`, named after the branch by
+`cloudflare/preview-name.ts`. The app downloads that build and shows it until you
+leave it or the app is closed.
 
-- Any web page can open such a link, so it holds only a number. The app works out
+- Any web page can open such a link, so it holds only a name. The app works out
   the addresses of the build and the APK itself; an APK address in the link could
   lead to a fake Coach.
-- Forks and Dependabot get no preview, since they get no secrets.
+- Forks get no preview.
 
 ## Which Rust the web code can count on
 
@@ -137,8 +138,8 @@ compiled into the APK and written into each build.
 
 - Raise it by one when the web code starts to use a new command. A released
   command is never changed or removed; a changed one gets a new name.
-- An old APK stops at the last build of its own level. A preview that needs a
-  higher level offers the APK of its pull request.
+- An old APK keeps the last build it got that it can run, and offers the new APK. A
+  preview that needs a higher level offers the APK of its pull request.
 
 Keep Rust small, so that this seldom happens. It does what a web page cannot:
 storage, keeping the screen on, installing builds. The web code calls the Worker
@@ -146,8 +147,7 @@ itself, so a new endpoint needs no new APK.
 
 ## Setting it up
 
-Once. Until the account ID is set, CI skips Cloudflare. Without the `.pub` files the
-app refuses every download.
+Once. Without the `.pub` files the app refuses every download.
 
 1. Create two keys for web builds, each with its own password, outside the
    repository: `pnpm tauri signer generate -w ~/coach-releases.key` and
@@ -156,27 +156,26 @@ app refuses every download.
    `~/coach-previews.key.pub` over `src-tauri/previews.pub`, and commit those.
 2. Keep a copy of both keys and passwords somewhere safe. Without them, phones need
    a new APK to get updates.
-3. In Cloudflare, open Workers & Pages once, so that the account gets its
-   `workers.dev` address. Create two API tokens: one that may edit Cloudflare Pages
-   and Workers Scripts, and one that may only edit Cloudflare Pages.
-4. In GitHub, under Settings, Secrets and variables, Actions, add the repository
-   variable `CLOUDFLARE_ACCOUNT_ID`. Then, under Settings, Environments, add these
-   secrets to `release`, which only main can use, and to a new environment
-   `preview`, which any branch can use. Add none of them as repository secrets:
-   every branch can read those.
+3. In Cloudflare, connect the repository to a Worker named `coach`, with previews on:
 
-   | Secret                        | In `release`               | In `preview`               |
-   | ----------------------------- | -------------------------- | -------------------------- |
-   | `CLOUDFLARE_API_TOKEN`        | The token for both         | The token for only Pages   |
-   | `BUILDS_PRIVATE_KEY`          | `cat ~/coach-releases.key` | `cat ~/coach-previews.key` |
-   | `BUILDS_PRIVATE_KEY_PASSWORD` | Its password               | Its password               |
+   | Setting         | Value                     |
+   | --------------- | ------------------------- |
+   | Build command   | Empty                     |
+   | Deploy command  | `npx cf deploy`           |
+   | Preview command | `pnpm run deploy:preview` |
 
-   Cloudflare cannot limit a token to one Pages project. With the preview token, a
-   branch could still replace the site or stop updates, but not forge one.
+4. Add these build secrets, with other values for production than for previews. If
+   previews could read the release key, any branch could sign an update of Coach.
 
-5. The first run creates the Pages project. If Cloudflare gives it another address
-   than `coach-owodunni.pages.dev`, the name was taken: choose another in
-   `wrangler.json`, which the app and CI read.
+   | Secret                               | For production             | For previews               |
+   | ------------------------------------ | -------------------------- | -------------------------- |
+   | `TAURI_SIGNING_PRIVATE_KEY`          | `cat ~/coach-releases.key` | `cat ~/coach-previews.key` |
+   | `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | Its password               | Its password               |
+
+   The whole build can read them, also the code of every dependency.
+
+5. Add the domain `coach.jardoole.xyz` to the Worker, for production and previews. A
+   deploy of main does this too, but the first pull request comes before that.
 6. Install the new APK by hand. Older ones cannot update themselves, and one signed
    with the debug key must be uninstalled first.
 

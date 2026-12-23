@@ -14,6 +14,16 @@
   --color-on-accent: #ffffff;
   --color-rest: #1d4f91;
   --color-on-rest: #ffffff;
+  --color-rest-soft: #c3d7f5;
+  --color-on-rest-soft: #0f2038;
+  --color-field: #1f6b4a;
+  --color-on-field: #ffffff;
+  --color-on-field-score: #ffd75e;
+  --color-pale: #e1eee6;
+  --color-warm-up: #ffc91f;
+  --color-on-warm-up: #1c1f1d;
+  --color-set: #b3322a;
+  --color-on-set: #ffffff;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -27,6 +37,16 @@
     --color-on-accent: #10231a;
     --color-rest: #9cc3f5;
     --color-on-rest: #0f2038;
+    --color-rest-soft: #3d5a8a;
+    --color-on-rest-soft: #ffffff;
+    --color-field: #1b4a35;
+    --color-on-field: #ffffff;
+    --color-on-field-score: #ffd75e;
+    --color-pale: #1f2f27;
+    --color-warm-up: #f2bd1d;
+    --color-on-warm-up: #1c1f1d;
+    --color-set: #bd4038;
+    --color-on-set: #ffffff;
   }
 }
 

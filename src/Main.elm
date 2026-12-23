@@ -23,6 +23,7 @@ import Timer.Page as Timer
 import Today.Page as Today
 import UI.Screen as Screen
 import Url exposing (Url)
+import Wiki.Examples
 import Wiki.Library
 import Wiki.Page as Wiki
 import Workouts.Library
@@ -279,7 +280,7 @@ viewScreen model =
             Timer.view model.timer |> Html.map TimerMsg
 
         Route.Wiki ->
-            Wiki.viewList Wiki.Library.sections
+            Wiki.viewIntroduction Wiki.Examples.introduction Wiki.Library.sections
 
         Route.Article id ->
             Wiki.Library.find id

@@ -1,4 +1,4 @@
-module Workouts.Score exposing (Measure(..), Progress, Score(..), describe, measure)
+module Workouts.Score exposing (Measure(..), Progress, Score(..), describe, measure, measureFormat)
 
 import Timer.Format as Format exposing (Format(..))
 import Workouts.Block exposing (Block, Kind(..), MainKind(..))

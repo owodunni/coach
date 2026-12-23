@@ -1,15 +1,31 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { cloudflare } from "@cloudflare/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, type Plugin } from "vite";
 import elm from "vite-plugin-elm";
+import { previewBeingBuilt } from "./cloudflare/preview-name.ts";
+import { signedBuild } from "./cloudflare/signed-build.ts";
 
 // Set by `tauri android dev` so that a phone can reach this computer.
 const tauriDevHost = process.env["TAURI_DEV_HOST"];
 
-// Set by CI to the number of the pull request it builds.
-const pullRequest = process.env["PULL_REQUEST"];
+// Set by `tauri build`, which takes only the web code, from dist/.
+const isForApk = process.env["TAURI_ENV_PLATFORM"] !== undefined;
+
+const isOnCloudflare = process.env["WORKERS_CI"] !== undefined;
+
+const preview = previewBeingBuilt();
+
+/** Cloudflare may clone only the newest commit. */
+function fetchHistory(): void {
+  const git = (...args: string[]): string =>
+    execFileSync("git", args, { cwd: import.meta.dirname, encoding: "utf8" });
+  if (git("rev-parse", "--is-shallow-repository").trim() === "true") {
+    git("fetch", "--unshallow");
+  }
+}
 
 /** Along main only, because a merge brings commits older than the last APK. */
 function lastCommitTime(path: string): number {
@@ -26,6 +42,7 @@ function buildInfo(): Plugin {
   return {
     name: "build-info",
     apply: "build",
+    applyToEnvironment: ({ name }) => name === "client",
     generateBundle(): void {
       const nativeLevel = readFileSync(
         new URL("src-tauri/native-level.txt", import.meta.url),
@@ -38,11 +55,15 @@ function buildInfo(): Plugin {
           builtAt: lastCommitTime("."),
           nativeChangedAt: lastCommitTime("src-tauri"),
           nativeLevel: Number(nativeLevel),
-          preview: pullRequest === undefined ? null : Number(pullRequest),
+          preview,
         }),
       });
     },
   };
+}
+
+if (isOnCloudflare) {
+  fetchHistory();
 }
 
 export default defineConfig({
@@ -54,6 +75,8 @@ export default defineConfig({
       optimize: true,
       pathToElm: fileURLToPath(import.meta.resolve("elm/bin/elm")),
     }),
+    !isForApk && cloudflare(),
+    isOnCloudflare && signedBuild(preview),
   ],
   // Vite would otherwise clear Rust's errors off the terminal.
   clearScreen: false,

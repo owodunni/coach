@@ -9,8 +9,8 @@ declare module "*.elm" {
       | "previewFailed"
       | "needsNewApp"
       | "updateReady";
-    /** The number of the pull request, or null when it is about a release. */
-    readonly preview: number | null;
+    /** The name of the preview, or null when it is about a release. */
+    readonly preview: string | null;
   }
 
   export interface Ports {

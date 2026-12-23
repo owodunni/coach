@@ -14,16 +14,16 @@ view { onClose, onLeavePreview, onUpdate } notice =
             Nothing ->
                 []
 
-            Just (OpeningPreview number) ->
-                [ viewNotice ("Opening the preview of " ++ pullRequest number ++ "…") [] ]
+            Just (OpeningPreview name) ->
+                [ viewNotice ("Opening the preview of " ++ quoted name ++ "…") [] ]
 
-            Just (ShowingPreview number) ->
-                [ viewNotice ("Preview of " ++ pullRequest number)
+            Just (ShowingPreview name) ->
+                [ viewNotice ("Preview of " ++ quoted name)
                     [ Button.secondary { label = "Leave the preview", onPress = onLeavePreview } ]
                 ]
 
-            Just (PreviewFailed number) ->
-                [ viewNotice ("Could not open the preview of " ++ pullRequest number ++ ". Check your network, and that its build is done.")
+            Just (PreviewFailed name) ->
+                [ viewNotice ("Could not open the preview of " ++ quoted name ++ ". Check your network, and that its build is done.")
                     [ Button.secondary { label = "Close", onPress = onClose } ]
                 ]
 
@@ -33,16 +33,16 @@ view { onClose, onLeavePreview, onUpdate } notice =
                         Latest ->
                             "There is a new version of Coach to install."
 
-                        OfPullRequest number ->
-                            "The newest build of " ++ pullRequest number ++ " needs its own app. It installs as “coach debug”, beside Coach."
+                        OfPreview name ->
+                            "The newest build of " ++ quoted name ++ " needs its own app. It installs as “coach debug”, beside Coach."
                     )
                     [ Button.externalLink { label = "Download it", href = Notice.apkUrl apk }
                     , Button.secondary { label = "Not now", onPress = onClose }
                     ]
                 ]
 
-            Just (UpdateReady number) ->
-                [ viewNotice ("There is a newer build of " ++ pullRequest number ++ ".")
+            Just (UpdateReady name) ->
+                [ viewNotice ("There is a newer build of " ++ quoted name ++ ".")
                     [ Button.secondary { label = "Update now", onPress = onUpdate }
                     , Button.secondary { label = "Not now", onPress = onClose }
                     ]
@@ -58,6 +58,6 @@ viewNotice message actions =
         ]
 
 
-pullRequest : Int -> String
-pullRequest number =
-    "pull request " ++ String.fromInt number
+quoted : String -> String
+quoted name =
+    "“" ++ name ++ "”"

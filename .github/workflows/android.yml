@@ -81,9 +81,8 @@ jobs:
         env:
           # Leave out Rust debug info, which makes the APK many times larger.
           CARGO_PROFILE_DEV_DEBUG: "0"
-          NUMBER: ${{ github.event.pull_request.number }}
+          PREVIEW_BRANCH: ${{ github.head_ref }}
         run: |
-          if [ -n "$NUMBER" ]; then export PULL_REQUEST="$NUMBER"; fi
           export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
           pnpm run tauri android build --ci --debug --apk --target aarch64
           mv src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk "$APK"
@@ -124,9 +123,15 @@ jobs:
       GH_REPO: ${{ github.repository }}
       # Builds.Notice in the app knows these names too.
       TAG: previews
-      APK: coach-pr-${{ github.event.pull_request.number }}.apk
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Name the APK after the preview
+        env:
+          PREVIEW_BRANCH: ${{ github.head_ref }}
+        run: echo "APK=coach-$(node cloudflare/preview-name.ts).apk" >> "$GITHUB_ENV"
       - uses: actions/download-artifact@v8
         with:
           name: coach-debug.apk
@@ -143,7 +148,7 @@ jobs:
         with:
           marker: android-apk
           body: |
-            ### [Download APK](https://github.com/${{ github.repository }}/releases/download/previews/coach-pr-${{ github.event.pull_request.number }}.apk)
+            ### [Download APK](https://github.com/${{ github.repository }}/releases/download/previews/${{ env.APK }})
             It installs beside Coach, as "coach debug". Built from ${{ github.event.pull_request.head.sha }}.
 
   publish:
@@ -164,6 +169,9 @@ jobs:
         with:
           name: coach-unsigned.apk
           skip-decompress: true # an APK is itself a zip
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: build.json
       - name: Sign APK
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -186,31 +194,12 @@ jobs:
             gh api -X PATCH "repos/$GH_REPO/git/refs/tags/$TAG" -f sha="$GITHUB_SHA" -F force=true --silent
           else
             gh release create "$TAG" --prerelease --target "$GITHUB_SHA" \
-              --title "Latest main build" --notes "Signed APK of the newest commit on main. Replaced on every build."
+              --title "Latest main build" --notes ""
           fi
           gh release upload "$TAG" coach.apk --clobber
+          # The app reads the time, to know whether to offer this APK. It is written
+          # last, so that the app never offers the one before.
+          changed=$(jq -e '.nativeChangedAt | numbers' build.json)
+          gh release edit "$TAG" --notes "Signed APK of the newest commit on main. Replaced on every build.
 
-  # Only once the APK can be downloaded, so that the app never offers the one before.
-  announce:
-    needs: publish
-    if: vars.CLOUDFLARE_ACCOUNT_ID != ''
-    runs-on: ubuntu-24.04
-    environment: release
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: install -D cloudflare/_headers deploy/_headers
-      - uses: actions/download-artifact@v8
-        with:
-          name: build.json
-          path: deploy
-      - run: cloudflare/deploy.sh apk
-        env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          nativeChangedAt: $changed"

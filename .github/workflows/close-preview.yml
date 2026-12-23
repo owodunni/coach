@@ -12,12 +12,19 @@ jobs:
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
       - name: Delete the pull request's APK
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          APK: coach-pr-${{ github.event.pull_request.number }}.apk
+          PREVIEW_BRANCH: ${{ github.head_ref }}
         run: |
+          APK="coach-$(node cloudflare/preview-name.ts).apk"
           assets=$(gh api "repos/$GH_REPO/releases/tags/previews" --jq '.assets[].name' || true)
           if grep -Fxq "$APK" <<< "$assets"; then
             gh release delete-asset previews "$APK" --yes

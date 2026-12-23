@@ -16,8 +16,8 @@ pub struct BuildInfo {
     /// When something in `src-tauri` last changed, on the same clock.
     pub native_changed_at: u64,
     pub native_level: u32,
-    /// The number of the pull request it shows, or nothing for a release.
-    pub preview: Option<u32>,
+    /// The name of the preview it is, or nothing for a release.
+    pub preview: Option<String>,
 }
 
 #[derive(Debug)]
@@ -177,15 +177,15 @@ pub mod testing {
             }
         }
 
-        pub fn preview(built_at: u64, number: u32) -> BuildInfo {
+        pub fn preview(built_at: u64, name: &str) -> BuildInfo {
             BuildInfo {
-                preview: Some(number),
+                preview: Some(name.to_owned()),
                 ..Self::release(built_at)
             }
         }
 
         pub fn sign(&self, info: &BuildInfo) -> String {
-            let key = match info.preview {
+            let key = match &info.preview {
                 None => &self.release,
                 Some(_) => &self.preview,
             };
@@ -193,7 +193,7 @@ pub mod testing {
         }
 
         pub fn sign_with_the_other_key(&self, info: &BuildInfo) -> String {
-            let key = match info.preview {
+            let key = match &info.preview {
                 None => &self.preview,
                 Some(_) => &self.release,
             };
@@ -242,10 +242,10 @@ mod tests {
         let signer = Signer::new();
         let bundle = signer
             .verifier()
-            .open(&signer.sign(&Signer::preview(20, 12)))
+            .open(&signer.sign(&Signer::preview(20, "fix-timer")))
             .unwrap();
 
-        assert_eq!(bundle.info, Signer::preview(20, 12));
+        assert_eq!(bundle.info, Signer::preview(20, "fix-timer"));
         assert_eq!(
             bundle.file("/index.html"),
             Some("<!doctype html>".as_bytes())
@@ -265,7 +265,7 @@ mod tests {
     #[test]
     fn refuses_a_release_signed_as_a_preview_and_the_other_way_round() {
         let signer = Signer::new();
-        for info in [Signer::release(20), Signer::preview(20, 12)] {
+        for info in [Signer::release(20), Signer::preview(20, "fix-timer")] {
             assert_eq!(
                 signer
                     .verifier()

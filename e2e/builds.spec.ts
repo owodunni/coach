@@ -1,15 +1,16 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-const release = "https://native-1.coach-owodunni.pages.dev";
-const newestApk = "https://apk.coach-owodunni.pages.dev";
-const preview = "https://pr-12.coach-owodunni.pages.dev";
+const release = "https://coach.jardoole.xyz";
+const newestApk =
+  "https://api.github.com/repos/owodunni/coach/releases/tags/main-latest";
+const preview = "https://fix-timer.coach.jardoole.xyz";
 
 interface Shell {
-  readonly apkPullRequest?: number;
+  readonly apkPreview?: string;
   readonly debugApk?: boolean;
   readonly link?: string;
-  readonly preview?: number;
+  readonly preview?: string;
   readonly rejection?: string;
 }
 
@@ -20,11 +21,12 @@ async function openInApp(page: Page, shell: Shell = {}): Promise<void> {
     const answers: Record<string, () => unknown> = {
       build_status: () => ({
         apkChangedAt: 100,
-        apkPullRequest: shell.apkPullRequest ?? null,
+        apkPreview: shell.apkPreview ?? null,
         followsMain: shell.debugApk !== true,
         nativeLevel: 1,
         newestKnown: 100,
-        preview: sessionStorage.getItem("started") === "yes" ? 12 : shown,
+        preview:
+          sessionStorage.getItem("started") === "yes" ? "fix-timer" : shown,
       }),
       start_preview: () => {
         if (shell.rejection !== undefined) {
@@ -76,12 +78,13 @@ function calls(page: Page): Promise<string[]> {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.route("https://*.pages.dev/**", (route) => route.abort());
+  await page.route("https://*.jardoole.xyz/**", (route) => route.abort());
+  await page.route("https://api.github.com/**", (route) => route.abort());
   await page.route("https://github.com/**", (route) => route.abort());
 });
 
 test("installs a newer release for the next start", async ({ page }) => {
-  await serve(page, `${release}/build.json`, { builtAt: 200 });
+  await serve(page, `${release}/build.json`, { builtAt: 200, nativeLevel: 1 });
   await serve(page, `${release}/bundle.json`, "newest");
   await openInApp(page);
   await expect
@@ -89,6 +92,17 @@ test("installs a newer release for the next start", async ({ page }) => {
     .toEqual(
       expect.arrayContaining(["confirm_build", 'install_update "newest"']),
     );
+});
+
+test("keeps the build it has when the newest needs a newer APK", async ({
+  page,
+}) => {
+  await serve(page, `${release}/build.json`, { builtAt: 200, nativeLevel: 2 });
+  await serve(page, `${release}/bundle.json`, "newest");
+  await serve(page, newestApk, { body: "nativeChangedAt: 200" });
+  await openInApp(page);
+  await expect(page.getByText("There is a new version of Coach")).toBeVisible();
+  expect(await calls(page)).not.toContain('install_update "newest"');
 });
 
 test("does not update a local debug build", async ({ page }) => {
@@ -100,20 +114,18 @@ test("does not update a local debug build", async ({ page }) => {
     .toContain("plugin:deep-link|get_current");
   // Any request the app made on its own comes before this one.
   await page.evaluate(() => fetch("/build.json"));
-  expect(asked.filter((url) => url.includes("pages.dev"))).toEqual([]);
+  expect(asked.filter((url) => url.includes("https://"))).toEqual([]);
 });
 
-test("offers a pull request's APK the newer builds of that pull request", async ({
-  page,
-}) => {
+test("offers the APK of a preview its newer builds", async ({ page }) => {
   await serve(page, `${preview}/build.json`, {
     builtAt: 200,
     nativeChangedAt: 100,
   });
   await serve(page, `${preview}/bundle.json`, "newest");
-  await openInApp(page, { debugApk: true, apkPullRequest: 12 });
+  await openInApp(page, { debugApk: true, apkPreview: "fix-timer" });
   await expect(
-    page.getByText("There is a newer build of pull request 12."),
+    page.getByText("There is a newer build of “fix-timer”."),
   ).toBeVisible();
   expect(await calls(page)).not.toContain('update_now "newest"');
 
@@ -131,38 +143,32 @@ test("offers a pull request's APK the newer builds of that pull request", async 
   }).toPass({ timeout: 5000 });
 });
 
-test("offers a pull request's APK a new one when the native code changed", async ({
+test("offers the APK of a preview a new one when the native code changed", async ({
   page,
 }) => {
   await serve(page, `${preview}/build.json`, {
     builtAt: 200,
     nativeChangedAt: 200,
   });
-  await openInApp(page, { debugApk: true, apkPullRequest: 12 });
+  await openInApp(page, { debugApk: true, apkPreview: "fix-timer" });
   await expect(page.getByRole("link", { name: "Download it" })).toHaveAttribute(
     "href",
-    /previews\/coach-pr-12\.apk$/,
+    /previews\/coach-fix-timer\.apk$/,
   );
 });
 
 test("does not offer an APK that differs only in its web code", async ({
   page,
 }) => {
-  await serve(page, `${newestApk}/build.json`, {
-    builtAt: 200,
-    nativeChangedAt: 100,
-  });
-  const answered = page.waitForResponse(`${newestApk}/build.json`);
+  await serve(page, newestApk, { body: "Signed. nativeChangedAt: 100" });
+  const answered = page.waitForResponse(newestApk);
   await openInApp(page);
   await answered;
   await expect(page.getByText("There is a new version of Coach")).toBeHidden();
 });
 
 test("offers a new APK when the native code changed", async ({ page }) => {
-  await serve(page, `${newestApk}/build.json`, {
-    builtAt: 200,
-    nativeChangedAt: 200,
-  });
+  await serve(page, newestApk, { body: "Signed. nativeChangedAt: 200" });
   await openInApp(page);
   await expect(page.getByText("There is a new version of Coach")).toBeVisible();
   await expect(page.getByRole("link", { name: "Download it" })).toHaveAttribute(
@@ -175,32 +181,30 @@ test("offers a new APK when the native code changed", async ({ page }) => {
 
 test("opens a preview from its link, and leaves it", async ({ page }) => {
   await serve(page, `${preview}/bundle.json`, "preview");
-  await openInApp(page, { link: "coach://preview/12" });
-  await expect(page.getByText("Preview of pull request 12")).toBeVisible();
+  await openInApp(page, { link: "coach://preview/fix-timer" });
+  await expect(page.getByText("Preview of “fix-timer”")).toBeVisible();
   await page.getByRole("button", { name: "Leave the preview" }).click();
-  await expect(page.getByText("Preview of pull request 12")).toBeHidden();
+  await expect(page.getByText("Preview of “fix-timer”")).toBeHidden();
 });
 
-test("offers the pull request's APK when its preview needs one", async ({
-  page,
-}) => {
+test("offers the APK of a preview that needs one", async ({ page }) => {
   await serve(page, `${preview}/bundle.json`, "preview");
   await openInApp(page, {
-    link: "coach://preview/12",
+    link: "coach://preview/fix-timer",
     rejection: "needsNewApp",
   });
   await expect(page.getByRole("link", { name: "Download it" })).toHaveAttribute(
     "href",
-    /previews\/coach-pr-12\.apk$/,
+    /previews\/coach-fix-timer\.apk$/,
   );
 });
 
 test("says so when a preview cannot be opened", async ({ page }) => {
-  await openInApp(page, { link: "coach://preview/12" });
+  await openInApp(page, { link: "coach://preview/fix-timer" });
   await expect(page.getByText("Could not open the preview")).toBeVisible();
 });
 
-test("ignores a link to anything but a pull request", async ({ page }) => {
+test("ignores a link to anything but a preview", async ({ page }) => {
   await openInApp(page, { link: "coach://preview/evil.example" });
   await expect.poll(() => calls(page)).toContain("confirm_build");
   await expect(page.getByText("preview")).toBeHidden();
@@ -209,8 +213,8 @@ test("ignores a link to anything but a pull request", async ({ page }) => {
 for (const colorScheme of ["light", "dark"] as const) {
   test(`the notice is accessible in ${colorScheme} mode`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
-    await openInApp(page, { preview: 12 });
-    await expect(page.getByText("Preview of pull request 12")).toBeVisible();
+    await openInApp(page, { preview: "fix-timer" });
+    await expect(page.getByText("Preview of “fix-timer”")).toBeVisible();
     const accessibility = await new AxeBuilder({ page }).analyze();
     expect(accessibility.violations).toEqual([]);
   });

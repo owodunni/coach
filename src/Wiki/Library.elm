@@ -1,0 +1,458 @@
+module Wiki.Library exposing (all, find, sections)
+
+import Clock.Timeline as Timeline exposing (Cue(..), Phase(..))
+import Exercises.Equipment as Equipment exposing (Equipment(..))
+import Exercises.Exercise exposing (Exercise, Skill(..), Substitute(..))
+import Timer.Format exposing (Format(..))
+import Today.Filter exposing (Filter, TimeLimit(..))
+import Wiki.Article as Article exposing (Article, Section)
+import Wiki.Glossary as Glossary
+import Wiki.Parts exposing (Parts, anyNumber, both, called, endOneOf, endRecord, field, inWords, knownAs, madeWith, notShown, numberOf, one, oneOf, oneOrMore, optional, or, record, secondsOf, with)
+import Workouts.Attempt exposing (Attempt, Change(..), Rating(..))
+import Workouts.Block exposing (Block, Kind(..), MainBlock, MainKind(..))
+import Workouts.BlockResult exposing (BlockResult)
+import Workouts.Prescription exposing (Prescription)
+import Workouts.Score exposing (Measure(..), Score(..))
+import Workouts.Set exposing (Load(..), Set, Target(..))
+import Workouts.Workout exposing (Company(..), Workout)
+
+
+all : List Article
+all =
+    List.concatMap .articles sections
+
+
+find : String -> Maybe Article
+find id =
+    all |> List.filter (\article -> article.id == id) |> List.head
+
+
+sections : List Section
+sections =
+    [ { title = "The plan", articles = thePlan }
+    , { title = "The exercise", articles = theExercise }
+    , { title = "What you did", articles = whatYouDid }
+    , { title = "Time", articles = aboutTime }
+    , { title = "Around the workout", articles = aroundTheWorkout }
+    ]
+
+
+thePlan : List Article
+thePlan =
+    [ Article.about Glossary.workout
+        (record Workout
+            |> field .id notShown
+            |> field .name (called "Name")
+            |> field .company (one Glossary.company)
+            |> field .warmUp (optional (one Glossary.prescription |> knownAs Glossary.warmUp))
+            |> field .mainBlocks (oneOrMore (one Glossary.mainBlock))
+            |> endRecord
+        )
+    , Article.about Glossary.block
+        (record Block
+            |> field .kind (one Glossary.kind)
+            |> field .prescription (one Glossary.prescription)
+            |> endRecord
+        )
+    , Article.about Glossary.kind
+        (oneOf
+            (\warmUp skillBlock main value ->
+                case value of
+                    WarmUp ->
+                        warmUp
+
+                    SkillBlock ->
+                        skillBlock
+
+                    Main _ ->
+                        main
+            )
+            |> or (one Glossary.kind |> knownAs Glossary.warmUp)
+            |> or (one Glossary.kind |> knownAs Glossary.skillBlock)
+            |> or (one Glossary.kind |> knownAs Glossary.mainBlock)
+            |> endOneOf
+        )
+    , Article.about Glossary.warmUp
+        (madeWith (Block WarmUp) |> with (one Glossary.prescription))
+    , Article.about Glossary.skillBlock
+        (madeWith (Block SkillBlock) |> with (one Glossary.prescription))
+    , Article.about Glossary.mainBlock
+        (record MainBlock
+            |> field .skillBlocks (anyNumber (one Glossary.prescription |> knownAs Glossary.skillBlock))
+            |> field .kind strengthOrMetcon
+            |> field .prescription (one Glossary.prescription)
+            |> endRecord
+        )
+    , Article.about Glossary.strength
+        (madeWith Strength)
+    , Article.about Glossary.metcon
+        (madeWith Metcon)
+    , Article.about Glossary.prescription
+        (record Prescription
+            |> field .format (one Glossary.format)
+            |> field .rounds (oneOrMore (one Glossary.round))
+            |> endRecord
+        )
+    , Article.about Glossary.round
+        (oneOrMore (one Glossary.set))
+    , Article.about Glossary.set
+        (record Set
+            |> field .target (one Glossary.target)
+            |> field .load (optional (one Glossary.load))
+            |> field .exercise (one Glossary.exercise)
+            |> field .note (optional (one Glossary.note))
+            |> endRecord
+        )
+    , Article.about Glossary.target
+        (oneOf
+            (\reps meters calories seconds asManyAsYouCan value ->
+                case value of
+                    Reps _ ->
+                        reps
+
+                    Meters _ ->
+                        meters
+
+                    Calories _ ->
+                        calories
+
+                    Seconds _ ->
+                        seconds
+
+                    AsManyAsYouCan ->
+                        asManyAsYouCan
+            )
+            |> or (called "Repetitions")
+            |> or (called "A distance")
+            |> or (called "Calories")
+            |> or (called "A time")
+            |> or (called "As many as you can")
+            |> endOneOf
+        )
+    , Article.about Glossary.load
+        (oneOf
+            (\kilograms heavy value ->
+                case value of
+                    Kilograms _ ->
+                        kilograms
+
+                    Heavy ->
+                        heavy
+            )
+            |> or (called "Kilograms, for men and for women")
+            |> or (called "Heavy")
+            |> endOneOf
+        )
+    , Article.about Glossary.note
+        inWords
+    , Article.idea Glossary.repScheme
+    , Article.idea Glossary.chipper
+    , Article.about Glossary.company
+        (oneOf
+            (\solo withPartner value ->
+                case value of
+                    Solo ->
+                        solo
+
+                    WithPartner ->
+                        withPartner
+            )
+            |> or (called "One person")
+            |> or (called "Partners")
+            |> endOneOf
+        )
+    ]
+
+
+theExercise : List Article
+theExercise =
+    [ Article.about Glossary.exercise
+        (record Exercise
+            |> field .id notShown
+            |> field .name (called "Name")
+            |> field .equipment (anyNumber (one Glossary.equipment))
+            |> field .summary (called "Summary")
+            |> field .steps (anyNumber (called "Steps"))
+            |> field .skills (anyNumber (one Glossary.skill))
+            |> field .scalings (anyNumber (one Glossary.scaling))
+            |> field .substitutes (anyNumber (one Glossary.substitute))
+            |> endRecord
+        )
+    , Article.about Glossary.equipment
+        (oneOf
+            (\barbell box dumbbells jumpRope kettlebell pullUpBar value ->
+                case value of
+                    Barbell ->
+                        barbell
+
+                    Box ->
+                        box
+
+                    Dumbbells ->
+                        dumbbells
+
+                    JumpRope ->
+                        jumpRope
+
+                    Kettlebell ->
+                        kettlebell
+
+                    PullUpBar ->
+                        pullUpBar
+            )
+            |> or (called (Equipment.name Barbell))
+            |> or (called (Equipment.name Box))
+            |> or (called (Equipment.name Dumbbells))
+            |> or (called (Equipment.name JumpRope))
+            |> or (called (Equipment.name Kettlebell))
+            |> or (called (Equipment.name PullUpBar))
+            |> endOneOf
+        )
+    , Article.about Glossary.skill
+        (madeWith Skill |> with (one Glossary.exercise))
+    , Article.about Glossary.scaling
+        inWords
+    , Article.about Glossary.substitute
+        (madeWith Substitute |> with (one Glossary.exercise))
+    , Article.idea Glossary.level
+    ]
+
+
+whatYouDid : List Article
+whatYouDid =
+    [ Article.about Glossary.attempt
+        (record Attempt
+            |> field .block (one Glossary.block)
+            |> field .changes (anyNumber (both (one Glossary.exercise) (one Glossary.change)))
+            |> endRecord
+        )
+    , Article.about Glossary.change
+        (oneOf
+            (\scale substituteWith value ->
+                case value of
+                    Scale _ ->
+                        scale
+
+                    SubstituteWith _ ->
+                        substituteWith
+            )
+            |> or (one Glossary.change |> knownAs Glossary.scaling)
+            |> or (one Glossary.change |> knownAs Glossary.substitute)
+            |> endOneOf
+        )
+    , Article.about Glossary.rx
+        (madeWith Rx)
+    , Article.about Glossary.scaled
+        (madeWith Scaled)
+    , Article.about Glossary.rating
+        (oneOf
+            (\rx scaled value ->
+                case value of
+                    Rx ->
+                        rx
+
+                    Scaled ->
+                        scaled
+            )
+            |> or (one Glossary.rx)
+            |> or (one Glossary.scaled)
+            |> endOneOf
+        )
+    , Article.about Glossary.score
+        (oneOf
+            (\time stoppedByCap roundsAndReps heaviestLoad completed value ->
+                case value of
+                    Time _ ->
+                        time
+
+                    StoppedByCap _ ->
+                        stoppedByCap
+
+                    RoundsAndReps _ ->
+                        roundsAndReps
+
+                    HeaviestLoad _ ->
+                        heaviestLoad
+
+                    Completed ->
+                        completed
+            )
+            |> or (called "Your time")
+            |> or (called "How far you were at the cap")
+            |> or (called "Rounds and extra repetitions")
+            |> or (called "The heaviest load")
+            |> or (called "Completed")
+            |> endOneOf
+        )
+    , Article.about Glossary.measure
+        (oneOf
+            (\byTime byRounds byFinishing byLoad byCompletion value ->
+                case value of
+                    ByTime ->
+                        byTime
+
+                    ByRounds ->
+                        byRounds
+
+                    ByFinishing ->
+                        byFinishing
+
+                    ByLoad _ ->
+                        byLoad
+
+                    ByCompletion ->
+                        byCompletion
+            )
+            |> or (called "By time")
+            |> or (called "By rounds")
+            |> or (called "By finishing before the cap")
+            |> or (called "By load")
+            |> or (called "By completing it")
+            |> endOneOf
+        )
+    , Article.about Glossary.result
+        (record BlockResult
+            |> field .attempt (one Glossary.attempt)
+            |> field .score (one Glossary.score)
+            |> endRecord
+        )
+    ]
+
+
+aboutTime : List Article
+aboutTime =
+    [ Article.about Glossary.format
+        (oneOf
+            (\forTime amrap roundsWithRest emom intervals value ->
+                case value of
+                    ForTime _ ->
+                        forTime
+
+                    Amrap _ ->
+                        amrap
+
+                    RoundsWithRest _ ->
+                        roundsWithRest
+
+                    Emom _ ->
+                        emom
+
+                    Intervals _ ->
+                        intervals
+            )
+            |> or (one Glossary.forTime)
+            |> or (one Glossary.amrap)
+            |> or (one Glossary.roundsWithRest)
+            |> or (one Glossary.emom)
+            |> or (one Glossary.intervals)
+            |> endOneOf
+        )
+    , Article.about Glossary.forTime
+        (madeWith (\rounds capSeconds -> ForTime { rounds = rounds, capSeconds = capSeconds }) |> with (numberOf Glossary.round) |> with (secondsOf Glossary.cap))
+    , Article.about Glossary.amrap
+        (madeWith (\seconds -> Amrap { seconds = seconds }) |> with (called "Time"))
+    , Article.about Glossary.roundsWithRest
+        (madeWith (\rounds restSeconds capSeconds -> RoundsWithRest { rounds = rounds, restSeconds = restSeconds, capSeconds = capSeconds }) |> with (numberOf Glossary.round) |> with (secondsOf Glossary.rest) |> with (secondsOf Glossary.cap))
+    , Article.about Glossary.emom
+        (madeWith (\rounds everySeconds -> Emom { rounds = rounds, everySeconds = everySeconds }) |> with (numberOf Glossary.round) |> with (secondsOf Glossary.round))
+    , Article.about Glossary.intervals
+        (madeWith (\rounds workSeconds restSeconds -> Intervals { rounds = rounds, workSeconds = workSeconds, restSeconds = restSeconds }) |> with (numberOf Glossary.round) |> with (called "Work") |> with (secondsOf Glossary.rest))
+    , Article.about Glossary.rest
+        (madeWith Rest)
+    , Article.idea Glossary.cap
+    , Article.idea Glossary.split
+    , Article.idea Glossary.clock
+    , Article.idea Glossary.timer
+    , Article.about Glossary.phase
+        (oneOf
+            (\getReady work rest value ->
+                case value of
+                    GetReady ->
+                        getReady
+
+                    Work ->
+                        work
+
+                    Rest ->
+                        rest
+            )
+            |> or (called "Get ready")
+            |> or (called "Work")
+            |> or (one Glossary.rest)
+            |> endOneOf
+        )
+    , Article.about Glossary.timeline
+        (madeWith Timeline.fromFormat |> with (one Glossary.format))
+    , Article.about Glossary.cue
+        (oneOf
+            (\countdown go restNow finished value ->
+                case value of
+                    Countdown ->
+                        countdown
+
+                    Go ->
+                        go
+
+                    RestNow ->
+                        restNow
+
+                    Finished ->
+                        finished
+            )
+            |> or (called "The last five seconds")
+            |> or (called "Go")
+            |> or (called "Rest")
+            |> or (called "Finished")
+            |> endOneOf
+        )
+    ]
+
+
+aroundTheWorkout : List Article
+aroundTheWorkout =
+    [ Article.idea Glossary.athlete
+    , Article.idea Glossary.box
+    , Article.idea Glossary.library
+    , Article.about Glossary.filter
+        (record Filter
+            |> field .time timeLimit
+            |> field .equipment (anyNumber (one Glossary.equipment))
+            |> field .company (one Glossary.company)
+            |> endRecord
+        )
+    , Article.idea Glossary.workoutOfTheDay
+    , Article.idea Glossary.briefing
+    , Article.idea Glossary.wiki
+    ]
+
+
+strengthOrMetcon : Parts MainKind
+strengthOrMetcon =
+    oneOf
+        (\strength metcon value ->
+            case value of
+                Strength ->
+                    strength
+
+                Metcon ->
+                    metcon
+        )
+        |> or (one Glossary.strength)
+        |> or (one Glossary.metcon)
+        |> endOneOf
+
+
+timeLimit : Parts TimeLimit
+timeLimit =
+    oneOf
+        (\anyTime minutes value ->
+            case value of
+                AnyTime ->
+                    anyTime
+
+                Minutes _ ->
+                    minutes
+        )
+        |> or (called "Any time")
+        |> or (called "A number of minutes")
+        |> endOneOf

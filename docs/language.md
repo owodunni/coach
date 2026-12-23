@@ -7,6 +7,10 @@ missing or does not fit, change this page first and the code with it.
 [language-map.html](language-map.html) draws how the words fit together. Open it in
 a browser. When this page changes, change the map too.
 
+The app's wiki explains the same words. It is built from the types in the code, so
+it does not compile when a type and its article disagree, and a test fails when it
+does not have the same words as this page.
+
 ```
 Workout
 └─ Block, one or more in order: warm-up, skill, strength or metcon
@@ -94,9 +98,8 @@ warm-up and the skills to the coach. Such a workout is still complete here.
   | Rounds with rest       | Completed, or how far the cap let you |
   | EMOM, intervals        | Completed                             |
 
-  The **measure** is which of these a block is scored by. A strength block for which
-  the athlete gives no load is scored by its format instead.
-
+- **Measure**: which of these a block is scored by. A strength block for which the
+  athlete gives no load is scored by its format instead.
 - **Result**: an attempt and its score. A workout's result is the results of its
   blocks. A skipped block has none.
 
@@ -131,10 +134,14 @@ warm-up and the skills to the coach. Such a workout is still complete here.
 - **Athlete**: whoever is training.
 - **Box**: a CrossFit gym. Its workouts are on the **board**.
 - **Library**: the workouts and exercises the app comes with.
+- **Filter**: what a workout must fit to be picked: your time, equipment and
+  company.
 - **Workout of the day**: the one workout the app picks for today, among those
-  that pass the **filter**: your time, equipment and company.
+  that pass the filter.
 - **Briefing**: the screen that explains a workout before the clock starts, and
   where you choose your changes.
+- **Wiki**: these words, explained to athletes in the app. Every word has an
+  **article**, which says what it is made of and where it is used.
 
 ## Words to avoid
 

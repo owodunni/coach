@@ -1,0 +1,483 @@
+module Wiki.Glossary exposing (amrap, athlete, attempt, block, box, briefing, cap, change, chipper, clock, company, cue, emom, equipment, exercise, filter, forTime, format, intervals, kind, level, library, load, mainBlock, measure, metcon, note, phase, prescription, rating, repScheme, rest, result, round, roundsWithRest, rx, scaled, scaling, score, set, skill, skillBlock, split, strength, substitute, target, timeline, timer, warmUp, wiki, workout, workoutOfTheDay)
+
+import Clock.Timeline exposing (Cue, Phase, Timeline)
+import Exercises.Equipment exposing (Equipment)
+import Exercises.Exercise exposing (Exercise, Skill, Substitute)
+import Timer.Format exposing (Format)
+import Today.Filter exposing (Filter)
+import Wiki.Word as Word exposing (Word)
+import Workouts.Attempt exposing (Attempt, Change, Rating)
+import Workouts.Block exposing (Block, Kind, MainBlock, MainKind)
+import Workouts.BlockResult exposing (BlockResult)
+import Workouts.Prescription exposing (Prescription, Round)
+import Workouts.Score exposing (Measure, Score)
+import Workouts.Set exposing (Load, Set, Target)
+import Workouts.Workout exposing (Company, Workout)
+
+
+workout : Word Workout
+workout =
+    Word.define
+        { title = "Workout"
+        , summary = "All the training you do in one go."
+        , details = [ "It has a name and one or more blocks, in order. The warm-up counts towards its time.", "A box often writes only the strength and the metcon on the board. Such a workout is complete here too." ]
+        }
+
+
+block : Word Block
+block =
+    Word.define
+        { title = "Block"
+        , summary = "A piece of a workout, with its own prescription."
+        , details = [ "A block is almost a workout of its own, but it goes by its kind instead of a name. Blocks do not hold blocks." ]
+        }
+
+
+kind : Word Kind
+kind =
+    Word.define
+        { title = "Kind"
+        , summary = "What a block is for."
+        , details = [ "Strength and metcon are the main blocks. The warm-up and the skill blocks lead up to them." ]
+        }
+
+
+warmUp : Word Block
+warmUp =
+    Word.define
+        { title = "Warm-up"
+        , summary = "The block that gets you warm."
+        , details = [ "A workout has at most one, and it comes first. It counts towards the time you have." ]
+        }
+
+
+skillBlock : Word Block
+skillBlock =
+    Word.define
+        { title = "Skill block"
+        , summary = "A block where you practise skills for an exercise that comes later."
+        , details = [ "It leads up to a main block, and a main block can have several. You will see it as “Skill” in a workout." ]
+        }
+
+
+mainBlock : Word MainBlock
+mainBlock =
+    Word.define
+        { title = "Main block"
+        , summary = "What the workout is about."
+        , details = [ "A workout has at least one." ]
+        }
+
+
+strength : Word MainKind
+strength =
+    Word.define
+        { title = "Strength"
+        , summary = "Few repetitions, heavy or hard, with time to recover."
+        , details = []
+        }
+
+
+metcon : Word MainKind
+metcon =
+    Word.define
+        { title = "Metcon"
+        , summary = "Work that keeps your heart rate high."
+        , details = [ "Short for metabolic conditioning." ]
+        }
+
+
+prescription : Word Prescription
+prescription =
+    Word.define
+        { title = "Prescription"
+        , summary = "All that a block asks for, as written on the board."
+        , details = [ "It is the plan, and does not change when someone trains. Do exactly this, and the block is Rx." ]
+        }
+
+
+round : Word Round
+round =
+    Word.define
+        { title = "Round"
+        , summary = "One pass through a block’s sets, rest included."
+        , details = [ "Rounds can differ, as in 21-15-9. When there are more rounds than are written down, they start over." ]
+        }
+
+
+set : Word Set
+set =
+    Word.define
+        { title = "Set"
+        , summary = "One go at one exercise."
+        , details = [ "Five deadlifts are a set. Five deadlifts and then five thrusters are two sets, and together they can make a round." ]
+        }
+
+
+target : Word Target
+target =
+    Word.define
+        { title = "Target"
+        , summary = "How much to do in a set."
+        , details = []
+        }
+
+
+load : Word Load
+load =
+    Word.define
+        { title = "Load"
+        , summary = "The weight in a set."
+        , details = [ "43/30 kg means 43 for men and 30 for women. Heavy leaves the weight to you." ]
+        }
+
+
+note : Word String
+note =
+    Word.define
+        { title = "Note"
+        , summary = "What else to know about a set, such as “slow” or “shared”."
+        , details = []
+        }
+
+
+repScheme : Word Never
+repScheme =
+    Word.define
+        { title = "Rep scheme"
+        , summary = "The targets of rounds that differ only in repetitions."
+        , details = [ "21-15-9 means 21 repetitions of each exercise in the first round, then 15, then 9." ]
+        }
+
+
+chipper : Word Never
+chipper =
+    Word.define
+        { title = "Chipper"
+        , summary = "A long list of sets that you go through once."
+        , details = [ "It has one round. You chip away at it until it is done." ]
+        }
+
+
+company : Word Company
+company =
+    Word.define
+        { title = "Company"
+        , summary = "Who the workout is for."
+        , details = []
+        }
+
+
+exercise : Word Exercise
+exercise =
+    Word.define
+        { title = "Exercise"
+        , summary = "Something you can learn to do, such as a thruster."
+        , details = [ "You find them all under Exercises, with how to do them." ]
+        }
+
+
+equipment : Word Equipment
+equipment =
+    Word.define
+        { title = "Equipment"
+        , summary = "What an exercise needs."
+        , details = [ "A workout needs all the equipment of all its blocks." ]
+        }
+
+
+skill : Word Skill
+skill =
+    Word.define
+        { title = "Skill"
+        , summary = "A small exercise that prepares for a bigger one."
+        , details = [ "Single-unders are a skill for double-unders. It is an exercise like any other: it is a skill only to the bigger one." ]
+        }
+
+
+scaling : Word String
+scaling =
+    Word.define
+        { title = "Scaling"
+        , summary = "A way to make an exercise easier for you."
+        , details = [ "Push-ups on your knees, or a lighter load. You scale because of your level. If you lack the equipment, look for a substitute." ]
+        }
+
+
+substitute : Word Substitute
+substitute =
+    Word.define
+        { title = "Substitute"
+        , summary = "Another exercise that does a similar job without the equipment."
+        , details = [ "You substitute because of your equipment. If the exercise is too hard, look for a scaling." ]
+        }
+
+
+level : Word Never
+level =
+    Word.define
+        { title = "Level"
+        , summary = "How far you have come with an exercise."
+        , details = [ "The app does not know your level yet, so you choose your scalings yourself." ]
+        }
+
+
+attempt : Word Attempt
+attempt =
+    Word.define
+        { title = "Attempt"
+        , summary = "A block as you do it: the prescription, with your changes."
+        , details = []
+        }
+
+
+change : Word Change
+change =
+    Word.define
+        { title = "Change"
+        , summary = "A scaling or a substitute that you chose."
+        , details = [ "You choose your changes before the clock starts, one block at a time." ]
+        }
+
+
+rx : Word Rating
+rx =
+    Word.define
+        { title = "Rx"
+        , summary = "Done exactly as prescribed."
+        , details = [ "It is said of a block, not of a workout: you can do the strength Rx and scale the metcon." ]
+        }
+
+
+scaled : Word Rating
+scaled =
+    Word.define
+        { title = "Scaled"
+        , summary = "Done with any change, whether for your level or your equipment."
+        , details = []
+        }
+
+
+rating : Word Rating
+rating =
+    Word.define
+        { title = "Rating"
+        , summary = "Whether an attempt is Rx or scaled."
+        , details = []
+        }
+
+
+score : Word Score
+score =
+    Word.define
+        { title = "Score"
+        , summary = "How a block went."
+        , details = [ "What it is depends on the kind of block and its format. A warm-up or a skill block is only completed." ]
+        }
+
+
+measure : Word Measure
+measure =
+    Word.define
+        { title = "Measure"
+        , summary = "What a block is scored by."
+        , details = [ "The format decides, except in strength with a load, where the heaviest load counts. If you give no load, the format decides there too." ]
+        }
+
+
+result : Word BlockResult
+result =
+    Word.define
+        { title = "Result"
+        , summary = "An attempt and its score."
+        , details = [ "A workout’s result is the results of its blocks. A block that you skip has none." ]
+        }
+
+
+format : Word Format
+format =
+    Word.define
+        { title = "Format"
+        , summary = "How a block is timed."
+        , details = [ "It decides who ends a round. In for time, AMRAP and rounds with rest, you do. In EMOM and intervals, the clock does." ]
+        }
+
+
+forTime : Word Format
+forTime =
+    Word.define
+        { title = "For time"
+        , summary = "Finish the rounds as fast as you can."
+        , details = [ "Your score is your time, or how far you were at the cap." ]
+        }
+
+
+amrap : Word Format
+amrap =
+    Word.define
+        { title = "AMRAP"
+        , summary = "As many rounds as possible in a set time."
+        , details = [ "Your score is the rounds you finished, and the extra repetitions." ]
+        }
+
+
+roundsWithRest : Word Format
+roundsWithRest =
+    Word.define
+        { title = "Rounds with rest"
+        , summary = "Do each round at your own pace, then rest for a set time."
+        , details = [ "You say when the round is done, and the clock counts your rest." ]
+        }
+
+
+emom : Word Format
+emom =
+    Word.define
+        { title = "EMOM"
+        , summary = "A new round starts every minute, or at another fixed time."
+        , details = [ "Short for every minute on the minute. What is left of the round when you are done is your rest, so going faster gives you more of it." ]
+        }
+
+
+intervals : Word Format
+intervals =
+    Word.define
+        { title = "Intervals"
+        , summary = "Work and rest in turn, both of a set length."
+        , details = [ "Tabata is eight times 20 seconds of work and 10 of rest." ]
+        }
+
+
+rest : Word Phase
+rest =
+    Word.define
+        { title = "Rest"
+        , summary = "Time to recover."
+        , details = [ "It is part of the round it follows. The last round has none." ]
+        }
+
+
+cap : Word Never
+cap =
+    Word.define
+        { title = "Cap"
+        , summary = "The longest a block may take when you end the rounds."
+        , details = [ "Time cap in full. When it comes, stop: your score is how far you got." ]
+        }
+
+
+split : Word Never
+split =
+    Word.define
+        { title = "Split"
+        , summary = "How long you worked on one round, without its rest."
+        , details = []
+        }
+
+
+clock : Word Never
+clock =
+    Word.define
+        { title = "Clock"
+        , summary = "What runs one block and shows it."
+        , details = [ "After a block it offers the next." ]
+        }
+
+
+timer : Word Never
+timer =
+    Word.define
+        { title = "Timer"
+        , summary = "A clock you set by hand, with a format but no workout."
+        , details = []
+        }
+
+
+phase : Word Phase
+phase =
+    Word.define
+        { title = "Phase"
+        , summary = "What the clock wants from you now."
+        , details = []
+        }
+
+
+timeline : Word Timeline
+timeline =
+    Word.define
+        { title = "Timeline"
+        , summary = "A whole format laid out in time."
+        , details = [ "It is cut into segments. Each is a stretch spent in one phase of one round." ]
+        }
+
+
+cue : Word Cue
+cue =
+    Word.define
+        { title = "Cue"
+        , summary = "A sound that says a phase is about to end, or that another has begun."
+        , details = []
+        }
+
+
+athlete : Word Never
+athlete =
+    Word.define
+        { title = "Athlete"
+        , summary = "Whoever is training. That is you."
+        , details = []
+        }
+
+
+box : Word Never
+box =
+    Word.define
+        { title = "Box"
+        , summary = "A CrossFit gym."
+        , details = [ "Its workouts are on the board." ]
+        }
+
+
+library : Word Never
+library =
+    Word.define
+        { title = "Library"
+        , summary = "The workouts and exercises the app comes with."
+        , details = []
+        }
+
+
+filter : Word Filter
+filter =
+    Word.define
+        { title = "Filter"
+        , summary = "What a workout must fit to be picked for you."
+        , details = [ "A workout fits when you have the time and all its equipment, and it is for your company." ]
+        }
+
+
+workoutOfTheDay : Word Never
+workoutOfTheDay =
+    Word.define
+        { title = "Workout of the day"
+        , summary = "The one workout the app picks for today."
+        , details = [ "It is one of those that pass your filter. The same filter gives the same workout all day." ]
+        }
+
+
+briefing : Word Never
+briefing =
+    Word.define
+        { title = "Briefing"
+        , summary = "The screen that explains a workout before the clock starts."
+        , details = [ "It is also where you choose your changes." ]
+        }
+
+
+wiki : Word Never
+wiki =
+    Word.define
+        { title = "Wiki"
+        , summary = "The words of training, explained in the app."
+        , details = [ "Every word has an article. It shows what the word is made of and where it is used." ]
+        }

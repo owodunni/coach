@@ -17,7 +17,12 @@ about workouts, exercises, the clock or results.**
 - When the person you work with uses another word, say which of ours you take it
   to mean, or ask. They may have found a better one.
 - For a new concept, or a word that does not fit, change that page first, then
-  `docs/language-map.html`, which draws it, and then the code. All in one change.
+  `docs/language-map.html`, which draws it, then the code, and then the wiki. All
+  in one change.
+- The wiki, in `src/Wiki/`, explains every word to athletes: the texts are in
+  `Glossary.elm`, and `Library.elm` says what each word is made of. That is checked
+  against the types, so when you change a type and the wiki stops compiling, rewrite
+  the article. Do not reach for `called` or `notShown` to silence it.
 - The types say what the page says. If they disagree, one of them is wrong: fix
   it, do not work around it.
 

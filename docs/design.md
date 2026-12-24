@@ -23,7 +23,7 @@ place, and later give iOS its own look. Views say what a thing is, not how it lo
    - `Sheet`: what comes up from the bottom, over the screen, and goes when you swipe it
      down. `Main` opens it with an address of its own, so that Android's back button
      closes it
-   - `CheckList`: a card that unfolds to rows you can check and star. The box in its title
+   - `CheckList`: a card that unfolds to rows you can check and star. The checkbox in its title
      checks them all
    - `Choice`, `Stepper`, `NumberField`, `TextField` and `SearchField` for input, `Select`
      for more options than `Choice` has room for, and `Picker` to choose several
@@ -71,7 +71,7 @@ plain variables for WebViews that do not know `light-dark()`.
 | `material-sheet`     | what comes up from the bottom                             |
 | `material-control`   | secondary buttons, choices, steppers and what you type in |
 | `material-chosen`    | a choice that is switched on                              |
-| `material-unchecked` | the empty box of something you can check                  |
+| `material-unchecked` | a checkbox that is not checked                            |
 | `material-primary`   | the one thing to do next                                  |
 | `material-count`     | a count or a check mark on the corner of a button         |
 | `material-disabled`  | a button that does nothing now                            |

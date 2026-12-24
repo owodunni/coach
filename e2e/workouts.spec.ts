@@ -4,7 +4,7 @@ import {
   openChanges,
   openFilters,
   startClock,
-  unfoldEquipment,
+  unfoldGroup,
 } from "./actions.ts";
 import { skip } from "./clockTime.ts";
 
@@ -187,7 +187,7 @@ testAccessibility("the list of workouts", async (page) => {
 testAccessibility("the list of workouts with a filter", async (page) => {
   await page.goto("/workouts");
   await openFilters(page);
-  await unfoldEquipment(page, "Free weights");
+  await unfoldGroup(page, "Free weights");
   await page.getByRole("checkbox", { name: "Kettlebell" }).click();
   await page.getByRole("button", { name: /^Show \d+ workouts$/ }).click();
   await page.getByRole("button", { name: "Show all" }).waitFor();

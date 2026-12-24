@@ -1,6 +1,7 @@
 module Workouts.Block exposing (Block, Company(..), Kind(..), MainKind(..), arePaired, companyName, describe, describeWithNeeds, equipment, isMain, kindName, needs, unnamed)
 
-import Exercises.Equipment as Equipment exposing (Equipment)
+import Distinct
+import Exercises.Equipment exposing (Equipment)
 import Timer.Format as Format
 import Workouts.Prescription as Prescription exposing (Prescription)
 
@@ -59,7 +60,7 @@ arePaired one other =
 
 equipment : Block -> List Equipment
 equipment { prescription } =
-    Prescription.allSets prescription |> List.concatMap (.exercise >> .equipment) |> Equipment.distinct
+    Prescription.allSets prescription |> List.concatMap (.exercise >> .equipment) |> Distinct.byId
 
 
 companyName : Company -> String

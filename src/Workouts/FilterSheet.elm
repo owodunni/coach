@@ -35,7 +35,7 @@ type Msg
     | Closed
     | Cleared
     | TimeChosen TimeLimit
-    | EquipmentChecked (List Equipment) Bool
+    | EquipmentChosen (List Equipment) Bool
     | FavouriteToggled Equipment
     | GroupToggled Group
     | CompanyChosen Company
@@ -71,8 +71,8 @@ update msg model =
         TimeChosen time ->
             choose (\filter -> { filter | time = time }) model
 
-        EquipmentChecked items isHad ->
-            choose (Filter.setEquipment (List.map .id items) isHad) model
+        EquipmentChosen items isChosen ->
+            choose (Filter.setEquipment (List.map .id items) isChosen) model
 
         FavouriteToggled { id } ->
             let
@@ -169,13 +169,12 @@ viewChoices links equipment filter model =
             [ Minutes 10, Minutes 20, Minutes 30, AnyTime ]
                 |> List.map (\time -> { label = Filter.timeName time, chosen = isChosen (.time >> (==) time), onPress = TimeChosen time })
         }
-    , Html.fieldset []
-        [ Html.legend [ Attr.class "mb-2 font-label" ] [ LinkedText.viewWord links (Word.definition Glossary.equipment) "Equipment you have" ]
-        , Html.div [ Attr.class "flex flex-col gap-2" ]
+    , Choice.viewTitled (LinkedText.viewWord links (Word.definition Glossary.equipment) "Equipment you have")
+        (Html.div [ Attr.class "flex flex-col gap-2" ]
             (Html.p [ Attr.class "text-detail text-ink-soft" ] (LinkedText.view links "Star your favourites, and they come up more often.")
                 :: List.map (viewGroup equipment (\{ id } -> isChosen (.equipment >> List.member id)) model) Equipment.groups
             )
-        ]
+        )
     , Choice.view
         { title = LinkedText.viewWord links (Word.definition Glossary.company) "Who is training"
         , options =
@@ -186,7 +185,7 @@ viewChoices links equipment filter model =
 
 
 viewGroup : List Equipment -> (Equipment -> Bool) -> Model -> Group -> Html Msg
-viewGroup equipment isHad { favourites, unfolded } group =
+viewGroup equipment isChosen { favourites, unfolded } group =
     case List.filter (\item -> item.group == group) equipment of
         [] ->
             Html.text ""
@@ -194,15 +193,15 @@ viewGroup equipment isHad { favourites, unfolded } group =
         items ->
             CheckList.view
                 { title = Equipment.groupName group
-                , isOpen = List.member group unfolded
+                , isUnfolded = List.member group unfolded
                 , onToggle = GroupToggled group
-                , onCheckAll = EquipmentChecked items
+                , onCheckAll = EquipmentChosen items
                 }
                 (List.map
                     (\item ->
                         { name = item.name
-                        , isChecked = isHad item
-                        , onCheck = EquipmentChecked [ item ]
+                        , isChecked = isChosen item
+                        , onCheck = EquipmentChosen [ item ]
                         , isStarred = Favourites.has item.id favourites
                         , onStar = FavouriteToggled item
                         }

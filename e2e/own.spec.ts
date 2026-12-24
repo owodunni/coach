@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { testAccessibility } from "./accessibility.ts";
-import { openFilters, unfoldEquipment } from "./actions.ts";
+import { openFilters, unfoldGroup } from "./actions.ts";
 
 test("makes a workout from blocks, with what goes well with them", async ({
   page,
@@ -69,7 +69,7 @@ test("composes a workout for the filter, to keep as your own", async ({
 }) => {
   await page.goto("/");
   await openFilters(page);
-  await unfoldEquipment(page, "Free weights");
+  await unfoldGroup(page, "Free weights");
   await page.getByRole("checkbox", { name: "Barbell" }).click();
   await page.getByRole("button", { name: /^Show \d+ workouts?$/ }).click();
   await page.getByRole("button", { name: "Compose a new workout" }).click();

@@ -102,13 +102,9 @@ view links { title, canDelete, usedBy } { equipment, offered, known } { exercise
         toChooseFrom =
             offered |> List.filter (Exercise.needs exercise.id >> not) |> List.sortBy .name
 
-        withChosen : List Exercise -> List Exercise
-        withChosen chosen =
-            List.filter (\{ id } -> not (List.any (.id >> (==) id) toChooseFrom)) chosen ++ toChooseFrom
-
         equipmentToChooseFrom : List Equipment
         equipmentToChooseFrom =
-            List.filter (\{ id } -> not (List.any (.id >> (==) id) equipment)) exercise.equipment ++ equipment
+            including exercise.equipment equipment
 
         toOption : { a | id : String, name : String } -> { id : String, name : String }
         toOption { id, name } =
@@ -143,13 +139,13 @@ view links { title, canDelete, usedBy } { equipment, offered, known } { exercise
             , label = "Add a skill"
             , onChange = \chosen -> Changed { exercise | skills = withIds chosen |> List.map Skill }
             }
-            { chosen = List.map .id (Exercise.skills exercise), options = List.map toOption (withChosen (Exercise.skills exercise)) }
+            { chosen = List.map .id (Exercise.skills exercise), options = List.map toOption (including (Exercise.skills exercise) toChooseFrom) }
         , Picker.view
             { title = LinkedText.viewWord links (Word.definition Glossary.substitute) "Without the equipment"
             , label = "Add a substitute"
             , onChange = \chosen -> Changed { exercise | substitutes = withIds chosen |> List.map Substitute }
             }
-            { chosen = List.map .id (Exercise.substitutes exercise), options = List.map toOption (withChosen (Exercise.substitutes exercise)) }
+            { chosen = List.map .id (Exercise.substitutes exercise), options = List.map toOption (including (Exercise.substitutes exercise) toChooseFrom) }
         , case ( canDelete, usedBy ) of
             ( False, _ ) ->
                 Html.text ""
@@ -166,3 +162,8 @@ view links { title, canDelete, usedBy } { equipment, offered, known } { exercise
             ( True, users ) ->
                 Screen.message [ Html.text ("You cannot delete it while it is used by " ++ String.join ", " users ++ ".") ]
         ]
+
+
+including : List { a | id : String } -> List { a | id : String } -> List { a | id : String }
+including chosen offered =
+    List.filter (\{ id } -> not (List.any (.id >> (==) id) offered)) chosen ++ offered

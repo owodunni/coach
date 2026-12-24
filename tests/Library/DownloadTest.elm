@@ -101,7 +101,7 @@ suite =
 
 read : Value -> Result Decode.Error Read
 read =
-    Download.read { knownBefore = Equipment.all }
+    Download.read Equipment.all
 
 
 everything : Collection
@@ -162,12 +162,5 @@ withColumns content =
 
 
 needing : String -> List ( String, Value ) -> List ( String, Value )
-needing equipment =
-    List.map
-        (\( field, value ) ->
-            if field == "equipment" then
-                ( field, Encode.list Encode.string [ equipment ] )
-
-            else
-                ( field, value )
-        )
+needing equipment fields =
+    fields ++ [ ( "equipment", Encode.list Encode.string [ equipment ] ) ]

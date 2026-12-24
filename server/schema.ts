@@ -11,7 +11,7 @@ export const equipmentGroups = [
   "oddObjects",
 ] as const;
 
-/** What every piece of equipment, exercise, block and workout has. */
+/** What every item has. */
 const item = {
   /** The order they were added in, which the workout of the day follows. */
   position: integer("position").primaryKey(),

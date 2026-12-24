@@ -21,27 +21,18 @@ suite =
         [ Test.fuzz2 Fuzzers.favourites Fuzzers.workouts "what needs a favourite comes twice as often, once there is room for it" <|
             \favourites workouts ->
                 let
-                    ( liked, others ) =
+                    ( withFavourite, others ) =
                         List.partition (needsOneOf favourites) workouts
 
                     times : Workout -> Int
                     times workout =
                         Favourites.moreOften favourites workouts |> List.filter ((==) workout) |> List.length
                 in
-                ( List.map times liked, List.map times others )
-                    |> Expect.equal
-                        ( List.map
-                            (always
-                                (if List.length others < 2 then
-                                    1
-
-                                 else
-                                    2
-                                )
-                            )
-                            liked
-                        , List.map (always 1) others
-                        )
+                Expect.all
+                    [ \() -> List.map times others |> Expect.equal (List.map (always 1) others)
+                    , \() -> List.map times withFavourite |> Expect.equal (List.map (always (clamp 1 2 (List.length others))) withFavourite)
+                    ]
+                    ()
         , Test.fuzz2 Fuzzers.favourites Fuzzers.workouts "no workout comes right after itself, also going round" <|
             \favourites workouts ->
                 case Favourites.moreOften favourites workouts |> NonEmpty.fromList of

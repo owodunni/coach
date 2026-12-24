@@ -1,4 +1,4 @@
-module Exercises.Json exposing (Unlinked, decoder, encode, encodeEquipment, equipmentDecoder, link, nameDecoder)
+module Exercises.Json exposing (Unlinked, decoder, encode, encodeEquipment, equipmentDecoder, link, nameDecoder, oneOf)
 
 {-| An exercise as it is saved and sent. It names its equipment, skills and substitutes by
 their id, so it needs the known equipment, and is only whole again once the others are linked.
@@ -42,7 +42,7 @@ decoder equipment =
     Decode.map8 Unlinked
         (Decode.field "id" Decode.string)
         (Decode.field "name" nameDecoder)
-        (Decode.field "equipment" (Decode.list (knownEquipmentDecoder equipment)))
+        (Decode.field "equipment" (Decode.list (oneOf "equipment" .id equipment)))
         (Decode.field "summary" Decode.string)
         (Decode.field "steps" (Decode.list Decode.string))
         (Decode.field "skills" (Decode.list Decode.string))
@@ -150,16 +150,11 @@ groupId group =
 
 groupDecoder : Decoder Group
 groupDecoder =
-    findBy groupId Equipment.groups (\id -> "There is no group “" ++ id ++ "” of equipment.")
+    oneOf "group" groupId Equipment.groups
 
 
-knownEquipmentDecoder : List Equipment -> Decoder Equipment
-knownEquipmentDecoder equipment =
-    findBy .id equipment (\id -> "There is no equipment “" ++ id ++ "”.")
-
-
-findBy : (a -> String) -> List a -> (String -> String) -> Decoder a
-findBy toId items sayMissing =
+oneOf : String -> (a -> String) -> List a -> Decoder a
+oneOf what toId items =
     Decode.string
         |> Decode.andThen
             (\id ->
@@ -167,5 +162,5 @@ findBy toId items sayMissing =
                     |> List.filter (\item -> toId item == id)
                     |> List.head
                     |> Maybe.map Decode.succeed
-                    |> Maybe.withDefault (Decode.fail (sayMissing id))
+                    |> Maybe.withDefault (Decode.fail ("There is no " ++ what ++ " “" ++ id ++ "”."))
             )

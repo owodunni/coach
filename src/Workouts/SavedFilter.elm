@@ -1,13 +1,10 @@
 module Workouts.SavedFilter exposing (SavedFilter, decoder, encode)
 
-{-| What stays when the app closes: the filter, and your favourites.
--}
-
 import Json.Decode as Decode exposing (Decoder)
 import Json.Encode as Encode exposing (Value)
-import Workouts.Block exposing (Company(..))
 import Workouts.Favourites as Favourites exposing (Favourites)
 import Workouts.Filter exposing (Filter, TimeLimit(..))
+import Workouts.Json
 
 
 type alias SavedFilter =
@@ -36,7 +33,7 @@ encodeFilter { time, equipment, company } =
                     Encode.int minutes
           )
         , ( "equipment", Encode.list Encode.string equipment )
-        , ( "withPartner", Encode.bool (company == WithPartner) )
+        , ( "company", Encode.string (Workouts.Json.companyId company) )
         ]
 
 
@@ -52,13 +49,4 @@ filterDecoder =
     Decode.map3 Filter
         (Decode.field "minutes" (Decode.nullable Decode.int |> Decode.map (Maybe.map Minutes >> Maybe.withDefault AnyTime)))
         (Decode.field "equipment" (Decode.list Decode.string))
-        (Decode.field "withPartner" Decode.bool
-            |> Decode.map
-                (\withPartner ->
-                    if withPartner then
-                        WithPartner
-
-                    else
-                        Solo
-                )
-        )
+        (Decode.field "company" Workouts.Json.companyDecoder)

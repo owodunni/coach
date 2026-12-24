@@ -12,7 +12,6 @@ import Clock.Page as Clock
 import Clock.Sound as Sound
 import Date exposing (Date)
 import Exercises.EditPage as ExerciseEditor
-import Exercises.Equipment exposing (Equipment)
 import Exercises.EquipmentLibrary
 import Exercises.Exercise as Exercise exposing (Exercise)
 import Exercises.Library
@@ -148,7 +147,7 @@ init flags url key =
     let
         saved : Storage.Saved
         saved =
-            Storage.decodeSaved knownBefore flags.saved
+            Storage.decodeSaved Exercises.EquipmentLibrary.all flags.saved
 
         library : Collection
         library =
@@ -201,13 +200,6 @@ init flags url key =
         , readDate
         ]
     )
-
-
-{-| For a library that was saved before equipment was in it.
--}
-knownBefore : { knownBefore : List Equipment }
-knownBefore =
-    { knownBefore = Exercises.EquipmentLibrary.all }
 
 
 withOwn : Maybe Own -> Collection -> Collection
@@ -352,7 +344,7 @@ update msg model =
             ( model, Nav.back model.key 1 )
 
         LibraryDownloaded download ->
-            case Storage.readDownload knownBefore download of
+            case Storage.readDownload Exercises.EquipmentLibrary.all download of
                 Just library ->
                     ( { model | downloaded = library, links = Contents.links (wiki library) } |> withCollection (withOwn model.own library)
                     , Storage.saveLibrary download
@@ -1002,7 +994,7 @@ viewScreen model =
     case model.route of
         Route.Today ->
             model.date
-                |> Maybe.map (\date -> Today.view model.links date { filter = model.filterSheet.filter, favourites = model.filterSheet.favourites } { workouts = workoutsForToday model, blocks = model.collection.blocks } model.today |> Html.map TodayMsg)
+                |> Maybe.map (\date -> Today.view model.links date model.filterSheet { workouts = workoutsForToday model, blocks = model.collection.blocks } model.today |> Html.map TodayMsg)
                 |> Maybe.withDefault (Html.text "")
 
         Route.Workouts ->

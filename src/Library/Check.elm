@@ -31,7 +31,7 @@ main =
 
 check : Value -> List Problem
 check library =
-    case Download.read { knownBefore = [] } library of
+    case Download.read [] library of
         Ok found ->
             let
                 blocks : List Block

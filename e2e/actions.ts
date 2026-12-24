@@ -4,11 +4,7 @@ export async function openFilters(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Filters" }).click();
 }
 
-/** Unfolds its group, which `openFilters` leaves folded. */
-export async function unfoldEquipment(
-  page: Page,
-  group: string,
-): Promise<void> {
+export async function unfoldGroup(page: Page, group: string): Promise<void> {
   await page.getByRole("button", { name: group }).click();
 }
 

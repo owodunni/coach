@@ -56,7 +56,7 @@
   --palette-green-600: #1f6b4a;
   --palette-green-700: #1b4a35;
   --palette-green-800: #22402f;
-  --palette-green-900: #003a20;
+  --palette-green-900: #002614;
   --palette-blue-100: #c3d7f5;
   --palette-blue-300: #9cc3f5;
   --palette-blue-600: #3d5a8a;
@@ -287,6 +287,12 @@
   color: var(--color-on-accent);
   box-shadow: var(--primary-shadow);
   backdrop-filter: var(--primary-backdrop);
+}
+
+/* A button that does nothing yet. Not faded, so that you can still read it. */
+@utility material-disabled {
+  background: var(--color-control);
+  color: var(--color-ink-soft);
 }
 
 /* A group without a fill of its own. */

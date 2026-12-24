@@ -19,6 +19,12 @@ declare module "*.elm" {
     readonly preview: string | null;
   }
 
+  /** `Settings/Look.elm` knows which there are. Null when nothing is saved. */
+  export interface LookIds {
+    readonly appearance: string | null;
+    readonly theme: string | null;
+  }
+
   export interface Ports {
     readonly buildNotices: {
       send: (notice: Notice) => void;
@@ -53,11 +59,19 @@ declare module "*.elm" {
     readonly playCue: {
       subscribe: (callback: (cue: Cue) => void) => void;
     };
+    readonly wearLook: {
+      subscribe: (
+        callback: (look: {
+          readonly appearance: string;
+          readonly theme: string;
+        }) => void,
+      ) => void;
+    };
   }
 
   export const Elm: {
     readonly Main: {
-      init: () => { readonly ports: Ports };
+      init: (options: { readonly flags: LookIds }) => { readonly ports: Ports };
     };
   };
 }

@@ -42,6 +42,11 @@ reads the style sheet, so it knows a new role at once.
 | `--opacity-disabled`                  | `opacity-disabled`                         |
 | `--icon-close`                        | `icon-close`, only used by `UI/Icon.elm`   |
 
+A colour has its light and its dark value in one line, as in
+`light-dark(var(--palette-white), var(--palette-green-900))`. The `color-scheme` of the page
+decides which one counts, also for the browser's own controls. The build turns this into
+plain variables for WebViews that do not know `light-dark()`.
+
 **Materials**: what a thing is made of, all but its shape: a card and a row are the same
 stuff, rounded differently.
 
@@ -65,6 +70,25 @@ Lines and links work the same way: `separated`, `separated-above`, `link-word`,
 Each has its own values, such as `--card-border` and `--bar-fill`. They give no class.
 They start out from the roles: `--color-raised` changes cards, bars and controls
 together, `--card-fill` only cards.
+
+## Light, dark and themes
+
+The settings put `data-appearance` and `data-theme` on `<html>`. A script in `index.html`
+does so before the first paint, from what `Settings/wear.ts` saved. `Settings/Look.elm`
+knows which there are; anything else looks like green, following the phone.
+
+A theme is three values: `--theme-light` and `--theme-dark`, the accent in each mode, and
+`--theme-on-dark`, the text on the latter. The accent roles and the hero are made from
+them, and the surfaces take a slight tint. To add a theme, put its colours in the palette,
+write a `[data-theme="..."]` block, and add it to `Settings/Look.elm` and `e2e/look.ts`, so
+that the tests check its contrast.
+
+- What says something with its colour is the same in every theme: `work`, `rest`, `warm-up`
+  and `set`. Do not make those from the theme.
+- Those are drawn on the wiki's hero. Look at `/wiki` in a new theme: where they do not
+  stand out, the theme needs a darker `--color-hero`, as orange and blue have.
+- `sample-light`, `sample-dark` and `sample-theme` show in the settings what you can choose,
+  and `chosen-ring` marks what you chose.
 
 ## Which text
 
@@ -93,8 +117,8 @@ that explains.
 Name a role after what it is for, not its value: `--radius-field`, not `--radius-small`.
 A role that only repeats another is worth adding if a platform might tell them apart.
 
-- **A colour**: put new values in the palette, then add the role to `@theme` and to the
-  dark block. If text goes on it, add its `on-` partner to both, such as `--color-work` and
+- **A colour**: put new values in the palette, then add the role to `@theme`, with
+  `light-dark()`. If text goes on it, add its `on-` partner, such as `--color-work` and
   `--color-on-work`. The accessibility tests in `e2e/` check the contrast. The
   label on a button needs more than they ask: at least 6 to 1. Do not borrow a
   colour that means something else: `set` is red because it is a set, not a warning.
@@ -114,9 +138,8 @@ There is only one look now. For iOS, `main.ts` would set `data-platform="ios"` o
 ```css
 :root[data-platform="ios"] {
   --radius-button: 1.5rem;
-  --color-accent: var(--palette-blue-700);
-  --card-border: none;
-  --card-shadow: 0 1px 3px rgb(0 0 0 / 15%);
+  --color-surface: light-dark(var(--palette-grey-100), black);
+  --card-shadow: 0 1px 3px light-dark(rgb(0 0 0 / 15%), transparent);
   --bar-fill: color-mix(in srgb, var(--color-raised) 70%, transparent);
   --bar-backdrop: blur(20px) saturate(180%);
 
@@ -131,17 +154,10 @@ There is only one look now. For iOS, `main.ts` would set `data-platform="ios"` o
     }
   }
 }
-
-@media (prefers-color-scheme: dark) {
-  :root[data-platform="ios"] {
-    --color-accent: var(--palette-blue-300);
-    --card-shadow: none;
-  }
-}
 ```
 
-- These values also win over our dark ones, so a colour set here needs a dark value here. A
-  value made from roles, like `--bar-fill`, follows them by itself.
+- These values win over ours in both modes, so give a colour both. Leave the accent roles to
+  the themes. A value made from roles, like `--bar-fill`, follows them by itself.
 - Every icon has its name in `UI/Icon.elm` as `data-icon`. The mask puts another image in
   its place, in the colour of the text; the rule inside hides our own lines. For an icon that
   is a character, another one is enough: `--icon-close: "×"`. To give it an image, set the

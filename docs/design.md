@@ -8,14 +8,14 @@ place, and later give iOS its own look. Views say what a thing is, not how it lo
 1. **Use a function from `UI/`** if one fits:
    - `Button`: `primary` for the one thing to do next, `secondary` for the rest,
      `secondaryIcon` for one beside a button or a field, `quiet` for a small one beside a
-     title or a text, `floating` for one over the screen, `close`, `icon`, `disabled`, and `link` or `externalLink` for a link that looks like a button
+     title or a text, `close`, `icon`, `iconWithCount`, `disabled`, and `link` or `externalLink` for a link that looks like a button
    - `Screen`: `view` for a page with its title,
-     `viewWithActions` for one that ends in a wide button, which stays at the bottom, `card`, `message`, and `roomForFloating`, last in a screen below a floating button. `Main` puts the way back
+     `viewWithActions` for one that ends in a wide button, which stays at the bottom, `card`, `message`. `Main` puts the way back
      and the gear beside the title.
    - `RowList`: rows that link somewhere, together in one card. `shortLink` is for a long
-     list: one line for each text, and a tag at the end. `amounts` and `amountLinks` put the
-     amount of each in a badge, all as wide as the widest
-   - `Sheet`: what comes up from the bottom, over the screen
+     list: one line for each text, and a tag at the end. `amountLinks`, and
+     `amountLinksInCard` below the title of a card, put the amount of each in a badge, all as wide as the widest
+   - `Sheet`: what comes up from the bottom, over the screen, and goes when you swipe it down
    - `Choice`, `Stepper`, `NumberField` and `SearchField` for input
    - `Icon`, and `Link`: `icon` for an icon to tap, `external` for another site
 2. **Otherwise combine a material, a shape and a size**, as in
@@ -63,7 +63,6 @@ stuff, rounded differently.
 | `material-control`  | secondary buttons, choices, steppers and what you type in |
 | `material-chosen`   | a choice that is switched on                              |
 | `material-primary`  | the one thing to do next                                  |
-| `material-floating` | a button that lies over the screen                        |
 | `material-count`    | a count on the corner of a button                         |
 | `material-disabled` | a button that does nothing yet                            |
 

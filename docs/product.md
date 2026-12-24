@@ -20,10 +20,11 @@ it.
 ## Screens
 
 Today, Workouts, Timer and Library are the tabs. The others open from inside a screen.
-A briefing and the clock have no tabs.
+The clock has no tabs.
 
 - **Today**, where the app starts: the workout of the day. The same filter gives the
-  same workout all day, and a button gives another that fits.
+  same workout all day, and a button on its card gives another
+  that fits. Its exercises lead to how they are done.
 - **Workout**, the briefing: every block with its format, what that means, and its
   sets, each linking to its exercise. A rep scheme is written once, as 21-15-9. The
   bottom of the screen says whether you do it Rx, opens a sheet to choose a scaling or
@@ -37,7 +38,7 @@ A briefing and the clock have no tabs.
 - **Workouts**: every workout in the library, or those that fit your filter. Search
   them by name, format or exercise, or let the app pick one of those shown. The button
   at the bottom leads to importing.
-- **Filters**, a sheet that a floating button opens on Today and on Workouts: the time
+- **Filters**, a sheet that the button at the top left of Today and Workouts opens: the time
   you have, your equipment and your company. Both screens share one filter. Until you
   set it, Workouts shows everything, and Today what needs no equipment and no partner.
 - **Import**: a place for pasting a workout as text. It is switched off until

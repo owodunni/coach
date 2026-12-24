@@ -1,4 +1,4 @@
-module UI.Button exposing (close, disabled, externalLink, floating, icon, link, primary, quiet, secondary, secondaryIcon)
+module UI.Button exposing (close, disabled, externalLink, icon, iconWithCount, link, primary, quiet, secondary, secondaryIcon)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -41,32 +41,6 @@ secondaryIcon options =
         [ options.icon ]
 
 
-{-| Lies over the screen, with a count unless that is zero. The label is for screen readers.
--}
-floating : { label : String, icon : Html msg, count : Int, onPress : msg } -> Html msg
-floating options =
-    Html.button
-        [ Attr.type_ "button"
-        , Attr.attribute "aria-label"
-            (if options.count == 0 then
-                options.label
-
-             else
-                options.label ++ ", " ++ String.fromInt options.count
-            )
-        , Attr.class "relative flex size-floating cursor-pointer items-center justify-center material-floating rounded-floating"
-        , Events.onClick options.onPress
-        ]
-        [ options.icon
-        , if options.count == 0 then
-            Html.text ""
-
-          else
-            Html.span [ Attr.class "absolute -top-1 -right-1 flex size-count items-center justify-center material-count rounded-count text-count" ]
-                [ Html.text (String.fromInt options.count) ]
-        ]
-
-
 {-| A cross. The label is for screen readers.
 -}
 close : { label : String, onPress : msg } -> Html msg
@@ -91,6 +65,32 @@ icon options =
         , Events.onClick options.onPress
         ]
         [ options.icon ]
+
+
+{-| An icon with a count on its corner, unless that is zero. The label is for screen readers.
+-}
+iconWithCount : { label : String, icon : Html msg, count : Int, onPress : msg } -> Html msg
+iconWithCount options =
+    Html.button
+        [ Attr.type_ "button"
+        , Attr.attribute "aria-label"
+            (if options.count == 0 then
+                options.label
+
+             else
+                options.label ++ ", " ++ String.fromInt options.count
+            )
+        , Attr.class "relative flex size-11 cursor-pointer items-center justify-center rounded-button"
+        , Events.onClick options.onPress
+        ]
+        [ options.icon
+        , if options.count == 0 then
+            Html.text ""
+
+          else
+            Html.span [ Attr.class "absolute top-0.5 right-0.5 flex size-count items-center justify-center material-count rounded-count text-count" ]
+                [ Html.text (String.fromInt options.count) ]
+        ]
 
 
 disabled : String -> Html msg

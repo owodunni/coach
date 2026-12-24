@@ -17,7 +17,7 @@ import Wiki.Links exposing (Links)
 import Wiki.Word as Word
 import Wiki.WordFor as WordFor
 import Workouts.Block as Block exposing (Block)
-import Workouts.Filter as Filter exposing (Filter)
+import Workouts.Filter exposing (Filter)
 import Workouts.Prescription as Prescription exposing (Overview(..), Prescription, Row)
 import Workouts.Workout as Workout exposing (Workout)
 
@@ -48,17 +48,11 @@ view links date filter workouts model =
         title : Html Msg
         title =
             LinkedText.viewWord links (Word.definition Glossary.workoutOfTheDay) "Workout of the day"
-
-        filterInWords : String
-        filterInWords =
-            Filter.describe (Maybe.withDefault Filter.init filter)
     in
     case WorkoutOfTheDay.fitting filter workouts of
         [] ->
             Screen.view title
-                [ Screen.message (LinkedText.view links "No workout fits. Allow more time or add equipment.")
-                , viewSummary links filterInWords
-                ]
+                [ Screen.message (LinkedText.view links "No workout fits. Allow more time or add equipment.") ]
 
         first :: others ->
             let
@@ -66,49 +60,24 @@ view links date filter workouts model =
                 workout =
                     WorkoutOfTheDay.choose date model ( first, others )
             in
-            Screen.viewWithActions [ viewActions { hasOthers = not (List.isEmpty others) } workout ]
+            Screen.viewWithActions [ Button.link { label = "Start workout", href = Route.toHref (Route.Workout workout.id) } ]
                 title
-                [ viewWorkout links workout
-                , viewSummary links (filterInWords ++ " · " ++ howManyFit (1 + List.length others))
-                , Screen.roomForFloating
-                ]
+                [ viewWorkout links { hasOthers = not (List.isEmpty others) } workout ]
 
 
-viewActions : { hasOthers : Bool } -> Workout -> Html Msg
-viewActions { hasOthers } workout =
-    Html.div [ Attr.class "flex gap-2" ]
-        [ Html.div [ Attr.class "flex flex-1 flex-col" ]
-            [ Button.link { label = "Start workout", href = Route.toHref (Route.Workout workout.id) } ]
-        , if hasOthers then
-            Button.secondaryIcon { label = "Another workout", icon = Icon.another, onPress = AnotherPressed }
-
-          else
-            Html.text ""
-        ]
-
-
-viewSummary : Links Route -> String -> Html msg
-viewSummary links text =
-    Html.p [ Attr.class "text-detail text-ink-soft" ] (LinkedText.view links text)
-
-
-howManyFit : Int -> String
-howManyFit count =
-    Workout.countName count
-        ++ (if count == 1 then
-                " fits"
-
-            else
-                " fit"
-           )
-
-
-viewWorkout : Links Route -> Workout -> Html msg
-viewWorkout links workout =
+viewWorkout : Links Route -> { hasOthers : Bool } -> Workout -> Html Msg
+viewWorkout links { hasOthers } workout =
     Screen.card
-        [ Html.div [ Attr.class "flex flex-col" ]
-            [ Html.h2 [ Attr.class "text-heading" ] [ Html.text workout.name ]
-            , Html.p [ Attr.class "text-ink-soft" ] [ viewDescription links workout ]
+        [ Html.div [ Attr.class "flex items-start justify-between gap-2" ]
+            [ Html.div [ Attr.class "flex min-w-0 flex-col" ]
+                [ Html.h2 [ Attr.class "text-heading" ] [ Html.text workout.name ]
+                , Html.p [ Attr.class "text-ink-soft" ] [ viewDescription links workout ]
+                ]
+            , if hasOthers then
+                Button.secondaryIcon { label = "Another workout", icon = Icon.another, onPress = AnotherPressed }
+
+              else
+                Html.text ""
             ]
         , viewBlocks links (Workout.blocks workout)
         ]
@@ -162,4 +131,12 @@ viewNumberedRound index rows =
 
 viewRows : List Row -> Html msg
 viewRows =
-    List.map (\row -> { amount = row.amount, name = row.exercise.name, detail = Prescription.rowDetail row }) >> RowList.amounts
+    List.map
+        (\row ->
+            { amount = row.amount
+            , name = row.exercise.name
+            , detail = Prescription.rowDetail row
+            , href = Route.toHref (Route.Exercise row.exercise.id)
+            }
+        )
+        >> RowList.amountLinksInCard

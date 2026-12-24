@@ -109,7 +109,6 @@ test("writes a rep scheme once, with amounts of the same width", async ({
 
 test("scrolls every block above the way to the clock", async ({ page }) => {
   await page.goto("/workouts/heavy-fives");
-  await expect(page.getByRole("navigation")).toBeHidden();
   const last = page.getByRole("link", { name: "Walking lunges" });
   await page.getByRole("main").hover();
   await page.mouse.wheel(0, 5000);
@@ -164,37 +163,6 @@ test("picks one of the workouts it shows", async ({ page }) => {
   await page.getByRole("searchbox").fill("Fran");
   await page.getByRole("button", { name: "Pick one for me" }).click();
   await expect(page.getByRole("heading", { name: "Fran" })).toBeVisible();
-});
-
-test("the filter button never hides the end of the list", async ({ page }) => {
-  await page.goto("/workouts");
-  const last = page.getByRole("main").getByRole("listitem").last();
-  await last.scrollIntoViewIfNeeded();
-  await page
-    .getByRole("main")
-    .evaluate((main) => main.closest(".overflow-y-auto")?.scrollTo(0, 99_999));
-  const end = await last.boundingBox();
-  const button = await page
-    .getByRole("button", { name: "Filters" })
-    .boundingBox();
-  expect((end?.y ?? 0) + (end?.height ?? 0)).toBeLessThanOrEqual(
-    button?.y ?? 0,
-  );
-});
-
-test("importing and the filters stay at the bottom, clear of each other", async ({
-  page,
-}) => {
-  await page.goto("/workouts");
-  const importing = page.getByRole("link", { name: "Import a workout" });
-  await expect(importing).toBeInViewport({ ratio: 1 });
-  const filters = await page
-    .getByRole("button", { name: "Filters" })
-    .boundingBox();
-  const below = await importing.boundingBox();
-  expect((filters?.y ?? 0) + (filters?.height ?? 0)).toBeLessThan(
-    below?.y ?? 0,
-  );
 });
 
 testAccessibility("the list of workouts", async (page) => {

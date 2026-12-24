@@ -87,7 +87,6 @@ view links filter workouts model =
             shown
                 |> List.map (\workout -> { title = workout.name, detail = Workout.describeWithNeeds workout, href = Route.toHref (Route.Workout workout.id) })
                 |> RowList.links
-        , Screen.roomForFloating
         ]
 
 

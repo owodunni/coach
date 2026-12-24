@@ -490,21 +490,23 @@ viewNextBlock button model =
 screen : { colours : Html.Attribute msg, title : String, detail : String, seconds : Int } -> List (Html msg) -> Html msg
 screen { colours, title, detail, seconds } controls =
     Html.main_
-        [ Attr.class "flex min-h-full flex-col items-center justify-between gap-6 px-4 py-8 landscape:flex-row landscape:justify-evenly landscape:py-4"
+        [ Attr.class "fixed inset-0 overflow-y-auto safe-area"
         , colours
         ]
-        [ Html.div [ Attr.class "flex grow flex-col items-center justify-evenly gap-4 landscape:grow-0" ]
-            [ Html.div [ Attr.class "flex flex-col items-center gap-1", Attr.attribute "role" "status" ]
-                [ Html.h1 [ Attr.class "text-clock-phase" ] [ Html.text title ]
-                , Html.p [ Attr.class "text-clock-rounds" ] [ Html.text detail ]
+        [ Html.div [ Attr.class "flex min-h-full flex-col items-center justify-between gap-6 px-4 py-8 landscape:flex-row landscape:justify-evenly landscape:py-4" ]
+            [ Html.div [ Attr.class "flex grow flex-col items-center justify-evenly gap-4 landscape:grow-0" ]
+                [ Html.div [ Attr.class "flex flex-col items-center gap-1", Attr.attribute "role" "status" ]
+                    [ Html.h1 [ Attr.class "text-clock-phase" ] [ Html.text title ]
+                    , Html.p [ Attr.class "text-clock-rounds" ] [ Html.text detail ]
+                    ]
+                , Html.p
+                    [ Attr.class "text-clock tabular-nums"
+                    , Attr.attribute "role" "timer"
+                    ]
+                    [ Html.text (Format.clockTime seconds) ]
                 ]
-            , Html.p
-                [ Attr.class "text-clock tabular-nums"
-                , Attr.attribute "role" "timer"
-                ]
-                [ Html.text (Format.clockTime seconds) ]
+            , Html.div [ Attr.class "flex w-full max-w-page flex-col items-center gap-6 landscape:max-w-clock-controls" ] controls
             ]
-        , Html.div [ Attr.class "flex w-full max-w-page flex-col items-center gap-6 landscape:max-w-clock-controls" ] controls
         ]
 
 

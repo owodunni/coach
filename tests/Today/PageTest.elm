@@ -1,6 +1,7 @@
 module Today.PageTest exposing (suite)
 
 import Date
+import Exercises.Equipment as Equipment
 import Exercises.Library as Exercises
 import Expect
 import Fuzzers
@@ -15,7 +16,7 @@ import Wiki.Links as Links
 import Workouts.Block exposing (MainBlock, MainKind(..))
 import Workouts.Filter exposing (Filter, init)
 import Workouts.Set as Set
-import Workouts.Workout exposing (Company(..), Workout)
+import Workouts.Workout as Workout exposing (Company(..), Workout)
 
 
 suite : Test
@@ -61,10 +62,15 @@ suite =
         , Test.test "offers no other workout when only one fits" <|
             \() ->
                 view Nothing [ named "Only" [] ] Page.init
+                    |> Query.findAll another
+                    |> Query.count (Expect.equal 0)
+        , Test.fuzz Fuzzers.workout "every exercise leads to how it is done" <|
+            \workout ->
+                view (Just { init | equipment = Equipment.all }) [ { workout | company = Solo } ] Page.init
                     |> Expect.all
-                        [ Query.has [ Selector.text "1 workout fits" ]
-                        , Query.findAll another >> Query.count (Expect.equal 0)
-                        ]
+                        (Workout.exercises workout
+                            |> List.map (\{ id } -> Query.has [ Selector.attribute (Html.Attributes.href ("/exercises/" ++ id)) ])
+                        )
         ]
 
 

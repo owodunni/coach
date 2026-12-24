@@ -4,6 +4,7 @@ import Exercises.Equipment as Equipment exposing (Equipment(..))
 import Expect
 import Fuzz
 import Html.Attributes
+import Json.Encode as Encode
 import Test exposing (Test)
 import Test.Html.Event as Event
 import Test.Html.Query as Query
@@ -44,11 +45,40 @@ suite =
             \( found, label ) ->
                 view Nothing found [ Opened ]
                     |> Query.has [ Selector.exactText label ]
+        , Test.fuzz (Fuzz.intRange -300 -270) "closes when it is swiped nearly out of sight" <|
+            \scrolled ->
+                scrollTo scrolled |> Expect.equal (Ok Closed)
+        , Test.fuzz (Fuzz.intRange -269 0) "stays open while more of it can be seen" <|
+            \scrolled ->
+                scrollTo scrolled |> Expect.err
         , Test.test "counts your choices on the button" <|
             \() ->
-                view Nothing 3 [ TimeChosen (Minutes 10), CompanyChosen WithPartner ]
+                after [ TimeChosen (Minutes 10), CompanyChosen WithPartner ]
+                    |> FilterSheet.viewButton
+                    |> Query.fromHtml
                     |> Query.has [ Selector.exactText "2" ]
         ]
+
+
+{-| A sheet of 300 high, on a screen of 800.
+-}
+scrollTo : Int -> Result String Msg
+scrollTo scrolled =
+    view Nothing 3 [ Opened ]
+        |> Event.simulate
+            (Event.custom "scroll"
+                (Encode.object
+                    [ ( "target"
+                      , Encode.object
+                            [ ( "scrollTop", Encode.int scrolled )
+                            , ( "scrollHeight", Encode.int 1100 )
+                            , ( "clientHeight", Encode.int 800 )
+                            ]
+                      )
+                    ]
+                )
+            )
+        |> Event.toResult
 
 
 chosen : List Selector
@@ -63,5 +93,5 @@ after =
 
 view : Maybe Filter -> Int -> List Msg -> Query.Single Msg
 view whenNotSet found msgs =
-    FilterSheet.view (Links.fromNames []) { whenNotSet = whenNotSet, found = found, hasActions = False } (after msgs)
+    FilterSheet.viewSheet (Links.fromNames []) { whenNotSet = whenNotSet, found = found } (after msgs)
         |> Query.fromHtml

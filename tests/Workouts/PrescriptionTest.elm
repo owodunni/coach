@@ -34,6 +34,11 @@ suite =
                 ( ( fiveDeadliftsAt 22.5 15, [] ), [] )
                     |> amounts
                     |> Expect.equal [ [ ( "5", "Deadlifts", "22.5/15 kg" ) ] ]
+        , Test.test "writes what differs for women only where it does" <|
+            \() ->
+                ( ( Set.doing (Calories { men = 15, women = 12 }) Exercises.run, [ Set.doing (Meters (Set.forEveryone 200)) Exercises.run ] ), [] )
+                    |> amounts
+                    |> Expect.equal [ [ ( "15/12 cal", "Run", "" ), ( "200 m", "Run", "" ) ] ]
         , Test.test "keeps rounds apart when only some have a load" <|
             \() ->
                 ( ( Set.reps 5 Exercises.deadlift, [] ), [ ( Set.reps 3 Exercises.deadlift |> Set.lifting Heavy, [] ) ] )

@@ -101,16 +101,26 @@ suite =
                 [ "22.5", "43", "1", "500", "22.3", "0.5", "500.5" ]
                     |> List.map canReadFranAt
                     |> Expect.equal [ True, True, True, True, False, False, False ]
+        , Test.test "reads a distance with and without another for women, but not a wrong one" <|
+            \() ->
+                [ "\"count\":400", "\"count\":400,\"women\":350", "\"count\":400,\"women\":0", "\"count\":400,\"women\":\"350\"" ]
+                    |> List.map (\distance -> canReadAfter "\"count\":400" distance "helen")
+                    |> Expect.equal [ True, True, False, False ]
         ]
 
 
 canReadFranAt : String -> Bool
 canReadFranAt kilograms =
+    canReadAfter "\"men\":43" ("\"men\":" ++ kilograms) "fran"
+
+
+canReadAfter : String -> String -> String -> Bool
+canReadAfter before after id =
     Encode.encode 0 (sent { equipment = Equipment.all, exercises = Exercises.Library.all, blocks = Workouts.Library.blocks, workouts = Workouts.Library.all })
-        |> String.replace "\"men\":43" ("\"men\":" ++ kilograms)
+        |> String.replace before after
         |> Decode.decodeString Decode.value
         |> Result.andThen read
-        |> Result.map (.problems >> List.map .id >> List.member "fran" >> not)
+        |> Result.map (.problems >> List.map .id >> List.member id >> not)
         |> Result.withDefault False
 
 

@@ -129,7 +129,7 @@ target =
     Word.define
         { title = "Target"
         , summary = "How much to do in a set."
-        , details = [ "Repetitions, a distance, calories, a time, or as many as you can." ]
+        , details = [ "Repetitions, a distance, calories, a time, or as many as you can. A distance and calories can differ, as a load does: 15/12 cal means 15 for men and 12 for women." ]
         }
 
 

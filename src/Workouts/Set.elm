@@ -1,4 +1,4 @@
-module Workouts.Set exposing (Load(..), Set, Target(..), differOnlyInReps, doing, isWeighed, lifting, loadName, name, reps, targetName, withNote)
+module Workouts.Set exposing (Amounts, Load(..), Set, Target(..), differOnlyInReps, doing, forEveryone, isWeighed, lifting, loadName, name, reps, targetName, withNote)
 
 import Exercises.Exercise exposing (Exercise)
 
@@ -13,15 +13,24 @@ type alias Set =
 
 type Target
     = Reps Int
-    | Meters Int
-    | Calories Int
+    | Meters Amounts
+    | Calories Amounts
     | Seconds Int
     | AsManyAsYouCan
+
+
+type alias Amounts =
+    { men : Int, women : Int }
 
 
 type Load
     = Kilograms { men : Float, women : Float }
     | Heavy
+
+
+forEveryone : Int -> Amounts
+forEveryone amount =
+    { men = amount, women = amount }
 
 
 doing : Target -> Exercise -> Set
@@ -84,16 +93,25 @@ targetName target =
             String.fromInt count
 
         Meters distance ->
-            String.fromInt distance ++ " m"
+            amountsName distance ++ " m"
 
         Calories count ->
-            String.fromInt count ++ " cal"
+            amountsName count ++ " cal"
 
         Seconds seconds ->
             String.fromInt seconds ++ " s"
 
         AsManyAsYouCan ->
             "Max"
+
+
+amountsName : Amounts -> String
+amountsName { men, women } =
+    if men == women then
+        String.fromInt men
+
+    else
+        String.fromInt men ++ "/" ++ String.fromInt women
 
 
 loadName : Load -> String

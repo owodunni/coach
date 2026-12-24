@@ -147,8 +147,8 @@ thePlan =
                         asManyAsYouCan
             )
             |> or (called "Repetitions")
-            |> or (called "A distance")
-            |> or (called "Calories")
+            |> or (called "A distance, for men and for women")
+            |> or (called "Calories, for men and for women")
             |> or (called "A time")
             |> or (called "As many as you can")
             |> endOneOf

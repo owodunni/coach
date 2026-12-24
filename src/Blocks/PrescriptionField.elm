@@ -15,7 +15,7 @@ import UI.Select as Select
 import UI.TextField as TextField
 import Wiki.Links exposing (Links)
 import Workouts.Prescription exposing (Prescription, Round)
-import Workouts.Set as Set exposing (Load(..), Set, Target(..))
+import Workouts.Set as Set exposing (Amounts, Load(..), Set, Target(..))
 
 
 view : Links Route -> List Exercise -> (Prescription -> msg) -> Prescription -> Html msg
@@ -122,16 +122,22 @@ viewTarget : (Target -> msg) -> Target -> Html msg
 viewTarget onChange target =
     let
         amount : (Int -> Target) -> List Int -> Int -> List (Html msg)
-        amount toTarget amounts current =
-            [ viewNumber "How much" (toTarget >> Set.targetName) amounts (toTarget >> onChange) current ]
+        amount toTarget choices current =
+            [ viewNumber "How much" (toTarget >> Set.targetName) choices (toTarget >> onChange) current ]
+
+        amounts : (Amounts -> Target) -> List Int -> Amounts -> List (Html msg)
+        amounts toTarget choices current =
+            [ viewNumber "Men" String.fromInt choices (menWith current >> toTarget >> onChange) current.men
+            , viewNumber "Women" String.fromInt choices ((\women -> { current | women = women }) >> toTarget >> onChange) current.women
+            ]
     in
     viewSideBySide
         (Select.view
             { label = "Target"
             , options =
                 [ ( "Repetitions", Reps 10 )
-                , ( "Distance", Meters 400 )
-                , ( "Calories", Calories 10 )
+                , ( "Distance", Meters (Set.forEveryone 400) )
+                , ( "Calories", Calories (Set.forEveryone 10) )
                 , ( "Time", Seconds 30 )
                 , ( "As many as you can", AsManyAsYouCan )
                 ]
@@ -142,10 +148,10 @@ viewTarget onChange target =
                         amount Reps repsToChoose count
 
                     Meters distance ->
-                        amount Meters [ 10, 15, 20, 25, 30, 40, 50, 100, 200, 250, 300, 400, 500, 600, 750, 800, 1000, 1200, 1500, 1600, 2000, 3000, 5000, 10000 ] distance
+                        amounts Meters [ 10, 15, 20, 25, 30, 40, 50, 100, 200, 250, 300, 400, 500, 600, 750, 800, 1000, 1200, 1500, 1600, 2000, 3000, 5000, 10000 ] distance
 
                     Calories count ->
-                        amount Calories repsToChoose count
+                        amounts Calories repsToChoose count
 
                     Seconds seconds ->
                         amount Seconds [ 5, 10, 15, 20, 30, 40, 45, 60, 75, 90, 120, 150, 180, 240, 300, 600 ] seconds
@@ -154,6 +160,20 @@ viewTarget onChange target =
                         []
                )
         )
+
+
+{-| Women follow until they have an amount of their own.
+-}
+menWith : Amounts -> Int -> Amounts
+menWith { men, women } changed =
+    { men = changed
+    , women =
+        if women == men then
+            changed
+
+        else
+            women
+    }
 
 
 isSameKind : Target -> Target -> Bool

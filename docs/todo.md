@@ -36,8 +36,6 @@ the app's wiki explains the words used here. Remove a task when it is done.
 
 ## Library
 
-- **Add something to the library with the skill.** Main has to be deployed first, and a key made (see
-  [server.md](server.md)).
 - **Say so when your own item cannot be read.** A block in the library that becomes another
   kind can make your own workout with it impossible. It is still saved, but no longer
   shown. The server cannot know, as your own workouts are only on your phone.
@@ -79,10 +77,7 @@ There is no screen for it yet.
   exercises it did not recognise; never swap one for something similar. Test it on
   boards in Swedish and English, with misspellings, and pasted as one long line. Do
   not commit a box's own text: the repository is public.
-- **Add the exercises those boards use**:
-  V-ups, front squat, bent-over row, push press, power and squat snatch,
-  rower and ski, ring row, burpee box jump, burpee to plate, Copenhagen hold,
-  Cossack squat, farmer carry, drag rope, handstand hold.
+- **Add the farmer carry**, which those boards also use.
 - **Fix what was misread by hand** before starting or saving.
 - **Offer to add an unknown exercise** instead of leaving it out.
 - **Share text to Coach** from another Android app.

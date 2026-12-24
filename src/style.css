@@ -55,7 +55,7 @@
   --palette-grey-950: #121212;
   --palette-green-300: #7dcfa6;
   --palette-green-600: #1f6b4a;
-  --palette-green-900: #003a20;
+  --palette-green-900: #002614;
   --palette-blue-100: #c3d7f5;
   --palette-blue-300: #9cc3f5;
   --palette-blue-600: #3d5a8a;
@@ -225,6 +225,12 @@
   --theme-light: var(--palette-blue-700);
   --theme-dark: var(--palette-blue-300);
   --theme-on-dark: var(--palette-blue-900);
+
+  /* Darker, or the wiki's rests would look like the hero they are drawn on. */
+  --color-hero: light-dark(
+    var(--theme-light),
+    color-mix(in srgb, var(--theme-light) 25%, var(--palette-grey-950))
+  );
 }
 
 [data-theme="violet"] {
@@ -237,6 +243,13 @@
   --theme-light: var(--palette-orange-700);
   --theme-dark: var(--palette-orange-300);
   --theme-on-dark: var(--palette-orange-900);
+
+  /* Darker, or the wiki's red sets would look like the hero they are drawn on. */
+  --color-hero: color-mix(
+    in srgb,
+    var(--theme-light) 30%,
+    var(--palette-grey-950)
+  );
 }
 
 [data-theme="teal"] {
@@ -255,6 +268,13 @@
   --theme-light: var(--palette-grey-750);
   --theme-dark: var(--palette-grey-200);
   --theme-on-dark: var(--palette-grey-900);
+
+  /* Its accent for the light is as dark as a card in the dark. */
+  --color-accent-soft: color-mix(
+    in srgb,
+    var(--color-accent) 16%,
+    var(--color-raised)
+  );
 }
 
 /* The clock is as large as the screen allows. */
@@ -370,6 +390,12 @@
   color: var(--color-on-accent);
   box-shadow: var(--primary-shadow);
   backdrop-filter: var(--primary-backdrop);
+}
+
+/* A button that does nothing yet. Not faded, so that you can still read it. */
+@utility material-disabled {
+  background: var(--color-control);
+  color: var(--color-ink-soft);
 }
 
 /* A group without a fill of its own. */

@@ -1,4 +1,4 @@
-module UI.Screen exposing (card, message, view, viewTitle)
+module UI.Screen exposing (card, message, view, viewTitle, viewWithActions)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -7,6 +7,17 @@ import Html.Attributes as Attr
 view : Html msg -> List (Html msg) -> Html msg
 view title content =
     Html.main_ [ Attr.class "mx-auto flex w-full max-w-page flex-col gap-4 px-4 pt-1 pb-6" ] (viewTitle title :: content)
+
+
+{-| What you do next stays at the bottom of the screen, and what comes before scrolls behind it.
+-}
+viewWithActions : List (Html msg) -> Html msg -> List (Html msg) -> Html msg
+viewWithActions actions title content =
+    Html.main_ [ Attr.class "mx-auto flex min-h-full w-full max-w-page flex-col gap-4 px-4 pt-1" ]
+        (viewTitle title
+            :: content
+            ++ [ Html.div [ Attr.class "sticky bottom-0 -mx-4 mt-auto flex flex-col gap-2 bg-surface px-4 py-3" ] actions ]
+        )
 
 
 {-| Leaves room on both sides for the icons that Main puts there.

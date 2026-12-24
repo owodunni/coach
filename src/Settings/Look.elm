@@ -1,4 +1,4 @@
-module Settings.Look exposing (Appearance(..), Look, Theme, appearanceId, appearances, fromIds, themeId, themeName, themes)
+module Settings.Look exposing (Appearance(..), Look, Theme(..), appearanceId, appearances, fromIds, themeId, themeName, themes)
 
 {-| The colours the app wears: light or dark, and which accent.
 -}

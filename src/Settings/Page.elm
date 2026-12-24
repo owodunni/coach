@@ -71,8 +71,8 @@ viewAppearance option appearance =
 viewThemes : Actions msg -> Look -> Html msg
 viewThemes { onChooseLook } look =
     viewGroup ("Theme · " ++ Look.themeName look.theme)
-        -- As wide as the screen, so that the swatches scroll off its edge.
-        (Html.div [ Attr.class "-mx-4 flex gap-1.5 overflow-x-auto px-4 py-1" ]
+        -- As wide as the screen, so that the last swatch peeks in from its edge.
+        (Html.div [ Attr.class "-mx-4 flex overflow-x-auto px-4 py-1" ]
             (List.map
                 (\theme -> viewSwatch { chosen = theme == look.theme, onPress = onChooseLook { look | theme = theme } } theme)
                 Look.themes

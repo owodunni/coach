@@ -78,7 +78,8 @@ src-tauri/src/      the Android shell; builds.rs picks the web app to run
 .cloudflare/        names previews, and signs the web build for the app
 tests/              mirrors src/: src/A/B.elm is tested by tests/A/BTest.elm;
                     UI/ is tested through the pages that use it
-specs/              TLA+ models of designs where the order of events matters
+tla/                checks and formats the TLA+ specs, which sit beside the code they
+                    model: src/Builds/Updates.tla
 e2e/                what someone using the app sees, one spec per feature;
                     coach.spec.ts is for what crosses several
 ```
@@ -141,7 +142,7 @@ e2e/                what someone using the app sees, one spec per feature;
 - A counterexample that is a bug: fix it and keep the shrunk case as an example
   test.
 - When steps can be interrupted, repeated or come in another order (saving, updating,
-  syncing), model the design in `specs/` with TLA+ before you write it. The `tla` skill
+  syncing), model the design with TLA+ before you write it. The `tla` skill
   in `.claude/skills/tla/SKILL.md` says how. No check compares a spec with the code:
-  change `specs/Updates.tla` together with `builds.rs` and `updates.ts`.
+  change `src/Builds/Updates.tla` together with `builds.rs` and `updates.ts`.
 - The e2e tests run in a browser, without the Android shell.

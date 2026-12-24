@@ -76,17 +76,20 @@ export function keepUpToDate(ports: Ports): void {
   }
 }
 
+/** `Updates.tla` models the order of what happens here: change it with this. */
 async function start(ports: Ports): Promise<void> {
-  // Taps and links wait for this: replacing the page before its start is confirmed
-  // would confirm or undo the wrong build.
+  // Replacing the page waits for this. Before its start is confirmed, that would
+  // confirm or undo the wrong build.
   const confirmed: Promise<Status> = confirmStarted((link) => {
-    void confirmed.then(() => openLink(ports, link));
+    void openLink(ports, link, confirmed);
   });
   ports.closePreview.subscribe(() => {
-    void confirmed.then(() => replacePage(showInstalled));
+    // Only an installed build can be undone, so a preview may be left even when
+    // confirming failed.
+    void confirmed.catch(() => null).then(() => replacePage(showInstalled));
   });
   ports.openPreview.subscribe((preview) => {
-    void confirmed.then(() => openPreview(ports, preview));
+    void openPreview(ports, preview, confirmed);
   });
   ports.forgetPreview.subscribe((preview) => {
     saveOpenedPreviews(openedPreviews().filter((opened) => opened !== preview));
@@ -109,7 +112,7 @@ async function start(ports: Ports): Promise<void> {
   // The app still has the link it was opened with after showing the preview.
   const link = (await getCurrent())?.[0];
   if (link !== undefined && link !== sessionStorage.getItem(handledLinkKey)) {
-    await openLink(ports, link);
+    await openLink(ports, link, confirmed);
   } else if (status.preview !== null) {
     return;
   } else if (apkPreview !== null) {
@@ -134,7 +137,11 @@ async function confirmStarted(
   return status;
 }
 
-async function openLink(ports: Ports, link: string | undefined): Promise<void> {
+async function openLink(
+  ports: Ports,
+  link: string | undefined,
+  confirmed: Promise<unknown>,
+): Promise<void> {
   // Any web page can open such a link, so it can only name a preview.
   const preview = /^coach:\/\/preview\/([a-z0-9-]{1,40})$/.exec(
     link ?? "",
@@ -143,11 +150,16 @@ async function openLink(ports: Ports, link: string | undefined): Promise<void> {
     return;
   }
   sessionStorage.setItem(handledLinkKey, link);
-  await openPreview(ports, preview);
+  await openPreview(ports, preview, confirmed);
 }
 
-async function openPreview(ports: Ports, preview: string): Promise<void> {
+async function openPreview(
+  ports: Ports,
+  preview: string,
+  confirmed: Promise<unknown>,
+): Promise<void> {
   await openBuild(ports, preview, async (signed) => {
+    await confirmed;
     await replacePage(async () => {
       await invoke("start_preview", { signed });
       rememberPreview(preview);

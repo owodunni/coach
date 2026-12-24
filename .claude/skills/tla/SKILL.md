@@ -1,6 +1,6 @@
 ---
 name: tla
-description: Design and check stateful behaviour with TLA+ and its model checker TLC. Use before writing or changing code where the order of events matters - several steps that can be interrupted, files or data that must survive a crash, retries, syncing between phone and server, messages between Elm, TypeScript and Rust, or a bug that depends on timing. Also use when changing what a spec in specs/ describes (such as builds.rs or updates.ts), or when asked for TLA+, TLC, a spec or a formal model.
+description: Design and check stateful behaviour with TLA+ and its model checker TLC. Use before writing or changing code where the order of events matters - several steps that can be interrupted, files or data that must survive a crash, retries, syncing between phone and server, messages between Elm, TypeScript and Rust, or a bug that depends on timing. Also use when changing what a .tla file describes (such as builds.rs or updates.ts), or when asked for TLA+, TLC, a spec or a formal model.
 ---
 
 # Check a design with TLA+
@@ -21,26 +21,29 @@ not to decorate it.
 1. **Write down the promises first**, in plain words, with the user if they are not
    clear: "a build that does not start is never shown twice".
 2. **Read the code**, if there is any. Model what it does, not what it should do.
-3. **Write `specs/<Name>.tla`** and `specs/<Name>.cfg`. Start from
-   `specs/Updates.tla`. A second configuration is `<Name>.<variant>.cfg`.
+3. **Write `<Name>.tla`** and `<Name>.cfg` in the feature's folder in `src/`, beside the
+   code it models. Start from `src/Builds/Updates.tla`. A second configuration is
+   `<Name>.<variant>.cfg`. Point to the spec from every file it models, also in Rust:
+   nobody who edits those will look for it.
 4. **Run it:**
 
    ```sh
-   pnpm run format:specs                            # lay out every spec
-   pnpm run test:specs                              # every spec, in short
-   specs/check.sh Updates.cfg                       # one, with TLC's own output
-   specs/check.sh Updates.cfg -coverage 1           # how often each step happened
-   specs/check.sh Updates.cfg -workers 1            # surely the shortest trace
-   specs/check.sh Updates.cfg -deadlock             # a design that may just end
+   pnpm run format:tla                              # lay out every spec
+   pnpm run test:tla                                # every spec, in short
+   tla/check.sh src/Builds/Updates.cfg              # one, with TLC's own output
+   tla/check.sh src/Builds/Updates.cfg -coverage 1  # how often each step happened
+   tla/check.sh src/Builds/Updates.cfg -workers 1   # surely the shortest trace
+   tla/check.sh src/Builds/Updates.cfg -deadlock    # a design that may just end
    ```
 
-   `pnpm run lint:specs-unchecked` finds what no configuration checks: a promise you
+   `pnpm run lint:tla-unchecked` finds what no configuration checks: a promise you
    forgot to list, which TLC skips without a word, or a step missing from `Next`.
 
 5. **Read the trace as a story** when a promise breaks: who did what, in which order.
    Then decide which one is wrong: the design, the promise, or the model. Never loosen
    a promise only to make TLC pass.
-6. **Doubt a pass.** A model that can do nothing keeps every promise.
+6. **Doubt a pass.** A model that can do nothing keeps every promise. Few states are a
+   sign of that.
    - Use `-coverage 1`: every step must have happened.
    - Break the spec on purpose, one rule at a time, and see TLC object. If it does not,
      a promise is missing or too weak.

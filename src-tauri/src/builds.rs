@@ -1,5 +1,6 @@
 //! Which web app to run: the copy in the APK, a newer one downloaded
 //! since, or a pull request's preview. `docs/server.md` explains the rules.
+//! `src/Builds/Updates.tla` models the order they can happen in: change it with this.
 
 pub mod assets;
 mod bundle;
@@ -122,6 +123,8 @@ impl Builds {
         Some(candidate)
     }
 
+    /// Trusts `updates.ts` to open a preview only after this: a preview that starts
+    /// would otherwise confirm the installed build behind it.
     fn confirm_started(&self) -> Result<(), Rejected> {
         match self.rename(STARTING, CURRENT) {
             Err(error) if error.kind() != io::ErrorKind::NotFound => Err(Rejected::NoStorage),

@@ -369,20 +369,20 @@
   background: var(--sheet-fill);
 }
 
-/* Snaps only once a third of the way has been scrolled. Until then it snaps back, however fast the
+/* Snaps only once a quarter of the way has been scrolled. Until then it snaps back, however fast the
    swipe: browsers let any swipe that still moves when you let go snap onwards. WebViews that do not
    know scroll timelines always snap, as with snap-start. */
-@utility snap-start-from-a-third {
-  animation: snap-start-from-a-third steps(1, end) both;
+@utility snap-start-from-a-quarter {
+  animation: snap-start-from-a-quarter steps(1, end) both;
   animation-timeline: scroll(nearest);
 }
 
-@keyframes snap-start-from-a-third {
+@keyframes snap-start-from-a-quarter {
   from {
     scroll-snap-align: none;
   }
 
-  33%,
+  25%,
   to {
     scroll-snap-align: start;
   }

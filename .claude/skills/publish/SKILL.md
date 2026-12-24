@@ -1,6 +1,6 @@
 ---
 name: publish
-description: Add, change, retire or import workouts, blocks and exercises in Coach's shared library on the server, or undo a publication. Use when the user wants something in the library for everyone, or pastes a workout from a board to import.
+description: Add, change, retire, delete or import workouts, blocks and exercises in Coach's shared library on the server. Use when the user wants something in the library for everyone, or pastes a workout from a board to import.
 ---
 
 # Publish to the library
@@ -17,33 +17,28 @@ the chat, and never write it in a file or a command.
 
 ## Steps
 
-1. Read the library: `curl -s https://coach.jardoole.xyz/v1/library`. Look for exercises
-   and blocks that you can use before you make new ones. Copy the form of an item that
-   is there: `src/Workouts/Json.elm` and `src/Exercises/Json.elm` are the full truth.
-2. Write the publication to a file in your scratch folder: a `description` that says
-   why, and the `entries`. Put everything that belongs together in one.
-   - New: `"replaces": null`. Changed: `"replaces"` is the `version` you read, and
-     `content` is the whole item.
-   - Retired: `"status": "retired"`, without `content`.
-   - An id is lower-case words with dashes, and is in the `content` too.
+1. Read the library, and keep the answer in your scratch folder until you are done: it is
+   how you undo a mistake. `curl -s https://coach.jardoole.xyz/v1/library`
+2. Look for exercises and blocks that you can use before you make new ones. Copy the form
+   of an item that is there: `src/Workouts/Json.elm` and `src/Exercises/Json.elm` are the
+   full truth.
 3. Show the user the workout as an athlete would read it, not as JSON, and ask.
-4. Send it, with a new UUID as its key. Use the same UUID if you have to try again:
+4. Send each item by itself: new exercises first, then blocks, then workouts. The id is in
+   the address, in lower-case words with dashes. Send the whole item, without `id`, `position`,
+   `createdAt` and `updatedAt`:
 
    ```sh
-   curl -s -X POST https://coach.jardoole.xyz/v1/publications \
-     -H "Idempotency-Key: $uuid" -H "Content-Type: application/json" \
-     --data-binary @publication.json
+   curl -s -X PUT https://coach.jardoole.xyz/v1/workouts/heavy-only \
+     -H "Content-Type: application/json" --data-binary @heavy-only.json
    ```
 
-5. Tell the user the id of the publication. It undoes everything in it:
+5. Tell the user what you added or changed. To undo a change, `PUT` what was there before.
 
-   ```sh
-   curl -s -X POST https://coach.jardoole.xyz/v1/publications/$id/reversals \
-     -H "Idempotency-Key: $uuid"
-   ```
+A 422 says in `detail` what to fix. After a 409 `outdated`, read the item again and redo
+your change on what is there now.
 
-A 422 says in `detail` what to fix. After a 409, read the item again and redo your
-change on the new version: do not only raise the number.
+To take something out of the library, `PUT` it with `"retired": true`. Delete only a
+mistake that nobody can have used yet, with a key that may: `DELETE` the same address.
 
 ## Blocks and pairings
 

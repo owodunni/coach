@@ -23,7 +23,7 @@ jobs:
       - name: Name the preview
         env:
           PREVIEW_BRANCH: ${{ github.head_ref }}
-        run: echo "SITE=https://$(node .cloudflare/preview-name.ts).coach.jardoole.xyz" >> "$GITHUB_ENV"
+        run: echo "SITE=https://$(node server/deploy/preview-name.ts).coach.jardoole.xyz" >> "$GITHUB_ENV"
       - uses: ./.github/actions/comment
         with:
           marker: open-preview

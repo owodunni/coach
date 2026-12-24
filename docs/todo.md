@@ -36,7 +36,7 @@ the app's wiki explains the words used here. Remove a task when it is done.
 
 ## Library
 
-- **Publish something with the skill.** Main has to be deployed first, and a key made (see
+- **Add something to the library with the skill.** Main has to be deployed first, and a key made (see
   [server.md](server.md)).
 - **More blocks and pairings.** Composed workouts are only as good as these: there are
   three skill blocks, two warm-ups and four strength blocks. Most metcons have no

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -8,23 +9,20 @@ import { after, before, beforeEach, test } from "node:test";
 import { Miniflare } from "miniflare";
 import type { Elm as ElmModules } from "../src/Library/Check.elm";
 import { drizzle } from "drizzle-orm/d1";
+import { migrate } from "drizzle-orm/d1/migrator";
 import { api } from "./api.ts";
-import { type Check, checkWith } from "./library/check.ts";
-import { sha256 } from "./hash.ts";
-import { migrationsFolder, readMigrations, statements } from "./migrations.ts";
-import { entriesPerDay } from "./publications/logic.ts";
+import { type Check, checkWith } from "./library/logic.ts";
 import type { Item, Library } from "./library/repository.ts";
-import type { Publication } from "./publications/repository.ts";
-import { servicesWith } from "./services.ts";
 
-const key = "coach_test";
+const writer = "coach_writer";
+const deleter = "coach_deleter";
 
 let check: Check;
 let db: Awaited<ReturnType<typeof server.getD1Database>>;
 
 /** One for each test. Starting a server takes much longer than adding a database. */
 const names = Array.from(
-  { length: 50 },
+  { length: 20 },
   (_, index) => `LIBRARY_${String(index)}`,
 );
 const server = new Miniflare({
@@ -55,10 +53,9 @@ beforeEach(async () => {
   const name = names.pop();
   assert.ok(name !== undefined, "There are more tests than databases.");
   db = await server.getD1Database(name);
-  for (const { sql } of readMigrations(migrationsFolder)) {
-    await db.batch(statements(sql).map((statement) => db.prepare(statement)));
-  }
-  await addKey("claude", key);
+  await migrate(drizzle(db), { migrationsFolder: "server/migrations" });
+  await addKey(writer, false);
+  await addKey(deleter, true);
 });
 
 after(async () => {
@@ -83,43 +80,58 @@ function compileElm(): Pick<typeof ElmModules, "Library"> {
   }
 }
 
-async function addKey(name: string, secret: string): Promise<void> {
+async function addKey(key: string, mayDelete: boolean): Promise<void> {
+  const hash = createHash("sha256").update(key).digest("hex");
   await db
-    .prepare("INSERT INTO keys (name, hash, created_at) VALUES (?, ?, '')")
-    .bind(name, await sha256(secret))
+    .prepare("INSERT INTO api_keys VALUES (?, ?, ?, '')")
+    .bind(key, hash, Number(mayDelete))
     .run();
 }
 
-async function send(path: string, request: RequestInit): Promise<Response> {
-  return api.request(path, request, servicesWith(drizzle(db), check));
-}
-
-async function get(
+async function send(
+  method: string,
   path: string,
-  headers: Record<string, string> = { Authorization: `Bearer ${key}` },
+  {
+    key,
+    body,
+    headers = {},
+    checkedBy = check,
+  }: {
+    key?: string;
+    body?: string;
+    headers?: Record<string, string>;
+    checkedBy?: Check;
+  } = {},
 ): Promise<Response> {
-  return send(path, { headers });
-}
-
-async function post(
-  path: string,
-  body: unknown,
-  headers: Record<string, string> = {},
-): Promise<Response> {
-  return send(path, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${key}`,
-      "Content-Type": "application/json",
-      "Idempotency-Key": crypto.randomUUID(),
-      ...headers,
+  return api.request(
+    `/v1/${path}`,
+    {
+      method,
+      headers: {
+        ...(key !== undefined && { Authorization: `Bearer ${key}` }),
+        ...headers,
+      },
+      ...(body !== undefined && { body }),
     },
-    body: JSON.stringify(body),
+    { db: drizzle(db), check: checkedBy },
+  );
+}
+
+async function put(
+  path: string,
+  content: object,
+  checkedBy = check,
+): Promise<Response> {
+  return send("PUT", path, {
+    key: writer,
+    body: JSON.stringify(content),
+    headers: { "Content-Type": "application/json" },
+    checkedBy,
   });
 }
 
-async function publish(...entries: unknown[]): Promise<Response> {
-  return post("/v1/publications", { description: "A test", entries });
+async function remove(path: string, checkedBy = check): Promise<Response> {
+  return send("DELETE", path, { key: deleter, checkedBy });
 }
 
 async function read<T>(response: Response): Promise<T> {
@@ -127,7 +139,7 @@ async function read<T>(response: Response): Promise<T> {
 }
 
 async function library(): Promise<Library> {
-  return read<Library>(await get("/v1/library", {}));
+  return read<Library>(await send("GET", "library"));
 }
 
 async function assertProblem(
@@ -142,426 +154,231 @@ async function assertProblem(
   assert.match(problem.detail, detail);
 }
 
-function row(change: object = {}): object {
+const row = {
+  name: "Ring rows",
+  equipment: [],
+  summary: "Pull yourself up to the rings.",
+  steps: [],
+  skills: [],
+  scalings: [],
+  substitutes: [],
+};
+
+function block(exercise: string, change: object = {}, rounds = 1): object {
+  const round = [
+    { target: { type: "reps", count: 10 }, load: null, exercise, note: null },
+  ];
   return {
-    collection: "exercises",
-    id: "ring-row",
-    replaces: null,
-    status: "active",
-    content: {
-      id: "ring-row",
-      name: "Ring rows",
-      equipment: [],
-      summary: "Pull yourself up to the rings.",
-      steps: [],
-      skills: [],
-      scalings: [],
-      substitutes: [],
+    name: "Many rows",
+    kind: "metcon",
+    company: "solo",
+    prescription: {
+      format: { type: "forTime", rounds: 1, capSeconds: 600 },
+      rounds: Array.from({ length: rounds }, () => round),
     },
+    pairings: [],
     ...change,
   };
 }
 
-function block(exercise: string, change: object = {}, rounds = 1): object {
-  const round = [
-    {
-      target: { type: "reps", count: 10 },
-      load: null,
-      exercise,
-      note: null,
-    },
-  ];
-  return {
-    collection: "blocks",
-    id: "many-rows",
-    replaces: null,
-    status: "active",
-    content: {
-      id: "many-rows",
-      name: "Many rows",
-      kind: "metcon",
-      company: "solo",
-      prescription: {
-        format: { type: "forTime", rounds: 1, capSeconds: 600 },
-        rounds: Array.from({ length: rounds }, () => round),
-      },
-      pairings: [],
-      ...change,
-    },
-  };
-}
-
 function workout(...blocks: string[]): object {
-  return {
-    collection: "workouts",
-    id: "rows",
-    replaces: null,
-    status: "active",
-    content: { id: "rows", name: "Rows", blocks },
-  };
+  return { name: "Rows", blocks };
 }
 
 void test("starts with a library that the app can read", async () => {
   const found = await library();
   assert.deepEqual(await check(found), []);
-  assert.ok(found.workouts.length > 20);
+  assert.deepEqual(
+    [found.exercises.length, found.blocks.length, found.workouts.length],
+    [24, 32, 23],
+  );
+});
+
+void test("lists and finds exercises, blocks and workouts by themselves", async () => {
+  const all = await library();
+  for (const collection of ["exercises", "blocks", "workouts"] as const) {
+    assert.deepEqual(await read(await send("GET", collection)), {
+      [collection]: all[collection],
+    });
+    const [first] = all[collection];
+    assert.deepEqual(
+      await read(await send("GET", `${collection}/${first?.id ?? ""}`)),
+      first,
+    );
+  }
 });
 
 void test("sends the library again only when it changed", async () => {
-  const etag = (await get("/v1/library")).headers.get("ETag") ?? "";
-  const again = { "If-None-Match": `W/${etag}` };
-  assert.equal((await get("/v1/library", again)).status, 304);
-  await publish(row());
-  assert.equal((await get("/v1/library", again)).status, 200);
-});
-
-void test("publishes an exercise, a block with it and a workout together", async () => {
-  const response = await publish(
-    row(),
-    block("ring-row"),
-    workout("hinge-practice", "many-rows"),
-  );
-  const publication = await read<Publication>(response);
-  assert.equal(response.status, 201);
-  assert.equal(
-    response.headers.get("Location"),
-    `/v1/publications/${publication.id}`,
-  );
-  assert.equal(publication.publishedBy, "claude");
-  assert.deepEqual(
-    await read(await get(`/v1/publications/${publication.id}`)),
-    publication,
-  );
-  assert.equal((await library()).workouts.at(-1)?.id, "rows");
-  const current = await read<Item>(await get("/v1/exercises/ring-row", {}));
-  assert.equal(current.version, 1);
-});
-
-void test("publishes all of it or nothing", async () => {
-  const before = await library();
-  await assertProblem(
-    await publish(row(), block("ring-roww")),
-    422,
-    "invalid-publication",
-    /blocks\/many-rows: [^]*There is no exercise “ring-roww”/,
-  );
-  assert.deepEqual(await library(), before);
-});
-
-void test("refuses what the app could not read or run", async () => {
-  for (const [entry, detail] of [
-    [row({ id: "own-1" }), /own-/],
-    [row({ id: "new" }), /new/],
-    [row({ id: "Ring row" }), /lower-case/],
-    [row({ id: "other" }), /another id/],
-    [row({ status: "deleted" }), /retired/],
-    [row({ replaces: undefined }), /replaces/],
-    [block("air-squat", {}, 2), /more different rounds/],
-    [block("air-squat", { pairings: ["gone"] }), /no block “gone”/],
-    [workout("many-rows"), /There is no block “many-rows”/],
-    [workout("cindy", "jacks-and-squats"), /only one warm-up/],
-    [workout("cindy", "hinge-practice"), /ends with a main block/],
-  ] as const) {
-    await assertProblem(
-      await publish(entry),
-      422,
-      "invalid-publication",
-      detail,
-    );
-  }
-  await assertProblem(
-    await publish(row(), row()),
-    422,
-    "invalid-publication",
-    /same thing/,
-  );
-});
-
-void test("refuses a change to an exercise that would make it need itself", async () => {
-  const current = await read<Item>(await get("/v1/exercises/hip-hinge"));
-  await assertProblem(
-    await publish({
-      collection: "exercises",
-      id: "hip-hinge",
-      replaces: 1,
-      status: "active",
-      content: { ...(current.content as object), skills: ["hip-hinge"] },
-    }),
-    422,
-    "invalid-publication",
-    /exercises\/hip-hinge/,
-  );
-});
-
-void test("refuses a change to a version that is not the newest", async () => {
-  await publish(row());
-  await assertProblem(await publish(row()), 409, "version-conflict", /1/);
-  assert.equal((await publish(row({ replaces: 1 }))).status, 201);
-  await assertProblem(
-    await publish(row({ replaces: 1 })),
-    409,
-    "version-conflict",
-    /version 2/,
-  );
-});
-
-void test("lets only one of two changes at the same moment win", async () => {
-  const statuses = (await Promise.all([publish(row()), publish(row())])).map(
-    ({ status }) => status,
-  );
-  assert.deepEqual(statuses.sort(), [201, 409]);
-});
-
-void test("publishes once, however often the request is sent", async () => {
-  const body = { description: "A test", entries: [row()] };
-  const headers = { "Idempotency-Key": "the-same-key" };
-  const responses = await Promise.all([
-    post("/v1/publications", body, headers),
-    post("/v1/publications", body, headers),
-  ]);
-  const later = await post("/v1/publications", body, headers);
-  assert.equal(later.headers.get("Idempotency-Replayed"), "true");
-  const ids = await Promise.all(
-    [...responses, later].map(
-      async (response) => (await read<Publication>(response)).id,
-    ),
-  );
-  assert.equal(new Set(ids).size, 1);
-  await assertProblem(
-    await post("/v1/publications", { ...body, description: "B" }, headers),
-    422,
-    "idempotency-key-reused",
-  );
-  await assertProblem(
-    await post("/v1/publications", body, { "Idempotency-Key": "" }),
-    400,
-    "idempotency-key-missing",
-  );
-});
-
-void test("keeps a retired exercise for the blocks that use it", async () => {
-  const response = await publish({
-    collection: "exercises",
-    id: "air-squat",
-    replaces: 1,
-    status: "retired",
-  });
-  assert.equal(response.status, 201);
-  const found = await library();
-  const airSquat = found.exercises.find(({ id }) => id === "air-squat");
-  assert.equal(airSquat?.status, "retired");
-  assert.deepEqual(await check(found), []);
-});
-
-void test("reverses a publication with another one", async () => {
-  const before = await library();
-  const airSquat = before.exercises.find(({ id }) => id === "air-squat");
-  assert.ok(airSquat);
-  const mistake = await read<Publication>(
-    await publish(row(), {
-      collection: "exercises",
-      id: "air-squat",
-      replaces: 1,
-      status: "retired",
-    }),
-  );
-  const address = `/v1/publications/${mistake.id}/reversals`;
-  const reversal = await read<Publication>(await post(address, null));
-
-  assert.equal(reversal.reverses, mistake.id);
-  const after = await library();
-  const restored = after.exercises.find(({ id }) => id === "air-squat");
-  assert.ok(restored);
-  assert.deepEqual(restored.content, airSquat.content);
-  assert.deepEqual([restored.status, restored.version], ["active", 3]);
-  assert.equal(
-    after.exercises.find(({ id }) => id === "ring-row")?.status,
-    "retired",
-  );
-  const found = await read<Publication>(
-    await get(`/v1/publications/${mistake.id}`),
-  );
-  assert.equal(found.reversedBy, reversal.id);
-  await assertProblem(await post(address, null), 409, "already-reversed");
-});
-
-void test("does not reverse what was changed since", async () => {
-  const first = await read<Publication>(await publish(row()));
-  await publish(row({ replaces: 1 }));
-  await assertProblem(
-    await post(`/v1/publications/${first.id}/reversals`, null),
-    409,
-    "version-conflict",
-  );
-});
-
-void test("lists every version and publication, newest first", async () => {
-  await publish(row());
-  for (let version = 1; version <= 20; version++) {
-    await publish(row({ replaces: version }));
-  }
-  const { versions } = await read<{ versions: Item[] }>(
-    await get("/v1/exercises/ring-row/versions"),
-  );
-  assert.equal(versions.length, 21);
-  assert.equal(versions[0]?.version, 21);
-
-  interface Page {
-    publications: Publication[];
-    next: string | null;
-  }
-  const page = await read<Page>(await get("/v1/publications"));
-  assert.equal(page.publications.length, 20);
-  assert.ok(page.next !== null);
-  const last = await read<Page>(await get(page.next));
-  assert.deepEqual(
-    last.publications.map(({ publishedBy }) => publishedBy),
-    ["claude", "migration"],
-  );
-  assert.equal(last.next, null);
-});
-
-void test("needs a key that is not revoked for all but the library", async () => {
-  for (const headers of [{}, { Authorization: "Bearer coach_wrong" }]) {
-    for (const path of [
-      "/v1/publications",
-      "/v1/publications/pub_first",
-      "/v1/workouts/cindy/versions",
-    ]) {
-      await assertProblem(await get(path, headers), 401, "unauthorized");
-    }
-  }
-  for (const path of [
-    "/v1/library",
-    "/v1/workouts",
-    "/v1/workouts/cindy",
-    "/v1/blocks/cindy",
-  ]) {
-    assert.equal((await get(path, {})).status, 200);
-  }
-  await db.prepare("UPDATE keys SET revoked_at = 'now'").run();
-  await assertProblem(await publish(row()), 401, "unauthorized");
-});
-
-void test("limits what a key can add in a day", async () => {
-  await publish(row());
-  await db.batch(
-    Array.from({ length: entriesPerDay - 1 }, (_, index) =>
-      db
-        .prepare(
-          `INSERT INTO versions (publication, collection, id, version, status, content)
-           SELECT id, 'exercises', ?, 1, 'retired', '{}' FROM publications WHERE published_by = 'claude'`,
-        )
-        .bind(`filler-${String(index)}`),
-    ),
-  );
-  const response = await publish(row({ replaces: 1 }));
-  assert.ok(response.headers.has("Retry-After"));
-  await assertProblem(response, 429, "daily-limit-reached");
-
-  await addKey("owner", "coach_owner");
-  const other = await post(
-    "/v1/publications",
-    { description: "A test", entries: [row({ replaces: 1 })] },
-    { Authorization: "Bearer coach_owner" },
-  );
-  // Although the app cannot read the fillers: they were there before.
-  assert.equal(other.status, 201);
-});
-
-void test("has no way to change or delete what is published", async () => {
-  for (const method of ["PUT", "PATCH", "DELETE"]) {
-    for (const path of [
-      "/v1/library",
-      "/v1/workouts",
-      "/v1/workouts/cindy",
-      "/v1/workouts/cindy/versions",
-      "/v1/publications",
-      "/v1/publications/pub_first",
-      "/v1/publications/pub_first/reversals",
-    ]) {
-      const response = await send(path, {
-        method,
-        headers: { Authorization: `Bearer ${key}` },
-      });
-      await assertProblem(response, 405, "method-not-allowed");
-    }
-  }
-});
-
-void test("has a database that refuses it too", async () => {
-  for (const sql of [
-    "DELETE FROM versions",
-    "DELETE FROM publications",
-    "UPDATE versions SET content = '{}'",
-    "UPDATE publications SET description = ''",
-    `INSERT OR REPLACE INTO versions (publication, collection, id, version, status, content)
-     VALUES ('pub_first', 'workouts', 'cindy', 1, 'active', '{}')`,
-  ]) {
-    await assert.rejects(db.prepare(sql).run(), /never|not the next/, sql);
-  }
-});
-
-void test("answers what it does not know with a problem", async () => {
-  for (const path of [
-    "/v1",
-    "/v1/nothing",
-    "/v1/workouts/nothing",
-    "/v1/blocks/nothing",
-    "/v1/workouts/cindy/versions/1/more",
-    "/v1/publications/nothing",
-  ]) {
-    await assertProblem(await get(path), 404, "not-found");
-  }
-  await assertProblem(
-    await post("/v1/publications", "x".repeat(70_000)),
-    413,
-    "too-long",
-  );
-});
-
-void test("says what is wrong with a body that is no publication", async () => {
-  const bad = async (
-    body: string,
-    headers: Record<string, string>,
-  ): Promise<Response> =>
-    send("/v1/publications", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${key}`,
-        "Idempotency-Key": crypto.randomUUID(),
-        ...headers,
-      },
-      body,
-    });
-  const json = { "Content-Type": "application/json" };
-  await assertProblem(await bad("{", json), 400, "not-json");
-  await assertProblem(await bad("{}", {}), 415, "not-json", /Content-Type/);
-  await assertProblem(
-    await bad(JSON.stringify({ description: " ", entries: [] }), json),
-    422,
-    "invalid-publication",
-    /description[^]*entries/,
-  );
-  await assertProblem(
-    await publish({ ...row(), staus: "active" }),
-    422,
-    "invalid-publication",
-    /staus/,
-  );
-});
-
-void test("lets every website read the library, also when nothing changed", async () => {
-  const response = await get("/v1/library", {});
-  const again = await get("/v1/library", {
-    "If-None-Match": response.headers.get("ETag") ?? "",
-  });
+  const response = await send("GET", "library");
+  const headers = { "If-None-Match": response.headers.get("ETag") ?? "" };
+  const again = await send("GET", "library", { headers });
   assert.equal(again.status, 304);
   for (const { headers } of [response, again]) {
     assert.equal(headers.get("Access-Control-Allow-Origin"), "*");
     assert.equal(headers.get("Cache-Control"), "public, no-cache");
   }
-  const secret = await get("/v1/publications");
-  assert.equal(secret.headers.get("Access-Control-Allow-Origin"), null);
-  assert.equal(secret.headers.get("Cache-Control"), "no-store");
+  await put("exercises/ring-row", row);
+  assert.equal((await send("GET", "library", { headers })).status, 200);
+});
+
+void test("adds an exercise, a block with it and a workout with that", async () => {
+  for (const [path, content] of [
+    ["exercises/ring-row", row],
+    ["blocks/many-rows", block("ring-row")],
+    ["workouts/rows", workout("hinge-practice", "many-rows")],
+  ] as const) {
+    const response = await put(path, content);
+    assert.equal(response.status, 201);
+    assert.deepEqual(
+      await read(await send("GET", path)),
+      await read<Item>(response),
+    );
+  }
+  assert.equal((await library()).workouts.at(-1)?.id, "rows");
+});
+
+void test("replaces an item, and leaves it in its place", async () => {
+  const before = await library();
+  const response = await put("exercises/push-up", {
+    ...row,
+    name: "Press-ups",
+  });
+  assert.equal(response.status, 200);
+  const after = await library();
+  assert.deepEqual(
+    after.exercises.map(({ id }) => id),
+    before.exercises.map(({ id }) => id),
+  );
+  const [old, changed] = [before, after].map(({ exercises }) =>
+    exercises.find(({ id }) => id === "push-up"),
+  );
+  assert.equal(changed?.name, "Press-ups");
+  assert.equal(changed.createdAt, old?.createdAt);
+  assert.notEqual(changed.updatedAt, old?.updatedAt);
+});
+
+void test("refuses what the app could not read or run", async () => {
+  const before = await library();
+  for (const [path, content, type, detail] of [
+    ["exercises/own-1", row, "invalid", /own-/],
+    ["exercises/new", row, "invalid", /new/],
+    ["exercises/Ring-row", row, "invalid", /lower-case/],
+    ["exercises/ring-row", { ...row, setps: [] }, "invalid", /setps/],
+    ["exercises/ring-row", { ...row, name: 1 }, "invalid", /name/],
+    ["exercises/ring-row", { ...row, skills: ["ring-row"] }, "unreadable", /./],
+    ["blocks/rows", block("air-squat", { kind: "wod" }), "invalid", /kind/],
+    ["blocks/rows", block("ring-roww"), "unreadable", /“ring-roww”/],
+    ["blocks/rows", block("run", {}, 2), "unreadable", /different rounds/],
+    ["blocks/rows", block("run", { pairings: ["no"] }), "unreadable", /“no”/],
+    ["workouts/rows", workout("gone"), "unreadable", /no block “gone”/],
+    [
+      "workouts/rows",
+      workout("cindy", "jacks-and-squats"),
+      "unreadable",
+      /only one warm-up/,
+    ],
+    [
+      "workouts/rows",
+      workout("cindy", "hinge-practice"),
+      "unreadable",
+      /ends with a main block/,
+    ],
+  ] as const) {
+    await assertProblem(await put(path, content), 422, type, detail);
+  }
+  assert.deepEqual(await library(), before);
+});
+
+void test("refuses a change that breaks what uses it", async () => {
+  await assertProblem(
+    await put("blocks/hinge-practice", block("run", { kind: "warmUp" })),
+    422,
+    "unreadable",
+    /workouts\//,
+  );
+});
+
+void test("can be repaired when something in it is broken", async () => {
+  await db.prepare("UPDATE blocks SET kind = 'odd' WHERE id = 'cindy'").run();
+  assert.equal((await put("exercises/ring-row", row)).status, 201);
+  assert.equal((await remove("exercises/ring-row")).status, 204);
+});
+
+void test("deletes only what nothing uses", async () => {
+  await put("exercises/ring-row", row);
+  await put("blocks/many-rows", block("ring-row"));
+  await assertProblem(
+    await remove("exercises/ring-row"),
+    409,
+    "in-use",
+    /blocks\/many-rows/,
+  );
+  assert.equal((await remove("blocks/many-rows")).status, 204);
+  assert.equal((await remove("exercises/ring-row")).status, 204);
+  await assertProblem(await remove("exercises/ring-row"), 404, "not-found");
+});
+
+void test("keeps a retired exercise for the blocks that use it", async () => {
+  await put("exercises/air-squat", { ...row, retired: true });
+  const found = await library();
+  assert.equal(
+    found.exercises.find(({ id }) => id === "air-squat")?.retired,
+    true,
+  );
+  assert.deepEqual(await check(found), []);
+});
+
+// The order that broke `library/Library.tla` before it compared the revision.
+void test("refuses to delete an exercise that a block began to use meanwhile", async () => {
+  await put("exercises/ring-row", row);
+  const response = await remove("exercises/ring-row", async (found) => {
+    const problems = await check(found);
+    assert.equal(
+      (await put("blocks/many-rows", block("ring-row"))).status,
+      201,
+    );
+    return problems;
+  });
+  await assertProblem(response, 409, "outdated");
+  assert.deepEqual(await check(await library()), []);
+});
+
+void test("needs a key to change something, and another kind to delete", async () => {
+  for (const key of [undefined, "coach_wrong"]) {
+    for (const method of ["PUT", "DELETE"]) {
+      await assertProblem(
+        await send(method, "workouts/cindy", key === undefined ? {} : { key }),
+        401,
+        "unauthorized",
+      );
+    }
+  }
+  const unused = "exercises/ring-row";
+  assert.equal((await put(unused, row)).status, 201);
+  await assertProblem(
+    await send("DELETE", unused, { key: writer }),
+    403,
+    "forbidden",
+  );
+  assert.equal((await send("GET", unused)).status, 200);
+  await db.prepare("DELETE FROM api_keys").run();
+  await assertProblem(await put(unused, row), 401, "unauthorized");
+});
+
+void test("answers what it cannot use with a problem", async () => {
+  for (const path of ["", "nothing", "workouts/nothing", "workouts/cindy/x"]) {
+    await assertProblem(await send("GET", path), 404, "not-found");
+  }
+  const json = { "Content-Type": "application/json" };
+  for (const [body, headers, status, type] of [
+    ["{", json, 400, "not-json"],
+    ["{}", {}, 415, "not-json"],
+    ["x".repeat(70_000), json, 413, "too-long"],
+  ] as const) {
+    await assertProblem(
+      await send("PUT", "workouts/rows", { key: writer, body, headers }),
+      status,
+      type,
+    );
+  }
 });

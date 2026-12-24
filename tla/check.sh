@@ -35,5 +35,5 @@ while read -r config; do
     printf '%s failed:\n%s\n' "$config" "$out" >&2
     failed=1
   fi
-done < <(find src src-tauri/src -name '*.cfg' | sort)
+done < <(find src src-tauri/src server -name '*.cfg' | sort)
 exit "$failed"

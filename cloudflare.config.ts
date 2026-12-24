@@ -2,7 +2,7 @@ import { bindings, defineConfig } from "cf/config";
 import * as entrypoint from "./server/worker.ts" with { type: "cf-worker" };
 
 declare const process: { env: { LIBRARY_DATABASE_ID?: string } };
-const libraryId = process.env.LIBRARY_DATABASE_ID; // from .cloudflare/deploy.ts
+const libraryId = process.env.LIBRARY_DATABASE_ID; // from server/deploy/deploy.ts
 
 export default defineConfig(({ isPreview }) => ({
   worker: {

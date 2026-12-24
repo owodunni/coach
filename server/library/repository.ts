@@ -1,33 +1,24 @@
-import { and, desc, eq, max, min } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
+import type { BatchItem } from "drizzle-orm/batch";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
-import {
-  type Collection,
-  publications,
-  type Status,
-  versions,
-} from "../schema.ts";
+import { blocks, exercises, revision, workouts } from "../schema.ts";
 
-export interface Item {
-  readonly id: string;
-  readonly version: number;
-  readonly status: Status;
-  readonly publication: string;
-  readonly publishedAt: string;
-  readonly content: unknown;
+const tables = { exercises, blocks, workouts };
+
+export interface Library {
+  readonly exercises: readonly (typeof exercises.$inferSelect)[];
+  readonly blocks: readonly (typeof blocks.$inferSelect)[];
+  readonly workouts: readonly (typeof workouts.$inferSelect)[];
 }
+export type Collection = keyof Library;
+export type Item<C extends Collection = Collection> = Library[C][number];
 
-export type Library = Readonly<Record<Collection, readonly Item[]>>;
+/** An item without what the database and its address say. */
+export type Draft<C extends Collection = Collection> = Omit<
+  Item<C>,
+  "position" | "id" | "createdAt" | "updatedAt"
+>;
 
-const itemColumns = {
-  id: versions.id,
-  version: versions.version,
-  status: versions.status,
-  publication: versions.publication,
-  publishedAt: publications.publishedAt,
-  content: versions.content,
-};
-
-/** Reads the exercises, blocks and workouts. Only a publication adds them. */
 export class LibraryRepository {
   readonly #db: DrizzleD1Database;
 
@@ -35,60 +26,88 @@ export class LibraryRepository {
     this.#db = db;
   }
 
-  /** Its id names the state of the library. Null before the first. */
-  async newestPublication(): Promise<string | null> {
-    const newest = await this.#db
-      .select({ id: publications.id })
-      .from(publications)
-      .orderBy(desc(publications.position))
-      .limit(1)
-      .get();
-    return newest?.id ?? null;
-  }
-
-  /** In the order they were first published, which the workout of the day follows. */
-  async library(): Promise<Library> {
-    const newest = this.#db
-      .select({
-        collection: versions.collection,
-        id: versions.id,
-        version: max(versions.version).as("newest_version"),
-        first: min(versions.position).as("first_position"),
-      })
-      .from(versions)
-      .groupBy(versions.collection, versions.id)
-      .as("newest");
-    const rows = await this.#db
-      .select({ collection: versions.collection, item: itemColumns })
-      .from(newest)
-      .innerJoin(
-        versions,
-        and(
-          eq(versions.collection, newest.collection),
-          eq(versions.id, newest.id),
-          eq(versions.version, newest.version),
-        ),
-      )
-      .innerJoin(publications, eq(publications.id, versions.publication))
-      .orderBy(newest.first);
-    const items = (collection: Collection): Item[] =>
-      rows
-        .filter((row) => row.collection === collection)
-        .map((row) => row.item);
+  /** In one batch, so that it is the library of one moment. */
+  async read(): Promise<{ revision: number; library: Library }> {
+    const [[found], ...items] = await this.#db.batch([
+      this.#db.select().from(revision),
+      this.#db.select().from(exercises).orderBy(asc(exercises.position)),
+      this.#db.select().from(blocks).orderBy(asc(blocks.position)),
+      this.#db.select().from(workouts).orderBy(asc(workouts.position)),
+    ]);
+    if (found === undefined) {
+      throw new Error("The table `revision` has lost its row.");
+    }
     return {
-      exercises: items("exercises"),
-      blocks: items("blocks"),
-      workouts: items("workouts"),
+      revision: found.number,
+      library: { exercises: items[0], blocks: items[1], workouts: items[2] },
     };
   }
 
-  /** Newest first. */
-  async versions(collection: Collection, id: string): Promise<Item[]> {
-    return this.#db
-      .select(itemColumns)
-      .from(versions)
-      .innerJoin(publications, eq(publications.id, versions.publication))
-      .where(and(eq(versions.collection, collection), eq(versions.id, id)))
-      .orderBy(desc(versions.version));
+  /** Null when something else was written since that revision. */
+  async save(
+    collection: Collection,
+    id: string,
+    draft: Draft,
+    since: number,
+  ): Promise<Item | null> {
+    const table = tables[collection];
+    const updatedAt = new Date().toISOString();
+    const saved = await this.#write(
+      since,
+      this.#db
+        .insert(table)
+        .values({
+          ...draft,
+          id,
+          createdAt: updatedAt,
+          updatedAt,
+        } as typeof table.$inferInsert)
+        .onConflictDoUpdate({ target: table.id, set: { ...draft, updatedAt } })
+        .returning(),
+    );
+    return saved?.[0] ?? null;
   }
+
+  /** False when something else was written since that revision. */
+  async delete(
+    collection: Collection,
+    id: string,
+    since: number,
+  ): Promise<boolean> {
+    const table = tables[collection];
+    const deleted = await this.#write(
+      since,
+      this.#db.delete(table).where(eq(table.id, id)).returning(),
+    );
+    return deleted !== null;
+  }
+
+  /** D1 undoes a batch when a part fails, and the number is never null. */
+  async #write(
+    since: number,
+    change: BatchItem<"sqlite">,
+  ): Promise<Item[] | null> {
+    try {
+      const results: unknown[] = await this.#db.batch([
+        this.#db.update(revision).set({
+          number: sql`CASE WHEN ${revision.number} = ${since} THEN ${since + 1} END`,
+        }),
+        change,
+      ]);
+      return results[1] as Item[];
+    } catch (error) {
+      if (isOutdated(error)) {
+        return null;
+      }
+      throw error;
+    }
+  }
+}
+
+function isOutdated(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    (error.message.includes("NOT NULL constraint failed: revision.number") ||
+      isOutdated(error.cause))
+  );
 }

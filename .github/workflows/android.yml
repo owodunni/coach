@@ -166,7 +166,7 @@ jobs:
       - name: Name the APK after the preview
         env:
           PREVIEW_BRANCH: ${{ github.head_ref }}
-        run: echo "APK=coach-$(node .cloudflare/preview-name.ts).apk" >> "$GITHUB_ENV"
+        run: echo "APK=coach-$(node server/deploy/preview-name.ts).apk" >> "$GITHUB_ENV"
       - uses: actions/download-artifact@v8
         with:
           name: coach-debug.apk

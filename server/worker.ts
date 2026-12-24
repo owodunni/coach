@@ -1,14 +1,13 @@
 import { drizzle } from "drizzle-orm/d1";
 import { Elm } from "../src/Library/Check.elm";
 import { api } from "./api.ts";
-import { checkWith } from "./library/check.ts";
-import { servicesWith } from "./services.ts";
+import { checkWith } from "./library/logic.ts";
 
 const check = checkWith(Elm);
 
 /** Cloudflare serves the files of the web app itself, and asks this for the rest. */
 export default {
   fetch(request: Request, env: Env): Response | Promise<Response> {
-    return api.fetch(request, servicesWith(drizzle(env.LIBRARY), check));
+    return api.fetch(request, { db: drizzle(env.LIBRARY), check });
   },
 };

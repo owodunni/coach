@@ -1,4 +1,4 @@
-module Library.Download exposing (Problem, Read, encode, read)
+module Library.Download exposing (Problem, Read, read)
 
 {-| The library as the server sends it. What the app cannot read is left out, so that one mistake
 does not take the other workouts with it.
@@ -7,8 +7,8 @@ does not take the other workouts with it.
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Json exposing (Unlinked)
 import Json.Decode as Decode exposing (Decoder)
-import Json.Encode as Encode exposing (Value)
-import Library.Collection exposing (Collection, Items)
+import Json.Encode exposing (Value)
+import Library.Collection exposing (Collection)
 import Workouts.Json
 
 
@@ -27,7 +27,7 @@ type alias Problem =
 
 type alias Item =
     { id : String
-    , isActive : Bool
+    , isRetired : Bool
     , content : Value
     }
 
@@ -46,8 +46,8 @@ itemDecoder : Decoder Item
 itemDecoder =
     Decode.map3 Item
         (Decode.field "id" Decode.string)
-        (Decode.field "status" Decode.string |> Decode.map ((==) "active"))
-        (Decode.field "content" Decode.value)
+        (Decode.field "retired" Decode.bool)
+        Decode.value
 
 
 readItems : List Item -> List Item -> List Item -> Read
@@ -66,28 +66,28 @@ readItems exerciseItems blockItems workoutItems =
         ( workouts, unreadableWorkouts ) =
             readEach "workouts" (Workouts.Json.decoder blocks) workoutItems
 
-        ( activeExercises, retiredExercises ) =
-            List.partition (isActiveIn exerciseItems) exercises
+        ( retiredExercises, offeredExercises ) =
+            List.partition (isRetiredIn exerciseItems) exercises
 
-        ( activeBlocks, retiredBlocks ) =
-            List.partition (isActiveIn blockItems) blocks
+        ( retiredBlocks, offeredBlocks ) =
+            List.partition (isRetiredIn blockItems) blocks
 
-        ( activeWorkouts, retiredWorkouts ) =
-            List.partition (isActiveIn workoutItems) workouts
+        ( retiredWorkouts, offeredWorkouts ) =
+            List.partition (isRetiredIn workoutItems) workouts
     in
     { collection =
-        { exercises = activeExercises
-        , blocks = activeBlocks
-        , workouts = activeWorkouts
+        { exercises = offeredExercises
+        , blocks = offeredBlocks
+        , workouts = offeredWorkouts
         , retired = { exercises = retiredExercises, blocks = retiredBlocks, workouts = retiredWorkouts }
         }
     , problems = unreadableExercises ++ List.filterMap (unlinkedProblem exercises) unlinked ++ unreadableBlocks ++ unreadableWorkouts
     }
 
 
-isActiveIn : List Item -> { a | id : String } -> Bool
-isActiveIn items { id } =
-    List.any (\item -> item.id == id && item.isActive) items
+isRetiredIn : List Item -> { a | id : String } -> Bool
+isRetiredIn items { id } =
+    List.any (\item -> item.id == id && item.isRetired) items
 
 
 unlinkedProblem : List Exercise -> Unlinked -> Maybe Problem
@@ -103,39 +103,15 @@ unlinkedProblem linked { id } =
             }
 
 
-readEach : String -> Decoder { a | id : String } -> List Item -> ( List { a | id : String }, List Problem )
+readEach : String -> Decoder a -> List Item -> ( List a, List Problem )
 readEach collection decoder =
     List.foldr
         (\{ id, content } ( found, problems ) ->
             case Decode.decodeValue decoder content of
                 Ok item ->
-                    if item.id == id then
-                        ( item :: found, problems )
-
-                    else
-                        ( found, { collection = collection, id = id, detail = "Its content has another id, “" ++ item.id ++ "”." } :: problems )
+                    ( item :: found, problems )
 
                 Err error ->
                     ( found, { collection = collection, id = id, detail = Decode.errorToString error } :: problems )
         )
         ( [], [] )
-
-
-{-| Writes a library as the server would send it.
--}
-encode : Items -> Value
-encode { exercises, blocks, workouts } =
-    Encode.object
-        [ ( "exercises", Encode.list (encodeItem Exercises.Json.encode) exercises )
-        , ( "blocks", Encode.list (encodeItem Workouts.Json.encodeBlock) blocks )
-        , ( "workouts", Encode.list (encodeItem Workouts.Json.encode) workouts )
-        ]
-
-
-encodeItem : ({ a | id : String } -> Value) -> { a | id : String } -> Value
-encodeItem encodeContent item =
-    Encode.object
-        [ ( "id", Encode.string item.id )
-        , ( "status", Encode.string "active" )
-        , ( "content", encodeContent item )
-        ]

@@ -10,7 +10,7 @@ if [ "${1:-}" = --check ]; then
   shift
 fi
 if [ $# -eq 0 ]; then
-  while read -r spec; do set -- "$@" "$spec"; done < <(find src src-tauri/src -name '*.tla' | sort)
+  while read -r spec; do set -- "$@" "$spec"; done < <(find src src-tauri/src server -name '*.tla' | sort)
 fi
 
 jar=$(tla/java-tool.sh tlaplus-formatter-0.3.0.jar \

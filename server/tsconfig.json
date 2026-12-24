@@ -16,14 +16,10 @@
   },
   "include": [
     "../cloudflare.config.ts",
-    "../server/**/*.ts",
+    "**/*.ts",
     "../src/elm.d.ts",
-    "types"
+    "../.cloudflare/types"
   ],
-  "exclude": [
-    "../server/*.test.ts",
-    "../server/keys/new-key.ts",
-    "../server/migrations.ts",
-    "../server/types/outside-worker.d.ts"
-  ]
+  // These run in Node.
+  "exclude": ["*.test.ts", "deploy", "new-key.ts", "types/outside-worker.d.ts"]
 }

@@ -44,7 +44,7 @@ pnpm run setup               # dependencies and the test browser
 pnpm run tauri android dev   # device or emulator
 pnpm run tauri dev           # desktop window
 pnpm run dev                 # in a browser, without the Android shell
-pnpm run key:new <name>      # a key for publishing, see docs/server.md
+pnpm run key:new <name>      # a key for the library, see docs/server.md
 pnpm run check               # every lint, build and test
 pnpm run format              # fix formatting
 ```

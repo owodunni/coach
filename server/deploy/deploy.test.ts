@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
@@ -12,9 +12,6 @@ let folder: string;
 
 beforeEach(() => {
   folder = mkdtempSync(join(tmpdir(), "coach-deploy-"));
-  cpSync("server/migrations", join(folder, "server/migrations"), {
-    recursive: true,
-  });
 });
 
 afterEach(() => {
@@ -41,7 +38,7 @@ if [ "$2" = list ]; then echo '${list}'; else echo "$*" "\${LIBRARY_DATABASE_ID:
   );
   const { status, stdout, stderr } = spawnSync(
     process.execPath,
-    [resolve(".cloudflare/deploy.ts")],
+    [resolve("server/deploy/deploy.ts")],
     {
       cwd: folder,
       encoding: "utf8",
@@ -88,16 +85,6 @@ void test("deploys only a preview without a database", () => {
   assert.deepEqual(main.asked, []);
   assert.ok(!main.succeeded);
   assert.match(main.said, /d1 create --name coach-library`/);
-});
-
-void test("refuses a migration that does more than add", () => {
-  const migration = join(folder, "server/migrations/99999999999999_tidy");
-  mkdirSync(migration);
-  writeFileSync(join(migration, "migration.sql"), "DROP TABLE versions;");
-  const { asked, succeeded, said } = deploy("main", ["coach-library"]);
-  assert.deepEqual(asked, []);
-  assert.ok(!succeeded);
-  assert.match(said, /99999999999999_tidy does more than add/);
 });
 
 void test("does nothing outside a build", () => {

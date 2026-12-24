@@ -123,10 +123,10 @@ test("downloads the library, and still has it without a network", async ({
 });
 
 async function answerWithLibrary(page: Page): Promise<void> {
-  const active = (id: string, content: object): object => ({
+  const offered = (id: string, content: object): object => ({
     id,
-    status: "active",
-    content: { id, ...content },
+    retired: false,
+    ...content,
   });
   const set = {
     target: { type: "reps", count: 5 },
@@ -138,7 +138,7 @@ async function answerWithLibrary(page: Page): Promise<void> {
     route.fulfill({
       json: {
         exercises: [
-          active("squat", {
+          offered("squat", {
             name: "Squats",
             equipment: [],
             summary: "",
@@ -149,7 +149,7 @@ async function answerWithLibrary(page: Page): Promise<void> {
           }),
         ],
         blocks: [
-          active("squats", {
+          offered("squats", {
             name: "Squats",
             kind: "metcon",
             company: "solo",
@@ -161,7 +161,7 @@ async function answerWithLibrary(page: Page): Promise<void> {
           }),
         ],
         workouts: [
-          active("downloaded", { name: "Downloaded", blocks: ["squats"] }),
+          offered("downloaded", { name: "Downloaded", blocks: ["squats"] }),
         ],
       },
     }),

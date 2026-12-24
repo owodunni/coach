@@ -1,7 +1,7 @@
 port module Library.Check exposing (main)
 
 {-| Runs on the server, where nothing gets published that this app could not read.
-`server/check.ts` is the other side of its ports.
+`server/library/logic.ts` is the other side of its ports.
 -}
 
 import Json.Decode as Decode

@@ -44,7 +44,7 @@ export function signedBuild(preview: string | null): Plugin {
           this.emitFile({
             type: "asset",
             fileName: "open.html",
-            source: readFileSync(".cloudflare/open.html", "utf8").replaceAll(
+            source: readFileSync("server/deploy/open.html", "utf8").replaceAll(
               "PREVIEW_NAME",
               preview,
             ),

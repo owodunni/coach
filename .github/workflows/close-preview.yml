@@ -24,7 +24,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           PREVIEW_BRANCH: ${{ github.head_ref }}
         run: |
-          APK="coach-$(node .cloudflare/preview-name.ts).apk"
+          APK="coach-$(node server/deploy/preview-name.ts).apk"
           assets=$(gh api "repos/$GH_REPO/releases/tags/previews" --jq '.assets[].name' || true)
           if grep -Fxq "$APK" <<< "$assets"; then
             gh release delete-asset previews "$APK" --yes

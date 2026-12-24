@@ -1,9 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { testAccessibility } from "./accessibility.ts";
-
-async function openFilters(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "Filters" }).click();
-}
+import { openFilters } from "./actions.ts";
 
 test("the filter decides which workout you get", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-01-01T12:00:00"));
@@ -138,7 +135,6 @@ testAccessibility("choosing a filter", async (page) => {
 });
 
 testAccessibility("a filter that nothing fits", async (page) => {
-  await page.clock.setFixedTime(new Date("2026-01-01T12:00:00"));
   await page.goto("/workouts");
   await page.getByRole("searchbox").fill("xyz");
   await openFilters(page);

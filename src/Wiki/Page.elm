@@ -90,7 +90,7 @@ viewConnections : Article -> Html msg
 viewConnections { definition, parts } =
     Html.div [ Attr.class "flex flex-col gap-1 rounded-card material-outline p-3" ]
         [ Html.h3 []
-            [ Html.a [ Attr.href (hrefOf definition), Attr.class "flex min-h-11 items-center text-subsection link-title" ] [ Html.text definition.title ] ]
+            [ Html.a [ Attr.href (hrefOf definition), Attr.class "flex min-h-11 items-center text-subsection link-word" ] [ Html.text definition.title ] ]
         , parts |> List.filterMap connection |> viewChips
         ]
 
@@ -118,7 +118,7 @@ viewChips chips =
         (List.map
             (\( definition, addition ) ->
                 Html.li []
-                    [ Html.a [ Attr.href (hrefOf definition), Attr.class "flex min-h-11 items-center rounded-row bg-accent-soft px-3" ]
+                    [ Html.a [ Attr.href (hrefOf definition), Attr.class "flex min-h-11 items-center rounded-box bg-accent-soft px-3" ]
                         [ Html.span []
                             [ Html.span [ Attr.class "font-strong" ] [ Html.text definition.title ]
                             , Html.span [ Attr.class "text-detail" ] [ Html.text addition ]
@@ -188,7 +188,7 @@ viewFormats links formats =
         ( endedByAthlete, endedByClock ) =
             List.partition (Tuple.second >> Format.athleteEndsRounds) formats
     in
-    viewBand Field
+    viewBand Hero
         "The format decides who ends a round, and what your score is"
         [ Drawing.viewPaceLegend links
         , viewFormatGroup links "You end it, by finishing the sets" endedByAthlete
@@ -221,7 +221,7 @@ viewScored links text measure =
     Html.p []
         (LinkedText.view links text
             ++ [ Html.text " "
-               , Html.strong [ Attr.class "font-strong text-on-hero-score" ]
+               , Html.strong [ Attr.class "text-on-hero-score" ]
                     (LinkedText.view links ("Score: " ++ Drawing.scoredBy measure ++ "."))
                ]
         )
@@ -231,7 +231,7 @@ viewFromLibraryToResult : Links Route -> Html msg
 viewFromLibraryToResult links =
     viewBand Pale
         "From the library to a result"
-        [ Html.ol [ Attr.class "flex flex-col gap-4" ]
+        [ RowList.numbered
             ([ Word.definition Glossary.library
              , Word.definition Glossary.filter
              , Word.definition Glossary.workoutOfTheDay
@@ -239,14 +239,11 @@ viewFromLibraryToResult links =
              , Word.definition Glossary.clock
              , Word.definition Glossary.result
              ]
-                |> List.indexedMap
-                    (\index definition ->
-                        Html.li [ Attr.class "flex gap-3 separated-above pt-3" ]
-                            [ Html.span [ Attr.class "w-6 shrink-0 text-score", Attr.attribute "aria-hidden" "true" ] [ Html.text (String.fromInt (index + 1)) ]
-                            , Html.div []
-                                [ Html.h3 [ Attr.class "text-subsection" ] (LinkedText.view links definition.title)
-                                , paragraph (Links.without (Article.route definition) links) definition.summary
-                                ]
+                |> List.map
+                    (\definition ->
+                        Html.div []
+                            [ Html.h3 [ Attr.class "text-subsection" ] (LinkedText.view links definition.title)
+                            , paragraph (Links.without (Article.route definition) links) definition.summary
                             ]
                     )
             )
@@ -286,10 +283,10 @@ viewArticle contents { definition, parts, picture } =
         , Html.div [ Attr.class "mx-auto flex max-w-page flex-col gap-4 px-4 py-5" ]
             (List.map (paragraph links) definition.details
                 ++ [ viewScreens contents.introduction definition
-                   , picture |> Maybe.map (Drawing.view links >> viewPart "For example") |> Maybe.withDefault (Html.text "")
-                   , viewUnlessEmpty "What it has" (viewParts links) others
-                   , viewUnlessEmpty "One of these" (viewParts links) alternatives
-                   , viewUnlessEmpty "Where it is used" viewLinks (List.filter (Article.mentions definition) (Contents.articles contents))
+                   , picture |> Maybe.map (Drawing.view links >> Screen.section (Html.text "For example")) |> Maybe.withDefault (Html.text "")
+                   , Screen.sectionUnlessEmpty (Html.text "What it has") (viewParts links) others
+                   , Screen.sectionUnlessEmpty (Html.text "One of these") (viewParts links) alternatives
+                   , Screen.sectionUnlessEmpty (Html.text "Where it is used") viewLinks (List.filter (Article.mentions definition) (Contents.articles contents))
                    , RowList.links
                         [ { title = Introduction.title
                           , detail = "How the words connect, and a list of them all"
@@ -325,23 +322,6 @@ viewUnlessNone buttons =
 
     else
         Html.div [ Attr.class "flex flex-col gap-3" ] buttons
-
-
-viewUnlessEmpty : String -> (List a -> Html msg) -> List a -> Html msg
-viewUnlessEmpty title viewItems items =
-    if List.isEmpty items then
-        Html.text ""
-
-    else
-        viewPart title (viewItems items)
-
-
-viewPart : String -> Html msg -> Html msg
-viewPart title content =
-    Html.section [ Attr.class "flex flex-col gap-3" ]
-        [ Html.h2 [ Attr.class "text-section" ] [ Html.text title ]
-        , content
-        ]
 
 
 viewLinks : List Article -> Html msg
@@ -397,12 +377,12 @@ quantityName quantity =
 type Ground
     = Neutral
     | Pale
-    | Field
+    | Hero
 
 
 viewHero : String -> List (Html msg) -> Html msg
 viewHero title content =
-    viewGround (Attr.class "pt-1 pb-5") Field (Screen.viewTitle (Html.text title) :: content)
+    viewGround (Attr.class "pt-1 pb-5") Hero (Screen.viewTitle (Html.text title) :: content)
 
 
 viewBand : Ground -> String -> List (Html msg) -> Html msg
@@ -422,7 +402,7 @@ viewGround padding ground content =
                 Pale ->
                     "bg-accent-soft"
 
-                Field ->
+                Hero ->
                     "bg-hero text-on-hero"
             )
         ]

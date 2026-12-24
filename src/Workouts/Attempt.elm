@@ -1,6 +1,7 @@
 module Workouts.Attempt exposing (Attempt, Change(..), Rating(..), changeName, changeableExercises, prescriptionWithChanges, rating, ratingName, start)
 
 import Exercises.Exercise as Exercise exposing (Exercise)
+import Sentence
 import Workouts.Block exposing (Block)
 import Workouts.Prescription as Prescription exposing (Prescription)
 import Workouts.Set as Set exposing (Set)
@@ -95,7 +96,7 @@ changeName : Change -> String
 changeName change =
     case change of
         Scale how ->
-            Exercise.scalingTitle how
+            Sentence.capitalized how
 
         SubstituteWith exercise ->
             exercise.name

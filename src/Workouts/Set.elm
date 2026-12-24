@@ -1,4 +1,4 @@
-module Workouts.Set exposing (Load(..), Set, Target(..), differOnlyInReps, doing, isWeighed, lifting, loadName, name, reps, targetName, weight, withNote)
+module Workouts.Set exposing (Load(..), Set, Target(..), differOnlyInReps, doing, isWeighed, lifting, loadName, name, reps, targetName, withNote)
 
 import Exercises.Exercise exposing (Exercise)
 
@@ -98,14 +98,9 @@ targetName target =
 
 loadName : Load -> String
 loadName load =
-    weight load |> Maybe.map (\kilograms -> kilograms ++ " kg") |> Maybe.withDefault "heavy"
-
-
-weight : Load -> Maybe String
-weight load =
     case load of
         Kilograms { men, women } ->
-            Just (String.fromInt men ++ "/" ++ String.fromInt women)
+            String.fromInt men ++ "/" ++ String.fromInt women ++ " kg"
 
         Heavy ->
-            Nothing
+            "heavy"

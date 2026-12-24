@@ -1,6 +1,7 @@
 module Settings.Look exposing (Appearance(..), Look, Theme(..), appearanceId, appearances, fromIds, themeId, themeName, themes)
 
-{-| The colours the app wears: light or dark, and which accent.
+{-| The colours the app wears: light or dark, and which accent. An id is what the style sheet calls
+either, and what is saved on the phone.
 -}
 
 
@@ -50,8 +51,6 @@ withId toId id =
     List.filter (\candidate -> Just (toId candidate) == id) >> List.head
 
 
-{-| What the style sheet calls it, and what is saved on the phone.
--}
 appearanceId : Appearance -> String
 appearanceId appearance =
     case appearance of
@@ -65,8 +64,6 @@ appearanceId appearance =
             "dark"
 
 
-{-| What the style sheet calls it, and what is saved on the phone.
--}
 themeId : Theme -> String
 themeId =
     themeName >> String.toLower

@@ -23,8 +23,8 @@ function addressOf(preview: string): string {
 }
 
 /**
- * Describes the APKs. Not the links to them, which are in Notice.elm and which a
- * web page may not read.
+ * GitHub's API, which a web page may read. It may not read the APKs themselves,
+ * which Notice.elm links to.
  */
 const releases = "https://api.github.com/repos/owodunni/coach/releases/tags";
 
@@ -185,7 +185,10 @@ async function openBuild(
   }
 }
 
-/** Then it leaves the native code alone, and the newest release can show it. */
+/**
+ * A preview only gets an APK when it changes the native code. Without one, the
+ * newest release can show it.
+ */
 async function hasNoApk(preview: string): Promise<boolean> {
   try {
     const response = await fetch(`${releases}/previews`);

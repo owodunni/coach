@@ -1,6 +1,5 @@
 module Library.PageTest exposing (suite)
 
-import Exercises.Library
 import Expect
 import Fuzz
 import Library.Entry exposing (Topic(..))
@@ -9,7 +8,6 @@ import Test exposing (Test)
 import Test.Html.Event as Event
 import Test.Html.Query as Query
 import Test.Html.Selector as Selector exposing (Selector)
-import Wiki.Examples
 import Wiki.Library
 
 
@@ -21,7 +19,7 @@ suite =
                 view Page.init
                     |> Query.find [ Selector.tag "input" ]
                     |> Event.simulate (Event.input query)
-                    |> Event.expect (QueryTyped query)
+                    |> Event.expect (SearchTyped query)
         , Test.fuzz (Fuzz.oneOfValues [ ( "All", Nothing ), ( "Exercises", Just Exercise ), ( "Words", Just Word ) ]) "shows what you tap" <|
             \( label, topic ) ->
                 view Page.init
@@ -49,15 +47,15 @@ suite =
                         [ Query.find (row "AMRAP") >> Query.hasNot [ Selector.exactText "Word" ]
                         , Query.hasNot [ Selector.exactText "Burpees" ]
                         ]
-        , Test.fuzz (Fuzz.oneOfValues [ [], [ QueryTyped " " ], [ TopicChosen (Just Word) ] ]) "offers the introduction" <|
+        , Test.fuzz (Fuzz.oneOfValues [ [], [ SearchTyped " " ], [ TopicChosen (Just Word) ] ]) "offers the introduction" <|
             \messages ->
                 after messages |> Query.has (row "The language of CrossFit")
-        , Test.fuzz (Fuzz.oneOfValues [ [ QueryTyped "rep" ], [ TopicChosen (Just Exercise) ] ]) "leaves out the introduction when you search or show only exercises" <|
+        , Test.fuzz (Fuzz.oneOfValues [ [ SearchTyped "rep" ], [ TopicChosen (Just Exercise) ] ]) "leaves out the introduction when you search or show only exercises" <|
             \messages ->
                 after messages |> Query.hasNot (row "The language of CrossFit")
         , Test.fuzz (Fuzz.oneOfValues [ ( Nothing, "No exercise or word matches." ), ( Just Exercise, "No exercise matches." ), ( Just Word, "No word matches." ) ]) "says so when nothing matches" <|
             \( topic, message ) ->
-                after [ TopicChosen topic, QueryTyped "xyzzy" ]
+                after [ TopicChosen topic, SearchTyped "xyzzy" ]
                     |> Query.has [ Selector.exactText message ]
         ]
 
@@ -74,5 +72,5 @@ after =
 
 view : Model -> Query.Single Msg
 view =
-    Page.view { introduction = Wiki.Examples.introduction, sections = Wiki.Library.sections, exercises = Exercises.Library.all }
+    Page.view Wiki.Library.contents
         >> Query.fromHtml

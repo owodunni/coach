@@ -1,4 +1,4 @@
-module Workouts.Filter exposing (Filter, TimeLimit(..), choiceCount, companyName, describe, init, matches, timeName, toggleEquipment)
+module Workouts.Filter exposing (Filter, TimeLimit(..), choiceCount, describe, init, matches, nothingFits, timeName, toggleEquipment)
 
 import Exercises.Equipment as Equipment exposing (Equipment)
 import Workouts.Workout as Workout exposing (Company(..), Workout)
@@ -68,7 +68,7 @@ describe filter =
                     |> List.filter (\item -> List.member item chosen)
                     |> List.map Equipment.name
                     |> String.join ", "
-        , companyName filter.company
+        , Workout.companyName filter.company
         ]
 
 
@@ -82,11 +82,6 @@ timeName time =
             String.fromInt minutes ++ " min"
 
 
-companyName : Company -> String
-companyName company =
-    case company of
-        Solo ->
-            "Just me"
-
-        WithPartner ->
-            "With a partner"
+nothingFits : String
+nothingFits =
+    "No workout fits. Allow more time or add equipment."

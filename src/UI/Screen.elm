@@ -1,4 +1,4 @@
-module UI.Screen exposing (card, message, view, viewTitle, viewWithActions)
+module UI.Screen exposing (card, message, section, sectionUnlessEmpty, view, viewTitle, viewWithActions)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -25,6 +25,23 @@ viewWithActions actions title content =
 viewTitle : Html msg -> Html msg
 viewTitle title =
     Html.h1 [ Attr.class "flex min-h-11 items-center justify-center px-9 text-center text-title" ] [ Html.span [] [ title ] ]
+
+
+section : Html msg -> Html msg -> Html msg
+section title content =
+    Html.section [ Attr.class "flex flex-col gap-2" ]
+        [ Html.h2 [ Attr.class "text-section" ] [ title ]
+        , content
+        ]
+
+
+sectionUnlessEmpty : Html msg -> (List a -> Html msg) -> List a -> Html msg
+sectionUnlessEmpty title viewItems items =
+    if List.isEmpty items then
+        Html.text ""
+
+    else
+        section title (viewItems items)
 
 
 card : List (Html msg) -> Html msg

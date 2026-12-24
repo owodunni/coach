@@ -2,6 +2,7 @@ module Library.Entry exposing (Entry, Topic(..), all, search)
 
 import Exercises.Exercise exposing (Exercise)
 import Route exposing (Route)
+import Search
 import Wiki.Article as Article exposing (Article)
 import Wiki.Contents as Contents exposing (Contents)
 
@@ -39,11 +40,11 @@ fromArticle { definition } =
 {-| The entries with a match in their title come first. Otherwise they stay in order.
 -}
 search : String -> List Entry -> List Entry
-search query entries =
+search searched entries =
     let
         matches : String -> Bool
         matches text =
-            String.contains (query |> String.trim |> String.toLower) (String.toLower text)
+            Search.isIn text searched
 
         ( inTitle, others ) =
             List.partition (.title >> matches) entries

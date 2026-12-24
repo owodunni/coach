@@ -28,68 +28,50 @@ quiet { label, onPress } =
         [ Html.text label ]
 
 
-{-| Beside a button or a field. The label is for screen readers.
+{-| Beside a button or a field.
 -}
 secondaryIcon : { label : String, icon : Html msg, onPress : msg } -> Html msg
 secondaryIcon options =
-    Html.button
-        [ Attr.type_ "button"
-        , Attr.attribute "aria-label" options.label
-        , Attr.class "flex size-control shrink-0 cursor-pointer items-center justify-center material-control rounded-button"
-        , Events.onClick options.onPress
-        ]
-        [ options.icon ]
+    iconButton (Attr.class "size-control material-control") options.label options.onPress [ options.icon ]
 
 
-{-| A cross. The label is for screen readers.
--}
 close : { label : String, onPress : msg } -> Html msg
 close { label, onPress } =
-    Html.button
-        [ Attr.type_ "button"
-        , Attr.attribute "aria-label" label
-        , Attr.class "min-h-11 min-w-11 cursor-pointer rounded-button text-icon text-ink-soft"
-        , Events.onClick onPress
-        ]
-        [ Icon.close ]
+    iconButton (Attr.class "size-11 text-icon text-ink-soft") label onPress [ Icon.close ]
+
+
+icon : { label : String, icon : Html msg, onPress : msg } -> Html msg
+icon options =
+    iconButton (Attr.class "size-11") options.label options.onPress [ options.icon ]
+
+
+{-| The count is on the corner of the icon, unless it is zero.
+-}
+iconWithCount : { label : String, icon : Html msg, count : Int, onPress : msg } -> Html msg
+iconWithCount options =
+    if options.count == 0 then
+        icon { label = options.label, icon = options.icon, onPress = options.onPress }
+
+    else
+        iconButton (Attr.class "relative size-11")
+            (options.label ++ ", " ++ String.fromInt options.count)
+            options.onPress
+            [ options.icon
+            , Html.span [ Attr.class "absolute top-0.5 right-0.5 flex size-count items-center justify-center material-count rounded-count text-count" ]
+                [ Html.text (String.fromInt options.count) ]
+            ]
 
 
 {-| The label is for screen readers.
 -}
-icon : { label : String, icon : Html msg, onPress : msg } -> Html msg
-icon options =
+iconButton : Html.Attribute msg -> String -> msg -> List (Html msg) -> Html msg
+iconButton look label onPress =
     Html.button
         [ Attr.type_ "button"
-        , Attr.attribute "aria-label" options.label
-        , Attr.class "flex size-11 cursor-pointer items-center justify-center rounded-button"
-        , Events.onClick options.onPress
-        ]
-        [ options.icon ]
-
-
-{-| An icon with a count on its corner, unless that is zero. The label is for screen readers.
--}
-iconWithCount : { label : String, icon : Html msg, count : Int, onPress : msg } -> Html msg
-iconWithCount options =
-    Html.button
-        [ Attr.type_ "button"
-        , Attr.attribute "aria-label"
-            (if options.count == 0 then
-                options.label
-
-             else
-                options.label ++ ", " ++ String.fromInt options.count
-            )
-        , Attr.class "relative flex size-11 cursor-pointer items-center justify-center rounded-button"
-        , Events.onClick options.onPress
-        ]
-        [ options.icon
-        , if options.count == 0 then
-            Html.text ""
-
-          else
-            Html.span [ Attr.class "absolute top-0.5 right-0.5 flex size-count items-center justify-center material-count rounded-count text-count" ]
-                [ Html.text (String.fromInt options.count) ]
+        , Attr.attribute "aria-label" label
+        , Attr.class "flex shrink-0 cursor-pointer items-center justify-center rounded-button"
+        , look
+        , Events.onClick onPress
         ]
 
 

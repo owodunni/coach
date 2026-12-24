@@ -16,26 +16,26 @@ import Wiki.Word as Word
 
 
 type alias Model =
-    { query : String
+    { search : String
     , onlyAbout : Maybe Topic
     }
 
 
 type Msg
-    = QueryTyped String
+    = SearchTyped String
     | TopicChosen (Maybe Topic)
 
 
 init : Model
 init =
-    { query = "", onlyAbout = Nothing }
+    { search = "", onlyAbout = Nothing }
 
 
 update : Msg -> Model -> Model
 update msg model =
     case msg of
-        QueryTyped query ->
-            { model | query = query }
+        SearchTyped text ->
+            { model | search = text }
 
         TopicChosen topic ->
             { model | onlyAbout = topic }
@@ -44,19 +44,19 @@ update msg model =
 view : Contents -> Model -> Html Msg
 view contents model =
     Screen.view (LinkedText.viewWord (Contents.links contents) (Word.definition Glossary.library) "Library")
-        [ SearchField.view { label = "Search exercises and words", value = model.query, onInput = QueryTyped }
+        [ SearchField.view { label = "Search exercises and words", value = model.search, onInput = SearchTyped }
         , Choice.viewUntitled
             { label = "Show"
             , options =
                 [ ( "All", Nothing ), ( "Exercises", Just Exercise ), ( "Words", Just Word ) ]
                     |> List.map (\( label, topic ) -> { label = label, chosen = model.onlyAbout == topic, onPress = TopicChosen topic })
             }
-        , if String.trim model.query == "" && model.onlyAbout /= Just Exercise then
+        , if String.trim model.search == "" && model.onlyAbout /= Just Exercise then
             viewIntroduction
 
           else
             Html.text ""
-        , case Entry.all contents |> List.filter (isShown model.onlyAbout) |> Entry.search model.query of
+        , case Entry.all contents |> List.filter (isShown model.onlyAbout) |> Entry.search model.search of
             [] ->
                 Screen.message [ Html.text (nothingFound model.onlyAbout) ]
 
@@ -88,10 +88,10 @@ viewEntry onlyAbout { title, summary, topic, route } =
         , detail = summary
         , tag =
             if onlyAbout == Nothing then
-                topicName topic
+                Just (topicName topic)
 
             else
-                ""
+                Nothing
         , href = Route.toHref route
         }
 

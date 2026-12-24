@@ -31,8 +31,7 @@ import UI.Icon as Icon
 import UI.Link as Link
 import UI.Screen as Screen
 import Url exposing (Url)
-import Wiki.Contents as Contents exposing (Contents)
-import Wiki.Examples
+import Wiki.Contents as Contents
 import Wiki.Library
 import Wiki.Links exposing (Links)
 import Wiki.Page as Wiki
@@ -40,7 +39,7 @@ import Workouts.Filter as Filter
 import Workouts.FilterSheet as FilterSheet
 import Workouts.Library
 import Workouts.ListPage as WorkoutList
-import Workouts.Page as Workouts
+import Workouts.Page as Briefing
 import Workouts.Workout exposing (Workout)
 
 
@@ -52,7 +51,7 @@ type alias Model =
     , today : Today.Model
     , filterSheet : FilterSheet.Model
     , workoutList : WorkoutList.Model
-    , workouts : Workouts.Model
+    , briefing : Briefing.Model
     , timer : Timer.Model
     , library : Library.Model
     , clock : Maybe Clock.Model
@@ -62,8 +61,8 @@ type alias Model =
     }
 
 
-{-| The address says whether a sheet is open. Closing it goes back to the address without it, and until
-the browser is there, the sheet stays so that nothing can be tapped too early.
+{-| The address says whether a sheet is open. Closing one goes back in the history, which takes a moment.
+Until then the sheet stays, so that a tap does not land on what is under it.
 -}
 type Sheet
     = NoSheet
@@ -85,7 +84,7 @@ type Msg
     | FilterMsg FilterSheet.Msg
     | WorkoutListMsg WorkoutList.Msg
     | WorkoutPicked Workout
-    | WorkoutsMsg Workouts.Msg
+    | BriefingMsg Briefing.Msg
     | TodayMsg Today.Msg
     | TimerMsg Timer.Msg
     | LibraryMsg Library.Msg
@@ -125,7 +124,7 @@ init flags url key =
                 , today = Today.init
                 , filterSheet = FilterSheet.init
                 , workoutList = WorkoutList.init
-                , workouts = Workouts.init
+                , briefing = Briefing.init
                 , timer = Timer.init
                 , library = Library.init
                 , clock = Nothing
@@ -137,7 +136,7 @@ init flags url key =
     ( model
     , Cmd.batch
         [ if Route.hasSheet url then
-            -- There may be nothing to go back to when it closes.
+            -- As after a reload. There may be nothing to go back to when the sheet closes, so it does not open.
             Nav.replaceUrl key (Route.toHref (Route.fromUrl url))
 
           else
@@ -191,7 +190,7 @@ update msg model =
                             ( False, _ ) ->
                                 NoSheet
 
-                            -- Nav.back also tells the old address, before the browser has left it.
+                            -- Nav.back first reports the address it is leaving. That does not open the sheet again.
                             ( True, SheetClosing ) ->
                                 SheetClosing
 
@@ -224,12 +223,12 @@ update msg model =
         WorkoutPicked workout ->
             ( model, Nav.pushUrl model.key (Route.toHref (Route.Workout workout.id)) )
 
-        WorkoutsMsg workoutsMsg ->
+        BriefingMsg briefingMsg ->
             let
-                ( workouts, effect ) =
-                    Workouts.update workoutsMsg model.workouts
+                ( briefing, effect ) =
+                    Briefing.update briefingMsg model.briefing
             in
-            performWorkouts effect { model | workouts = workouts }
+            performBriefing effect { model | briefing = briefing }
 
         TodayMsg todayMsg ->
             ( { model | today = Today.update todayMsg model.today }, Cmd.none )
@@ -372,19 +371,19 @@ performWorkoutList effect model =
             updateFilter FilterSheet.Cleared model
 
 
-performWorkouts : Workouts.Effect -> Model -> ( Model, Cmd Msg )
-performWorkouts effect model =
+performBriefing : Briefing.Effect -> Model -> ( Model, Cmd Msg )
+performBriefing effect model =
     case effect of
-        Workouts.NoEffect ->
+        Briefing.NoEffect ->
             ( model, Cmd.none )
 
-        Workouts.OpenSheet ->
+        Briefing.OpenSheet ->
             openSheet model
 
-        Workouts.CloseSheet ->
+        Briefing.CloseSheet ->
             closeSheet model
 
-        Workouts.StartClock attempts ->
+        Briefing.StartClock attempts ->
             startClock (Clock.runBlocks attempts) model
 
 
@@ -436,7 +435,7 @@ view model =
     }
 
 
-{-| Lies over the screen. The two that go through the workouts share one filter.
+{-| Today and the list of workouts share one filter.
 -}
 viewSheet : Model -> Html Msg
 viewSheet model =
@@ -459,15 +458,13 @@ viewSheet model =
 
         Route.Workout id ->
             Workouts.Library.find id
-                |> Maybe.map (\workout -> Workouts.viewSheet wikiLinks workout model.workouts |> Html.map WorkoutsMsg)
+                |> Maybe.map (\workout -> Briefing.viewSheet wikiLinks workout model.briefing |> Html.map BriefingMsg)
                 |> Maybe.withDefault (Html.text "")
 
         _ ->
             Html.text ""
 
 
-{-| What every screen has beside its title, except the clock.
--}
 viewCorners : Model -> Html Msg
 viewCorners { route, filterSheet } =
     if route == Route.Clock then
@@ -530,14 +527,14 @@ viewScreen model =
 
         Route.Workout id ->
             Workouts.Library.find id
-                |> Maybe.map (\workout -> Workouts.viewBriefing wikiLinks workout model.workouts |> Html.map WorkoutsMsg)
+                |> Maybe.map (\workout -> Briefing.viewBriefing wikiLinks workout model.briefing |> Html.map BriefingMsg)
                 |> Maybe.withDefault viewNotFound
 
         Route.Import ->
             Import.view wikiLinks
 
         Route.Library ->
-            Library.view wiki model.library |> Html.map LibraryMsg
+            Library.view Wiki.Library.contents model.library |> Html.map LibraryMsg
 
         Route.Exercise id ->
             Exercises.Library.find id
@@ -548,11 +545,11 @@ viewScreen model =
             Timer.view wikiLinks model.timer |> Html.map TimerMsg
 
         Route.Wiki ->
-            Wiki.viewIntroduction wiki
+            Wiki.viewIntroduction Wiki.Library.contents
 
         Route.Article id ->
             Wiki.Library.find id
-                |> Maybe.map (Wiki.viewArticle wiki)
+                |> Maybe.map (Wiki.viewArticle Wiki.Library.contents)
                 |> Maybe.withDefault viewNotFound
 
         Route.Clock ->
@@ -573,15 +570,7 @@ viewScreen model =
 
 wikiLinks : Links Route
 wikiLinks =
-    Contents.links wiki
-
-
-wiki : Contents
-wiki =
-    { introduction = Wiki.Examples.introduction
-    , sections = Wiki.Library.sections
-    , exercises = Exercises.Library.all
-    }
+    Contents.links Wiki.Library.contents
 
 
 viewNotFound : Html msg

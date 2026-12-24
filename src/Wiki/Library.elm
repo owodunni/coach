@@ -1,4 +1,4 @@
-module Wiki.Library exposing (all, find, sections)
+module Wiki.Library exposing (all, contents, find)
 
 import Clock.Timeline as Timeline exposing (Cue(..), Phase(..))
 import Exercises.Equipment as Equipment exposing (Equipment(..))
@@ -6,6 +6,7 @@ import Exercises.Exercise exposing (Exercise, Skill(..), Substitute(..))
 import Exercises.Library as Exercises
 import Timer.Format exposing (Format(..))
 import Wiki.Article as Article exposing (Article, Section)
+import Wiki.Contents exposing (Contents)
 import Wiki.Examples as Examples
 import Wiki.Glossary as Glossary
 import Wiki.Parts exposing (Parts, anyNumber, both, called, endOneOf, endRecord, field, inWords, knownAs, madeWith, notShown, numberOf, one, oneOf, oneOrMore, optional, or, record, secondsOf, with)
@@ -24,6 +25,14 @@ import Workouts.Workout exposing (Company(..), Workout)
 all : List Article
 all =
     List.concatMap .articles sections
+
+
+contents : Contents
+contents =
+    { introduction = Examples.introduction
+    , sections = sections
+    , exercises = Exercises.all
+    }
 
 
 find : String -> Maybe Article

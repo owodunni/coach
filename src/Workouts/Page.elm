@@ -20,7 +20,8 @@ import Wiki.Word as Word
 import Wiki.WordFor as WordFor
 import Workouts.Attempt as Attempt exposing (Attempt, Change, Rating(..))
 import Workouts.Block as Block exposing (Block)
-import Workouts.Prescription as Prescription exposing (Overview(..), Prescription, Row)
+import Workouts.Prescription as Prescription exposing (Prescription)
+import Workouts.Rounds as Rounds
 import Workouts.Workout as Workout exposing (Company(..), Workout)
 
 
@@ -74,11 +75,11 @@ update msg model =
             ( model, CloseSheet )
 
         StartPressed workout ->
-            ( model, StartClock (startAttempts workout model.changes |> NonEmpty.map .attempt) )
+            ( model, StartClock (planBlocks workout model.changes |> NonEmpty.map .attempt) )
 
 
-startAttempts : Workout -> Changes -> NonEmpty Planned
-startAttempts workout changes =
+planBlocks : Workout -> Changes -> NonEmpty Planned
+planBlocks workout changes =
     let
         plan : Int -> Block -> Planned
         plan number block =
@@ -102,7 +103,7 @@ viewBriefing links workout model =
     let
         planned : NonEmpty Planned
         planned =
-            startAttempts workout model.changes
+            planBlocks workout model.changes
     in
     Screen.viewWithActions
         [ viewRatingBar links (NonEmpty.map .attempt planned)
@@ -142,7 +143,7 @@ viewTotalAndNeeds links workout =
                     []
 
                 WithPartner ->
-                    [ LinkedText.viewWord links (Word.definition Glossary.company) "With a partner" ]
+                    [ LinkedText.viewWord links (Word.definition Glossary.company) (Workout.companyName workout.company) ]
     in
     case total ++ equipment ++ company of
         [] ->
@@ -157,6 +158,10 @@ viewBlock links attempt =
     let
         { kind, prescription } =
             attempt.block
+
+        withChanges : Prescription
+        withChanges =
+            Attempt.prescriptionWithChanges attempt
     in
     Html.section [ Attr.class "flex flex-col gap-2" ]
         [ Html.div [ Attr.class "flex flex-col" ]
@@ -166,46 +171,13 @@ viewBlock links attempt =
                 ]
             , Html.p [ Attr.class "text-ink-soft" ] (LinkedText.view links (Format.explain prescription.format))
             ]
-        , viewRounds (Attempt.prescriptionWithChanges attempt)
-        ]
-
-
-viewRounds : Prescription -> Html msg
-viewRounds prescription =
-    Html.div [ Attr.class "flex flex-col gap-3" ]
-        [ case Prescription.overview prescription of
-            EveryRound rows ->
-                viewRows rows
-
-            RoundByRound rounds ->
-                Html.div [ Attr.class "flex flex-col gap-3" ] (NonEmpty.toList rounds |> List.indexedMap viewNumberedRound)
-        , if Prescription.startsOver prescription then
+        , Rounds.view RowList.amountLinks withChanges
+        , if Prescription.startsOver withChanges then
             Html.p [ Attr.class "text-ink-soft" ] [ Html.text "Then start over." ]
 
           else
             Html.text ""
         ]
-
-
-viewNumberedRound : Int -> List Row -> Html msg
-viewNumberedRound index rows =
-    Html.div [ Attr.class "flex flex-col gap-1" ]
-        [ Html.h3 [ Attr.class "font-label" ] [ Html.text ("Round " ++ String.fromInt (index + 1)) ]
-        , viewRows rows
-        ]
-
-
-viewRows : List Row -> Html msg
-viewRows =
-    List.map
-        (\row ->
-            { amount = row.amount
-            , name = row.exercise.name
-            , detail = Prescription.rowDetail row
-            , href = Route.toHref (Route.Exercise row.exercise.id)
-            }
-        )
-        >> RowList.amountLinks
 
 
 viewRatingBar : Links Route -> NonEmpty Attempt -> Html Msg
@@ -273,7 +245,7 @@ definitionOf rating =
 viewSheet : Links Route -> Workout -> Model -> Html Msg
 viewSheet links workout { changes } =
     Sheet.view { title = "Change an exercise", corner = Html.text "", onClose = ChangingDone }
-        ((case startAttempts workout changes of
+        ((case planBlocks workout changes of
             ( only, [] ) ->
                 explainRating links (Attempt.rating only.attempt) :: viewChoices only changes
 
@@ -308,16 +280,16 @@ viewChoicesOfBlock links ({ attempt } as planned) changes =
 
 
 viewChoices : Planned -> Changes -> List (Html Msg)
-viewChoices { attempt, toPlace } chosen =
+viewChoices { attempt, toPlace } changes =
     Attempt.changeableExercises attempt.block
-        |> List.map (\( exercise, options ) -> viewChoice (toPlace exercise) exercise options chosen)
+        |> List.map (\( exercise, options ) -> viewChoice (toPlace exercise) exercise options changes)
 
 
 viewChoice : Place -> Exercise -> List Change -> Changes -> Html Msg
-viewChoice place exercise options chosen =
+viewChoice place exercise options changes =
     Choice.view
         { title = Html.text exercise.name
         , options =
             (( "As prescribed", Nothing ) :: List.map (\change -> ( Attempt.changeName change, Just change )) options)
-                |> List.map (\( label, change ) -> { label = label, chosen = Dict.get place chosen == change, onPress = ChangeChosen place change })
+                |> List.map (\( label, change ) -> { label = label, chosen = Dict.get place changes == change, onPress = ChangeChosen place change })
         }

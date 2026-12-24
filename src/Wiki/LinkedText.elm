@@ -27,7 +27,7 @@ moving anything.
 viewWord : Links Route -> Definition -> String -> Html msg
 viewWord links { title } shownAs =
     Links.find title links
-        |> Maybe.map (\route -> viewLink [ Attr.class "py-2.5" ] route shownAs)
+        |> Maybe.map (\route -> viewLink [ Attr.class "py-3.5" ] route shownAs)
         |> Maybe.withDefault (Html.text shownAs)
 
 

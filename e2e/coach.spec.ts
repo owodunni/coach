@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openFilters, startClock } from "./actions.ts";
 import { skip } from "./clockTime.ts";
 
 test("goes from the workout of the day to the clock and back", async ({
@@ -9,7 +10,7 @@ test("goes from the workout of the day to the clock and back", async ({
     page.getByRole("heading", { name: "Workout of the day" }),
   ).toBeVisible();
   await page.getByRole("link", { name: "Start workout" }).click();
-  await page.getByRole("button", { name: "Start the clock" }).click();
+  await startClock(page);
   await expect(page.getByRole("heading", { name: "Get ready" })).toBeVisible();
   await expect(page.getByRole("navigation")).toBeHidden();
   await page.getByRole("button", { name: "Stop" }).click();
@@ -78,7 +79,7 @@ for (const { address, open, name } of [
 
 test("a sheet does not open by itself after a reload", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Filters" }).click();
+  await openFilters(page);
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.reload();
   await expect(
@@ -167,7 +168,7 @@ for (const address of ["/", "/workouts"]) {
     page,
   }) => {
     await page.goto(address);
-    await page.getByRole("button", { name: "Filters" }).click();
+    await openFilters(page);
     for (const [name, article] of Object.entries({
       "Time you have": "filter",
       "Equipment you have": "equipment",
@@ -184,7 +185,7 @@ test("keeps your score while you read about it in the wiki", async ({
 }) => {
   await page.clock.install();
   await page.goto("/workouts/cindy");
-  await page.getByRole("button", { name: "Start the clock" }).click();
+  await startClock(page);
   await skip(page, 60_000);
   await expect(page.getByRole("link")).toHaveCount(0);
   await page.getByRole("button", { name: "Round done" }).click();

@@ -7,7 +7,6 @@ import Library.Entry as Entry exposing (Entry, Topic(..))
 import Route
 import Set
 import Test exposing (Test)
-import Wiki.Examples
 import Wiki.Library
 
 
@@ -55,7 +54,7 @@ suite =
 
 entries : List Entry
 entries =
-    Entry.all { introduction = Wiki.Examples.introduction, sections = Wiki.Library.sections, exercises = Exercises.Library.all }
+    Entry.all Wiki.Library.contents
 
 
 exercise : String -> String -> Entry

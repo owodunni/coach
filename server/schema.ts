@@ -1,5 +1,7 @@
+import { type SQL, sql } from "drizzle-orm";
 import {
   type AnySQLiteColumn,
+  check,
   index,
   integer,
   sqliteTable,
@@ -14,9 +16,16 @@ export type Collection = (typeof collections)[number];
 const statuses = ["active", "retired"] as const;
 export type Status = (typeof statuses)[number];
 
+/** Written out, because a table cannot be made with parameters. */
+function oneOf(column: AnySQLiteColumn, values: readonly string[]): SQL {
+  const list = values.map((value) => `'${value}'`).join(", ");
+  return sql`${column} IN (${sql.raw(list)})`;
+}
+
 /**
- * What `server/migrations/` makes, for the types of the queries. The triggers that keep
- * what is published are only there, because Drizzle has no word for them.
+ * A ledger: what is written here stays. A correction is a new version, never a change.
+ * The triggers that keep it so are only in `server/migrations/`, because Drizzle has no
+ * word for them.
  */
 export const publications = sqliteTable(
   "publications",
@@ -54,9 +63,13 @@ export const versions = sqliteTable(
   (table) => [
     unique().on(table.collection, table.id, table.version),
     index("versions_by_publication").on(table.publication),
+    check("a_known_collection", oneOf(table.collection, collections)),
+    check("a_known_status", oneOf(table.status, statuses)),
+    check("content_is_json", sql`json_valid(${table.content})`),
   ],
 );
 
+/** Only the hash of each key, so that a copy of the database opens nothing. */
 export const keys = sqliteTable("keys", {
   name: text("name").primaryKey(),
   hash: text("hash").notNull().unique(),

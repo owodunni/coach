@@ -1,0 +1,339 @@
+{
+  "id": "cadfe465-c035-4ff3-831b-210f43edb1dd",
+  "prevIds": ["44cd8046-5d34-48be-b072-6a474a695ca4"],
+  "version": "7",
+  "dialect": "sqlite",
+  "ddl": [
+    {
+      "name": "keys",
+      "entityType": "tables"
+    },
+    {
+      "name": "publications",
+      "entityType": "tables"
+    },
+    {
+      "name": "versions",
+      "entityType": "tables"
+    },
+    {
+      "table": "keys",
+      "name": "name",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "keys",
+      "name": "hash",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "keys",
+      "name": "created_at",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "keys",
+      "name": "revoked_at",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "publications",
+      "name": "position",
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": true,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "publications",
+      "name": "id",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "publications",
+      "name": "published_at",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "publications",
+      "name": "published_by",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "publications",
+      "name": "description",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "publications",
+      "name": "reverses",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "publications",
+      "name": "idempotency_key",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "publications",
+      "name": "fingerprint",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "versions",
+      "name": "position",
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": true,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "versions",
+      "name": "publication",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "versions",
+      "name": "collection",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "versions",
+      "name": "id",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "versions",
+      "name": "version",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "versions",
+      "name": "status",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "versions",
+      "name": "content",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "publications",
+      "name": "publications_by_day",
+      "columns": [
+        {
+          "value": "published_by",
+          "isExpression": false
+        },
+        {
+          "value": "published_at",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "origin": "manual",
+      "entityType": "indexes"
+    },
+    {
+      "table": "versions",
+      "name": "versions_by_publication",
+      "columns": [
+        {
+          "value": "publication",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "origin": "manual",
+      "entityType": "indexes"
+    },
+    {
+      "table": "publications",
+      "name": "fk_publications_reverses_publications_id_fk",
+      "columns": ["reverses"],
+      "tableTo": "publications",
+      "columnsTo": ["id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "nameExplicit": false,
+      "entityType": "fks"
+    },
+    {
+      "table": "versions",
+      "name": "fk_versions_publication_publications_id_fk",
+      "columns": ["publication"],
+      "tableTo": "publications",
+      "columnsTo": ["id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "nameExplicit": false,
+      "entityType": "fks"
+    },
+    {
+      "table": "keys",
+      "name": "keys_pk",
+      "columns": ["name"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "table": "publications",
+      "name": "publications_pk",
+      "columns": ["position"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "table": "versions",
+      "name": "versions_pk",
+      "columns": ["position"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "table": "publications",
+      "name": "publications_published_by_idempotency_key_unique",
+      "columns": ["published_by", "idempotency_key"],
+      "nameExplicit": false,
+      "entityType": "uniques"
+    },
+    {
+      "table": "versions",
+      "name": "versions_collection_id_version_unique",
+      "columns": ["collection", "id", "version"],
+      "nameExplicit": false,
+      "entityType": "uniques"
+    },
+    {
+      "table": "keys",
+      "name": "keys_hash_unique",
+      "columns": ["hash"],
+      "nameExplicit": false,
+      "entityType": "uniques"
+    },
+    {
+      "table": "publications",
+      "name": "publications_id_unique",
+      "columns": ["id"],
+      "nameExplicit": false,
+      "entityType": "uniques"
+    },
+    {
+      "table": "publications",
+      "name": "publications_reverses_unique",
+      "columns": ["reverses"],
+      "nameExplicit": false,
+      "entityType": "uniques"
+    },
+    {
+      "table": "versions",
+      "name": "a_known_collection",
+      "value": "\"collection\" IN ('exercises', 'blocks', 'workouts')",
+      "entityType": "checks"
+    },
+    {
+      "table": "versions",
+      "name": "a_known_status",
+      "value": "\"status\" IN ('active', 'retired')",
+      "entityType": "checks"
+    },
+    {
+      "table": "versions",
+      "name": "content_is_json",
+      "value": "json_valid(\"content\")",
+      "entityType": "checks"
+    }
+  ],
+  "renames": []
+}

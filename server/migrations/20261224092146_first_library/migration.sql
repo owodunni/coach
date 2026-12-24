@@ -1,7 +1,7 @@
 -- The library that the app came with when it moved to the server.
 INSERT INTO publications (id, published_at, published_by, description, reverses, idempotency_key, fingerprint)
 VALUES ('pub_first', '2026-12-23T00:00:00.000Z', 'migration', 'The library that the app came with', NULL, 'first', '');
-
+--> statement-breakpoint
 INSERT INTO versions (publication, collection, id, version, status, content) VALUES
   ('pub_first', 'exercises', 'air-squat', 1, 'active', '{"id":"air-squat","name":"Air squats","equipment":[],"summary":"Sit down between your hips and stand up tall.","steps":["Stand with your feet shoulder-width apart, toes slightly out.","Send your hips back and down, keeping your heels on the floor and your chest up.","Go below parallel, then stand until your hips are fully open."],"skills":[],"scalings":[],"substitutes":[]}'),
   ('pub_first', 'exercises', 'push-up', 1, 'active', '{"id":"push-up","name":"Push-ups","equipment":[],"summary":"Chest to the floor and back up in one straight line.","steps":["Start in a plank with your hands just outside your shoulders.","Lower until your chest touches the floor, elbows close to your body.","Press up without letting your hips sag."],"skills":[],"scalings":["on your knees"],"substitutes":[]}'),

@@ -21,8 +21,7 @@ In a folder, each layer is a file that asks only the one below:
 
 `keys/` has no routes of its own: `authenticate.ts` guards those of the others. `api.ts`
 and `services.ts` put the features together. `schema.ts` describes the tables, which
-refer to each other, for Drizzle. `migrations/` makes them, by hand because Drizzle
-cannot describe a trigger. A test compares the two.
+refer to each other, and Drizzle writes the [migrations](#change-a-table) from it.
 
 The web app downloads the library with Hono's client, which gets the address from the
 type of the routes. What comes back is read by Elm, which cannot use TypeScript's types.
@@ -171,15 +170,28 @@ unless `cloudflare.config.ts` has the id. For each of them:
 
 ```sh
 pnpm exec cf d1 create --name <name>                                  # prints its id
-pnpm exec cf d1 migrations apply <database-id> --dir server/migrations
+pnpm run migration:apply <database-id>
 pnpm run key:new claude-code                                          # and run what it prints
 ```
 
-Give the key to Claude Code as a network secret for the host, never in a chat. A new
-migration has to be applied by hand too, before the code that needs it is on main.
+Give the key to Claude Code as a network secret for the host, never in a chat.
 
 Until a database is set up, `/v1/library` fails and the app keeps the library it has.
 That is also how `pnpm run dev` starts.
+
+### Change a table
+
+1. Change `server/schema.ts`.
+2. `pnpm run migration:new --name <what-it-adds>` writes the SQL to `server/migrations/`.
+   For what Drizzle has no word for, such as a trigger, add `--custom` and write it
+   yourself.
+3. `pnpm run migration:apply <database-id>`, for both databases, before the code that
+   needs it is on main.
+
+A test fails when the schema has something that no migration makes, and when a migration
+does more than add. For some changes, such as a new check on a column, Drizzle copies a
+table and drops the old one. That passes by the triggers and removes them, so find a way
+that adds: a new column or a new table. Never change a migration that has been applied.
 
 ### On the phone
 

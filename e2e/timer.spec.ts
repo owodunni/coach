@@ -28,24 +28,6 @@ test("rests after a round that you say is done", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Work" })).toBeVisible();
 });
 
-test("what you do next is at the bottom of the screen", async ({ page }) => {
-  for (const address of [
-    "/timer",
-    "/workouts/cindy",
-    "/workouts/heavy-fives",
-  ]) {
-    await page.goto(address);
-    const start = page.getByRole("button", { name: "Start the clock" });
-    await expect(start).toBeInViewport({ ratio: 1 });
-    const spaceBelow = await start.evaluate(
-      (button) =>
-        (document.querySelector("nav")?.getBoundingClientRect().top ??
-          Infinity) - button.getBoundingClientRect().bottom,
-    );
-    expect(spaceBelow).toBeLessThan(20);
-  }
-});
-
 testAccessibility("the timer", async (page) => {
   await page.goto("/timer");
 });

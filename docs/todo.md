@@ -86,7 +86,8 @@ The screen is there but switched off.
 - **Test updates on a phone.** Check that Coach:
   - updates by itself after a merge to main
   - opens a preview from the link in a pull request
-  - goes back to the old web app when a new one does not start
+  - goes back to the old web app when a new one does not start, also when Android
+    recreates the screen without ending the app
   - asks you to install a new APK when the native code changed
 - **Publish on Google Play**: store page, privacy policy, and a check of the
   rules on downloaded code.

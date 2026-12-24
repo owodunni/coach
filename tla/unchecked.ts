@@ -1,8 +1,9 @@
 // Finds what a spec defines but no configuration checks: a promise that TLC skips
 // without a word, or a step that is missing from Next.
-import { readdirSync, readFileSync } from "node:fs";
+import { globSync, readFileSync } from "node:fs";
+import { basename, dirname } from "node:path";
 
-/** The files of `specs/`: their names and what is in them. */
+/** The files of one folder, where TLC looks: their names and what is in them. */
 export type Files = Readonly<Record<string, string>>;
 
 /** Top-level definitions start a line. Those inside a LET are indented. */
@@ -22,8 +23,10 @@ function wordsIn(text: string): string[] {
   return (
     text
       .replace(/"[^"\n]*"/g, "")
-      // `WF_vars(Step)` and `[Next]_vars` use `vars`.
-      .replace(/\b[WS]F_|(?<=[\]>])_/g, " ")
+      // Fairness does not make a step happen: only `Next` does.
+      .replace(/\b[WS]F_(\w+|<<[^>]*>>)\((?:[^()]|\([^()]*\))*\)/g, " $1 ")
+      // `[Next]_vars` uses `vars`.
+      .replace(/(?<=[\]>])_/g, " ")
       .match(/[A-Za-z_]\w*/g) ?? []
   );
 }
@@ -93,17 +96,19 @@ export function uncheckedDefinitions(files: Files): string[] {
 }
 
 if (import.meta.main) {
-  const folder = import.meta.dirname;
-  const unchecked = uncheckedDefinitions(
-    Object.fromEntries(
-      readdirSync(folder)
-        .filter((file) => /\.(tla|cfg)$/.test(file))
-        .map((file) => [file, readFileSync(`${folder}/${file}`, "utf8")]),
-    ),
+  const paths = globSync("{src,src-tauri/src}/**/*.{tla,cfg}").sort();
+  const unchecked = [...new Set(paths.map(dirname))].flatMap((folder) =>
+    uncheckedDefinitions(
+      Object.fromEntries(
+        paths
+          .filter((path) => dirname(path) === folder)
+          .map((path) => [basename(path), readFileSync(path, "utf8")]),
+      ),
+    ).map((definition) => `${folder}/${definition}`),
   );
   if (unchecked.length > 0) {
     process.stderr.write(
-      `No configuration in specs/ checks these. Add a promise to a .cfg, a step to Next, or remove it:\n${unchecked.join("\n")}\n`,
+      `No configuration checks these. Add a promise to a .cfg, a step to Next, or remove it:\n${unchecked.join("\n")}\n`,
     );
     process.exitCode = 1;
   }

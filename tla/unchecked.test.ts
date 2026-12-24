@@ -14,7 +14,7 @@ Close ==
     shut == FALSE
   IN open' = shut
 Next == Open("Close") \\/ Close
-Spec == Init /\\ [][Next]_vars /\\ WF_steps(Next)
+Spec == Init /\\ [][Next]_vars /\\ WF_steps(Next) /\\ SF_<<open>>(Close)
 TypeOK == open \\in BOOLEAN
 ====
 `;

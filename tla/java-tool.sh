@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Prints where a jar is, after downloading it the first time.
-#   specs/java-tool.sh <file name> <address> <SHA-256>
+#   tla/java-tool.sh <file name> <address> <SHA-256>
 set -euo pipefail
 name=$1 address=$2 checksum=$3
 

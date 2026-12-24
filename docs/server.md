@@ -32,7 +32,8 @@ The APK comes with a copy of the web app, so it always starts, also without a ne
    to the one before. It may only have been closed too early, so the app downloads it
    again for one more try, unless there is a newer one.
 
-`specs/Updates.tla` checks these rules in every order that things can happen.
+[Updates.tla](../src/Builds/Updates.tla) is a small model of these rules, checked in every
+order that its steps can happen. It is not the code: change them together.
 
 A new APK is only needed when `src-tauri/` changed. The app then says so, with a link to
 download it. Until you install it, you keep the newest web app that your APK can run:

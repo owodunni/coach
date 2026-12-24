@@ -15,6 +15,8 @@ const installed = `install_update ${bundle.toString("base64")}`;
 interface Shell {
   readonly apkPreview?: string;
   readonly debugApk?: boolean;
+  /** A command that fails. */
+  readonly failing?: string;
   /** A command that answers only after `answerHeld`. */
   readonly held?: string;
   readonly link?: string;
@@ -81,6 +83,9 @@ async function openInApp(page: Page, shell: Shell = {}): Promise<void> {
             args?.signed === undefined ? command : `${command} ${args.signed}`,
           );
           sessionStorage.setItem("calls", JSON.stringify(calls));
+          if (command === shell.failing) {
+            return Promise.reject(new Error(command));
+          }
           return (command === shell.held ? held : Promise.resolve()).then(() =>
             answers[command]?.(),
           );
@@ -281,6 +286,53 @@ test("leaves a preview only after it has confirmed its start", async ({
   await expect(async () => {
     expect(await calls(page)).toContain("show_installed");
   }).toPass({ timeout: 5000 });
+});
+
+test("opens a preview only after its own start is confirmed", async ({
+  page,
+}) => {
+  await serve(page, `${preview}/bundle.signed`, bundle);
+  await openInApp(page, { opened: ["fix-timer"], held: "confirm_started" });
+  await openSettings(page);
+  const downloaded = page.waitForResponse(`${preview}/bundle.signed`);
+  await page.getByRole("button", { name: "fix-timer", exact: true }).click();
+  await (await downloaded).finished();
+  await page.evaluate(() => fetch("/build.json"));
+  const start = `start_preview ${bundle.toString("base64")}`;
+  expect(await calls(page)).toContain("confirm_started");
+  expect(await calls(page)).not.toContain(start);
+
+  await page.evaluate(() => {
+    (window as unknown as { answerHeld: () => void }).answerHeld();
+  });
+  await expect(async () => {
+    expect(await calls(page)).toContain(start);
+  }).toPass({ timeout: 5000 });
+});
+
+test("can leave a preview that failed to confirm its start", async ({
+  page,
+}) => {
+  await runPreview(page);
+  await openInApp(page, { preview: "fix-timer", failing: "confirm_started" });
+  await openSettings(page);
+  await page.getByRole("button", { name: "Leave the preview" }).click();
+  await expect(async () => {
+    expect(await calls(page)).toContain("show_installed");
+  }).toPass({ timeout: 5000 });
+});
+
+test("says so when a preview cannot be opened because the start failed", async ({
+  page,
+}) => {
+  await serve(page, `${preview}/bundle.signed`, bundle);
+  await openInApp(page, { opened: ["fix-timer"], failing: "confirm_started" });
+  await openSettings(page);
+  await page.getByRole("button", { name: "fix-timer", exact: true }).click();
+  await expect(page.getByText("Could not open the preview")).toBeVisible();
+  expect(await calls(page)).not.toContain(
+    `start_preview ${bundle.toString("base64")}`,
+  );
 });
 
 test("leaves a preview once when tapped twice", async ({ page }) => {

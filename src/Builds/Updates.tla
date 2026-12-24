@@ -5,7 +5,9 @@
 (* and the page is src/Builds/updates.ts.                                  *)
 (*                                                                         *)
 (* Left out: signatures, NATIVE_API_VERSION, new APKs, and the debug APK,  *)
-(* which asks before it updates.                                           *)
+(* which asks before it updates. Also a start that Rust fails to confirm,  *)
+(* and Android clearing the cache, where the files are: a broken build may *)
+(* then be tried again.                                                    *)
 (***************************************************************************)
 EXTENDS Naturals
 

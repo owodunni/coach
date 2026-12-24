@@ -82,7 +82,7 @@ src/
 src-tauri/src/      the Android shell; builds.rs picks the web app to run
 server/             the Worker with the library, and the migrations of its database
   <feature>/        routes.ts, logic.ts and repository.ts, each a layer
-.cloudflare/        names previews, and signs the web build for the app
+.cloudflare/        deploys, names previews, and signs the web build for the app
 tests/              mirrors src/: src/A/B.elm is tested by tests/A/BTest.elm;
                     UI/ is tested through the pages that use it
 tla/                checks and formats the TLA+ specs, which sit beside the code they
@@ -128,7 +128,8 @@ e2e/                what someone using the app sees, one spec per feature;
 - The server is grouped by feature too. In a feature, `routes.ts` asks `logic.ts`, and
   that asks `repository.ts`; a lint rule keeps it so. Use what Hono comes with before you
   write middleware, Zod for what a request must look like, and Drizzle for every query.
-  To change a table, change `server/schema.ts` and run `pnpm run migration:new`.
+  To change a table, change `server/schema.ts` and run `pnpm run migration:new`. A push
+  applies it, so never change a migration that was pushed.
 - No check compares the two sides of a port. Change the Elm module, its `.ts` file
   and `elm.d.ts` together, and try it in the app.
 - Split a module when it holds a second concept, not when it gets long.

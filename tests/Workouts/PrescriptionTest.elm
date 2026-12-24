@@ -29,6 +29,11 @@ suite =
                 ( ( fiveDeadliftsAt 60 40, [] ), [ ( fiveDeadliftsAt 70 50, [] ) ] )
                     |> amounts
                     |> Expect.equal [ [ ( "5", "Deadlifts", "60/40 kg" ) ], [ ( "5", "Deadlifts", "70/50 kg" ) ] ]
+        , Test.test "writes half kilos only where there are any" <|
+            \() ->
+                ( ( fiveDeadliftsAt 22.5 15, [] ), [] )
+                    |> amounts
+                    |> Expect.equal [ [ ( "5", "Deadlifts", "22.5/15 kg" ) ] ]
         , Test.test "keeps rounds apart when only some have a load" <|
             \() ->
                 ( ( Set.reps 5 Exercises.deadlift, [] ), [ ( Set.reps 3 Exercises.deadlift |> Set.lifting Heavy, [] ) ] )
@@ -52,7 +57,7 @@ suite =
         ]
 
 
-fiveDeadliftsAt : Int -> Int -> Set
+fiveDeadliftsAt : Float -> Float -> Set
 fiveDeadliftsAt men women =
     Set.reps 5 Exercises.deadlift |> Set.lifting (Kilograms { men = men, women = women })
 

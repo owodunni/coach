@@ -193,9 +193,9 @@ viewLoad onChange load =
             , { label = "In kg", chosen = load /= Nothing && load /= Just Heavy, onPress = onChange (Just (Kilograms { men = 20, women = 15 })) }
             ]
 
-        weight : String -> (Int -> { men : Int, women : Int }) -> Int -> Html msg
+        weight : String -> (Float -> { men : Float, women : Float }) -> Float -> Html msg
         weight label toWeights =
-            viewNumber label String.fromInt (List.range 1 150 ++ List.map ((*) 5) (List.range 31 60)) (toWeights >> Kilograms >> Just >> onChange)
+            viewNumber label String.fromFloat weightsToChoose (toWeights >> Kilograms >> Just >> onChange)
     in
     viewSideBySide
         (Select.view { label = "Load", options = options }
@@ -211,9 +211,19 @@ viewLoad onChange load =
         )
 
 
+{-| Half kilos only where dumbbells and plates come in them: 2.5, 7.5, 12.5.
+-}
+weightsToChoose : List Float
+weightsToChoose =
+    List.sort
+        (List.map toFloat (List.range 1 150 ++ List.map ((*) 5) (List.range 31 60))
+            ++ List.map (\fives -> toFloat fives * 5 + 2.5) (List.range 0 29)
+        )
+
+
 {-| Also offers the number it has now, which someone else may have chosen.
 -}
-viewNumber : String -> (Int -> String) -> List Int -> (Int -> msg) -> Int -> Html msg
+viewNumber : String -> (number -> String) -> List number -> (number -> msg) -> number -> Html msg
 viewNumber label show numbers onChange current =
     Select.view
         { label = label

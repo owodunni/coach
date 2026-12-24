@@ -26,12 +26,16 @@ not to decorate it.
 4. **Run it:**
 
    ```sh
+   pnpm run format:specs                            # lay out every spec
    pnpm run test:specs                              # every spec, in short
    specs/check.sh Updates.cfg                       # one, with TLC's own output
    specs/check.sh Updates.cfg -coverage 1           # how often each step happened
    specs/check.sh Updates.cfg -workers 1            # surely the shortest trace
    specs/check.sh Updates.cfg -deadlock             # a design that may just end
    ```
+
+   `pnpm run lint:specs-unchecked` finds what no configuration checks: a promise you
+   forgot to list, which TLC skips without a word, or a step missing from `Next`.
 
 5. **Read the trace as a story** when a promise breaks: who did what, in which order.
    Then decide which one is wrong: the design, the promise, or the model. Never loosen
@@ -58,6 +62,8 @@ not to decorate it.
 - Safety ("never") goes in `INVARIANTS`, or as `[][...]_vars` in `PROPERTIES`. Liveness
   ("in the end", `~>` or `<>`) goes in `PROPERTIES` and needs fairness: `WF_vars` for a
   step that stays possible, `SF_vars` for one that comes and goes.
+- Give each `CONSTANT` and `VARIABLE` with a comment its own declaration. The formatter
+  moves comments inside a list to the wrong line.
 - Name actions and promises with our words and the names in the code.
 
 ## What a pass does not mean

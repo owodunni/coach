@@ -11,12 +11,16 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
+import android.text.format.DateUtils
+import android.widget.RemoteViews
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 import app.tauri.plugin.Channel
 import app.tauri.plugin.JSObject
+import kotlin.math.abs
 
 /**
  * Android slows the web app down when it is not on the screen, but not a service with a
@@ -118,24 +122,52 @@ class ClockService : Service() {
     )
   }
 
-  private fun notification(reading: Reading, isTicking: Boolean): Notification =
-    NotificationCompat.Builder(this, CHANNEL)
+  private fun notification(reading: Reading, isTicking: Boolean): Notification {
+    val colour = getColor(
+      when (reading.phase) {
+        "work" -> R.color.work
+        "rest" -> R.color.rest
+        else -> R.color.get_ready
+      }
+    )
+    val content = { layout: Int ->
+      RemoteViews(packageName, layout).apply {
+        setInt(R.id.clock, "setBackgroundColor", colour)
+        setTextViewText(R.id.title, reading.title)
+        setTextViewText(R.id.detail, reading.detail)
+        showTime(reading, isTicking)
+      }
+    }
+    return     NotificationCompat.Builder(this, CHANNEL)
       .setSmallIcon(R.drawable.ic_clock)
       .setContentTitle(reading.title)
       .setContentText(reading.detail)
-      .setStyle(NotificationCompat.BigTextStyle().bigText(reading.detail))
+      .setStyle(NotificationCompat.DecoratedCustomViewStyle())
+      .setCustomContentView(content(R.layout.clock_small))
+      .setCustomBigContentView(content(R.layout.clock_large))
+      .setColor(colour)
+      .setColorized(true)
       .setContentIntent(openApp())
       .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
       .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
       .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
       .setOngoing(true)
       .setOnlyAlertOnce(true)
-      .setShowWhen(isTicking)
-      .setUsesChronometer(isTicking)
-      .setChronometerCountDown(reading.countsDown)
-      .setWhen(reading.zero)
+      .setShowWhen(false)
       .addAction(if (isTicking) press("Pause", "pause") else press("Resume", "resume"))
       .build()
+  }
+
+  private fun RemoteViews.showTime(reading: Reading, isTicking: Boolean) {
+    // The app rounds a countdown up, and a Chronometer rounds it down.
+    val zero = if (reading.countsDown) reading.zero + 999 else reading.zero
+    val sinceBoot = SystemClock.elapsedRealtime() - System.currentTimeMillis()
+    setChronometerCountDown(R.id.time, reading.countsDown)
+    setChronometer(R.id.time, zero + sinceBoot, null, isTicking)
+    if (!isTicking) {
+      setTextViewText(R.id.time, DateUtils.formatElapsedTime(abs(reading.from - zero) / 1000))
+    }
+  }
 
   private fun openApp(): PendingIntent? =
     packageManager.getLaunchIntentForPackage(packageName)

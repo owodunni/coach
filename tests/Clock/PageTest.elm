@@ -177,7 +177,7 @@ suite =
                     |> Expect.all
                         [ press PausePressed
                             >> Page.notification Nothing
-                            >> Expect.equal (Just (Notification.Paused { title = "Paused", detail = "Work · 1:05 · 3 rounds left" }))
+                            >> pausedShows [ "Paused · Work", "3 rounds left", "1:05" ]
                         , press (tickAt 9999) >> Page.notification Nothing >> Expect.equal Nothing
                         ]
         , Test.test "the bar and the phone say what to do in this round, and after a rest" <|
@@ -199,7 +199,7 @@ suite =
                         working
                             |> press PausePressed
                             |> Page.notification Nothing
-                            |> Expect.equal (Just (Notification.Paused { title = "Paused", detail = "Work · 0:20 · 15 Thrusters · 2 rounds left" }))
+                            |> pausedShows [ "Paused · Work", "15 Thrusters · 2 rounds left", "0:20" ]
                     ]
                     ()
         , Test.test "the phone keeps what it shows until the first tick" <|
@@ -235,6 +235,16 @@ suite =
                     ]
                     model
         ]
+
+
+pausedShows : List String -> Maybe Notification -> Expect.Expectation
+pausedShows expected notification =
+    case notification of
+        Just (Notification.Paused { from, title, detail, zero, countsDown }) ->
+            [ title, detail, Format.clockTime (secondsAt (Time.posixToMillis from) zero countsDown) ] |> Expect.equal expected
+
+        _ ->
+            Expect.fail "The clock is not paused."
 
 
 secondsAt : Int -> Time.Posix -> Bool -> Int

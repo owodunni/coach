@@ -80,9 +80,10 @@ test("follows a press on the notification", async ({ page }) => {
   await skip(page, 70_000);
   await phone.press("pause");
   await expect(page.getByRole("button", { name: "Resume" })).toBeVisible();
-  await expect
-    .poll(phone.shown)
-    .toMatchObject({ endsAt: null, readings: [{ title: "Paused" }] });
+  await expect.poll(phone.shown).toMatchObject({
+    endsAt: null,
+    readings: [{ phase: "work", title: "Paused · Work" }],
+  });
   await phone.press("resume");
   await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
   await expect.poll(phone.shown).toMatchObject({ endsAt: expect.any(Number) });

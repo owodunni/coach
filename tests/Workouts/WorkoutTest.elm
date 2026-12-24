@@ -1,6 +1,6 @@
 module Workouts.WorkoutTest exposing (suite)
 
-import Exercises.Equipment exposing (Equipment(..))
+import Exercises.EquipmentLibrary as Equipment
 import Exercises.Library as Exercises
 import Expect
 import Fuzz
@@ -22,7 +22,7 @@ suite =
                 workout ( strength, [ metcon ] )
                     |> Expect.all
                         [ Workout.totalSeconds >> Expect.equal (20 * 60)
-                        , Workout.equipment >> Expect.equal [ JumpRope, Barbell ]
+                        , Workout.equipment >> Expect.equal [ Equipment.barbell, Equipment.jumpRope ]
                         ]
         , Test.fuzz Fuzzers.workout "uses the exercises of all its blocks, and no others" <|
             \found ->

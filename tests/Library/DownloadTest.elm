@@ -1,5 +1,6 @@
 module Library.DownloadTest exposing (suite)
 
+import Exercises.EquipmentLibrary as Equipment
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Json
 import Exercises.Library
@@ -9,7 +10,7 @@ import Fuzzers
 import Json.Decode as Decode
 import Json.Encode as Encode exposing (Value)
 import Library.Collection as Collection exposing (Collection, Items)
-import Library.Download as Download
+import Library.Download as Download exposing (Read)
 import Test exposing (Test)
 import Workouts.Json
 import Workouts.Library
@@ -20,13 +21,13 @@ suite =
     Test.describe "Library.Download"
         [ Test.test "the library that the app comes with survives being sent" <|
             \() ->
-                sent { exercises = Exercises.Library.all, blocks = Workouts.Library.blocks, workouts = Workouts.Library.all }
-                    |> Download.read
+                sent { equipment = Equipment.all, exercises = Exercises.Library.all, blocks = Workouts.Library.blocks, workouts = Workouts.Library.all }
+                    |> read
                     |> Expect.equal (Ok { collection = everything, problems = [] })
         , Test.fuzz (Fuzzers.block (Fuzz.oneOfValues Exercises.Library.all)) "any block survives being sent" <|
             \block ->
-                sent { exercises = Exercises.Library.all, blocks = [ block ], workouts = [] }
-                    |> Download.read
+                sent { equipment = Equipment.all, exercises = Exercises.Library.all, blocks = [ block ], workouts = [] }
+                    |> read
                     |> Result.map (.collection >> .blocks)
                     |> Expect.equal (Ok [ block ])
         , Test.test "leaves out what it cannot read, and keeps the others" <|
@@ -34,13 +35,13 @@ suite =
                 library
                     [ item "plank" False (exercise "plank" []), item "odd" False [ ( "name", Encode.string "Odd" ) ] ]
                     [ item "rows" False [] ]
-                    |> Download.read
+                    |> read
                     |> Result.map (\{ collection, problems } -> ( List.map .id collection.exercises, List.map .id problems ))
                     |> Expect.equal (Ok ( [ "plank" ], [ "odd", "rows" ] ))
         , Test.test "finds a skill further down the list" <|
             \() ->
                 library [ item "toes-to-bar" False (exercise "toes-to-bar" [ "knee-raise" ]), item "knee-raise" False (exercise "knee-raise" []) ] []
-                    |> Download.read
+                    |> read
                     |> Result.map .problems
                     |> Expect.equal (Ok [])
         , Test.test "leaves out exercises that need each other, or one that is missing" <|
@@ -51,32 +52,65 @@ suite =
                     , item "third" False (exercise "third" [ "missing" ])
                     ]
                     []
-                    |> Download.read
+                    |> read
                     |> Result.map (\{ collection, problems } -> ( List.map .id collection.exercises, List.map .id problems ))
                     |> Expect.equal (Ok ( [], [ "one", "other", "third" ] ))
         , Test.test "finds a retired exercise, but does not list it" <|
             \() ->
                 library [ item "plank" True (exercise "plank" []) ] []
-                    |> Download.read
+                    |> read
                     |> Result.map (.collection >> (\collection -> ( collection.exercises, Collection.findExercise "plank" collection |> Maybe.map .id )))
                     |> Expect.equal (Ok ( [], Just "plank" ))
+        , Test.test "reads exercises from before the library had equipment" <|
+            \() ->
+                library [ item "pull-up" False (exercise "pull-up" [] |> needing "pull-up-bar") ] []
+                    |> read
+                    |> Result.map (\{ collection } -> ( collection.equipment, List.concatMap .equipment collection.exercises ))
+                    |> Expect.equal (Ok ( Equipment.all, [ Equipment.pullUpBar ] ))
+        , Test.test "reads equipment that the app did not know, and leaves out what needs any that is missing" <|
+            \() ->
+                Encode.object
+                    [ ( "equipment"
+                      , Encode.list identity
+                            [ item "yoke" False [ ( "name", Encode.string "Yoke" ), ( "group", Encode.string "oddObjects" ) ]
+                            , item "odd" False [ ( "name", Encode.string "Odd" ), ( "group", Encode.string "from the future" ) ]
+                            ]
+                      )
+                    , ( "exercises"
+                      , Encode.list identity
+                            [ item "yoke-carry" False (exercise "Yoke carry" [] |> needing "yoke")
+                            , item "odd-carry" False (exercise "Odd carry" [] |> needing "odd")
+                            ]
+                      )
+                    , ( "blocks", Encode.list identity [] )
+                    , ( "workouts", Encode.list identity [] )
+                    ]
+                    |> read
+                    |> Result.map (\{ collection, problems } -> ( List.map .id collection.equipment, List.map .id collection.exercises, List.map .id problems ))
+                    |> Expect.equal (Ok ( [ "yoke" ], [ "yoke-carry" ], [ "odd", "odd-carry" ] ))
         , Test.test "refuses a number that would keep the clock busy forever" <|
             \() ->
-                Encode.encode 0 (sent { exercises = Exercises.Library.all, blocks = Workouts.Library.blocks, workouts = Workouts.Library.all })
+                Encode.encode 0 (sent { equipment = Equipment.all, exercises = Exercises.Library.all, blocks = Workouts.Library.blocks, workouts = Workouts.Library.all })
                     |> String.replace "\"seconds\":1200" "\"seconds\":1200000000"
                     |> Decode.decodeString Decode.value
-                    |> Result.andThen Download.read
+                    |> Result.andThen read
                     |> Result.map (.problems >> List.map .id >> List.member "cindy")
                     |> Expect.equal (Ok True)
         ]
 
 
+read : Value -> Result Decode.Error Read
+read =
+    Download.read { knownBefore = Equipment.all }
+
+
 everything : Collection
 everything =
-    { exercises = List.filter (hasSkills >> not) Exercises.Library.all ++ List.filter hasSkills Exercises.Library.all
+    { equipment = Equipment.all
+    , exercises = List.filter (hasSkills >> not) Exercises.Library.all ++ List.filter hasSkills Exercises.Library.all
     , blocks = Workouts.Library.blocks
     , workouts = Workouts.Library.all
-    , retired = { exercises = [], blocks = [], workouts = [] }
+    , retired = { equipment = [], exercises = [], blocks = [], workouts = [] }
     }
 
 
@@ -110,9 +144,10 @@ exercise name skills =
 {-| As the server sends it: its own columns are beside those of the item.
 -}
 sent : Items -> Value
-sent { exercises, blocks, workouts } =
+sent { equipment, exercises, blocks, workouts } =
     Encode.object
-        [ ( "exercises", Encode.list (Exercises.Json.encode >> withColumns) exercises )
+        [ ( "equipment", Encode.list (Exercises.Json.encodeEquipment >> withColumns) equipment )
+        , ( "exercises", Encode.list (Exercises.Json.encode >> withColumns) exercises )
         , ( "blocks", Encode.list (Workouts.Json.encodeBlock >> withColumns) blocks )
         , ( "workouts", Encode.list (Workouts.Json.encode >> withColumns) workouts )
         ]
@@ -124,3 +159,15 @@ withColumns content =
         |> Result.withDefault []
         |> (::) ( "retired", Encode.bool False )
         |> Encode.object
+
+
+needing : String -> List ( String, Value ) -> List ( String, Value )
+needing equipment =
+    List.map
+        (\( field, value ) ->
+            if field == "equipment" then
+                ( field, Encode.list Encode.string [ equipment ] )
+
+            else
+                ( field, value )
+        )

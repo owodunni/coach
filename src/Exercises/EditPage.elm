@@ -1,10 +1,9 @@
 module Exercises.EditPage exposing (Effect(..), Model, Msg(..), blank, init, update, view)
 
-import Exercises.Equipment as Equipment exposing (Equipment)
+import Exercises.Equipment exposing (Equipment)
 import Exercises.Exercise as Exercise exposing (Exercise, Skill(..), Substitute(..))
 import Html exposing (Html)
 import Route exposing (Route)
-import UI.Choice as Choice
 import UI.DeleteButton as DeleteButton
 import UI.Picker as Picker
 import UI.SaveButton as SaveButton
@@ -28,7 +27,6 @@ type alias Model =
 
 type Msg
     = Changed Exercise
-    | EquipmentToggled Equipment
     | StepsTyped String
     | ScalingsTyped String
     | SavePressed
@@ -65,21 +63,6 @@ update msg ({ exercise } as model) =
         Changed changed ->
             ( { model | exercise = changed }, NoEffect )
 
-        EquipmentToggled item ->
-            ( { model
-                | exercise =
-                    { exercise
-                        | equipment =
-                            if List.member item exercise.equipment then
-                                List.filter ((/=) item) exercise.equipment
-
-                            else
-                                exercise.equipment ++ [ item ]
-                    }
-              }
-            , NoEffect
-            )
-
         StepsTyped steps ->
             ( { model | steps = steps }, NoEffect )
 
@@ -112,8 +95,8 @@ lines =
     String.lines >> List.map String.trim >> List.filter ((/=) "")
 
 
-view : Links Route -> { title : String, canDelete : Bool, usedBy : List String } -> { offered : List Exercise, known : List Exercise } -> Model -> Html Msg
-view links { title, canDelete, usedBy } { offered, known } { exercise, steps, scalings, isAskingToDelete } =
+view : Links Route -> { title : String, canDelete : Bool, usedBy : List String } -> { equipment : List Equipment, offered : List Exercise, known : List Exercise } -> Model -> Html Msg
+view links { title, canDelete, usedBy } { equipment, offered, known } { exercise, steps, scalings, isAskingToDelete } =
     let
         toChooseFrom : List Exercise
         toChooseFrom =
@@ -123,7 +106,11 @@ view links { title, canDelete, usedBy } { offered, known } { exercise, steps, sc
         withChosen chosen =
             List.filter (\{ id } -> not (List.any (.id >> (==) id) toChooseFrom)) chosen ++ toChooseFrom
 
-        toOption : Exercise -> { id : String, name : String }
+        equipmentToChooseFrom : List Equipment
+        equipmentToChooseFrom =
+            List.filter (\{ id } -> not (List.any (.id >> (==) id) equipment)) exercise.equipment ++ equipment
+
+        toOption : { a | id : String, name : String } -> { id : String, name : String }
         toOption { id, name } =
             { id = id, name = name }
 
@@ -143,12 +130,12 @@ view links { title, canDelete, usedBy } { offered, known } { exercise, steps, sc
         (Html.text title)
         [ TextField.view { label = "Name", value = exercise.name, onInput = \name -> Changed { exercise | name = name } }
         , TextField.view { label = "What it is, in short", value = exercise.summary, onInput = \summary -> Changed { exercise | summary = summary } }
-        , Choice.view
+        , Picker.view
             { title = LinkedText.viewWord links (Word.definition Glossary.equipment) "Equipment"
-            , options =
-                Equipment.all
-                    |> List.map (\item -> { label = Equipment.name item, chosen = List.member item exercise.equipment, onPress = EquipmentToggled item })
+            , label = "Add equipment"
+            , onChange = \chosen -> Changed { exercise | equipment = List.filter (\{ id } -> List.member id chosen) equipmentToChooseFrom }
             }
+            { chosen = List.map .id exercise.equipment, options = List.map toOption equipmentToChooseFrom }
         , TextField.viewLines { label = "Steps", value = steps, onInput = StepsTyped }
         , TextField.viewLines { label = "Scalings", value = scalings, onInput = ScalingsTyped }
         , Picker.view

@@ -1,7 +1,8 @@
 module Wiki.Library exposing (all, contents, find)
 
 import Clock.Timeline as Timeline exposing (Cue(..), Phase(..))
-import Exercises.Equipment as Equipment exposing (Equipment(..))
+import Exercises.Equipment as Equipment exposing (Equipment, Group(..))
+import Exercises.EquipmentLibrary as EquipmentLibrary
 import Exercises.Exercise exposing (Exercise, Skill(..), Substitute(..))
 import Exercises.Library as Exercises
 import Timer.Format exposing (Format(..))
@@ -14,6 +15,7 @@ import Wiki.Picture exposing (Picture(..))
 import Workouts.Attempt exposing (Attempt, Change(..), Rating(..))
 import Workouts.Block exposing (Block, Company(..), Kind(..), MainKind(..))
 import Workouts.BlockResult exposing (BlockResult)
+import Workouts.Favourites as Favourites
 import Workouts.Filter exposing (Filter, TimeLimit(..))
 import Workouts.Library
 import Workouts.Prescription exposing (Prescription)
@@ -31,6 +33,7 @@ contents : Contents
 contents =
     { introduction = Examples.introduction
     , sections = sections
+    , equipment = EquipmentLibrary.all
     , exercises = Exercises.all
     }
 
@@ -204,35 +207,14 @@ theExercise =
             |> endRecord
         )
     , Article.about Glossary.equipment
-        (oneOf
-            (\barbell box dumbbells jumpRope kettlebell pullUpBar value ->
-                case value of
-                    Barbell ->
-                        barbell
-
-                    Box ->
-                        box
-
-                    Dumbbells ->
-                        dumbbells
-
-                    JumpRope ->
-                        jumpRope
-
-                    Kettlebell ->
-                        kettlebell
-
-                    PullUpBar ->
-                        pullUpBar
-            )
-            |> or (called (Equipment.name Barbell))
-            |> or (called (Equipment.name Box))
-            |> or (called (Equipment.name Dumbbells))
-            |> or (called (Equipment.name JumpRope))
-            |> or (called (Equipment.name Kettlebell))
-            |> or (called (Equipment.name PullUpBar))
-            |> endOneOf
+        (record Equipment
+            |> field .id notShown
+            |> field .name (called "Name")
+            |> field .group equipmentGroup
+            |> endRecord
         )
+    , Article.about Glossary.favourite
+        (madeWith Favourites.fromIds |> with (anyNumber equipmentById))
     , Article.about Glossary.skill
         (madeWith Skill |> with (one Glossary.exercise))
         |> Article.withPicture (WaysToFit Exercises.toesToBar)
@@ -457,7 +439,7 @@ aroundTheWorkout =
     , Article.about Glossary.filter
         (record Filter
             |> field .time timeLimit
-            |> field .equipment (anyNumber (one Glossary.equipment))
+            |> field .equipment (anyNumber equipmentById)
             |> field .company (one Glossary.company)
             |> endRecord
         )
@@ -498,3 +480,34 @@ timeLimit =
         |> or (called "As much time as it takes")
         |> or (called "The minutes you have")
         |> endOneOf
+
+
+equipmentGroup : Parts Group
+equipmentGroup =
+    oneOf
+        (\freeWeights barsAndRings machines oddObjects value ->
+            case value of
+                FreeWeights ->
+                    freeWeights
+
+                BarsAndRings ->
+                    barsAndRings
+
+                Machines ->
+                    machines
+
+                OddObjects ->
+                    oddObjects
+        )
+        |> or (called (Equipment.groupName FreeWeights))
+        |> or (called (Equipment.groupName BarsAndRings))
+        |> or (called (Equipment.groupName Machines))
+        |> or (called (Equipment.groupName OddObjects))
+        |> endOneOf
+
+
+{-| A filter and your favourites only know its id, but an athlete sees the equipment itself.
+-}
+equipmentById : Parts String
+equipmentById =
+    called "Equipment" |> knownAs Glossary.equipment

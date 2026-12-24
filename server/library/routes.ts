@@ -7,11 +7,18 @@ import { z } from "zod";
 import type { Environment } from "../api.ts";
 import { mayDelete, mayWrite } from "../keys.ts";
 import { problem } from "../problem.ts";
-import { type Collection, companies, type Draft, kinds } from "./logic.ts";
+import {
+  type Collection,
+  companies,
+  type Draft,
+  equipmentGroups,
+  kinds,
+} from "./logic.ts";
 
 const texts = z.array(z.string());
 const item = { name: z.string(), retired: z.boolean().default(false) };
 
+const equipment = z.strictObject({ ...item, group: z.enum(equipmentGroups) });
 /** What is in a prescription, and whether the ids exist, is for `src/Library/Check.elm`. */
 const exercise = z.strictObject({
   ...item,
@@ -116,6 +123,7 @@ export const libraryRoutes = new Hono<Environment>()
         "Cache-Control": "public, no-cache",
       }),
   )
+  .route("/equipment", itemRoutes("equipment", equipment))
   .route("/exercises", itemRoutes("exercises", exercise))
   .route("/blocks", itemRoutes("blocks", block))
   .route("/workouts", itemRoutes("workouts", workout));

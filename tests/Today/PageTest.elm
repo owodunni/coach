@@ -1,7 +1,7 @@
 module Today.PageTest exposing (suite)
 
 import Date
-import Exercises.Equipment as Equipment
+import Exercises.EquipmentLibrary as Equipment
 import Exercises.Library as Exercises
 import Expect
 import Fuzzers
@@ -15,6 +15,7 @@ import Timer.Format exposing (Format(..))
 import Today.Page as Page
 import Wiki.Links as Links
 import Workouts.Block exposing (Block, Company(..), Kind(..), MainKind(..))
+import Workouts.Favourites as Favourites
 import Workouts.Filter exposing (Filter, init)
 import Workouts.Prescription exposing (Prescription)
 import Workouts.Set as Set
@@ -63,7 +64,7 @@ suite =
                     |> Query.count (Expect.equal 0)
         , Test.fuzz Fuzzers.workout "every exercise leads to how it is done" <|
             \workout ->
-                view (Just { init | equipment = Equipment.all }) [ { workout | blocks = NonEmpty.map (\block -> { block | company = Solo }) workout.blocks } ] Page.init
+                view (Just { init | equipment = List.map .id Equipment.all }) [ { workout | blocks = NonEmpty.map (\block -> { block | company = Solo }) workout.blocks } ] Page.init
                     |> Expect.all
                         (Workout.exercises workout
                             |> List.map (\{ id } -> Query.has [ Selector.attribute (Html.Attributes.href ("/exercises/" ++ id)) ])
@@ -154,5 +155,5 @@ alternating =
 
 view : Maybe Filter -> List Workout -> Page.Model -> Query.Single Page.Msg
 view filter workouts model =
-    Page.view (Links.fromNames []) (Date.fromRataDie 1) filter { workouts = workouts, blocks = [ { airSquats | id = "1", name = "First" }, { airSquats | id = "2", name = "Second" } ] } model
+    Page.view (Links.fromNames []) (Date.fromRataDie 1) { filter = filter, favourites = Favourites.none } { workouts = workouts, blocks = [ { airSquats | id = "1", name = "First" }, { airSquats | id = "2", name = "Second" } ] } model
         |> Query.fromHtml

@@ -1,14 +1,16 @@
-port module Library.Storage exposing (Saved, decodeSaved, downloads, failures, readDownload, saveChoices, saveLibrary, saveOwn)
+port module Library.Storage exposing (Saved, decodeSaved, downloads, failures, readDownload, saveChoices, saveFilter, saveLibrary, saveOwn)
 
 {-| `Library/storage.ts` is the other side of these ports.
 -}
 
+import Exercises.Equipment exposing (Equipment)
 import Json.Decode as Decode exposing (Decoder)
 import Json.Encode exposing (Value)
 import Library.Collection exposing (Collection)
 import Library.Download as Download
 import Library.Own as Own exposing (Own)
 import Today.Choices as Choices exposing (Choices)
+import Workouts.SavedFilter as SavedFilter exposing (SavedFilter)
 
 
 {-| What was saved before. Your own are missing when they are there but cannot be read: then
@@ -18,6 +20,7 @@ type alias Saved =
     { library : Maybe Collection
     , own : Maybe Own
     , choices : Maybe Choices
+    , filter : Maybe SavedFilter
     }
 
 
@@ -30,11 +33,12 @@ port libraryDownloads : (Value -> msg) -> Sub msg
 port saveFailures : (() -> msg) -> Sub msg
 
 
-decodeSaved : Value -> Saved
-decodeSaved saved =
-    { library = field "library" Decode.value saved |> Maybe.andThen readDownload
+decodeSaved : { knownBefore : List Equipment } -> Value -> Saved
+decodeSaved before saved =
+    { library = field "library" Decode.value saved |> Maybe.andThen (readDownload before)
     , own = field "own" Own.decoder saved
     , choices = field "choices" Choices.decoder saved
+    , filter = field "filter" SavedFilter.decoder saved
     }
 
 
@@ -45,10 +49,10 @@ field name decoder =
 
 {-| Nothing for a library without any workout that this app can read: the one it has is better.
 -}
-readDownload : Value -> Maybe Collection
-readDownload download =
+readDownload : { knownBefore : List Equipment } -> Value -> Maybe Collection
+readDownload before download =
     field "library" Decode.value download
-        |> Maybe.andThen (Download.read >> Result.toMaybe)
+        |> Maybe.andThen (Download.read before >> Result.toMaybe)
         |> Maybe.map .collection
         |> Maybe.andThen
             (\collection ->
@@ -83,3 +87,8 @@ saveOwn own =
 saveChoices : Choices -> Cmd msg
 saveChoices choices =
     save { name = "choices", content = Choices.encode choices }
+
+
+saveFilter : SavedFilter -> Cmd msg
+saveFilter filter =
+    save { name = "filter", content = SavedFilter.encode filter }

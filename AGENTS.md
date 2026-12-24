@@ -111,7 +111,7 @@ e2e/                what someone using the app sees, one spec per feature;
   `Clock.Timeline` is cut there.
 - `NonEmpty` is for lists that make no sense when empty, such as the sets of a round.
 - To add to the library, send it to the server (`docs/server.md`). `Workouts/Library.elm` and
-  `Exercises/Library.elm` are what a new install starts with. When you change those, add a new exercise or piece of equipment to the `all`
+  `Exercises/Library.elm` are, with `Exercises/EquipmentLibrary.elm`, what a new install starts with. When you change those, add a new exercise or piece of equipment to the `all`
   list beside it too; the compiler finds the rest, also for a new format or kind
   of block.
 - Make impossible states impossible: a custom type instead of several flags,
@@ -123,7 +123,7 @@ e2e/                what someone using the app sees, one spec per feature;
 - The library in the database has to stay readable: when `Workouts/Json.elm` or
   `Exercises/Json.elm` changes, read the old form too. Released apps read what is
   published, and your own workouts are saved in it.
-- The server's tables are our words: one for exercises, one for blocks, one for workouts.
+- The server's tables are our words: one for equipment, one for exercises, one for blocks, one for workouts.
   `routes.ts` asks `logic.ts`, and that asks `repository.ts`; a lint rule keeps it so.
   Keep what only one file uses in that file. Use what Hono comes with before you
   write middleware, Zod for what a request must look like, and Drizzle for every query.

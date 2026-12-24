@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { testAccessibility } from "./accessibility.ts";
-import { openFilters } from "./actions.ts";
+import { openFilters, unfoldEquipment } from "./actions.ts";
 
 test("the filter decides which workout you get", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-01-01T12:00:00"));
@@ -54,6 +54,30 @@ test("gives another workout, and starts over when the filter changes", async ({
   });
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(workout).toHaveText(first);
+});
+
+test("remembers your equipment and favourites, which come first", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await openFilters(page);
+  await unfoldEquipment(page, "Free weights");
+  await page.getByRole("checkbox", { name: "Dumbbells" }).click();
+  await page.getByRole("button", { name: "Favourite: Kettlebell" }).click();
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Filters, 2" })).toBeVisible();
+  await page.getByRole("button", { name: "Compose a new workout" }).click();
+  await expect(
+    page.getByRole("main").getByRole("link", { name: /Kettlebell|Goblet/ }),
+  ).not.toHaveCount(0);
+
+  await openFilters(page);
+  await unfoldEquipment(page, "Free weights");
+  for (const name of ["Dumbbells", "Kettlebell"])
+    await expect(page.getByRole("checkbox", { name })).toBeChecked();
+  await expect(
+    page.getByRole("button", { name: "Favourite: Kettlebell" }),
+  ).toHaveAttribute("aria-pressed", "true");
 });
 
 test("leads from an exercise of the workout to how it is done", async ({
@@ -131,7 +155,8 @@ testAccessibility("today", async (page) => {
 testAccessibility("choosing a filter", async (page) => {
   await page.goto("/");
   await openFilters(page);
-  await page.getByRole("button", { name: "Barbell" }).click();
+  await unfoldEquipment(page, "Free weights");
+  await page.getByRole("checkbox", { name: "Barbell" }).click();
 });
 
 testAccessibility("a filter that nothing fits", async (page) => {

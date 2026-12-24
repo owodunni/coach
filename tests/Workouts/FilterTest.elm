@@ -1,6 +1,6 @@
 module Workouts.FilterTest exposing (suite)
 
-import Exercises.Equipment as Equipment
+import Exercises.EquipmentLibrary as Equipment
 import Expect
 import Fuzz
 import Fuzzers
@@ -17,7 +17,7 @@ suite =
                 if Filter.matches chosen workout then
                     Expect.all
                         [ \() -> Workout.company workout |> Expect.equal chosen.company
-                        , \() -> Workout.equipment workout |> List.filter (\item -> not (List.member item chosen.equipment)) |> Expect.equal []
+                        , \() -> Workout.equipment workout |> List.filter (\{ id } -> not (List.member id chosen.equipment)) |> Expect.equal []
                         , \() ->
                             case chosen.time of
                                 Minutes minutes ->
@@ -30,22 +30,29 @@ suite =
 
                 else
                     Expect.pass
-        , Test.fuzz2 (Fuzz.oneOfValues Equipment.all) Fuzzers.filter "toggling equipment twice changes nothing" <|
-            \item chosen ->
-                Filter.toggleEquipment item (Filter.toggleEquipment item chosen)
-                    |> .equipment
-                    |> List.map Equipment.name
-                    |> List.sort
-                    |> Expect.equal (List.sort (List.map Equipment.name chosen.equipment))
+        , Test.fuzz2 (Fuzz.oneOfValues Equipment.all) Fuzzers.filter "equipment you do not have any more leaves the rest, and nothing is there twice" <|
+            \{ id } chosen ->
+                chosen
+                    |> Filter.setEquipment [ id ] True
+                    |> Filter.setEquipment [ id ] True
+                    |> Expect.all
+                        [ .equipment >> List.filter ((==) id) >> Expect.equal [ id ]
+                        , Filter.setEquipment [ id ] False >> .equipment >> Expect.equal (List.filter ((/=) id) chosen.equipment)
+                        ]
         , Test.fuzz (Fuzz.oneOfValues Equipment.all) "counts and describes only what you chose" <|
             \item ->
-                Filter.toggleEquipment item { init | time = Minutes 10 }
+                Filter.setEquipment [ item.id, "gone" ] True { init | time = Minutes 10 }
                     |> Expect.all
-                        [ Filter.choiceCount >> Expect.equal 2
-                        , Filter.describe >> Expect.equal ("10 min · " ++ Equipment.name item ++ " · Just me")
+                        [ Filter.choiceCount Equipment.all >> Expect.equal 2
+                        , Filter.describe Equipment.all >> Expect.equal ("10 min · " ++ item.name ++ " · Just me")
                         ]
+        , Test.test "only counts the equipment when there is much of it" <|
+            \() ->
+                Filter.setEquipment (List.map .id Equipment.all) True init
+                    |> Filter.describe Equipment.all
+                    |> Expect.equal ("Any time · " ++ String.fromInt (List.length Equipment.all) ++ " kinds of equipment · Just me")
         , Test.test "starts out without a choice" <|
             \() ->
-                ( Filter.choiceCount init, Filter.describe init )
+                ( Filter.choiceCount Equipment.all init, Filter.describe Equipment.all init )
                     |> Expect.equal ( 0, "Any time · No equipment · Just me" )
         ]

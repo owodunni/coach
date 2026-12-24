@@ -1,5 +1,6 @@
 module Library.Collection exposing (Collection, Items, blockUsers, brokenBy, exerciseUsers, findBlock, findExercise, findWorkout, known, withOwn)
 
+import Exercises.Equipment exposing (Equipment)
 import Exercises.Exercise as Exercise exposing (Exercise)
 import NonEmpty
 import Workouts.Block exposing (Block)
@@ -8,7 +9,8 @@ import Workouts.Workout as Workout exposing (Workout)
 
 
 type alias Items =
-    { exercises : List Exercise
+    { equipment : List Equipment
+    , exercises : List Exercise
     , blocks : List Block
     , workouts : List Workout
     }
@@ -17,7 +19,8 @@ type alias Items =
 {-| What is retired is for the exercises, blocks and workouts that still need it.
 -}
 type alias Collection =
-    { exercises : List Exercise
+    { equipment : List Equipment
+    , exercises : List Exercise
     , blocks : List Block
     , workouts : List Workout
     , retired : Items
@@ -27,7 +30,8 @@ type alias Collection =
 withOwn : Items -> Collection -> Collection
 withOwn own collection =
     { collection
-        | exercises = own.exercises ++ collection.exercises
+        | equipment = own.equipment ++ collection.equipment
+        , exercises = own.exercises ++ collection.exercises
         , blocks = own.blocks ++ collection.blocks
         , workouts = own.workouts ++ collection.workouts
     }
@@ -36,8 +40,9 @@ withOwn own collection =
 {-| Everything, with what is retired.
 -}
 known : Collection -> Items
-known { exercises, blocks, workouts, retired } =
-    { exercises = exercises ++ retired.exercises
+known { equipment, exercises, blocks, workouts, retired } =
+    { equipment = equipment ++ retired.equipment
+    , exercises = exercises ++ retired.exercises
     , blocks = blocks ++ retired.blocks
     , workouts = workouts ++ retired.workouts
     }

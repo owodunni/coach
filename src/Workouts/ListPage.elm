@@ -1,5 +1,6 @@
 module Workouts.ListPage exposing (Effect(..), Model, Msg, found, init, update, view)
 
+import Exercises.Equipment exposing (Equipment)
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Library.Own as Own
@@ -60,8 +61,8 @@ found filter workouts { search } =
         |> List.filter (Search.matches search)
 
 
-view : Links Route -> Maybe Filter -> List Workout -> Model -> Html Msg
-view links filter workouts model =
+view : Links Route -> List Equipment -> Maybe Filter -> List Workout -> Model -> Html Msg
+view links equipment filter workouts model =
     let
         shown : List Workout
         shown =
@@ -82,7 +83,7 @@ view links filter workouts model =
             [ Button.secondaryLink { label = "New workout", href = Route.toHref Route.NewWorkout }
             , Button.secondaryLink { label = "All blocks", href = Route.toHref Route.Blocks }
             ]
-        , viewSummary links filter (List.length shown)
+        , viewSummary links equipment filter (List.length shown)
         , if List.isEmpty shown then
             Screen.message (LinkedText.view links (nothingFound filter model))
 
@@ -93,8 +94,8 @@ view links filter workouts model =
         ]
 
 
-viewSummary : Links Route -> Maybe Filter -> Int -> Html Msg
-viewSummary links filter count =
+viewSummary : Links Route -> List Equipment -> Maybe Filter -> Int -> Html Msg
+viewSummary links equipment filter count =
     case filter of
         Nothing ->
             Html.p [ Attr.class "text-detail text-ink-soft" ] [ Html.text (Workout.countName count) ]
@@ -102,7 +103,7 @@ viewSummary links filter count =
         Just chosen ->
             Html.div [ Attr.class "-mr-2 flex items-center justify-between gap-2" ]
                 [ Html.p [ Attr.class "text-detail text-ink-soft" ]
-                    (LinkedText.view links (Workout.countName count ++ " · " ++ Filter.describe chosen))
+                    (LinkedText.view links (Workout.countName count ++ " · " ++ Filter.describe equipment chosen))
                 , Button.quiet { label = "Show all", onPress = ShowAllPressed }
                 ]
 

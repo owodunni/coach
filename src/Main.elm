@@ -12,6 +12,8 @@ import Clock.Page as Clock
 import Clock.Sound as Sound
 import Date exposing (Date)
 import Exercises.EditPage as ExerciseEditor
+import Exercises.Equipment exposing (Equipment)
+import Exercises.EquipmentLibrary
 import Exercises.Exercise as Exercise exposing (Exercise)
 import Exercises.Library
 import Exercises.Page as Exercises
@@ -146,16 +148,17 @@ init flags url key =
     let
         saved : Storage.Saved
         saved =
-            Storage.decodeSaved flags.saved
+            Storage.decodeSaved knownBefore flags.saved
 
         library : Collection
         library =
             saved.library
                 |> Maybe.withDefault
-                    { exercises = Exercises.Library.all
+                    { equipment = Exercises.EquipmentLibrary.all
+                    , exercises = Exercises.Library.all
                     , blocks = Workouts.Library.blocks
                     , workouts = Workouts.Library.all
-                    , retired = { exercises = [], blocks = [], workouts = [] }
+                    , retired = { equipment = [], exercises = [], blocks = [], workouts = [] }
                     }
 
         ( model, showRoute ) =
@@ -176,7 +179,7 @@ init flags url key =
                 , date = Nothing
                 , choices = saved.choices
                 , today = Today.init
-                , filterSheet = FilterSheet.init
+                , filterSheet = FilterSheet.init saved.filter
                 , workoutList = WorkoutList.init
                 , briefing = Briefing.init
                 , timer = Timer.init
@@ -198,6 +201,13 @@ init flags url key =
         , readDate
         ]
     )
+
+
+{-| For a library that was saved before equipment was in it.
+-}
+knownBefore : { knownBefore : List Equipment }
+knownBefore =
+    { knownBefore = Exercises.EquipmentLibrary.all }
 
 
 withOwn : Maybe Own -> Collection -> Collection
@@ -342,7 +352,7 @@ update msg model =
             ( model, Nav.back model.key 1 )
 
         LibraryDownloaded download ->
-            case Storage.readDownload download of
+            case Storage.readDownload knownBefore download of
                 Just library ->
                     ( { model | downloaded = library, links = Contents.links (wiki library) } |> withCollection (withOwn model.own library)
                     , Storage.saveLibrary download
@@ -542,7 +552,7 @@ findWorkout id collection =
             Composer.find id (Collection.known collection).blocks
 
 
-{-| Another filter starts from the day's own workout again.
+{-| Another filter, or another favourite, starts from the day's own workout again.
 -}
 updateFilter : FilterSheet.Msg -> Model -> ( Model, Cmd Msg )
 updateFilter msg model =
@@ -554,7 +564,7 @@ updateFilter msg model =
         { model
             | filterSheet = filterSheet
             , today =
-                if filterSheet.filter == model.filterSheet.filter then
+                if filterSheet.filter == model.filterSheet.filter && filterSheet.favourites == model.filterSheet.favourites then
                     model.today
 
                 else
@@ -624,6 +634,9 @@ performFilter effect model =
 
         FilterSheet.CloseSheet ->
             closeSheet model
+
+        FilterSheet.Save filter ->
+            ( model, Storage.saveFilter filter )
 
 
 performWorkoutList : WorkoutList.Effect -> Model -> ( Model, Cmd Msg )
@@ -894,6 +907,7 @@ viewSheet model =
         Route.Today ->
             FilterSheet.viewSheet model.links
                 { whenNotSet = Just Filter.init
+                , equipment = model.collection.equipment
                 , found = List.length (WorkoutOfTheDay.fitting model.filterSheet.filter (workoutsForToday model))
                 }
                 model.filterSheet
@@ -902,6 +916,7 @@ viewSheet model =
         Route.Workouts ->
             FilterSheet.viewSheet model.links
                 { whenNotSet = Nothing
+                , equipment = model.collection.equipment
                 , found = List.length (WorkoutList.found model.filterSheet.filter model.collection.workouts model.workoutList)
                 }
                 model.filterSheet
@@ -917,7 +932,7 @@ viewSheet model =
 
 
 viewCorners : Model -> Html Msg
-viewCorners { route, filterSheet } =
+viewCorners { route, filterSheet, collection } =
     if route == Route.Clock then
         Html.text ""
 
@@ -934,7 +949,7 @@ viewCorners { route, filterSheet } =
             ]
             [ Html.div [ Attr.class "absolute top-1 left-1" ]
                 [ if route == Route.Today || route == Route.Workouts then
-                    FilterSheet.viewButton filterSheet |> Html.map FilterMsg
+                    FilterSheet.viewButton collection.equipment filterSheet |> Html.map FilterMsg
 
                   else if tabOf route == Just route then
                     Html.text ""
@@ -987,11 +1002,11 @@ viewScreen model =
     case model.route of
         Route.Today ->
             model.date
-                |> Maybe.map (\date -> Today.view model.links date model.filterSheet.filter { workouts = workoutsForToday model, blocks = model.collection.blocks } model.today |> Html.map TodayMsg)
+                |> Maybe.map (\date -> Today.view model.links date { filter = model.filterSheet.filter, favourites = model.filterSheet.favourites } { workouts = workoutsForToday model, blocks = model.collection.blocks } model.today |> Html.map TodayMsg)
                 |> Maybe.withDefault (Html.text "")
 
         Route.Workouts ->
-            WorkoutList.view model.links model.filterSheet.filter model.collection.workouts model.workoutList |> Html.map WorkoutListMsg
+            WorkoutList.view model.links model.collection.equipment model.filterSheet.filter model.collection.workouts model.workoutList |> Html.map WorkoutListMsg
 
         Route.Workout id ->
             findWorkout id model.collection
@@ -1117,7 +1132,7 @@ viewExerciseEditor : { title : String, canDelete : Bool, usedBy : List String } 
 viewExerciseEditor options model =
     viewEditor model
         (model.exerciseEditor
-            |> Maybe.map (\( _, editor ) -> ExerciseEditor.view model.links options { offered = model.collection.exercises, known = (Collection.known model.collection).exercises } editor |> Html.map ExerciseEditorMsg)
+            |> Maybe.map (\( _, editor ) -> ExerciseEditor.view model.links options { equipment = model.collection.equipment, offered = model.collection.exercises, known = (Collection.known model.collection).exercises } editor |> Html.map ExerciseEditorMsg)
         )
 
 
@@ -1146,13 +1161,13 @@ viewSaveFailure couldNotSave =
 {-| Your own exercises stay out: one called “Rest” would take over a word of the wiki.
 -}
 wiki : Collection -> Contents
-wiki { exercises } =
+wiki { equipment, exercises } =
     let
         contents : Contents
         contents =
             Wiki.Library.contents
     in
-    { contents | exercises = exercises }
+    { contents | equipment = equipment, exercises = exercises }
 
 
 viewNotFound : Html msg

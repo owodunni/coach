@@ -1,6 +1,7 @@
 module Exercises.EditPageTest exposing (suite)
 
 import Exercises.EditPage as Page exposing (Effect(..), Msg(..))
+import Exercises.EquipmentLibrary as Equipment
 import Exercises.Exercise exposing (Skill(..))
 import Exercises.Library as Exercises
 import Expect
@@ -41,7 +42,7 @@ suite =
             \() ->
                 view [] (Page.init Exercises.doubleUnder)
                     |> Query.findAll [ Selector.tag "select" ]
-                    |> Query.first
+                    |> Query.index 1
                     |> Event.simulate (Event.custom "change" (Encode.object [ ( "target", Encode.object [ ( "value", Encode.string "1" ) ] ) ]))
                     |> Event.toResult
                     |> Result.map
@@ -71,5 +72,5 @@ withSteps steps exercise =
 
 view : List String -> Page.Model -> Query.Single Msg
 view usedBy model =
-    Page.view (Links.fromNames []) { title = "Edit", canDelete = True, usedBy = usedBy } { offered = List.filter (.id >> (/=) Exercises.singleUnder.id) Exercises.all, known = Exercises.all } model
+    Page.view (Links.fromNames []) { title = "Edit", canDelete = True, usedBy = usedBy } { equipment = Equipment.all, offered = List.filter (.id >> (/=) Exercises.singleUnder.id) Exercises.all, known = Exercises.all } model
         |> Query.fromHtml

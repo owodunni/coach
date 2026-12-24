@@ -59,12 +59,7 @@ arePaired one other =
 
 equipment : Block -> List Equipment
 equipment { prescription } =
-    let
-        needed : List Equipment
-        needed =
-            Prescription.allSets prescription |> List.concatMap (.exercise >> .equipment)
-    in
-    Equipment.all |> List.filter (\item -> List.member item needed)
+    Prescription.allSets prescription |> List.concatMap (.exercise >> .equipment) |> Equipment.distinct
 
 
 companyName : Company -> String
@@ -81,7 +76,7 @@ companyName company =
 -}
 needs : { equipment : List Equipment, company : Company } -> List String
 needs needed =
-    List.map Equipment.name needed.equipment
+    List.map .name needed.equipment
         ++ (case needed.company of
                 Solo ->
                     []

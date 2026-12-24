@@ -1,4 +1,4 @@
-module UI.Icon exposing (another, back, book, calendar, check, clipboard, close, down, filter, forward, gear, less, more, plus, shuffle, stopwatch, up)
+module UI.Icon exposing (another, back, book, calendar, check, clipboard, close, down, filter, fold, forward, gear, less, more, plus, shuffle, star, starred, stopwatch, unfold, up)
 
 import Html exposing (Html)
 import Html.Attributes as Attributes
@@ -54,6 +54,21 @@ shuffle =
     view "shuffle" [ line "M3 7h3c5 0 6 10 11 10h4M3 17h3c1.7 0 3-1.2 4-2.7M13 9.7C14 8.2 15.3 7 17 7h4M18 4l3 3-3 3M18 14l3 3-3 3" ]
 
 
+star : Html msg
+star =
+    view "star" [ line starPath ]
+
+
+starred : Html msg
+starred =
+    view "starred" [ Svg.path [ Attr.d starPath, Attr.fill "currentColor" ] [] ]
+
+
+starPath : String
+starPath =
+    "M12 4l2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8z"
+
+
 stopwatch : Html msg
 stopwatch =
     view "stopwatch"
@@ -65,6 +80,11 @@ stopwatch =
 filter : Html msg
 filter =
     view "filter" [ line "M4 7h11M19 7h1M4 12h3M11 12h9M4 17h7M15 17h5M15 5v4M11 10v4M15 15v4" ]
+
+
+fold : Html msg
+fold =
+    view "fold" [ line "M7.5 14.5L12 10l4.5 4.5" ]
 
 
 forward : Html msg
@@ -99,6 +119,11 @@ more =
 down : Html msg
 down =
     character "down" (Attributes.class "icon-down")
+
+
+unfold : Html msg
+unfold =
+    view "unfold" [ line "M7.5 9.5L12 14l4.5-4.5" ]
 
 
 up : Html msg

@@ -1,11 +1,12 @@
 import { asc, eq, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
-import { blocks, exercises, revision, workouts } from "../schema.ts";
+import { blocks, equipment, exercises, revision, workouts } from "../schema.ts";
 
-const tables = { exercises, blocks, workouts };
+const tables = { equipment, exercises, blocks, workouts };
 
 export interface Library {
+  readonly equipment: readonly (typeof equipment.$inferSelect)[];
   readonly exercises: readonly (typeof exercises.$inferSelect)[];
   readonly blocks: readonly (typeof blocks.$inferSelect)[];
   readonly workouts: readonly (typeof workouts.$inferSelect)[];
@@ -30,6 +31,7 @@ export class LibraryRepository {
   async read(): Promise<{ revision: number; library: Library }> {
     const [[found], ...items] = await this.#db.batch([
       this.#db.select().from(revision),
+      this.#db.select().from(equipment).orderBy(asc(equipment.position)),
       this.#db.select().from(exercises).orderBy(asc(exercises.position)),
       this.#db.select().from(blocks).orderBy(asc(blocks.position)),
       this.#db.select().from(workouts).orderBy(asc(workouts.position)),
@@ -39,7 +41,12 @@ export class LibraryRepository {
     }
     return {
       revision: found.number,
-      library: { exercises: items[0], blocks: items[1], workouts: items[2] },
+      library: {
+        equipment: items[0],
+        exercises: items[1],
+        blocks: items[2],
+        workouts: items[3],
+      },
     };
   }
 

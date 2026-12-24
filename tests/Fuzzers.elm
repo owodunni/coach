@@ -1,12 +1,13 @@
-module Fuzzers exposing (attempt, block, blocks, exercise, filter, format, prescription, workout, workoutOf, workouts)
+module Fuzzers exposing (attempt, block, blocks, exercise, favourites, filter, format, prescription, workout, workoutOf, workouts)
 
-import Exercises.Equipment as Equipment
+import Exercises.EquipmentLibrary as Equipment
 import Exercises.Exercise exposing (Exercise)
 import Fuzz exposing (Fuzzer)
 import NonEmpty exposing (NonEmpty)
 import Timer.Format exposing (Format(..))
 import Workouts.Attempt exposing (Attempt, Change(..))
 import Workouts.Block exposing (Block, Company(..), Kind(..), MainKind(..))
+import Workouts.Favourites as Favourites exposing (Favourites)
 import Workouts.Filter exposing (Filter, TimeLimit(..))
 import Workouts.Prescription exposing (Prescription, Round)
 import Workouts.Set exposing (Load(..), Set, Target(..))
@@ -139,8 +140,14 @@ filter =
     Fuzz.map3 Filter
         (Fuzz.oneOfValues [ AnyTime, Minutes 10, Minutes 20, Minutes 30 ])
         (Equipment.all
-            |> List.map (\item -> Fuzz.maybe (Fuzz.constant item))
+            |> List.map (\{ id } -> Fuzz.maybe (Fuzz.constant id))
             |> Fuzz.sequence
             |> Fuzz.map (List.filterMap identity)
         )
         (Fuzz.oneOfValues [ Solo, WithPartner ])
+
+
+favourites : Fuzzer Favourites
+favourites =
+    Fuzz.listOfLengthBetween 0 4 (Fuzz.oneOfValues Equipment.all)
+        |> Fuzz.map (List.map .id >> Favourites.fromIds)

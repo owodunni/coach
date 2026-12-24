@@ -14,7 +14,7 @@ const nothingOwn = { lastId: 0, exercises: [], blocks: [], workouts: [] };
 
 /** What was saved before, for the app to start with. */
 export async function loadSaved(): Promise<Saved> {
-  const [address, library, own, choices] = await Promise.all([
+  const [address, library, own, choices, filter] = await Promise.all([
     serverAddress().catch(() => null),
     load("library").catch(() => null),
     // Null when it cannot be read, so that Elm does not save over it.
@@ -23,22 +23,28 @@ export async function loadSaved(): Promise<Saved> {
       () => null,
     ),
     load("choices").catch(() => null),
+    load("filter").catch(() => null),
   ]);
   return {
     library: (library as Download | null)?.from === address ? library : null,
     own,
     choices,
+    filter,
   };
 }
 
 export function connectStorage(ports: Ports): void {
+  // One after the other: of two taps on the filter, the last has to be what stays.
+  let saving = Promise.resolve();
   ports.save.subscribe(({ name, content }) => {
-    save(name, JSON.stringify(content)).catch(() => {
-      // The library and today's choices can be had again.
-      if (name === "own") {
-        ports.saveFailures.send(null);
-      }
-    });
+    saving = saving
+      .then(() => save(name, JSON.stringify(content)))
+      .catch(() => {
+        // The library, today's choices and the filter can be had again.
+        if (name === "own") {
+          ports.saveFailures.send(null);
+        }
+      });
   });
   void downloadLibrary(ports);
   // Android keeps the app alive for days.

@@ -1,5 +1,6 @@
 module Workouts.ListPageTest exposing (suite)
 
+import Exercises.EquipmentLibrary as Equipment
 import Expect
 import Fuzz
 import Fuzzers
@@ -80,5 +81,5 @@ searching text =
 
 view : Maybe Filter -> String -> Query.Single Page.Msg
 view filter text =
-    Page.view (Links.fromNames []) filter Library.all (searching text)
+    Page.view (Links.fromNames []) Equipment.all filter Library.all (searching text)
         |> Query.fromHtml

@@ -91,13 +91,8 @@ uses { id } workout =
 
 
 equipment : Workout -> List Equipment
-equipment workout =
-    let
-        needed : List Equipment
-        needed =
-            exercises workout |> List.concatMap .equipment
-    in
-    Equipment.all |> List.filter (\item -> List.member item needed)
+equipment =
+    exercises >> List.concatMap .equipment >> Equipment.distinct
 
 
 {-| One block for partners is enough to need one.

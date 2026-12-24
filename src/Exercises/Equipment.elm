@@ -1,37 +1,52 @@
-module Exercises.Equipment exposing (Equipment(..), all, name)
+module Exercises.Equipment exposing (Equipment, Group(..), distinct, groupName, groups)
 
 
-type Equipment
-    = Barbell
-    | Box
-    | Dumbbells
-    | JumpRope
-    | Kettlebell
-    | PullUpBar
+type alias Equipment =
+    { id : String
+    , name : String
+    , group : Group
+    }
 
 
-all : List Equipment
-all =
-    [ PullUpBar, JumpRope, Kettlebell, Dumbbells, Barbell, Box ]
+type Group
+    = FreeWeights
+    | BarsAndRings
+    | Machines
+    | OddObjects
 
 
-name : Equipment -> String
-name equipment =
-    case equipment of
-        Barbell ->
-            "Barbell"
+groups : List Group
+groups =
+    [ FreeWeights, BarsAndRings, Machines, OddObjects ]
 
-        Box ->
-            "Plyo box"
 
-        Dumbbells ->
-            "Dumbbells"
+groupName : Group -> String
+groupName group =
+    case group of
+        FreeWeights ->
+            "Free weights"
 
-        JumpRope ->
-            "Jump rope"
+        BarsAndRings ->
+            "Bars, rings and bodyweight"
 
-        Kettlebell ->
-            "Kettlebell"
+        Machines ->
+            "Machines and cardio"
 
-        PullUpBar ->
-            "Pull-up bar"
+        OddObjects ->
+            "Sandbags and odd objects"
+
+
+{-| Each once, in the order they are first needed.
+-}
+distinct : List Equipment -> List Equipment
+distinct =
+    List.foldl
+        (\item found ->
+            if List.any (\{ id } -> id == item.id) found then
+                found
+
+            else
+                item :: found
+        )
+        []
+        >> List.reverse

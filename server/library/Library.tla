@@ -27,8 +27,9 @@ VARIABLE requests
 
 vars == << library, revision, requests >>
 
-Items == { "exercise", "block", "workout" }
-Needs(item) == CASE item = "exercise" -> {}
+Items == { "equipment", "exercise", "block", "workout" }
+Needs(item) == CASE item = "equipment" -> {}
+               [] item = "exercise" -> { "equipment" }
                [] item = "block" -> { "exercise" }
                [] item = "workout" -> { "block" }
 Readable(items) == \A item \in items: Needs(item) \subseteq items

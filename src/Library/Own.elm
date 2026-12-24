@@ -99,20 +99,21 @@ remove id =
     List.filter (Tuple.first >> (/=) id)
 
 
-{-| Your own can use the exercises and blocks of the library.
+{-| Your own can use the equipment, exercises and blocks of the library. You cannot make equipment.
 -}
 read : Items -> Own -> Items
 read library (Own own) =
     let
         exercises : List Exercise
         exercises =
-            readable Exercises.Json.decoder own.exercises |> Exercises.Json.link library.exercises
+            readable (Exercises.Json.decoder library.equipment) own.exercises |> Exercises.Json.link library.exercises
 
         blocks : List Block
         blocks =
             readable (Workouts.Json.blockDecoder (exercises ++ library.exercises)) own.blocks
     in
-    { exercises = exercises
+    { equipment = []
+    , exercises = exercises
     , blocks = blocks
     , workouts = readable (Workouts.Json.decoder (blocks ++ library.blocks)) own.workouts
     }

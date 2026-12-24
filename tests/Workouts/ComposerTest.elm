@@ -1,6 +1,6 @@
 module Workouts.ComposerTest exposing (suite)
 
-import Exercises.Equipment as Equipment
+import Exercises.EquipmentLibrary as Equipment
 import Expect
 import Fuzz exposing (Fuzzer)
 import Fuzzers
@@ -41,7 +41,7 @@ suite =
                     |> Expect.equal []
         , Test.test "builds up to strength, and has the metcon last" <|
             \() ->
-                Composer.compose 0 { time = AnyTime, equipment = Equipment.all, company = Solo } Library.blocks
+                Composer.compose 0 { time = AnyTime, equipment = List.map .id Equipment.all, company = Solo } Library.blocks
                     |> List.filter (\{ name } -> name == "Heavy deadlifts and Burpee engine")
                     |> List.head
                     |> Maybe.map (.blocks >> NonEmpty.toList >> List.map (.kind >> Block.kindName))
@@ -85,5 +85,5 @@ filter : Fuzzer Filter
 filter =
     Fuzz.map3 Filter
         (Fuzz.oneOfValues [ AnyTime, Minutes 10, Minutes 30, Minutes 60 ])
-        (Fuzz.oneOfValues [ [], Equipment.all ])
+        (Fuzz.oneOfValues [ [], List.map .id Equipment.all ])
         (Fuzz.oneOfValues [ Solo, WithPartner ])

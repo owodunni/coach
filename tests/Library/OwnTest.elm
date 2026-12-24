@@ -1,5 +1,6 @@
 module Library.OwnTest exposing (suite)
 
+import Exercises.EquipmentLibrary as Equipment
 import Exercises.Exercise exposing (Exercise, Skill(..))
 import Exercises.Library as Exercises
 import Expect
@@ -34,7 +35,7 @@ suite =
                     |> Own.saveWorkout ownWorkout
                     |> restart
                     |> Result.map (Own.read library)
-                    |> Expect.equal (Ok { exercises = [ ownExercise ], blocks = [ { block | kind = Main Metcon } ], workouts = [ ownWorkout ] })
+                    |> Expect.equal (Ok { equipment = [], exercises = [ ownExercise ], blocks = [ { block | kind = Main Metcon } ], workouts = [ ownWorkout ] })
         , Test.fuzz (Fuzz.list (Fuzz.intRange 0 5)) "an id is never given twice, also after deleting" <|
             \deletions ->
                 deletions
@@ -71,10 +72,11 @@ suite =
                     |> Expect.equal (Ok ( [], "own-8", """{"lastId":7,"exercises":[{"id":"own-7","from":"the future"}],"blocks":[],"workouts":[]}""" ))
         , Test.fuzz (Fuzzers.block (Fuzz.constant ownExercise)) "knows what still uses an exercise or a block" <|
             \block ->
-                { exercises = [ ownExercise ]
+                { equipment = []
+                , exercises = [ ownExercise ]
                 , blocks = [ { block | name = "Mine" } ]
                 , workouts = [ { id = "mine", name = "My workout", blocks = ( block, [] ) } ]
-                , retired = { exercises = [], blocks = [], workouts = [] }
+                , retired = { equipment = [], exercises = [], blocks = [], workouts = [] }
                 }
                     |> Expect.all
                         [ Collection.exerciseUsers ownExercise.id >> Expect.equal [ "Mine" ]
@@ -86,7 +88,7 @@ suite =
 
 library : Items
 library =
-    { exercises = Exercises.all, blocks = [], workouts = [] }
+    { equipment = Equipment.all, exercises = Exercises.all, blocks = [], workouts = [] }
 
 
 restart : Own -> Result Decode.Error Own

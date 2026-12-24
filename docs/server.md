@@ -139,12 +139,13 @@ preview, so that the code of a branch never touches the real one. For each of th
 pnpm exec cf d1 create --name <name>
 ```
 
-The next deploy finds it by its name and fills it. Then make a key, and run the SQL that
-this prints:
+The next deploy finds it by its name and fills it. Then make a key. This
+lets the server accept it, and prints it once:
 
 ```sh
-pnpm run key:new claude-code           # can add and change
-pnpm run key:new owner --may-delete    # can delete too
+pnpm run key:new claude-code             # can add and change
+pnpm run key:new owner --may-delete      # can delete too
+pnpm run key:new claude-code --previews  # for the library of the previews
 ```
 
 Give the key to Claude Code as a network secret for the host, never in a chat.

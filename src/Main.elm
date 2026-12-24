@@ -413,8 +413,10 @@ view : Model -> Browser.Document Msg
 view model =
     { title = "Coach"
     , body =
+        [ viewBehindStatusBar model.route
+
         -- Keyed, so that every screen starts scrolled to its top.
-        [ Keyed.node "div"
+        , Keyed.node "div"
             [ Attr.class "min-h-0 flex-1 overflow-y-auto safe-area-sides" ]
             [ ( Route.toHref model.route, Html.div [ Attr.class "h-full" ] [ viewCorners model, viewScreen model ] ) ]
         , if model.sheet == NoSheet then
@@ -500,14 +502,31 @@ viewCorners { route, filterSheet } =
             ]
 
 
+{-| Stays when the screen scrolls, so that no text runs through the time and the icons of the phone.
+-}
+viewBehindStatusBar : Route -> Html msg
+viewBehindStatusBar route =
+    Html.div
+        [ Attr.class "h-status-bar shrink-0"
+        , Attr.class
+            (if isOnHero route then
+                "bg-hero"
+
+             else
+                "bg-surface"
+            )
+        ]
+        []
+
+
 isOnHero : Route -> Bool
 isOnHero route =
     case route of
         Route.Wiki ->
             True
 
-        Route.Article _ ->
-            True
+        Route.Article id ->
+            Wiki.Library.find id /= Nothing
 
         _ ->
             False

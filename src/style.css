@@ -478,6 +478,10 @@
     env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
+@utility h-status-bar {
+  height: env(safe-area-inset-top);
+}
+
 @utility safe-area-sides {
   padding-right: env(safe-area-inset-right);
   padding-left: env(safe-area-inset-left);
@@ -513,8 +517,6 @@
 
   body {
     @apply flex h-dvh flex-col bg-surface text-ink;
-
-    padding-top: env(safe-area-inset-top);
   }
 
   strong {

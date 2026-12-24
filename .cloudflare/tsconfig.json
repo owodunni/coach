@@ -23,6 +23,7 @@
   "exclude": [
     "../server/*.test.ts",
     "../server/keys/new-key.ts",
+    "../server/migrations.ts",
     "../server/types/outside-worker.d.ts"
   ]
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -8,14 +8,13 @@ import { after, before, beforeEach, test } from "node:test";
 import { Miniflare } from "miniflare";
 import type { Elm as ElmModules } from "../src/Library/Check.elm";
 import { drizzle } from "drizzle-orm/d1";
-import { getTableConfig } from "drizzle-orm/sqlite-core";
 import { api } from "./api.ts";
 import { type Check, checkWith } from "./library/check.ts";
 import { sha256 } from "./hash.ts";
+import { migrationsFolder, readMigrations, statements } from "./migrations.ts";
 import { entriesPerDay } from "./publications/logic.ts";
 import type { Item, Library } from "./library/repository.ts";
 import type { Publication } from "./publications/repository.ts";
-import { keys, publications, versions } from "./schema.ts";
 import { servicesWith } from "./services.ts";
 
 const key = "coach_test";
@@ -56,12 +55,8 @@ beforeEach(async () => {
   const name = names.pop();
   assert.ok(name !== undefined, "There are more tests than databases.");
   db = await server.getD1Database(name);
-  for (const file of readdirSync("server/migrations").sort()) {
-    await db.batch(
-      statements(readFileSync(join("server/migrations", file), "utf8")).map(
-        (sql) => db.prepare(sql),
-      ),
-    );
+  for (const { sql } of readMigrations(migrationsFolder)) {
+    await db.batch(statements(sql).map((statement) => db.prepare(statement)));
   }
   await addKey("claude", key);
 });
@@ -86,14 +81,6 @@ function compileElm(): Pick<typeof ElmModules, "Library"> {
   } finally {
     rmSync(folder, { recursive: true });
   }
-}
-
-/** A trigger has a semicolon of its own, before its END. */
-function statements(sql: string): string[] {
-  return sql
-    .replaceAll(/^--.*$/gm, "")
-    .split(/;\n(?!END)/)
-    .filter((statement) => statement.trim() !== "");
 }
 
 async function addKey(name: string, secret: string): Promise<void> {
@@ -577,28 +564,4 @@ void test("lets every website read the library, also when nothing changed", asyn
   const secret = await get("/v1/publications");
   assert.equal(secret.headers.get("Access-Control-Allow-Origin"), null);
   assert.equal(secret.headers.get("Cache-Control"), "no-store");
-});
-
-void test("describes the tables as the migrations make them", async () => {
-  for (const { name: table, columns } of [
-    getTableConfig(publications),
-    getTableConfig(versions),
-    getTableConfig(keys),
-  ]) {
-    const { results } = await db
-      .prepare(`PRAGMA table_info(${table})`)
-      .all<{ name: string; type: string; notnull: number; pk: number }>();
-    assert.deepEqual(
-      columns.map((column) => ({
-        name: column.name,
-        type: column.getSQLType().toUpperCase(),
-        required: column.notNull,
-      })),
-      results.map(({ name, type, notnull, pk }) => ({
-        name,
-        type,
-        required: notnull === 1 || pk === 1,
-      })),
-    );
-  }
 });

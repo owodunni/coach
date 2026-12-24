@@ -31,7 +31,7 @@ reads the style sheet, so it knows a new role at once.
 | Role                                  | Class                                      |
 | ------------------------------------- | ------------------------------------------ |
 | `--color-accent`, `--color-on-accent` | `bg-accent`, `text-on-accent`              |
-| `--color-primary`, `--color-control`  | `bg-primary`, `bg-control`                 |
+| `--color-control`                     | `bg-control`                               |
 | `--radius-button`                     | `rounded-button`                           |
 | `--text-title`                        | `text-title`: size, line height and weight |
 | `--font-weight-strong`                | `font-strong`                              |
@@ -64,6 +64,8 @@ They start out from the roles: `--color-raised` changes cards, bars and controls
 together, `--card-fill` only cards.
 
 ## Which text
+
+The app comes with its own font, Inter, so that it looks the same on every phone.
 
 | Role                                                  | For                                         |
 | ----------------------------------------------------- | ------------------------------------------- |

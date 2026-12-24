@@ -36,13 +36,10 @@ The clock has no tabs.
   know. Ends with your score, asking only for what the clock cannot know, and goes on to
   the next block. Pause to skip a block.
 - **Workouts**: every workout in the library, or those that fit your filter. Search
-  them by name, format or exercise, or let the app pick one of those shown. The button
-  at the bottom leads to importing.
+  them by name, format or exercise, or let the app pick one of those shown.
 - **Filters**, a sheet that the button at the top left of Today and Workouts opens: the time
   you have, your equipment and your company. Both screens share one filter. Until you
   set it, Workouts shows everything, and Today what needs no equipment and no partner.
-- **Import**: a place for pasting a workout as text. It is switched off until
-  something can read real boards.
 - **Timer**: the same clock, set by hand, for anything else.
 - **Library**: every exercise and every word of the wiki in one list, with a search. You
   can show only the exercises or only the words. Leads to the wiki's introduction.

@@ -52,7 +52,7 @@ the app's wiki explains the words used here. Remove a task when it is done.
 
 ## Import
 
-The screen is there but switched off.
+There is no screen for it yet.
 
 - **Decide how workouts get in**: a language model on the server, or Claude Code
   adding them to the library, which is Elm code and needs no server.

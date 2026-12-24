@@ -14,7 +14,6 @@ import Exercises.Page as Exercises
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Html.Keyed as Keyed
-import Import.Page as Import
 import Library.Page as Library
 import Random
 import Route exposing (Route)
@@ -530,9 +529,6 @@ viewScreen model =
                 |> Maybe.map (\workout -> Briefing.viewBriefing wikiLinks workout model.briefing |> Html.map BriefingMsg)
                 |> Maybe.withDefault viewNotFound
 
-        Route.Import ->
-            Import.view wikiLinks
-
         Route.Library ->
             Library.view Wiki.Library.contents model.library |> Html.map LibraryMsg
 
@@ -629,9 +625,6 @@ tabOf route =
             Just Route.Workouts
 
         Route.Workout _ ->
-            Just Route.Workouts
-
-        Route.Import ->
             Just Route.Workouts
 
         Route.Timer ->

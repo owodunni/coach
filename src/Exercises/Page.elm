@@ -58,7 +58,7 @@ viewUnlessEmpty title viewItems items =
         Html.text ""
 
     else
-        Html.section [ Attr.class "flex flex-col gap-3" ]
+        Html.section [ Attr.class "flex flex-col gap-2" ]
             [ Html.h2 [ Attr.class "text-section" ] [ title ]
             , viewItems items
             ]

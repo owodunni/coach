@@ -1,4 +1,4 @@
-module UI.Button exposing (close, disabled, externalLink, link, primary, secondary)
+module UI.Button exposing (close, disabled, externalLink, icon, link, primary, secondary)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -27,6 +27,19 @@ close { label, onPress } =
         , Events.onClick onPress
         ]
         [ Icon.close ]
+
+
+{-| The label is for screen readers.
+-}
+icon : { label : String, icon : Html msg, onPress : msg } -> Html msg
+icon options =
+    Html.button
+        [ Attr.type_ "button"
+        , Attr.attribute "aria-label" options.label
+        , Attr.class "flex size-11 cursor-pointer items-center justify-center rounded-button"
+        , Events.onClick options.onPress
+        ]
+        [ options.icon ]
 
 
 disabled : String -> Html msg

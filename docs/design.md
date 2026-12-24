@@ -7,10 +7,10 @@ place, and later give iOS its own look. Views say what a thing is, not how it lo
 
 1. **Use a function from `UI/`** if one fits:
    - `Button`: `primary` for the one thing to do next, `secondary` for the rest, `close`,
-     `disabled`, and `link` or `externalLink` for a link that looks like a button
-   - `Screen`: `view` for a page with its title, `viewWithIcons` with icons beside it, `card`,
-     `message`
-   - `RowList`: rows that link somewhere, or amounts
+     `icon`, `disabled`, and `link` or `externalLink` for a link that looks like a button
+   - `Screen`: `view` for a page with its title, `card`, `message`. `Main` puts the way back
+     and the gear beside the title.
+   - `RowList`: rows that link somewhere, together in one card, or amounts
    - `Choice`, `Stepper` and `NumberField` for input
    - `Icon`, and `Link`: `icon` for an icon to tap, `external` for another site
 2. **Otherwise combine a material, a shape and a size**, as in
@@ -31,6 +31,7 @@ reads the style sheet, so it knows a new role at once.
 | Role                                  | Class                                      |
 | ------------------------------------- | ------------------------------------------ |
 | `--color-accent`, `--color-on-accent` | `bg-accent`, `text-on-accent`              |
+| `--color-primary`, `--color-control`  | `bg-primary`, `bg-control`                 |
 | `--radius-button`                     | `rounded-button`                           |
 | `--text-title`                        | `text-title`: size, line height and weight |
 | `--font-weight-strong`                | `font-strong`                              |
@@ -51,6 +52,9 @@ stuff, rounded differently.
 | `material-control` | secondary buttons, choices, steppers and what you type in |
 | `material-chosen`  | a choice that is switched on                              |
 | `material-primary` | the one thing to do next                                  |
+
+Fills tell things apart, not borders: a card is raised from the surface, and a control from
+its card. Lines only go between the rows of a card, with `separated`.
 
 Lines and links work the same way: `separated`, `separated-above`, `link-word`,
 `link-title`, `link-action` and `tab-chosen`.

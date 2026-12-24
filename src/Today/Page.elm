@@ -10,8 +10,6 @@ import Timer.Format as Format
 import Today.Filter as Filter exposing (Filter, TimeLimit(..))
 import UI.Button as Button
 import UI.Choice as Choice
-import UI.Icon as Icon
-import UI.Link as Link
 import UI.RowList as RowList
 import UI.Screen as Screen
 import Wiki.Glossary as Glossary
@@ -54,10 +52,7 @@ update msg model =
 
 view : Links Route -> Date -> List Workout -> Model -> Html Msg
 view links date workouts model =
-    Screen.viewWithIcons
-        [ Link.icon { label = "Wiki", icon = Icon.book, href = Route.toHref Route.Wiki }
-        , Link.icon { label = "Settings", icon = Icon.gear, href = Route.toHref Route.Settings }
-        ]
+    Screen.view
         (LinkedText.viewWord links (Word.definition Glossary.workoutOfTheDay) "Workout of the day")
         [ viewFilter links model
         , case Filter.workoutOfTheDay date model workouts of
@@ -74,7 +69,7 @@ viewWorkout links workout =
     Screen.card
         [ Html.h2 [ Attr.class "text-heading" ] [ Html.text workout.name ]
         , Html.p [ Attr.class "text-ink-soft" ] [ viewDescription links workout ]
-        , Html.div [ Attr.class "flex flex-col gap-4" ] (Workout.blocks workout |> NonEmpty.toList |> List.map (viewBlock links))
+        , Html.div [ Attr.class "flex flex-col gap-3" ] (Workout.blocks workout |> NonEmpty.toList |> List.map (viewBlock links))
         , Button.link { label = "Start workout", href = Route.toHref (Route.Workout workout.id) }
         ]
 
@@ -117,12 +112,12 @@ viewRows =
 
 viewFilter : Links Route -> Model -> Html Msg
 viewFilter links model =
-    Html.details [ Attr.class "material-card rounded-card px-5" ]
+    Html.details [ Attr.class "material-card rounded-card px-4" ]
         [ Html.summary [ Attr.class "min-h-12 cursor-pointer py-3" ]
             [ Html.span [ Attr.class "font-strong" ] [ Html.text "Filters" ]
             , Html.span [ Attr.class "text-ink-soft" ] [ Html.text (" · " ++ summary model) ]
             ]
-        , Html.div [ Attr.class "flex flex-col gap-5 pt-2 pb-5" ]
+        , Html.div [ Attr.class "flex flex-col gap-3 pt-1 pb-4" ]
             [ Choice.view
                 { title = LinkedText.viewWord links (Word.definition Glossary.filter) "Time you have"
                 , options =

@@ -1,4 +1,4 @@
-module UI.Screen exposing (card, message, view, viewWithIcons)
+module UI.Screen exposing (card, message, view, viewTitle)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -6,29 +6,19 @@ import Html.Attributes as Attr
 
 view : Html msg -> List (Html msg) -> Html msg
 view title content =
-    viewBelow (viewTitle title) content
+    Html.main_ [ Attr.class "mx-auto flex w-full max-w-page flex-col gap-4 px-4 pt-1 pb-6" ] (viewTitle title :: content)
 
 
-{-| With icons to tap in the top right corner. Their own padding keeps them off the title.
+{-| Leaves room on both sides for the icons that Main puts there.
 -}
-viewWithIcons : List (Html msg) -> Html msg -> List (Html msg) -> Html msg
-viewWithIcons icons title content =
-    viewBelow (Html.div [ Attr.class "flex items-start justify-between" ] [ viewTitle title, Html.div [ Attr.class "-mt-1 -mr-2.5 flex" ] icons ]) content
-
-
 viewTitle : Html msg -> Html msg
 viewTitle title =
-    Html.h1 [ Attr.class "text-title" ] [ title ]
-
-
-viewBelow : Html msg -> List (Html msg) -> Html msg
-viewBelow top content =
-    Html.main_ [ Attr.class "mx-auto flex w-full max-w-page flex-col gap-6 px-4 py-8" ] (top :: content)
+    Html.h1 [ Attr.class "flex min-h-11 items-center justify-center px-9 text-center text-title" ] [ Html.span [] [ title ] ]
 
 
 card : List (Html msg) -> Html msg
 card =
-    Html.section [ Attr.class "flex flex-col gap-4 material-card rounded-card p-5" ]
+    Html.section [ Attr.class "flex flex-col gap-3 material-card rounded-card p-4" ]
 
 
 message : List (Html msg) -> Html msg

@@ -189,7 +189,7 @@ test("offers the APK of a preview its newer builds", async ({ page }) => {
   // Not `poll`, which gives up when the app reloads while it asks.
   await expect(async () => {
     const updates = (await calls(page)).filter((call) =>
-      /^(install_update|show_installed|confirm_started)/.test(call),
+      /^(install|show|confirm)/.test(call),
     );
     expect(updates).toEqual([
       "confirm_started",

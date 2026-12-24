@@ -7,15 +7,18 @@ import Json.Decode as Decode exposing (Decoder)
 
 
 {-| Comes up from the bottom, over the screen and the tabs. Swiping it down or tapping beside it
-closes it. The `corner` is for one small thing beside the title.
+closes it. The `corner` is for one small thing beside the title, and the `action` is the button at the
+bottom. Both stay in sight when the content is long and scrolls between them.
 
 A swipe is ordinary scrolling: the sheet lies below an empty button as high as the screen, and snaps
 either open or out of sight. `flex-col-reverse` makes the scrolling start at the bottom, where the
-sheet is. It closes at nine tenths of the way, because the scrolling can stop just short of the end.
+sheet is. Long content scrolls by itself. The browser keeps a swipe with what it scrolled first, so one
+that scrolls the content back to its top does not close the sheet, and one that starts there does. The
+sheet closes at nine tenths of the way, because the scrolling can stop just short of the end.
 
 -}
-view : { title : String, corner : Html msg, onClose : msg } -> List (Html msg) -> Html msg
-view { title, corner, onClose } content =
+view : { title : String, corner : Html msg, action : Html msg, onClose : msg } -> List (Html msg) -> Html msg
+view { title, corner, action, onClose } content =
     Html.div
         [ Attr.class "fixed inset-0 z-20 flex snap-y snap-mandatory flex-col-reverse overflow-y-auto overscroll-contain bg-backdrop"
         , Events.on "scroll" (whenNearlyOutOfSight onClose)
@@ -24,15 +27,16 @@ view { title, corner, onClose } content =
             [ Attr.attribute "role" "dialog"
             , Attr.attribute "aria-modal" "true"
             , Attr.attribute "aria-label" title
-            , Attr.class "mx-auto flex w-full max-w-page shrink-0 snap-end flex-col gap-4 material-sheet rounded-t-sheet px-4 pt-2"
+            , Attr.class "mx-auto flex max-h-11/12 w-full max-w-page shrink-0 snap-end flex-col gap-4 material-sheet rounded-t-sheet px-4 pt-2"
             ]
-            (Html.div [ Attr.class "flex flex-col" ]
+            [ Html.div [ Attr.class "flex flex-col" ]
                 [ Html.div [ Attr.class "mx-auto h-1 w-9 rounded-handle bg-handle" ] []
                 , Html.div [ Attr.class "-mr-2 flex min-h-11 items-center justify-between" ]
                     [ Html.h2 [ Attr.class "text-card-title" ] [ Html.text title ], corner ]
                 ]
-                :: content
-            )
+            , Html.div [ Attr.class "-mx-4 -my-2 flex min-h-0 flex-col gap-4 overflow-y-auto px-4 py-2" ] content
+            , action
+            ]
         , Html.button
             [ Attr.type_ "button"
             , Attr.attribute "aria-label" "Close"

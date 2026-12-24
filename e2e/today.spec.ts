@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { testAccessibility } from "./accessibility.ts";
 import { openFilters, unfoldGroup } from "./actions.ts";
 
@@ -49,9 +49,8 @@ test("gives another workout, and starts over when the filter changes", async ({
   await expect(workout).not.toHaveText(first);
   await openFilters(page);
   await page.getByRole("button", { name: "Just me" }).click();
-  await page.getByRole("button", { name: "Close" }).click({
-    position: { x: 10, y: 10 },
-  });
+  // Not a click on the button beside the sheet: Playwright first scrolls to it, which swipes the sheet away.
+  await page.mouse.click(10, 10);
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(workout).toHaveText(first);
 });
@@ -81,27 +80,34 @@ test("remembers your equipment and favourites, which come first", async ({
 });
 
 /** The times are part of the touches, so that a busy computer does not turn a slow swipe into a fling. */
-async function swipeDown(
+async function swipe(
   page: Page,
-  swipe: { readonly distance: number; readonly seconds: number },
+  from: Locator,
+  {
+    distance,
+    seconds,
+  }: { readonly distance: number; readonly seconds: number },
 ): Promise<void> {
-  const title = page.getByRole("dialog").getByRole("heading", { level: 2 });
-  const { x, y } = (await title.boundingBox()) ?? { x: 0, y: 0 };
+  const { x, y } = (await from.boundingBox()) ?? { x: 0, y: 0 };
   const browser = await page.context().newCDPSession(page);
   const start = Date.now() / 1000;
   const steps = 10;
   for (let step = 0; step <= steps; step += 1) {
     await browser.send("Input.dispatchTouchEvent", {
       type: step === 0 ? "touchStart" : "touchMove",
-      touchPoints: [{ x: x + 5, y: y + 5 + (swipe.distance * step) / steps }],
-      timestamp: start + (swipe.seconds * step) / steps,
+      touchPoints: [{ x: x + 5, y: y + 5 + (distance * step) / steps }],
+      timestamp: start + (seconds * step) / steps,
     });
   }
   await browser.send("Input.dispatchTouchEvent", {
     type: "touchEnd",
     touchPoints: [],
-    timestamp: start + swipe.seconds,
+    timestamp: start + seconds,
   });
+}
+
+function titleOf(sheet: Locator): Locator {
+  return sheet.getByRole("heading", { level: 2 });
 }
 
 test("closes when you swipe it down", async ({ page }) => {
@@ -111,7 +117,7 @@ test("closes when you swipe it down", async ({ page }) => {
   const sheet = page.getByRole("dialog");
   const show = sheet.getByRole("button", { name: /^Show/ });
   await expect(show).toBeInViewport({ ratio: 1 });
-  await swipeDown(page, { distance: 300, seconds: 0.2 });
+  await swipe(page, titleOf(sheet), { distance: 300, seconds: 0.2 });
   await expect(sheet).toBeHidden();
   await expect(page).toHaveURL("/");
   await openFilters(page);
@@ -128,9 +134,54 @@ test("comes back when you hardly move it", async ({ page }) => {
       element.dataset["moved"] = "yes";
     });
   });
-  await swipeDown(page, { distance: 60, seconds: 2 });
+  await swipe(page, titleOf(sheet), { distance: 60, seconds: 2 });
   await expect(sheet).toHaveAttribute("data-moved", "yes");
   await expect.poll(() => sheet.boundingBox()).toEqual(start);
+});
+
+test("scrolls long content between its title and its button", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 412, height: 360 });
+  await page.goto("/");
+  await openFilters(page);
+  const sheet = page.getByRole("dialog");
+  const time = sheet.getByRole("button", { name: "10 min", exact: true });
+  const partner = sheet.getByRole("button", { name: "With a partner" });
+  const show = sheet.getByRole("button", { name: /^Show/ });
+  await expect(time).toBeInViewport({ ratio: 1 });
+  await expect(partner).not.toBeInViewport();
+  await expect(show).toBeInViewport({ ratio: 1 });
+
+  await partner.scrollIntoViewIfNeeded();
+  await expect(partner).toBeInViewport({ ratio: 1 });
+  await expect(time).not.toBeInViewport();
+  await expect(titleOf(sheet)).toBeInViewport({ ratio: 1 });
+  await expect(show).toBeInViewport({ ratio: 1 });
+});
+
+test("closes when you swipe down on long content that is at its top, not when you scroll back to it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 412, height: 360 });
+  await page.goto("/");
+  await openFilters(page);
+  const sheet = page.getByRole("dialog");
+  const time = sheet.getByRole("button", { name: "10 min", exact: true });
+  await expect(time).toBeInViewport({ ratio: 1 });
+  const atTop = await time.boundingBox();
+  const start = await sheet.boundingBox();
+
+  await swipe(page, time, { distance: -60, seconds: 2 });
+  await expect.poll(() => time.boundingBox()).not.toEqual(atTop);
+  await swipe(page, time, { distance: 220, seconds: 0.2 });
+  await expect.poll(() => time.boundingBox()).toEqual(atTop);
+  // Gives a sheet that was wrongly closing the time to go.
+  await swipe(page, titleOf(sheet), { distance: 20, seconds: 2 });
+  await expect.poll(() => sheet.boundingBox()).toEqual(start);
+
+  await swipe(page, time, { distance: 220, seconds: 0.2 });
+  await expect(sheet).toBeHidden();
 });
 
 testAccessibility("today", async (page) => {

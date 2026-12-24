@@ -266,9 +266,10 @@ viewSheet links workout model =
             else
                 "Change an exercise"
         , corner = Html.text ""
+        , action = Button.primary { label = "Done", onPress = ChangingDone }
         , onClose = ChangingDone
         }
-        ((case planned of
+        (case planned of
             ( only, [] ) ->
                 explainRating links (Attempt.rating only.attempt) :: viewChoices only
 
@@ -276,8 +277,6 @@ viewSheet links workout model =
                 NonEmpty.toList several
                     |> List.filter (\{ attempt } -> canPick attempt || canChange attempt)
                     |> List.map (viewChoicesOfBlock links)
-         )
-            ++ [ Button.primary { label = "Done", onPress = ChangingDone } ]
         )
 
 

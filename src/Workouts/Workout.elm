@@ -1,4 +1,4 @@
-module Workouts.Workout exposing (Company(..), Workout, blocks, countName, describe, describeWithNeeds, equipment, exercises, totalSeconds, uses)
+module Workouts.Workout exposing (Company(..), Workout, blocks, companyName, countName, describe, describeWithNeeds, equipment, exercises, totalSeconds, uses)
 
 import Exercises.Equipment as Equipment exposing (Equipment)
 import Exercises.Exercise exposing (Exercise)
@@ -20,6 +20,16 @@ type alias Workout =
 type Company
     = Solo
     | WithPartner
+
+
+companyName : Company -> String
+companyName company =
+    case company of
+        Solo ->
+            "Just me"
+
+        WithPartner ->
+            "With a partner"
 
 
 blocks : Workout -> NonEmpty Block
@@ -91,7 +101,7 @@ describeWithNeeds workout =
                     []
 
                 WithPartner ->
-                    [ "With a partner" ]
+                    [ companyName workout.company ]
            )
     )
         |> String.join " · "

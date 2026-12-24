@@ -1,4 +1,4 @@
-module UI.Choice exposing (view, viewUntitled)
+module UI.Choice exposing (pressed, view, viewUntitled)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -29,13 +29,7 @@ viewOption : { label : String, chosen : Bool, onPress : msg } -> Html msg
 viewOption { label, chosen, onPress } =
     Html.button
         [ Attr.type_ "button"
-        , Attr.attribute "aria-pressed"
-            (if chosen then
-                "true"
-
-             else
-                "false"
-            )
+        , pressed chosen
         , Attr.class "min-h-11 min-w-11 cursor-pointer rounded-choice px-4 py-2"
         , Attr.class
             (if chosen then
@@ -47,3 +41,16 @@ viewOption { label, chosen, onPress } =
         , Events.onClick onPress
         ]
         [ Html.text label ]
+
+
+{-| Tells a screen reader whether a button is switched on.
+-}
+pressed : Bool -> Html.Attribute msg
+pressed isOn =
+    Attr.attribute "aria-pressed"
+        (if isOn then
+            "true"
+
+         else
+            "false"
+        )

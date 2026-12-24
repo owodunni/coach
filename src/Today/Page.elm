@@ -17,8 +17,8 @@ import Wiki.Links exposing (Links)
 import Wiki.Word as Word
 import Wiki.WordFor as WordFor
 import Workouts.Block as Block exposing (Block)
-import Workouts.Filter exposing (Filter)
-import Workouts.Prescription as Prescription exposing (Overview(..), Prescription, Row)
+import Workouts.Filter as Filter exposing (Filter)
+import Workouts.Rounds as Rounds
 import Workouts.Workout as Workout exposing (Workout)
 
 
@@ -52,7 +52,7 @@ view links date filter workouts model =
     case WorkoutOfTheDay.fitting filter workouts of
         [] ->
             Screen.view title
-                [ Screen.message (LinkedText.view links "No workout fits. Allow more time or add equipment.") ]
+                [ Screen.message (LinkedText.view links Filter.nothingFits) ]
 
         first :: others ->
             let
@@ -97,7 +97,7 @@ viewBlocks : Links Route -> NonEmpty Block -> Html msg
 viewBlocks links blocks =
     case blocks of
         ( only, [] ) ->
-            viewPrescription only.prescription
+            Rounds.view RowList.amountLinksInCard only.prescription
 
         several ->
             Html.div [ Attr.class "flex flex-col gap-3" ] (NonEmpty.toList several |> List.map (viewBlock links))
@@ -107,36 +107,5 @@ viewBlock : Links Route -> Block -> Html msg
 viewBlock links { kind, prescription } =
     Html.div [ Attr.class "flex flex-col gap-1" ]
         [ Html.h3 [ Attr.class "font-strong" ] [ LinkedText.viewWord links (WordFor.kind kind) (Block.kindName kind) ]
-        , viewPrescription prescription
+        , Rounds.view RowList.amountLinksInCard prescription
         ]
-
-
-viewPrescription : Prescription -> Html msg
-viewPrescription prescription =
-    case Prescription.overview prescription of
-        EveryRound rows ->
-            viewRows rows
-
-        RoundByRound rounds ->
-            Html.div [ Attr.class "flex flex-col gap-2" ] (NonEmpty.toList rounds |> List.indexedMap viewNumberedRound)
-
-
-viewNumberedRound : Int -> List Row -> Html msg
-viewNumberedRound index rows =
-    Html.div []
-        [ Html.p [ Attr.class "text-ink-soft" ] [ Html.text ("Round " ++ String.fromInt (index + 1)) ]
-        , viewRows rows
-        ]
-
-
-viewRows : List Row -> Html msg
-viewRows =
-    List.map
-        (\row ->
-            { amount = row.amount
-            , name = row.exercise.name
-            , detail = Prescription.rowDetail row
-            , href = Route.toHref (Route.Exercise row.exercise.id)
-            }
-        )
-        >> RowList.amountLinksInCard

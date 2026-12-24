@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { testAccessibility } from "./accessibility.ts";
+import { expectNoSidewaysScroll } from "./actions.ts";
 
 test("finds exercises and words together, titles first", async ({ page }) => {
   await page.goto("/library");
@@ -50,9 +51,7 @@ test("keeps long rows inside a narrow phone", async ({ page }) => {
   await page.goto("/library");
   const main = page.getByRole("main");
   await expect(main.getByRole("link").first()).toBeVisible();
-  expect(await main.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
-    true,
-  );
+  await expectNoSidewaysScroll(main);
 });
 
 testAccessibility("the library", async (page) => {

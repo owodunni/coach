@@ -32,9 +32,9 @@ the second which words to avoid and what we left out.
 - Every word, exercise and piece of equipment that a wiki text mentions becomes a
   link by itself (`Wiki/Links.elm`).
 - The other pages link our words to the wiki too, with `Wiki/LinkedText.elm`: `view`
-  for a sentence, `viewWord` for a label, `viewPill` for one beside a title. Do the same for new text. Leave out what is
-  inside a link or a button, the steps of an exercise ("rest on your forearms"), and
-  a running clock, where a stray tap would end the workout.
+  for a sentence, `viewWord` for a label, `viewPill` for one beside a title. Do the same
+  for new text. Leave out what is inside a link or a button, the steps of an exercise
+  ("rest on your forearms"), and a running clock, where a stray tap would end the workout.
 
 ## Working here
 

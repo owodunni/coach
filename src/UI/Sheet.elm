@@ -7,12 +7,11 @@ import Json.Decode as Decode exposing (Decoder)
 
 
 {-| Comes up from the bottom, over the screen and the tabs. Swiping it down or tapping beside it
-closes it. The corner is for one small thing beside the title.
+closes it. The `corner` is for one small thing beside the title.
 
-The sheet lies in something that scrolls, below an empty part as high as the screen. So a swipe moves
-it like any other scrolling, and lets go of it either open or out of sight. It closes just before that,
-because the scrolling can stop a little short. Being reversed, it starts at its end, where the sheet
-is.
+A swipe is ordinary scrolling: the sheet lies below an empty button as high as the screen, and snaps
+either open or out of sight. `flex-col-reverse` makes the scrolling start at the bottom, where the
+sheet is. It closes at nine tenths of the way, because the scrolling can stop just short of the end.
 
 -}
 view : { title : String, corner : Html msg, onClose : msg } -> List (Html msg) -> Html msg
@@ -28,7 +27,7 @@ view { title, corner, onClose } content =
             , Attr.class "mx-auto flex w-full max-w-page shrink-0 snap-end flex-col gap-4 material-sheet rounded-t-sheet px-4 pt-2"
             ]
             (Html.div [ Attr.class "flex flex-col" ]
-                [ Html.div [ Attr.class "mx-auto h-1 w-9 rounded-button bg-line" ] []
+                [ Html.div [ Attr.class "mx-auto h-1 w-9 rounded-handle bg-handle" ] []
                 , Html.div [ Attr.class "-mr-2 flex min-h-11 items-center justify-between" ]
                     [ Html.h2 [ Attr.class "text-card-title" ] [ Html.text title ], corner ]
                 ]

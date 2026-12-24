@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { testAccessibility } from "./accessibility.ts";
+import { startClock } from "./actions.ts";
 import { skip } from "./clockTime.ts";
 import { saveLook } from "./look.ts";
 
@@ -25,7 +26,7 @@ test("work and rest have the same colours in every theme", async ({ page }) => {
   await page.clock.install();
   await saveLook(page, { appearance: "light", theme: "orange" });
   await page.goto("/workouts/squat-tabata");
-  await page.getByRole("button", { name: "Start the clock" }).click();
+  await startClock(page);
   const screen = page.getByRole("main");
   await skip(page, 11_000);
   await expect(page.getByRole("heading", { name: "Work" })).toBeVisible();
@@ -44,7 +45,7 @@ test("fills the screen, also behind the bars of the phone", async ({
   });
   await page.clock.install();
   await page.goto("/workouts/cindy");
-  await page.getByRole("button", { name: "Start the clock" }).click();
+  await startClock(page);
   await skip(page, 11_000);
   const clock = page.getByRole("main");
   const screen = page.viewportSize();
@@ -59,7 +60,7 @@ test("beeps through a workout and says when to rest", async ({ page }) => {
   await page.clock.install();
   const beeps = await recordBeepPitches(page);
   await page.goto("/workouts/squat-tabata");
-  await page.getByRole("button", { name: "Start the clock" }).click();
+  await startClock(page);
   await skip(page, 4_000);
   await page.clock.runFor(6_500);
   await expect(page.getByRole("heading", { name: "Work" })).toBeVisible();
@@ -77,7 +78,7 @@ test("fits the clock on a phone lying on its side", async ({ page }) => {
   await page.setViewportSize({ width: 740, height: 360 });
   await page.clock.install();
   await page.goto("/workouts/living-room");
-  await page.getByRole("button", { name: "Start the clock" }).click();
+  await startClock(page);
   await skip(page, 11_000);
   await expect(page.getByRole("timer")).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole("button", { name: "Round done" })).toBeVisible();
@@ -93,7 +94,7 @@ for (const { phase, milliseconds } of [
   testAccessibility(`the clock during ${phase}`, async (page) => {
     await page.clock.install();
     await page.goto("/workouts/squat-tabata");
-    await page.getByRole("button", { name: "Start the clock" }).click();
+    await startClock(page);
     await skip(page, milliseconds);
     await page.getByRole("heading", { name: phase }).waitFor();
   });

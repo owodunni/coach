@@ -8,8 +8,10 @@ import Html.Events as Events
 import Route exposing (Route)
 import Settings.Look as Look exposing (Appearance(..), Look, Theme)
 import UI.Button as Button
+import UI.Choice as Choice
 import UI.Icon as Icon
 import UI.Link as Link
+import UI.RowList as RowList
 import UI.Screen as Screen
 import Wiki.LinkedText as LinkedText
 import Wiki.Links exposing (Links)
@@ -58,10 +60,10 @@ viewAppearance option appearance =
                     ( "Dark", Attr.class "sample-dark" )
     in
     viewSample option
-        [ Attr.class "relative min-h-18 px-1 text-button", sample ]
+        [ Attr.class "relative min-h-20 px-1 text-button", sample ]
         [ Html.text name
         , if option.chosen then
-            Html.span [ Attr.class "absolute top-1 left-1 rounded-button material-chosen" ] [ Icon.check ]
+            Html.span [ Attr.class "absolute top-1 left-1 material-count rounded-count" ] [ Icon.check ]
 
           else
             Html.text ""
@@ -102,13 +104,7 @@ viewSample : { chosen : Bool, onPress : msg } -> List (Html.Attribute msg) -> Li
 viewSample { chosen, onPress } attributes =
     Html.button
         (Attr.type_ "button"
-            :: Attr.attribute "aria-pressed"
-                (if chosen then
-                    "true"
-
-                 else
-                    "false"
-                )
+            :: Choice.pressed chosen
             :: Attr.class "cursor-pointer rounded-sample"
             :: Attr.class
                 (if chosen then
@@ -194,21 +190,13 @@ viewBuild title explanation build more =
     Html.section []
         [ Html.h2 [ Attr.class "text-subsection" ] [ Html.text title ]
         , Html.p [ Attr.class "mb-2 text-detail text-ink-soft" ] explanation
-        , Html.dl [ Attr.class "separated material-card rounded-card" ]
+        , RowList.view
             ([ ( "Commit", viewCommit build.commit )
              , ( "Date", Html.text (Date.toIsoString build.date) )
              ]
                 ++ more
-                |> List.map viewRow
+                |> List.map (\( name, value ) -> RowList.fact { name = Html.text name, value = value })
             )
-        ]
-
-
-viewRow : ( String, Html msg ) -> Html msg
-viewRow ( name, value ) =
-    Html.div [ Attr.class "flex min-h-11 items-center justify-between gap-4 px-4" ]
-        [ Html.dt [] [ Html.text name ]
-        , Html.dd [ Attr.class "min-w-0 break-words text-right text-ink-soft" ] [ value ]
         ]
 
 

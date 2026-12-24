@@ -1,5 +1,5 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { testAccessibility } from "./accessibility.ts";
 
 const release = "https://coach.jardoole.xyz";
 const newestApk =
@@ -435,26 +435,14 @@ test("the settings show the commits of the APK", async ({ page }) => {
   await expect(page.getByRole("link", { name: "fedcba7" })).toBeVisible();
 });
 
-for (const colorScheme of ["light", "dark"] as const) {
-  test(`the notice is accessible in ${colorScheme} mode`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme });
-    await openInApp(page, { link: "coach://preview/fix-timer" });
-    await expect(page.getByText("Could not open the preview")).toBeVisible();
-    const accessibility = await new AxeBuilder({ page }).analyze();
-    expect(accessibility.violations).toEqual([]);
-  });
+testAccessibility("the notice", async (page) => {
+  await openInApp(page, { link: "coach://preview/fix-timer" });
+  await page.getByText("Could not open the preview").waitFor();
+});
 
-  test(`the previews are accessible in ${colorScheme} mode`, async ({
-    page,
-  }) => {
-    await page.emulateMedia({ colorScheme });
-    await runPreview(page);
-    await openInApp(page, { preview: "fix-timer", opened: ["other"] });
-    await openSettings(page);
-    await expect(
-      page.getByRole("button", { name: "Leave the preview" }),
-    ).toBeVisible();
-    const accessibility = await new AxeBuilder({ page }).analyze();
-    expect(accessibility.violations).toEqual([]);
-  });
-}
+testAccessibility("the previews", async (page) => {
+  await runPreview(page);
+  await openInApp(page, { preview: "fix-timer", opened: ["other"] });
+  await openSettings(page);
+  await page.getByRole("button", { name: "Leave the preview" }).waitFor();
+});

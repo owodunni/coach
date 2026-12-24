@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { testAccessibility } from "./accessibility.ts";
+import { expectNoSidewaysScroll } from "./actions.ts";
 
 test("says what each block is scored by", async ({ page }) => {
   await page.goto("/wiki/score");
@@ -76,20 +77,13 @@ test("draws a workout from the library, and leads to it", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("fits a narrow phone, tabs included on a narrow phone", async ({
-  page,
-}) => {
+test("fits a narrow phone, tabs included", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/wiki");
   const tabs = page.getByRole("navigation");
   await expect(tabs.getByRole("link")).toHaveCount(4);
-  const wiki = page.getByRole("main");
-  expect(await wiki.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
-    true,
-  );
-  expect(await tabs.evaluate((nav) => nav.scrollWidth <= nav.clientWidth)).toBe(
-    true,
-  );
+  await expectNoSidewaysScroll(page.getByRole("main"));
+  await expectNoSidewaysScroll(tabs);
 });
 
 testAccessibility("the wiki", async (page) => {

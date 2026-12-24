@@ -29,8 +29,7 @@ import Simplify
 
 config : List Rule
 config =
-    [ -- Common
-      NoConfusingPrefixOperator.rule
+    [ NoConfusingPrefixOperator.rule
     , NoDeprecated.rule NoDeprecated.defaults
     , NoExposingEverything.rule
     , NoImportingEverything.rule []
@@ -38,20 +37,12 @@ config =
     , NoMissingTypeAnnotationInLetIn.rule
     , NoMissingTypeExpose.rule
     , NoPrematureLetComputation.rule
-
-    -- Code style
     , NoRedundantlyQualifiedType.rule
     , NoSimpleLetBody.rule
     , NoUnnecessaryTrailingUnderscore.rule
-
-    -- Debug
     , NoDebug.Log.rule
     , NoDebug.TodoOrToString.rule
-
-    -- Performance
     , NoUnoptimizedRecursion.rule (NoUnoptimizedRecursion.optOutWithComment "IGNORE TCO")
-
-    -- Unused code
     , NoUnused.CustomTypeConstructors.rule []
     , NoUnused.CustomTypeConstructorArgs.rule
     , NoUnused.Dependencies.rule
@@ -60,10 +51,6 @@ config =
     , NoUnused.Parameters.rule
     , NoUnused.Patterns.rule
     , NoUnused.Variables.rule
-
-    -- Design system
     , OnlyDesignSystemClasses.rule
-
-    -- Simplification
     , Simplify.rule Simplify.defaults
     ]

@@ -5,6 +5,7 @@ import Exercises.Exercise as Exercise exposing (Exercise)
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Route exposing (Route)
+import Sentence
 import UI.Link as Link
 import UI.RowList as RowList
 import UI.Screen as Screen
@@ -20,39 +21,21 @@ view : Links Route -> List Workout -> Exercise -> Html msg
 view links workouts exercise =
     Screen.view (Html.text exercise.name)
         [ Html.p [] [ Html.text exercise.summary ]
-        , viewSteps exercise.steps
+        , RowList.numbered (List.map Html.text exercise.steps)
         , RowList.view [ viewEquipment links exercise, viewVideos exercise ]
-        , viewUnlessEmpty (LinkedText.viewWord links (Word.definition Glossary.skill) "Skills to practise first") viewLinks (Exercise.skills exercise)
-        , viewUnlessEmpty (LinkedText.viewWord links (Word.definition Glossary.scaling) "Make it easier") viewScalings exercise.scalings
-        , viewUnlessEmpty (LinkedText.viewWord links (Word.definition Glossary.substitute) "Without the equipment") viewLinks (Exercise.substitutes exercise)
-        , viewUnlessEmpty (LinkedText.viewWord links (Word.definition Glossary.workout) "Workouts with it") viewWorkouts (List.filter (Workout.uses exercise) workouts)
+        , Screen.sectionUnlessEmpty (LinkedText.viewWord links (Word.definition Glossary.skill) "Skills to practise first") viewLinks (Exercise.skills exercise)
+        , Screen.sectionUnlessEmpty (LinkedText.viewWord links (Word.definition Glossary.scaling) "Make it easier") viewScalings exercise.scalings
+        , Screen.sectionUnlessEmpty (LinkedText.viewWord links (Word.definition Glossary.substitute) "Without the equipment") viewLinks (Exercise.substitutes exercise)
+        , Screen.sectionUnlessEmpty (LinkedText.viewWord links (Word.definition Glossary.workout) "Workouts with it") viewWorkouts (List.filter (Workout.uses exercise) workouts)
         ]
-
-
-viewSteps : List String -> Html msg
-viewSteps steps =
-    Html.ol [ Attr.class "flex flex-col gap-3 material-card rounded-card p-4" ]
-        (List.indexedMap
-            (\index step ->
-                Html.li [ Attr.class "flex gap-3" ]
-                    [ Html.span
-                        [ Attr.class "flex size-6 shrink-0 items-center justify-center rounded-number bg-accent-soft text-detail font-strong text-accent"
-                        , Attr.attribute "aria-hidden" "true"
-                        ]
-                        [ Html.text (String.fromInt (index + 1)) ]
-                    , Html.span [] [ Html.text step ]
-                    ]
-            )
-            steps
-        )
 
 
 viewEquipment : Links Route -> Exercise -> Html msg
 viewEquipment links { equipment } =
-    Html.div [ Attr.class "flex min-h-12 items-center justify-between gap-4 px-4" ]
-        [ Html.span [ Attr.class "text-ink-soft" ] [ LinkedText.viewWord links (Word.definition Glossary.equipment) "Equipment" ]
-        , Html.span [ Attr.class "text-right" ]
-            [ Html.text
+    RowList.fact
+        { name = LinkedText.viewWord links (Word.definition Glossary.equipment) "Equipment"
+        , value =
+            Html.text
                 (case equipment of
                     [] ->
                         "None"
@@ -60,26 +43,13 @@ viewEquipment links { equipment } =
                     needed ->
                         needed |> List.map Equipment.name |> String.join ", "
                 )
-            ]
-        ]
+        }
 
 
 viewVideos : Exercise -> Html msg
 viewVideos exercise =
     Html.div [ Attr.class "px-4" ]
         [ Link.external { label = "Find videos on YouTube", href = videoSearch exercise } ]
-
-
-viewUnlessEmpty : Html msg -> (List a -> Html msg) -> List a -> Html msg
-viewUnlessEmpty title viewItems items =
-    if List.isEmpty items then
-        Html.text ""
-
-    else
-        Html.section [ Attr.class "flex flex-col gap-2" ]
-            [ Html.h2 [ Attr.class "text-section" ] [ title ]
-            , viewItems items
-            ]
 
 
 viewLinks : List Exercise -> Html msg
@@ -90,7 +60,7 @@ viewLinks =
 
 viewScalings : List String -> Html msg
 viewScalings =
-    List.map (\scaling -> Html.p [ Attr.class "px-4 py-3" ] [ Html.text (Exercise.scalingTitle scaling) ])
+    List.map (\scaling -> Html.p [ Attr.class "px-4 py-3" ] [ Html.text (Sentence.capitalized scaling) ])
         >> RowList.view
 
 

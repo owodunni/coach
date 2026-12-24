@@ -8,14 +8,20 @@ place, and later give iOS its own look. Views say what a thing is, not how it lo
 1. **Use a function from `UI/`** if one fits:
    - `Button`: `primary` for the one thing to do next, `secondary` for the rest,
      `secondaryIcon` for one beside a button or a field, `quiet` for a small one beside a
-     title or a text, `close`, `icon`, `iconWithCount`, `disabled`, and `link` or `externalLink` for a link that looks like a button
-   - `Screen`: `view` for a page with its title,
-     `viewWithActions` for one that ends in a wide button, which stays at the bottom, `card`, `message`. `Main` puts the way back
-     and the gear beside the title.
+     title or a text, `close`, `icon`, `iconWithCount`, `disabled`, and `link` or
+     `externalLink` for a link that looks like a button
+   - `Screen`: `view` for a page with its title, `viewWithActions` for one that ends in a
+     wide button, which stays at the bottom, `viewTitle` for a page that draws the rest
+     itself, `section`, `sectionUnlessEmpty`, `card` and `message`. `Main` puts the way
+     back or the filters, and the gear, beside the title.
    - `RowList`: rows that link somewhere, together in one card. `shortLink` is for a long
      list: one line for each text, and a tag at the end. `amountLinks`, and
-     `amountLinksInCard` below the title of a card, put the amount of each in a badge, all as wide as the widest
-   - `Sheet`: what comes up from the bottom, over the screen, and goes when you swipe it down. `Main` opens it with an address of its own, so that Android's back button closes it
+     `amountLinksInCard` below the title of a card, put the amount of each in a badge, all
+     as wide as the widest. `view` takes any rows, such as a `fact`: a name and its value.
+     `numbered` is for steps, and `labelled` for lines that start with a label
+   - `Sheet`: what comes up from the bottom, over the screen, and goes when you swipe it
+     down. `Main` opens it with an address of its own, so that Android's back button
+     closes it
    - `Choice`, `Stepper`, `NumberField` and `SearchField` for input
    - `Icon`, and `Link`: `icon` for an icon to tap, `external` for another site
 2. **Otherwise combine a material, a shape and a size**, as in
@@ -50,12 +56,11 @@ A colour has its light and its dark value in one line, as in
 decides which one counts, also for the browser's own controls. The build turns this into
 plain variables for WebViews that do not know `light-dark()`.
 
-**Materials**: what a thing is made of, all but its shape: a card and a row are the same
-stuff, rounded differently.
+**Materials**: what a thing is made of, all but its shape.
 
 | Material            | For                                                       |
 | ------------------- | --------------------------------------------------------- |
-| `material-card`     | cards, rows and what folds open                           |
+| `material-card`     | cards, and the lists of rows that look like one           |
 | `material-outline`  | a group with only a line around it                        |
 | `material-empty`    | where something could have been                           |
 | `material-bar`      | the tabs and notices along the bottom                     |
@@ -63,15 +68,14 @@ stuff, rounded differently.
 | `material-control`  | secondary buttons, choices, steppers and what you type in |
 | `material-chosen`   | a choice that is switched on                              |
 | `material-primary`  | the one thing to do next                                  |
-| `material-count`    | a count on the corner of a button                         |
-| `material-disabled` | a button that does nothing yet                            |
+| `material-count`    | a count or a check mark on the corner of a button         |
+| `material-disabled` | a button that does nothing now                            |
 
 Fills tell things apart, not borders: a card is raised from the surface, and a control from
 its card. Lines only go between the rows of a card, with `separated`.
 
-Lines and links work the same way: `separated`, `separated-above`, `link-word`,
-`link-title`, `link-action` and `tab-chosen`. `amount-rows` and `amount-row` line up the
-columns of a list of amounts.
+Lines and links work the same way: `separated`, `link-word`, `link-action` and
+`tab-chosen`. `amount-rows` and `amount-row` line up the columns of a list of amounts.
 
 Each has its own values, such as `--card-border` and `--bar-fill`. They give no class.
 They start out from the roles: `--color-raised` changes cards, bars and controls
@@ -105,7 +109,7 @@ The app comes with its own font, Inter, so that it looks the same on every phone
 | `text-title`                                               | the title of the screen                     |
 | `text-heading`                                             | the name of a workout, a band of the wiki   |
 | `text-section`, `text-subsection`                          | the parts of a screen, and their parts      |
-| `text-card-title`                                          | the title of a card in the settings         |
+| `text-card-title`                                          | the title of a sheet or of a card           |
 | `text-lead`                                                | text that matters more than the text around |
 | no class                                                   | ordinary text                               |
 | `text-detail`                                              | what you can skip                           |

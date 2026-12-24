@@ -17,7 +17,7 @@ test("a platform can restyle the app by giving the roles other values", async ({
     content: `:root[data-platform="test"] {
       --radius-button: 21px;
       --primary-fill: rgb(1 2 3);
-      --control-border: none;
+      --control-border: 3px solid;
       --bar-fill: rgb(1 2 3 / 0.5);
       --bar-backdrop: blur(20px);
       --icon-more: "add";
@@ -26,7 +26,7 @@ test("a platform can restyle the app by giving the roles other values", async ({
 
   await expect(button).toHaveCSS("border-radius", "21px");
   await expect(button).toHaveCSS("background-color", "rgb(1, 2, 3)");
-  await expect(more).toHaveCSS("border-top-width", "0px");
+  await expect(more).toHaveCSS("border-top-width", "3px");
   await expect(tabs).toHaveCSS("background-color", "rgba(1, 2, 3, 0.5)");
   await expect(tabs).toHaveCSS("backdrop-filter", "blur(20px)");
   await expect(more).toHaveAccessibleName("More");

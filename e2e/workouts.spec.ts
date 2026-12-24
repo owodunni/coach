@@ -1,9 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import { testAccessibility } from "./accessibility.ts";
+import { openChanges, openFilters, startClock } from "./actions.ts";
 import { skip } from "./clockTime.ts";
 
 async function chooseChange(page: Page, change: string): Promise<void> {
-  await page.getByRole("button", { name: "Change", exact: true }).click();
+  await openChanges(page);
   await page.getByRole("button", { name: change }).first().click();
   await page.getByRole("button", { name: "Done" }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
@@ -25,7 +26,7 @@ test("takes you through every block of a workout", async ({ page }) => {
     "Every 2:00 × 5",
     "AMRAP 10:00",
   ]);
-  await page.getByRole("button", { name: "Start the clock" }).click();
+  await startClock(page);
   await skip(page, 310_000);
   await page.getByRole("button", { name: "Next: Skill" }).click();
   await expect(page.getByText("Hip hinges")).toBeVisible();
@@ -53,7 +54,7 @@ test("scales a block and ends with its score", async ({ page }) => {
   await page.getByRole("link", { name: "Toes-to-bar" }).click();
   await page.goBack();
   await expect(rating).toBeVisible();
-  await page.getByRole("button", { name: "Start the clock" }).click();
+  await startClock(page);
   await expect(page.getByText("Deadlifts, lighter")).toBeVisible();
   await skip(page, 731_000);
   await expect(page.getByText("Completed, Scaled")).toBeVisible();
@@ -77,7 +78,7 @@ test("does not offer a change where there is none", async ({ page }) => {
 
 test("closes the changes when you leave the screen", async ({ page }) => {
   await page.goto("/workouts/cindy");
-  await page.getByRole("button", { name: "Change", exact: true }).click();
+  await openChanges(page);
   await page.getByRole("dialog").getByRole("link", { name: "Rx" }).click();
   await expect(page.getByRole("heading", { name: "Rx" })).toBeVisible();
   await page.goBack();
@@ -107,6 +108,15 @@ test("writes a rep scheme once, with amounts of the same width", async ({
   expect(new Set(widths).size).toBe(1);
 });
 
+test("its words are large enough to tap", async ({ page }) => {
+  await page.goto("/workouts/heavy-fives");
+  for (const name of ["Barbell", "AMRAP 5:00", "Rx"]) {
+    const word = page.getByRole("link", { name, exact: true }).first();
+    await expect(word).toBeVisible();
+    expect((await word.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  }
+});
+
 test("scrolls every block above the way to the clock", async ({ page }) => {
   await page.goto("/workouts/heavy-fives");
   const last = page.getByRole("link", { name: "Walking lunges" });
@@ -122,7 +132,7 @@ test("scrolls every block above the way to the clock", async ({ page }) => {
 test("asks for what the clock cannot know", async ({ page }) => {
   await page.clock.install();
   await page.goto("/workouts/cindy");
-  await page.getByRole("button", { name: "Start the clock" }).click();
+  await startClock(page);
   await skip(page, 60_000);
   await page.getByRole("button", { name: "Round done" }).click();
   await skip(page, 1_200_000);
@@ -171,7 +181,7 @@ testAccessibility("the list of workouts", async (page) => {
 
 testAccessibility("the list of workouts with a filter", async (page) => {
   await page.goto("/workouts");
-  await page.getByRole("button", { name: "Filters" }).click();
+  await openFilters(page);
   await page.getByRole("button", { name: "Kettlebell" }).click();
   await page.getByRole("button", { name: /^Show \d+ workouts$/ }).click();
   await page.getByRole("button", { name: "Show all" }).waitFor();
@@ -189,20 +199,20 @@ testAccessibility("a workout", async (page) => {
 
 testAccessibility("choosing a change", async (page) => {
   await page.goto("/workouts/heavy-air");
-  await page.getByRole("button", { name: "Change", exact: true }).click();
+  await openChanges(page);
   await page.getByRole("dialog").waitFor();
 });
 
 testAccessibility("choosing a change in several blocks", async (page) => {
   await page.goto("/workouts/bar-and-rope");
-  await page.getByRole("button", { name: "Change", exact: true }).click();
+  await openChanges(page);
   await page.getByRole("dialog").waitFor();
 });
 
 testAccessibility("the score of a workout", async (page) => {
   await page.clock.install();
   await page.goto("/workouts/cindy");
-  await page.getByRole("button", { name: "Start the clock" }).click();
+  await startClock(page);
   await skip(page, 1_300_000);
   await page.getByLabel("Extra reps").waitFor();
 });
@@ -210,7 +220,7 @@ testAccessibility("the score of a workout", async (page) => {
 testAccessibility("the clock between two blocks", async (page) => {
   await page.clock.install();
   await page.goto("/workouts/heavy-fives");
-  await page.getByRole("button", { name: "Start the clock" }).click();
+  await startClock(page);
   await skip(page, 310_000);
   await page.getByRole("button", { name: "Next: Skill" }).waitFor();
 });

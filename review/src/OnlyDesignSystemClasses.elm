@@ -10,8 +10,8 @@ import Review.ModuleNameLookupTable as ModuleNameLookupTable exposing (ModuleNam
 import Review.Rule as Rule exposing (Rule)
 
 
-{-| Views get their looks from the design system in src/style.css. It reads the roles from there, so
-a new role needs no change here. Classes must be written in `Attr.class` itself, because a string
+{-| Views get their looks from the design system in src/style.css. The rule reads the roles from there,
+so a new one needs no change here. Classes must be written in `Attr.class` itself, because a string
 that comes from elsewhere cannot be checked.
 -}
 rule : Rule

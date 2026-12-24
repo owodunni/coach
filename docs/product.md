@@ -23,8 +23,8 @@ Today, Workouts, Timer and Library are the tabs. The others open from inside a s
 The clock has no tabs.
 
 - **Today**, where the app starts: the workout of the day. The same filter gives the
-  same workout all day, and a button on its card gives another
-  that fits. Its exercises lead to how they are done.
+  same workout all day, and a button on its card gives another that fits. Its exercises
+  lead to how they are done.
 - **Workout**, the briefing: every block with its format, what that means, and its
   sets, each linking to its exercise. A rep scheme is written once, as 21-15-9. The
   bottom of the screen says whether you do it Rx, opens a sheet to choose a scaling or
@@ -55,8 +55,8 @@ The clock has no tabs.
   Every article leads to the introduction.
 - **Settings**: light, dark or as the phone has it, and a theme, both remembered on the
   phone. Below that, which commit the web app and the Android app are from. Opens from
-  the gear in the corner of every screen. The clock's colours for work and rest are the
-  same in every theme.
+  the gear in the corner of every other screen but the clock. The clock's colours for work
+  and rest are the same in every theme.
 
 The wiki explains the words used here. [language.md](language.md) says where to find it
 in the code.

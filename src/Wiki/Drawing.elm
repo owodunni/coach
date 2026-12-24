@@ -5,6 +5,7 @@ import Html exposing (Html)
 import Html.Attributes as Attr
 import NonEmpty
 import Route exposing (Route)
+import Sentence
 import Timer.Format as Format exposing (Format(..))
 import Wiki.Glossary as Glossary
 import Wiki.LinkedText as LinkedText
@@ -17,7 +18,7 @@ import Workouts.Block as Block exposing (Block, Kind(..))
 import Workouts.BlockResult exposing (BlockResult)
 import Workouts.Prescription as Prescription exposing (Overview(..), Prescription)
 import Workouts.Score as Score exposing (Measure(..))
-import Workouts.Set as Set exposing (Load, Set, Target(..))
+import Workouts.Set as Set exposing (Set, Target(..))
 import Workouts.Workout as Workout exposing (Workout)
 
 
@@ -25,7 +26,7 @@ view : Links Route -> Picture -> Html msg
 view links picture =
     case picture of
         Zoom workout ->
-            onField (viewZoom links workout)
+            onHero (viewZoom links workout)
 
         Blocks workout ->
             viewBlocks links workout
@@ -34,10 +35,10 @@ view links picture =
             viewRounds links prescription
 
         PartsOfSet set ->
-            onField (viewSet links set)
+            onHero (viewSet links set)
 
         Pace format ->
-            onField
+            onHero
                 (Html.div [ Attr.class "flex flex-col gap-2" ]
                     [ Html.p [ Attr.class "text-subsection" ] (LinkedText.view links (Format.describe format))
                     , viewPace format
@@ -55,8 +56,8 @@ view links picture =
             viewScores links blocks
 
 
-onField : Html msg -> Html msg
-onField drawing =
+onHero : Html msg -> Html msg
+onHero drawing =
     Html.div [ Attr.class "rounded-card bg-hero p-4 text-on-hero" ] [ drawing ]
 
 
@@ -215,7 +216,7 @@ viewSet links { target, load, exercise } =
         , viewBar links
             (List.concat
                 [ [ { fill = Faint, size = 1, word = Word.definition Glossary.target, title = "Target", detail = targetName target } ]
-                , load |> Maybe.map (\given -> [ { fill = Faint, size = 1, word = Word.definition Glossary.load, title = "Load", detail = loadName given } ]) |> Maybe.withDefault []
+                , load |> Maybe.map (\given -> [ { fill = Faint, size = 1, word = Word.definition Glossary.load, title = "Load", detail = Sentence.capitalized (Set.loadName given) } ]) |> Maybe.withDefault []
                 , [ { fill = SetFill, size = 2, word = Word.definition Glossary.exercise, title = "Exercise", detail = exercise.name } ]
                 ]
             )
@@ -230,11 +231,6 @@ targetName target =
 
         _ ->
             Set.targetName target
-
-
-loadName : Load -> String
-loadName load =
-    Set.weight load |> Maybe.map (\weight -> weight ++ " kg") |> Maybe.withDefault "Heavy"
 
 
 viewLevel : Links Route -> String -> String -> Html msg
@@ -268,7 +264,7 @@ viewBlocks links workout =
 viewBlock : Links Route -> Block -> Html msg
 viewBlock links { kind, prescription } =
     Html.div
-        [ Attr.class "flex flex-col gap-1.5 rounded-row p-3"
+        [ Attr.class "flex flex-col gap-1.5 rounded-box p-3"
         , Attr.class
             (if kind == WarmUp then
                 "bg-warm-up text-on-warm-up"
@@ -464,7 +460,7 @@ viewScores links blocks =
             (\( title, block ) ->
                 Html.div [ Attr.class "py-2" ]
                     [ Html.dt [ Attr.class "font-strong" ] (LinkedText.view links title)
-                    , Html.dd [ Attr.class "text-detail" ] (LinkedText.view links (Exercise.scalingTitle (scoredBy (Score.measure block))))
+                    , Html.dd [ Attr.class "text-detail" ] (LinkedText.view links (Sentence.capitalized (scoredBy (Score.measure block))))
                     ]
             )
             blocks
@@ -494,16 +490,16 @@ viewWaysToFit : Links Route -> Exercise -> Html msg
 viewWaysToFit links exercise =
     Html.dl [ Attr.class "flex flex-col gap-2" ]
         [ viewWay links "To prepare: a skill" (Exercise.skills exercise |> List.map .name) "A small exercise you practise before the bigger one."
-        , viewWay links "For your level: a scaling" (List.map Exercise.scalingTitle exercise.scalings) "An easier way to do it. A lighter load is a scaling too."
+        , viewWay links "For your level: a scaling" (List.map Sentence.capitalized exercise.scalings) "An easier way to do it. A lighter load is a scaling too."
         , viewWay links "For your equipment: a substitute" (Exercise.substitutes exercise |> List.map .name) "Another exercise that does a similar job, with other equipment or none."
         ]
 
 
 viewWay : Links Route -> String -> List String -> String -> Html msg
 viewWay links title examples explanation =
-    Html.div [ Attr.class "rounded-row bg-accent-soft p-4" ]
+    Html.div [ Attr.class "rounded-box bg-accent-soft p-4" ]
         [ Html.dt [ Attr.class "text-detail font-strong" ] (LinkedText.view links title)
-        , Html.dd [ Attr.class "text-value" ] (LinkedText.view links (String.join ", " examples))
+        , Html.dd [ Attr.class "text-lead font-strong" ] (LinkedText.view links (String.join ", " examples))
         , Html.dd [ Attr.class "text-detail" ] (LinkedText.view links explanation)
         ]
 

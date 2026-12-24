@@ -237,7 +237,7 @@ doubleUnder =
         , "Land softly on the balls of your feet."
         ]
     , skills = [ Skill singleUnder ]
-    , scalings = [ "as twice as many single-unders" ]
+    , scalings = [ "twice as many single-unders" ]
     , substitutes = [ Substitute jumpingJack ]
     }
 

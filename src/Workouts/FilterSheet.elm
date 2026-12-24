@@ -79,8 +79,8 @@ viewButton { filter } =
         }
 
 
-{-| The screen says which filter it goes by when none is set, if any, and
-how many workouts it finds.
+{-| `whenNotSet` is the filter the screen goes by until the athlete sets one. The list of workouts has
+none: it shows everything.
 -}
 viewSheet : Links Route -> { whenNotSet : Maybe Filter, found : Int } -> Model -> Html Msg
 viewSheet links { whenNotSet, found } model =
@@ -133,6 +133,6 @@ viewChoices links filter =
         { title = LinkedText.viewWord links (Word.definition Glossary.company) "Who is training"
         , options =
             [ Solo, WithPartner ]
-                |> List.map (\company -> { label = Filter.companyName company, chosen = isChosen (.company >> (==) company), onPress = CompanyChosen company })
+                |> List.map (\company -> { label = Workout.companyName company, chosen = isChosen (.company >> (==) company), onPress = CompanyChosen company })
         }
     ]

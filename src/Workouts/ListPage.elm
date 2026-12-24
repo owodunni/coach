@@ -52,8 +52,6 @@ update msg model =
             ( model, ClearFilter )
 
 
-{-| Without a filter, every workout fits.
--}
 found : Maybe Filter -> List Workout -> Model -> List Workout
 found filter workouts { search } =
     workouts
@@ -107,7 +105,7 @@ viewSummary links filter count =
 nothingFound : Maybe Filter -> Model -> String
 nothingFound filter { search } =
     if String.trim search == "" then
-        "No workout fits. Allow more time or add equipment."
+        Filter.nothingFits
 
     else if filter == Nothing then
         "No workout matches your search."

@@ -32,8 +32,10 @@ Cloudflare builds every push itself, through its connection to GitHub.
 
 | Push to     | Command                   | Address                        |
 | ----------- | ------------------------- | ------------------------------ |
-| main        | `npx cf deploy`           | `coach.jardoole.xyz`           |
+| main        | `pnpm run deploy`         | `coach.jardoole.xyz`           |
 | `fix-timer` | `pnpm run deploy:preview` | `fix-timer.coach.jardoole.xyz` |
+
+Both first bring the database [up to date](#change-a-table) (`.cloudflare/deploy.ts`).
 
 Each address also has two files for the app:
 
@@ -164,19 +166,23 @@ bring back an earlier state, but not a deleted database.
 ### Set it up
 
 There are two databases, `coach-library` for main and `coach-library-previews` for every
-preview, so that the code of a branch never touches the real one. Create both before the
-first deploy. A preview does not find its database by name, and goes out without one
-unless `cloudflare.config.ts` has the id. For each of them:
+preview, so that the code of a branch never touches the real one. For each of them:
 
 ```sh
-pnpm exec cf d1 create --name <name>                                  # prints its id
-pnpm run migration:apply <database-id>
-pnpm run key:new claude-code                                          # and run what it prints
+pnpm exec cf d1 create --name <name>
+```
+
+The next deploy finds it by its name and fills it. Then make a key, and run the SQL that
+this prints:
+
+```sh
+pnpm run key:new claude-code
 ```
 
 Give the key to Claude Code as a network secret for the host, never in a chat.
 
-Until a database is set up, `/v1/library` fails and the app keeps the library it has.
+Until there is a database, a preview goes out without one: `/v1/library` fails and the
+app keeps the library it has. A deploy of main fails, and what was there stays.
 That is also how `pnpm run dev` starts.
 
 ### Change a table
@@ -185,13 +191,18 @@ That is also how `pnpm run dev` starts.
 2. `pnpm run migration:new --name <what-it-adds>` writes the SQL to `server/migrations/`.
    For what Drizzle has no word for, such as a trigger, add `--custom` and write it
    yourself.
-3. `pnpm run migration:apply <database-id>`, for both databases, before the code that
-   needs it is on main.
+3. Push. The deploy applies the migration just before the code that needs it: a push to
+   a branch in the database that all previews share, and main in the real one.
 
-A test fails when the schema has something that no migration makes, and when a migration
-does more than add. For some changes, such as a new check on a column, Drizzle copies a
-table and drops the old one. That passes by the triggers and removes them, so find a way
-that adds: a new column or a new table. Never change a migration that has been applied.
+The checks fail when the schema has something that no migration makes, and when a
+migration does more than add. The deploy refuses the second too, because Cloudflare does
+not wait for the checks. For some changes, such as a new check on a column, Drizzle copies
+a table and drops the old one. That passes by the triggers and removes them, so find a way
+that adds: a new column or a new table.
+
+A migration is applied once, so never change one that you pushed: add another. The old
+code runs until the deploy is done, so it has to work with the new tables: give a new
+column a default, or let it be empty.
 
 ### On the phone
 

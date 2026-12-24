@@ -1,6 +1,9 @@
 import { bindings, defineConfig } from "cf/config";
 import * as entrypoint from "./server/worker.ts" with { type: "cf-worker" };
 
+declare const process: { env: { LIBRARY_DATABASE_ID?: string } };
+const libraryId = process.env.LIBRARY_DATABASE_ID; // from .cloudflare/deploy.ts
+
 export default defineConfig(({ isPreview }) => ({
   worker: {
     name: "coach",
@@ -14,6 +17,7 @@ export default defineConfig(({ isPreview }) => ({
       // The code of a branch can write to what it is bound to, so never to the real one.
       LIBRARY: bindings.d1({
         name: isPreview ? "coach-library-previews" : "coach-library",
+        ...(libraryId !== undefined && { id: libraryId }),
       }),
     },
     // src/Builds/updates.ts downloads from here. Each preview gets a subdomain.

@@ -35,6 +35,24 @@ test("the tabs show where you are", async ({ page }) => {
   await expect(current).toHaveCount(0);
 });
 
+test("the tabs fill the screen behind the bars of the phone, and stay clear of them", async ({
+  page,
+}) => {
+  const browser = await page.context().newCDPSession(page);
+  await browser.send("Emulation.setSafeAreaInsetsOverride", {
+    insets: { top: 40, bottom: 48, right: 30 },
+  });
+  await page.goto("/");
+  const tabs = page.getByRole("navigation");
+  const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
+  const bar = await tabs.locator("..").boundingBox();
+  expect((bar?.y ?? 0) + (bar?.height ?? 0)).toBe(height);
+  expect(bar).toMatchObject({ x: 0, width });
+  const links = await tabs.boundingBox();
+  expect((links?.y ?? 0) + (links?.height ?? 0)).toBe(height - 48);
+  expect(links).toMatchObject({ x: 0, width: width - 30 });
+});
+
 test("goes back to where you came from, and to the settings from anywhere", async ({
   page,
 }) => {

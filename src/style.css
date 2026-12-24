@@ -351,7 +351,10 @@
   backdrop-filter: var(--card-backdrop);
 }
 
+/* Fills the screen to its edges, behind Android's navigation bar. */
 @utility material-bar {
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
   border-top: var(--bar-border);
   background: var(--bar-fill);
   box-shadow: var(--bar-shadow);
@@ -475,6 +478,11 @@
     env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
+@utility safe-area-sides {
+  padding-right: env(safe-area-inset-right);
+  padding-left: env(safe-area-inset-left);
+}
+
 /* What UI/Icon.elm draws with. */
 @utility icon-lines {
   fill: none;
@@ -504,7 +512,9 @@
   }
 
   body {
-    @apply flex h-dvh flex-col bg-surface text-ink safe-area;
+    @apply flex h-dvh flex-col bg-surface text-ink;
+
+    padding-top: env(safe-area-inset-top);
   }
 
   strong {

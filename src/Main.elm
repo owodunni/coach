@@ -415,7 +415,7 @@ view model =
     , body =
         -- Keyed, so that every screen starts scrolled to its top.
         [ Keyed.node "div"
-            [ Attr.class "min-h-0 flex-1 overflow-y-auto" ]
+            [ Attr.class "min-h-0 flex-1 overflow-y-auto safe-area-sides" ]
             [ ( Route.toHref model.route, Html.div [ Attr.class "h-full" ] [ viewCorners model, viewScreen model ] ) ]
         , if model.sheet == NoSheet then
             Html.text ""
@@ -426,7 +426,7 @@ view model =
             Html.text ""
 
           else
-            Html.div []
+            Html.div [ Attr.class "material-bar" ]
                 [ Banner.view { onClose = NoticeClosed, onUpdate = UpdateAccepted } model.notice
                 , viewTabs model.route
                 ]
@@ -576,7 +576,7 @@ viewNotFound =
 
 viewTabs : Route -> Html msg
 viewTabs current =
-    Html.nav [ Attr.class "flex material-bar" ]
+    Html.nav [ Attr.class "flex" ]
         ([ { tab = Route.Today, label = "Today", icon = Icon.calendar }
          , { tab = Route.Workouts, label = "Workouts", icon = Icon.clipboard }
          , { tab = Route.Timer, label = "Timer", icon = Icon.stopwatch }

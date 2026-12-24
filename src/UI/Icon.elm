@@ -1,9 +1,14 @@
-module UI.Icon exposing (back, book, calendar, clipboard, close, down, dumbbell, forward, gear, less, more, stopwatch)
+module UI.Icon exposing (another, back, book, calendar, clipboard, close, down, dumbbell, filter, forward, gear, less, more, shuffle, stopwatch)
 
 import Html exposing (Html)
 import Html.Attributes as Attributes
 import Svg exposing (Svg)
 import Svg.Attributes as Attr
+
+
+another : Html msg
+another =
+    view "another" [ line "M19 12a7 7 0 1 1-2-4.9L19 9M19 4.5V9h-4.5" ]
 
 
 back : Html msg
@@ -34,6 +39,11 @@ clipboard =
         ]
 
 
+shuffle : Html msg
+shuffle =
+    view "shuffle" [ line "M3 7h3c5 0 6 10 11 10h4M3 17h3c1.7 0 3-1.2 4-2.7M13 9.7C14 8.2 15.3 7 17 7h4M18 4l3 3-3 3M18 14l3 3-3 3" ]
+
+
 stopwatch : Html msg
 stopwatch =
     view "stopwatch"
@@ -45,6 +55,11 @@ stopwatch =
 dumbbell : Html msg
 dumbbell =
     view "dumbbell" [ line "M7 6v12M17 6v12M3.5 9v6M20.5 9v6M7 12h10" ]
+
+
+filter : Html msg
+filter =
+    view "filter" [ line "M4 7h11M19 7h1M4 12h3M11 12h9M4 17h7M15 17h5M15 5v4M11 10v4M15 15v4" ]
 
 
 forward : Html msg

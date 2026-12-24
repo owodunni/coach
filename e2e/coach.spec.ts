@@ -48,13 +48,7 @@ test("goes back to where you came from, and to the settings from anywhere", asyn
 for (const { address, folded = [], links } of [
   {
     address: "/",
-    folded: ["Filters"],
-    links: {
-      "Workout of the day": "workout-of-the-day",
-      "Time you have": "filter",
-      "Equipment you have": "equipment",
-      "Who is training": "company",
-    },
+    links: { "Workout of the day": "workout-of-the-day" },
   },
   { address: "/workouts", links: { Workouts: "workout" } },
   {
@@ -100,6 +94,23 @@ for (const { address, folded = [], links } of [
     for (const [name, article] of Object.entries(links))
       await expect(
         page.getByRole("main").getByRole("link", { name, exact: true }).first(),
+      ).toHaveAttribute("href", `/wiki/${article}`);
+  });
+}
+
+for (const address of ["/", "/workouts"]) {
+  test(`the filters on ${address} link their words to the wiki`, async ({
+    page,
+  }) => {
+    await page.goto(address);
+    await page.getByRole("button", { name: "Filters" }).click();
+    for (const [name, article] of Object.entries({
+      "Time you have": "filter",
+      "Equipment you have": "equipment",
+      "Who is training": "company",
+    }))
+      await expect(
+        page.getByRole("dialog").getByRole("link", { name, exact: true }),
       ).toHaveAttribute("href", `/wiki/${article}`);
   });
 }

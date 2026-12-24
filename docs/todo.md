@@ -46,7 +46,6 @@ the app's wiki explains the words used here. Remove a task when it is done.
   `Exercises.Equipment` now; it should come with the library from the server.
 - **More equipment and exercises**: rower and bike (which can count calories), rings, wall ball, bands.
 - **A chosen video for each exercise**, instead of a YouTube search.
-- **Search and filter** the workouts and exercises. Reuse `Today.Filter`.
 - **Link an exercise to the workouts that use it.**
 
 ## Import
@@ -101,8 +100,8 @@ The screen is there but switched off.
   `data-platform` on the page, and give the roles their iOS values.
 - **Let screens scroll behind the tabs.** The tabs now sit below the screen, so a
   see-through bar would have nothing behind it.
-- **Give what folds open its own arrow.** The filters and the changes to an exercise
-  show the browser's.
+- **Give what folds open its own arrow.** The changes to an exercise show the
+  browser's.
 
 ## Look back
 
@@ -114,4 +113,3 @@ The screen is there but switched off.
   shown when the clock stops, and then lost. Leaving in the last block also loses
   the scores of the blocks before it.
 - **History**, and your best result on a workout you have done before.
-- **Another workout, please**: skip today's and get the next that fits.

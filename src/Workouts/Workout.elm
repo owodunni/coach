@@ -1,6 +1,7 @@
-module Workouts.Workout exposing (Company(..), Workout, blocks, describe, equipment, totalSeconds)
+module Workouts.Workout exposing (Company(..), Workout, blocks, countName, describe, describeWithNeeds, equipment, exercises, totalSeconds)
 
 import Exercises.Equipment as Equipment exposing (Equipment)
+import Exercises.Exercise exposing (Exercise)
 import NonEmpty exposing (NonEmpty)
 import Timer.Format as Format
 import Workouts.Block as Block exposing (Block, Kind(..), MainBlock)
@@ -49,12 +50,17 @@ totalSeconds workout =
     prescriptions workout |> List.map (.format >> Format.totalSeconds) |> List.sum
 
 
+exercises : Workout -> List Exercise
+exercises workout =
+    prescriptions workout |> List.concatMap Prescription.allSets |> List.map .exercise
+
+
 equipment : Workout -> List Equipment
 equipment workout =
     let
         needed : List Equipment
         needed =
-            prescriptions workout |> List.concatMap Prescription.allSets |> List.concatMap (.exercise >> .equipment)
+            exercises workout |> List.concatMap .equipment
     in
     Equipment.all |> List.filter (\item -> List.member item needed)
 
@@ -69,3 +75,31 @@ describe workout =
             (NonEmpty.toList several |> List.map (.kind >> Block.kindName) |> String.join ", ")
                 ++ " · "
                 ++ Format.clockTime (totalSeconds workout)
+
+
+describeWithNeeds : Workout -> String
+describeWithNeeds workout =
+    (describe workout
+        :: List.map Equipment.name (equipment workout)
+        ++ (case workout.company of
+                Solo ->
+                    []
+
+                WithPartner ->
+                    [ "With a partner" ]
+           )
+    )
+        |> String.join " · "
+
+
+countName : Int -> String
+countName count =
+    case count of
+        0 ->
+            "No workouts"
+
+        1 ->
+            "1 workout"
+
+        _ ->
+            String.fromInt count ++ " workouts"

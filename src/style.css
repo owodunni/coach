@@ -38,6 +38,7 @@
 
   /* 1. Palette. Tailwind makes no classes from these, so no view can use them. */
   --palette-white: #ffffff;
+  --palette-black-30: #0000004d;
   --palette-black-55: #0000008c;
   --palette-white-15: #ffffff26;
   --palette-white-20: #ffffff33;
@@ -78,6 +79,7 @@
   --color-line: var(--palette-grey-500);
   --color-line-soft: var(--palette-grey-500-25);
   --color-backdrop: var(--palette-black-55);
+  --color-shadow: var(--palette-black-30);
   --color-accent: var(--palette-green-600);
   --color-on-accent: var(--palette-white);
   --color-work: var(--palette-green-600);
@@ -102,6 +104,8 @@
   --radius-sheet: 1.25rem;
   --radius-row: 0.5rem;
   --radius-button: calc(infinity * 1px);
+  --radius-floating: calc(infinity * 1px);
+  --radius-badge: calc(infinity * 1px);
   --radius-field: 0.875rem;
   --radius-choice: 1.5rem;
   --radius-stepper: calc(infinity * 1px);
@@ -111,6 +115,8 @@
   /* Roles: size. Nothing you tap may be smaller than min-h-11. */
   --spacing-control: 2.75rem;
   --spacing-tab: 3.5rem;
+  --spacing-floating: 3.5rem;
+  --spacing-badge: 1.375rem;
   --spacing-icon: 1.5rem;
   --container-page: 28rem;
   --container-clock-controls: 20rem;
@@ -145,6 +151,9 @@
   --text-score: 1.5rem;
   --text-score--line-height: 1.25;
   --text-score--font-weight: 700;
+  --text-badge: 0.75rem;
+  --text-badge--line-height: 1;
+  --text-badge--font-weight: 700;
   --text-drawing: 0.75rem;
   --text-drawing--line-height: 1.25;
   --text-drawing--font-weight: 600;
@@ -182,6 +191,7 @@
     --color-ink-soft: var(--palette-grey-300);
     --color-line: var(--palette-grey-500);
     --color-line-soft: var(--palette-grey-500-25);
+    --color-shadow: var(--palette-black-55);
     --color-accent: var(--palette-green-300);
     --color-on-accent: var(--palette-green-900);
     --color-work: var(--palette-green-300);
@@ -238,6 +248,10 @@
     --primary-border: none;
     --primary-shadow: none;
     --primary-backdrop: none;
+
+    --floating-fill: var(--color-accent);
+    --floating-shadow: 0 4px 14px var(--color-shadow);
+    --badge-fill: var(--color-ink);
 
     --outline-border: 1px solid var(--color-line-soft);
     --empty-border: 2px dashed;
@@ -304,6 +318,19 @@
 @utility material-disabled {
   background: var(--color-control);
   color: var(--color-ink-soft);
+}
+
+/* A button that lies over the screen. */
+@utility material-floating {
+  background: var(--floating-fill);
+  color: var(--color-on-accent);
+  box-shadow: var(--floating-shadow);
+}
+
+/* A count on the corner of a button. */
+@utility material-badge {
+  background: var(--badge-fill);
+  color: var(--color-surface);
 }
 
 /* A group without a fill of its own. */

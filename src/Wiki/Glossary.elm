@@ -4,11 +4,11 @@ import Clock.Timeline exposing (Cue, Phase, Timeline)
 import Exercises.Equipment exposing (Equipment)
 import Exercises.Exercise exposing (Exercise, Skill, Substitute)
 import Timer.Format exposing (Format)
-import Today.Filter exposing (Filter)
 import Wiki.Word as Word exposing (Word)
 import Workouts.Attempt exposing (Attempt, Change, Rating)
 import Workouts.Block exposing (Block, Kind, MainBlock, MainKind)
 import Workouts.BlockResult exposing (BlockResult)
+import Workouts.Filter exposing (Filter)
 import Workouts.Prescription exposing (Prescription, Round)
 import Workouts.Score exposing (Measure, Score)
 import Workouts.Set exposing (Load, Set, Target)
@@ -451,8 +451,8 @@ filter : Word Filter
 filter =
     Word.define
         { title = "Filter"
-        , summary = "What a workout must fit to be picked for you."
-        , details = [ "The time you have, your equipment and your company." ]
+        , summary = "What a workout must fit to suit you."
+        , details = [ "The time you have, your equipment and your company. The workout of the day and the list of workouts share one filter." ]
         }
 
 
@@ -461,7 +461,7 @@ workoutOfTheDay =
     Word.define
         { title = "Workout of the day"
         , summary = "The one workout the app picks for today."
-        , details = [ "It comes from the library and fits your filter. The same filter gives the same workout all day." ]
+        , details = [ "It comes from the library and fits your filter. The same filter gives the same workout all day. Ask for another, and you get the next that fits." ]
         }
 
 

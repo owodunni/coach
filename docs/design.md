@@ -6,14 +6,15 @@ place, and later give iOS its own look. Views say what a thing is, not how it lo
 ## Before you style something
 
 1. **Use a function from `UI/`** if one fits:
-   - `Button`: `primary` for the one thing to do next, `secondary` for the rest, `close`,
-     `icon`, `disabled`, and `link` or `externalLink` for a link that looks like a button
+   - `Button`: `primary` for the one thing to do next, `secondary` for the rest,
+     `secondaryIcon` for one beside a button or a field, `quiet` for a small one beside a
+     title, `floating` for one over the screen, `close`, `icon`, `disabled`, and `link` or `externalLink` for a link that looks like a button
    - `Screen`: `view` for a page with its title,
-     `viewWithActions` for one that ends in a wide button, which stays at the bottom, `card`, `message`. `Main` puts the way back
+     `viewWithActions` for one that ends in a wide button, which stays at the bottom, `card`, `message`, and `roomForFloating`, last in a screen below a floating button. `Main` puts the way back
      and the gear beside the title.
    - `RowList`: rows that link somewhere, together in one card, or amounts
    - `Sheet`: what comes up from the bottom, over the screen
-   - `Choice`, `Stepper` and `NumberField` for input
+   - `Choice`, `Stepper`, `NumberField` and `SearchField` for input
    - `Icon`, and `Link`: `icon` for an icon to tap, `external` for another site
 2. **Otherwise combine a material, a shape and a size**, as in
    `material-card rounded-card p-5`. Markup used twice becomes a function in `UI/`.
@@ -55,6 +56,8 @@ stuff, rounded differently.
 | `material-control`  | secondary buttons, choices, steppers and what you type in |
 | `material-chosen`   | a choice that is switched on                              |
 | `material-primary`  | the one thing to do next                                  |
+| `material-floating` | a button that lies over the screen                        |
+| `material-badge`    | a count on the corner of a button                         |
 | `material-disabled` | a button that does nothing yet                            |
 
 Fills tell things apart, not borders: a card is raised from the surface, and a control from
@@ -81,7 +84,7 @@ The app comes with its own font, Inter, so that it looks the same on every phone
 | no class                                              | ordinary text                               |
 | `text-detail`                                         | what you can skip                           |
 | `text-value`, `text-score`                            | a value you set, a result                   |
-| `text-button`, `text-drawing`                         | labels on those                             |
+| `text-button`, `text-badge`, `text-drawing`           | labels on those                             |
 | `text-icon`, `text-icon-large`                        | the size of an icon                         |
 | `text-clock`, `text-clock-phase`, `text-clock-rounds` | the clock, read from the floor              |
 

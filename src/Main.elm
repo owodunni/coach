@@ -15,12 +15,14 @@ import Html exposing (Html)
 import Html.Attributes as Attr
 import Html.Keyed as Keyed
 import Import.Page as Import
+import Random
 import Route exposing (Route)
 import Settings.Page as Settings
 import Task
 import Time
 import Timer.Page as Timer
 import Today.Page as Today
+import Today.WorkoutOfTheDay as WorkoutOfTheDay
 import UI.Button as Button
 import UI.Icon as Icon
 import UI.Link as Link
@@ -31,8 +33,12 @@ import Wiki.Examples
 import Wiki.Library
 import Wiki.Links exposing (Links)
 import Wiki.Page as Wiki
+import Workouts.Filter as Filter
+import Workouts.FilterSheet as FilterSheet
 import Workouts.Library
+import Workouts.ListPage as WorkoutList
 import Workouts.Page as Workouts
+import Workouts.Workout exposing (Workout)
 
 
 type alias Model =
@@ -40,6 +46,8 @@ type alias Model =
     , route : Route
     , date : Maybe Date
     , today : Today.Model
+    , filterSheet : FilterSheet.Model
+    , workoutList : WorkoutList.Model
     , workouts : Workouts.Model
     , timer : Timer.Model
     , clock : Maybe Clock.Model
@@ -53,6 +61,9 @@ type Msg
     | UrlChanged Url
     | DateMayHaveChanged
     | DateRead Date
+    | FilterMsg FilterSheet.Msg
+    | WorkoutListMsg WorkoutList.Msg
+    | WorkoutPicked Workout
     | WorkoutsMsg Workouts.Msg
     | TodayMsg Today.Msg
     | TimerMsg Timer.Msg
@@ -88,6 +99,8 @@ init url key =
                 , route = Route.Today
                 , date = Nothing
                 , today = Today.init
+                , filterSheet = FilterSheet.init
+                , workoutList = WorkoutList.init
                 , workouts = Workouts.init
                 , timer = Timer.init
                 , clock = Nothing
@@ -134,7 +147,26 @@ update msg model =
             ( model, readDate )
 
         DateRead date ->
-            ( { model | date = Just date }, Cmd.none )
+            ( if model.date == Just date then
+                model
+
+              else
+                { model | date = Just date, today = Today.init }
+            , Cmd.none
+            )
+
+        FilterMsg filterMsg ->
+            ( updateFilter filterMsg model, Cmd.none )
+
+        WorkoutListMsg listMsg ->
+            let
+                ( workoutList, effect ) =
+                    WorkoutList.update listMsg model.workoutList
+            in
+            performWorkoutList effect { model | workoutList = workoutList }
+
+        WorkoutPicked workout ->
+            ( model, Nav.pushUrl model.key (Route.toHref (Route.Workout workout.id)) )
 
         WorkoutsMsg workoutsMsg ->
             let
@@ -186,11 +218,36 @@ update msg model =
             ( model, Nav.back model.key 1 )
 
 
+{-| Another filter starts from the day's own workout again.
+-}
+updateFilter : FilterSheet.Msg -> Model -> Model
+updateFilter msg model =
+    let
+        filterSheet : FilterSheet.Model
+        filterSheet =
+            FilterSheet.update msg model.filterSheet
+    in
+    { model
+        | filterSheet = filterSheet
+        , today =
+            if filterSheet.filter == model.filterSheet.filter then
+                model.today
+
+            else
+                Today.init
+    }
+
+
 {-| The clock's address means nothing without a clock, as after a reload. One that is over stays, so
 that you can read about your score in the wiki and come back to it.
 -}
 show : Route -> Model -> ( Model, Cmd Msg )
-show route model =
+show route shownBefore =
+    let
+        model : Model
+        model =
+            { shownBefore | filterSheet = FilterSheet.close shownBefore.filterSheet }
+    in
     if route /= Route.Clock then
         ( { model
             | route = route
@@ -214,6 +271,19 @@ show route model =
 startClock : Clock.Model -> Model -> ( Model, Cmd Msg )
 startClock clock model =
     ( { model | clock = Just clock }, Nav.pushUrl model.key (Route.toHref Route.Clock) )
+
+
+performWorkoutList : WorkoutList.Effect -> Model -> ( Model, Cmd Msg )
+performWorkoutList effect model =
+    case effect of
+        WorkoutList.NoEffect ->
+            ( model, Cmd.none )
+
+        WorkoutList.OpenOneOf ( first, others ) ->
+            ( model, Random.generate WorkoutPicked (Random.uniform first others) )
+
+        WorkoutList.ClearFilter ->
+            ( updateFilter FilterSheet.Cleared model, Cmd.none )
 
 
 performWorkouts : Workouts.Effect -> Model -> ( Model, Cmd Msg )
@@ -257,6 +327,7 @@ view model =
         [ Keyed.node "div"
             [ Attr.class "min-h-0 flex-1 overflow-y-auto" ]
             [ ( Route.toHref model.route, Html.div [ Attr.class "h-full" ] [ viewCorners model.route, viewScreen model ] ) ]
+        , viewFilter model
         , if model.route == Route.Clock then
             Html.text ""
 
@@ -267,6 +338,33 @@ view model =
                 ]
         ]
     }
+
+
+{-| Lies over the screens that go through the workouts. They share one filter.
+-}
+viewFilter : Model -> Html Msg
+viewFilter model =
+    case model.route of
+        Route.Today ->
+            let
+                found : Int
+                found =
+                    List.length (WorkoutOfTheDay.fitting model.filterSheet.filter Workouts.Library.all)
+            in
+            FilterSheet.view wikiLinks { whenNotSet = Just Filter.init, found = found, hasActions = found > 0 } model.filterSheet
+                |> Html.map FilterMsg
+
+        Route.Workouts ->
+            FilterSheet.view wikiLinks
+                { whenNotSet = Nothing
+                , found = List.length (WorkoutList.found model.filterSheet.filter Workouts.Library.all model.workoutList)
+                , hasActions = True
+                }
+                model.filterSheet
+                |> Html.map FilterMsg
+
+        _ ->
+            Html.text ""
 
 
 {-| What every screen has beside its title, except the clock.
@@ -325,11 +423,11 @@ viewScreen model =
     case model.route of
         Route.Today ->
             model.date
-                |> Maybe.map (\date -> Today.view wikiLinks date Workouts.Library.all model.today |> Html.map TodayMsg)
+                |> Maybe.map (\date -> Today.view wikiLinks date model.filterSheet.filter Workouts.Library.all model.today |> Html.map TodayMsg)
                 |> Maybe.withDefault (Html.text "")
 
         Route.Workouts ->
-            Workouts.viewList wikiLinks Workouts.Library.all
+            WorkoutList.view wikiLinks model.filterSheet.filter Workouts.Library.all model.workoutList |> Html.map WorkoutListMsg
 
         Route.Workout id ->
             Workouts.Library.find id

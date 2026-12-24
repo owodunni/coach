@@ -1,4 +1,4 @@
-module Workouts.Page exposing (Effect(..), Model, Msg, Place, init, update, viewBriefing, viewList)
+module Workouts.Page exposing (Effect(..), Model, Msg, Place, init, update, viewBriefing)
 
 import Dict exposing (Dict)
 import Exercises.Equipment as Equipment
@@ -73,28 +73,6 @@ startAttempt workout number block model =
 placeOf : Workout -> Int -> Exercise -> Place
 placeOf workout blockNumber exercise =
     ( workout.id, blockNumber, exercise.id )
-
-
-viewList : Links Route -> List Workout -> Html msg
-viewList links workouts =
-    Screen.view (LinkedText.viewWord links (Word.definition Glossary.workout) "Workouts")
-        [ Button.link { label = "Import a workout", href = Route.toHref Route.Import }
-        , workouts
-            |> List.map (\workout -> { title = workout.name, detail = String.join " · " (Workout.describe workout :: needs workout), href = Route.toHref (Route.Workout workout.id) })
-            |> RowList.links
-        ]
-
-
-needs : Workout -> List String
-needs workout =
-    List.map Equipment.name (Workout.equipment workout)
-        ++ (case workout.company of
-                Solo ->
-                    []
-
-                WithPartner ->
-                    [ "With a partner" ]
-           )
 
 
 viewBriefing : Links Route -> Workout -> Model -> Html Msg

@@ -136,6 +136,12 @@ viewSheet links { whenNotSet, equipment, found } model =
 
             else
                 Button.quiet { label = "Clear", onPress = Cleared }
+        , action =
+            if found == 0 then
+                Button.disabled "No workout fits"
+
+            else
+                Button.primary { label = "Show " ++ Workout.countName found, onPress = Closed }
         , onClose = Closed
         }
         (viewChoices links
@@ -147,12 +153,6 @@ viewSheet links { whenNotSet, equipment, found } model =
                 model.filter
             )
             model
-            ++ [ if found == 0 then
-                    Button.disabled "No workout fits"
-
-                 else
-                    Button.primary { label = "Show " ++ Workout.countName found, onPress = Closed }
-               ]
         )
 
 

@@ -93,7 +93,7 @@ test("picks one of the workouts it shows", async ({ page }) => {
 
 test("the filter button never hides the end of the list", async ({ page }) => {
   await page.goto("/workouts");
-  const last = page.getByRole("main").getByRole("link").last();
+  const last = page.getByRole("main").getByRole("listitem").last();
   await last.scrollIntoViewIfNeeded();
   await page
     .getByRole("main")
@@ -104,6 +104,21 @@ test("the filter button never hides the end of the list", async ({ page }) => {
     .boundingBox();
   expect((end?.y ?? 0) + (end?.height ?? 0)).toBeLessThanOrEqual(
     button?.y ?? 0,
+  );
+});
+
+test("importing and the filters stay at the bottom, clear of each other", async ({
+  page,
+}) => {
+  await page.goto("/workouts");
+  const importing = page.getByRole("link", { name: "Import a workout" });
+  await expect(importing).toBeInViewport({ ratio: 1 });
+  const filters = await page
+    .getByRole("button", { name: "Filters" })
+    .boundingBox();
+  const below = await importing.boundingBox();
+  expect((filters?.y ?? 0) + (filters?.height ?? 0)).toBeLessThan(
+    below?.y ?? 0,
   );
 });
 

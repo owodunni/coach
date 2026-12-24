@@ -47,7 +47,13 @@ floating : { label : String, icon : Html msg, count : Int, onPress : msg } -> Ht
 floating options =
     Html.button
         [ Attr.type_ "button"
-        , Attr.attribute "aria-label" options.label
+        , Attr.attribute "aria-label"
+            (if options.count == 0 then
+                options.label
+
+             else
+                options.label ++ ", " ++ String.fromInt options.count
+            )
         , Attr.class "relative flex size-floating cursor-pointer items-center justify-center material-floating rounded-floating"
         , Events.onClick options.onPress
         ]

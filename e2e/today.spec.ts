@@ -47,7 +47,7 @@ test("gives another workout, and starts over when the filter changes", async ({
   page,
 }) => {
   await page.goto("/");
-  const workout = page.getByRole("heading", { level: 2 });
+  const workout = page.getByRole("main").getByRole("heading", { level: 2 });
   const first = (await workout.textContent()) ?? "";
   await page.getByRole("button", { name: "Another workout" }).click();
   await expect(workout).not.toHaveText(first);
@@ -56,6 +56,7 @@ test("gives another workout, and starts over when the filter changes", async ({
   await page.getByRole("button", { name: "Close" }).click({
     position: { x: 10, y: 10 },
   });
+  await expect(page.getByRole("dialog")).toBeHidden();
   await expect(workout).toHaveText(first);
 });
 

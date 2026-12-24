@@ -38,6 +38,7 @@
 
   /* 1. Palette. Tailwind makes no classes from these, so no view can use them. */
   --palette-white: #ffffff;
+  --palette-black-55: #0000008c;
   --palette-white-15: #ffffff26;
   --palette-white-20: #ffffff33;
   --palette-grey-50: #f0f3f1;
@@ -76,6 +77,7 @@
   --color-ink-soft: var(--palette-grey-600);
   --color-line: var(--palette-grey-500);
   --color-line-soft: var(--palette-grey-500-25);
+  --color-backdrop: var(--palette-black-55);
   --color-accent: var(--palette-green-600);
   --color-on-accent: var(--palette-white);
   --color-work: var(--palette-green-600);
@@ -97,6 +99,7 @@
 
   /* Roles: shape. */
   --radius-card: 1rem;
+  --radius-sheet: 1.25rem;
   --radius-row: 0.5rem;
   --radius-button: calc(infinity * 1px);
   --radius-field: 0.875rem;
@@ -221,6 +224,8 @@
     --bar-shadow: none;
     --bar-backdrop: none;
 
+    --sheet-fill: var(--color-raised);
+
     --control-fill: var(--color-control);
     --control-border: none;
     --control-shadow: none;
@@ -260,6 +265,12 @@
   background: var(--bar-fill);
   box-shadow: var(--bar-shadow);
   backdrop-filter: var(--bar-backdrop);
+}
+
+/* Comes up over the screen, down to the edge of the phone. */
+@utility material-sheet {
+  padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+  background: var(--sheet-fill);
 }
 
 /* What you press or type in. */

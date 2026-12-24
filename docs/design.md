@@ -11,6 +11,7 @@ place, and later give iOS its own look. Views say what a thing is, not how it lo
    - `Screen`: `view` for a page with its title, `card`, `message`. `Main` puts the way back
      and the gear beside the title.
    - `RowList`: rows that link somewhere, together in one card, or amounts
+   - `Sheet`: what comes up from the bottom, over the screen
    - `Choice`, `Stepper` and `NumberField` for input
    - `Icon`, and `Link`: `icon` for an icon to tap, `external` for another site
 2. **Otherwise combine a material, a shape and a size**, as in
@@ -49,6 +50,7 @@ stuff, rounded differently.
 | `material-outline` | a group with only a line around it                        |
 | `material-empty`   | where something could have been                           |
 | `material-bar`     | the tabs and notices along the bottom                     |
+| `material-sheet`   | what comes up from the bottom                             |
 | `material-control` | secondary buttons, choices, steppers and what you type in |
 | `material-chosen`  | a choice that is switched on                              |
 | `material-primary` | the one thing to do next                                  |

@@ -33,7 +33,9 @@ test("the clock goes on while you look around, and waits in a bar above the tabs
   await page.getByRole("link", { name: "Library" }).click();
   const bar = page.getByRole("region", { name: "Clock" });
   await skip(page, 60_000);
-  await expect(bar.getByRole("link")).toHaveText(/^Work1[78]:\d\d$/);
+  await expect(bar.getByRole("link")).toHaveText(
+    /^Work5 Pull-ups, 10 Push-ups, 15 Air squats1[78]:\d\d$/,
+  );
   await bar.getByRole("button", { name: "Pause" }).click();
   const paused = await bar.getByRole("timer").innerText();
   await skip(page, 60_000);

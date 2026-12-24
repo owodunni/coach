@@ -35,7 +35,7 @@ The clock has no tabs.
   through the last five seconds of every phase. You tap when a round is done if the clock cannot
   know. Ends with your score, asking only for what the clock cannot know, and goes on to
   the next block. Pause to skip a block. It goes on while you look around in the app, in a
-  bar above the tabs, until you stop it. The screen stays on while it runs. In another app
+  bar above the tabs with the sets of this round, until you stop it. The screen stays on while it runs. In another app
   or with the phone locked, a notification shows it, with a button to pause. Your music
   gets quieter for the beeps, and pauses with the clock.
 - **Workouts**: every workout in the library and your own, or those that fit your filter.

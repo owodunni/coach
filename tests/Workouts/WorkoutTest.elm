@@ -29,7 +29,7 @@ suite =
                 let
                     ids : List String
                     ids =
-                        NonEmpty.toList found.blocks |> List.concatMap (.prescription >> Prescription.allSets) |> List.map (.exercise >> .id)
+                        NonEmpty.toList found.blocks |> List.concatMap (.prescription >> Prescription.allSets) |> List.map (.options >> Tuple.first >> .id)
                 in
                 Exercises.all
                     |> List.filter (\exercise -> Workout.uses exercise found)

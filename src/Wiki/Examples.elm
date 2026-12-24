@@ -141,7 +141,7 @@ scaled =
 
 resultOf : { time : Int, chosen : Exercise -> Maybe Change } -> BlockResult
 resultOf { time, chosen } =
-    { attempt = Attempt.start chosen (Block.unnamed (Main Metcon) repScheme)
+    { attempt = Attempt.start { option = \_ -> Nothing, change = chosen } (Block.unnamed (Main Metcon) repScheme)
     , score = Time time
     }
 

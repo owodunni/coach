@@ -53,6 +53,7 @@ import Workouts.Library
 import Workouts.ListPage as WorkoutList
 import Workouts.Page as Briefing
 import Workouts.Prescription as Prescription
+import Workouts.Set as Set
 import Workouts.Workout exposing (Workout)
 
 
@@ -764,7 +765,7 @@ withoutExercise id model =
                 Just ( route, editor )
     in
     { model
-        | blockEditor = model.blockEditor |> Maybe.andThen (unless (.block >> .prescription >> Prescription.allSets >> List.any (.exercise >> .id >> (==) id)))
+        | blockEditor = model.blockEditor |> Maybe.andThen (unless (.block >> .prescription >> Prescription.allSets >> List.any (Set.hasOption id)))
         , exerciseEditor = model.exerciseEditor |> Maybe.andThen (unless (.exercise >> Exercise.needs id))
     }
 

@@ -1,4 +1,4 @@
-module Workouts.Page exposing (Changes, Effect(..), Model, Msg, Place, init, update, viewBriefing, viewSheet)
+module Workouts.Page exposing (Effect(..), Model, Msg, Place, init, update, viewBriefing, viewSheet)
 
 import Dict exposing (Dict)
 import Exercises.Exercise exposing (Exercise)
@@ -19,29 +19,31 @@ import Wiki.Word as Word
 import Workouts.Attempt as Attempt exposing (Attempt, Change, Rating(..))
 import Workouts.Block as Block exposing (Block, Company(..))
 import Workouts.BlockView as BlockView
+import Workouts.Set as Set
 import Workouts.Workout as Workout exposing (Workout)
 
 
 type alias Model =
-    { changes : Changes }
+    { picks : Dict Place Exercise
+    , changes : Dict Place Change
+    }
 
 
-type alias Changes =
-    Dict Place Change
-
-
+{-| The workout, the number of the block, and the ids of the exercises you choose for.
+-}
 type alias Place =
     ( String, Int, String )
 
 
-{-| An attempt at one of the blocks, and where its changes are kept.
+{-| An attempt at one of the blocks, and where its picks and changes are kept.
 -}
 type alias Planned =
-    { attempt : Attempt, toPlace : Exercise -> Place }
+    { attempt : Attempt, toPlace : NonEmpty Exercise -> Place }
 
 
 type Msg
-    = ChangeChosen Place (Maybe Change)
+    = OptionPicked Place (Maybe Exercise)
+    | ChangeChosen Place (Maybe Change)
     | ChangePressed
     | ChangingDone
     | StartPressed Workout
@@ -56,12 +58,15 @@ type Effect
 
 init : Model
 init =
-    { changes = Dict.empty }
+    { picks = Dict.empty, changes = Dict.empty }
 
 
 update : Msg -> Model -> ( Model, Effect )
 update msg model =
     case msg of
+        OptionPicked place option ->
+            ( { model | picks = Dict.update place (\_ -> option) model.picks }, NoEffect )
+
         ChangeChosen place change ->
             ( { model | changes = Dict.update place (\_ -> change) model.changes }, NoEffect )
 
@@ -72,16 +77,26 @@ update msg model =
             ( model, CloseSheet )
 
         StartPressed workout ->
-            ( model, StartClock (planBlocks workout model.changes |> NonEmpty.map .attempt) )
+            ( model, StartClock (planBlocks workout model |> NonEmpty.map .attempt) )
 
 
-planBlocks : Workout -> Changes -> NonEmpty Planned
-planBlocks workout changes =
+planBlocks : Workout -> Model -> NonEmpty Planned
+planBlocks workout { picks, changes } =
     let
         plan : Int -> Block -> Planned
         plan number block =
-            { attempt = Attempt.start (\exercise -> Dict.get (placeOf workout number exercise) changes |> Maybe.andThen (ifOffered block exercise)) block
-            , toPlace = placeOf workout number
+            let
+                toPlace : NonEmpty Exercise -> Place
+                toPlace exercises =
+                    ( workout.id, number, NonEmpty.toList exercises |> List.map .id |> String.join " " )
+            in
+            { attempt =
+                Attempt.start
+                    { option = \options -> Dict.get (toPlace options) picks
+                    , change = \exercise -> Dict.get (toPlace ( exercise, [] )) changes
+                    }
+                    block
+            , toPlace = toPlace
             }
 
         ( first, others ) =
@@ -90,28 +105,12 @@ planBlocks workout changes =
     ( plan 0 first, List.indexedMap (\index -> plan (index + 1)) others )
 
 
-{-| The exercise, or the block in this place, may have changed since you chose.
--}
-ifOffered : Block -> Exercise -> Change -> Maybe Change
-ifOffered block exercise change =
-    if Attempt.changeableExercises block |> List.any (\( { id }, offered ) -> id == exercise.id && List.member change offered) then
-        Just change
-
-    else
-        Nothing
-
-
-placeOf : Workout -> Int -> Exercise -> Place
-placeOf workout blockNumber exercise =
-    ( workout.id, blockNumber, exercise.id )
-
-
 viewBriefing : Links Route -> Workout -> Model -> Html Msg
 viewBriefing links workout model =
     let
         planned : NonEmpty Planned
         planned =
-            planBlocks workout model.changes
+            planBlocks workout model
     in
     Screen.viewWithActions
         [ viewRatingBar links (NonEmpty.map .attempt planned)
@@ -138,12 +137,12 @@ viewTotalAndNeeds links workout =
 
         equipment : List (Html msg)
         equipment =
-            case Workout.equipment workout of
+            case Block.equipmentNames (Workout.sets workout) of
                 [] ->
                     []
 
                 needed ->
-                    [ needed |> List.map .name |> String.join ", " |> LinkedText.viewWord links (Word.definition Glossary.equipment) ]
+                    [ needed |> String.join ", " |> LinkedText.viewWord links (Word.definition Glossary.equipment) ]
 
         company : List (Html msg)
         company =
@@ -186,7 +185,10 @@ viewRatingBar : Links Route -> NonEmpty Attempt -> Html Msg
 viewRatingBar links attempts =
     Html.div [ Attr.class "-mt-2 -mr-2 flex min-h-11 items-center justify-between gap-2" ]
         [ Html.p [ Attr.class "text-ink-soft" ] (NonEmpty.map Attempt.rating attempts |> viewRatings links)
-        , if NonEmpty.toList attempts |> List.any canChange then
+        , if NonEmpty.toList attempts |> List.any canPick then
+            Button.quiet { label = "Choose or change", onPress = ChangePressed }
+
+          else if NonEmpty.toList attempts |> List.any canChange then
             Button.quiet { label = "Change", onPress = ChangePressed }
 
           else
@@ -194,9 +196,14 @@ viewRatingBar links attempts =
         ]
 
 
+canPick : Attempt -> Bool
+canPick { block } =
+    not (List.isEmpty (Attempt.toPickFrom block))
+
+
 canChange : Attempt -> Bool
-canChange { block } =
-    not (List.isEmpty (Attempt.changeableExercises block))
+canChange attempt =
+    not (List.isEmpty (Attempt.changeableExercises attempt))
 
 
 {-| A rating is said of a block, so several blocks are counted, not rated together.
@@ -245,16 +252,30 @@ definitionOf rating =
 
 
 viewSheet : Links Route -> Workout -> Model -> Html Msg
-viewSheet links workout { changes } =
-    Sheet.view { title = "Change an exercise", corner = Html.text "", onClose = ChangingDone }
-        ((case planBlocks workout changes of
+viewSheet links workout model =
+    let
+        planned : NonEmpty Planned
+        planned =
+            planBlocks workout model
+    in
+    Sheet.view
+        { title =
+            if NonEmpty.toList planned |> List.any (.attempt >> canPick) then
+                "Choose or change an exercise"
+
+            else
+                "Change an exercise"
+        , corner = Html.text ""
+        , onClose = ChangingDone
+        }
+        ((case planned of
             ( only, [] ) ->
-                explainRating links (Attempt.rating only.attempt) :: viewChoices only changes
+                explainRating links (Attempt.rating only.attempt) :: viewChoices only
 
             several ->
                 NonEmpty.toList several
-                    |> List.filter (.attempt >> canChange)
-                    |> List.map (\block -> viewChoicesOfBlock links block changes)
+                    |> List.filter (\{ attempt } -> canPick attempt || canChange attempt)
+                    |> List.map (viewChoicesOfBlock links)
          )
             ++ [ Button.primary { label = "Done", onPress = ChangingDone } ]
         )
@@ -269,29 +290,55 @@ explainRating links rating =
     Html.p [ Attr.class "text-ink-soft" ] (LinkedText.view links (title ++ ". " ++ summary))
 
 
-viewChoicesOfBlock : Links Route -> Planned -> Changes -> Html Msg
-viewChoicesOfBlock links ({ attempt } as planned) changes =
+viewChoicesOfBlock : Links Route -> Planned -> Html Msg
+viewChoicesOfBlock links ({ attempt } as planned) =
     Html.section [ Attr.class "flex flex-col gap-3" ]
         (Html.div [ Attr.class "flex items-baseline justify-between gap-2" ]
             [ Html.h3 [ Attr.class "text-subsection" ]
                 [ Html.text (Block.kindName attempt.block.kind ++ " · " ++ Format.describe attempt.block.prescription.format) ]
             , viewRating links (Attempt.rating attempt)
             ]
-            :: viewChoices planned changes
+            :: viewChoices planned
         )
 
 
-viewChoices : Planned -> Changes -> List (Html Msg)
-viewChoices { attempt, toPlace } changes =
-    Attempt.changeableExercises attempt.block
-        |> List.map (\( exercise, options ) -> viewChoice (toPlace exercise) exercise options changes)
+viewChoices : Planned -> List (Html Msg)
+viewChoices { attempt, toPlace } =
+    (Attempt.toPickFrom attempt.block |> List.map (\options -> viewOptions (toPlace options) options attempt.picks))
+        ++ (Attempt.changeableExercises attempt |> List.map (\( exercise, offered ) -> viewChanges (toPlace ( exercise, [] )) exercise offered attempt.changes))
 
 
-viewChoice : Place -> Exercise -> List Change -> Changes -> Html Msg
-viewChoice place exercise options changes =
+viewOptions : Place -> NonEmpty Exercise -> List ( NonEmpty Exercise, Exercise ) -> Html Msg
+viewOptions place options picks =
+    let
+        picked : Maybe Exercise
+        picked =
+            chosenFor options picks
+    in
+    Choice.view
+        { title = Html.text (Set.optionsName options)
+        , options =
+            ( "Decide later", Nothing )
+                :: (NonEmpty.toList options |> List.map (\option -> ( option.name, Just option )))
+                |> List.map (\( label, option ) -> { label = label, chosen = picked == option, onPress = OptionPicked place option })
+        }
+
+
+viewChanges : Place -> Exercise -> List Change -> List ( Exercise, Change ) -> Html Msg
+viewChanges place exercise offered changes =
+    let
+        chosen : Maybe Change
+        chosen =
+            chosenFor exercise changes
+    in
     Choice.view
         { title = Html.text exercise.name
         , options =
-            (( "As prescribed", Nothing ) :: List.map (\change -> ( Attempt.changeName change, Just change )) options)
-                |> List.map (\( label, change ) -> { label = label, chosen = Dict.get place changes == change, onPress = ChangeChosen place change })
+            (( "As prescribed", Nothing ) :: List.map (\change -> ( Attempt.changeName change, Just change )) offered)
+                |> List.map (\( label, change ) -> { label = label, chosen = chosen == change, onPress = ChangeChosen place change })
         }
+
+
+chosenFor : what -> List ( what, choice ) -> Maybe choice
+chosenFor what =
+    List.filter (Tuple.first >> (==) what) >> List.head >> Maybe.map Tuple.second

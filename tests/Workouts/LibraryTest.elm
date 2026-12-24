@@ -69,7 +69,7 @@ blocks =
 
 exercises : Block -> List Exercise
 exercises { prescription } =
-    Prescription.allSets prescription |> List.map .exercise
+    Prescription.allSets prescription |> List.concatMap (.options >> NonEmpty.toList)
 
 
 skillsNothingNeeds : List Block -> List Exercise

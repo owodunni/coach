@@ -20,7 +20,7 @@ type alias Row =
     { amount : String
     , load : Maybe Load
     , note : Maybe String
-    , exercise : Exercise
+    , options : NonEmpty Exercise
     }
 
 
@@ -78,8 +78,8 @@ startsOver { format, rounds } =
 
 
 row : Set -> List Set -> Row
-row { load, note, exercise } inEachRound =
-    { amount = inEachRound |> List.map (.target >> Set.targetName) |> inTurn, load = load, note = note, exercise = exercise }
+row { load, note, options } inEachRound =
+    { amount = inEachRound |> List.map (.target >> Set.targetName) |> inTurn, load = load, note = note, options = options }
 
 
 inTurn : List String -> String

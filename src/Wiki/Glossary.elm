@@ -1,4 +1,4 @@
-module Wiki.Glossary exposing (amrap, athlete, attempt, block, box, briefing, cap, change, chipper, clock, company, composedWorkout, cue, emom, equipment, exercise, favourite, filter, forTime, format, intervals, kind, level, library, load, mainBlock, measure, metcon, note, ownWorkout, pairing, phase, prescription, rating, repScheme, rest, result, round, roundsWithRest, rx, scaled, scaling, score, set, skill, skillBlock, split, strength, substitute, target, timeline, timer, warmUp, wiki, workout, workoutOfTheDay)
+module Wiki.Glossary exposing (amrap, athlete, attempt, block, box, briefing, cap, change, chipper, clock, company, composedWorkout, cue, emom, equipment, exercise, favourite, filter, forTime, format, intervals, kind, level, library, load, mainBlock, measure, metcon, note, option, ownWorkout, pairing, phase, prescription, rating, repScheme, rest, result, round, roundsWithRest, rx, scaled, scaling, score, set, skill, skillBlock, split, strength, substitute, target, timeline, timer, warmUp, wiki, workout, workoutOfTheDay)
 
 import Clock.Timeline exposing (Cue, Phase, Timeline)
 import Exercises.Equipment exposing (Equipment)
@@ -120,7 +120,16 @@ set =
     Word.define
         { title = "Set"
         , summary = "One go at one exercise, with a target."
-        , details = [ "Five deadlifts are one set. Add five thrusters, and you have two. A note can say how to do them." ]
+        , details = [ "Five deadlifts are one set. Add five thrusters, and you have two. A note can say how to do them. When the exercise is up to you, the set has options." ]
+        }
+
+
+option : Word Exercise
+option =
+    Word.define
+        { title = "Option"
+        , summary = "One of the exercises that a set lets you choose between."
+        , details = [ "“200 m rowing or ski” has two. Whichever you take, it is Rx. You can pick one in the briefing, or decide when you get there. An exercise that the set does not offer is a substitute." ]
         }
 
 
@@ -192,7 +201,7 @@ equipment =
     Word.define
         { title = "Equipment"
         , summary = "What an exercise needs, such as a barbell."
-        , details = [ "A workout needs the equipment of all its blocks. Say what you have in the filter, which lists it in groups such as free weights, and star your favourites." ]
+        , details = [ "A workout needs the equipment of all its blocks. Where a set has options, one of them is enough. Say what you have in the filter, which lists it in groups such as free weights, and star your favourites." ]
         }
 
 
@@ -245,7 +254,7 @@ attempt : Word Attempt
 attempt =
     Word.define
         { title = "Attempt"
-        , summary = "A block as you do it: the prescription, with your changes."
+        , summary = "A block as you do it: the prescription, with the options you picked and your changes."
         , details = [ "Two athletes can do the same prescription, one Rx and the other scaled." ]
         }
 

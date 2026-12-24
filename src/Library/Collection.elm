@@ -5,6 +5,7 @@ import Exercises.Exercise as Exercise exposing (Exercise)
 import NonEmpty
 import Workouts.Block exposing (Block)
 import Workouts.Prescription as Prescription
+import Workouts.Set as Set
 import Workouts.Workout as Workout exposing (Workout)
 
 
@@ -78,7 +79,7 @@ exerciseUsers id { exercises, blocks } =
             exercise.id == id
     in
     (exercises |> List.filter (\exercise -> List.any isIt (Exercise.skills exercise ++ Exercise.substitutes exercise)) |> List.map .name)
-        ++ (blocks |> List.filter (.prescription >> Prescription.allSets >> List.any (.exercise >> isIt)) |> List.map .name)
+        ++ (blocks |> List.filter (.prescription >> Prescription.allSets >> List.any (Set.hasOption id)) |> List.map .name)
 
 
 {-| The workouts that would be incomplete without the block.

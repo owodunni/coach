@@ -181,7 +181,7 @@ viewZoom links workout =
             |> viewBar links
         , viewBeam { from = 0, to = 100 / toFloat rounds }
         , viewLevel links "Round" "one pass through the sets, then rest"
-        , List.map (\set -> { fill = SetFill, size = 1, word = Word.definition Glossary.set, title = "Set", detail = Set.targetName set.target ++ " " ++ set.exercise.name }) (firstSet :: otherSets)
+        , List.map (\set -> { fill = SetFill, size = 1, word = Word.definition Glossary.set, title = "Set", detail = Set.targetName set.target ++ " " ++ Set.optionsName set.options }) (firstSet :: otherSets)
             ++ [ { fill = RestFill, size = toFloat setCount, word = Word.definition Glossary.rest, title = "Rest", detail = "until " ++ Format.clockTime (blockSeconds // rounds) } ]
             |> viewBar links
         , viewBeam { from = 0, to = 50 / toFloat setCount }
@@ -210,14 +210,14 @@ viewBlockPiece { kind, prescription } =
 
 
 viewSet : Links Route -> Set -> Html msg
-viewSet links { target, load, exercise } =
+viewSet links { target, load, options } =
     Html.div []
         [ viewLevel links "Set" "one go at one exercise"
         , viewBar links
             (List.concat
                 [ [ { fill = Faint, size = 1, word = Word.definition Glossary.target, title = "Target", detail = targetName target } ]
                 , load |> Maybe.map (\given -> [ { fill = Faint, size = 1, word = Word.definition Glossary.load, title = "Load", detail = Sentence.capitalized (Set.loadName given) } ]) |> Maybe.withDefault []
-                , [ { fill = SetFill, size = 2, word = Word.definition Glossary.exercise, title = "Exercise", detail = exercise.name } ]
+                , [ { fill = SetFill, size = 2, word = Word.definition Glossary.exercise, title = "Exercise", detail = Set.optionsName options } ]
                 ]
             )
         ]
@@ -309,7 +309,7 @@ viewRound links restFollows number prescription =
     Html.li [ Attr.class "flex items-center gap-1 text-detail" ]
         [ Html.span [ Attr.class "w-16 shrink-0" ] [ Html.text ("Round " ++ String.fromInt number) ]
         , Html.div [ Attr.class "flex min-w-0 flex-1 flex-wrap gap-0.5 text-center text-drawing" ]
-            (List.map (\{ target, exercise } -> viewStretch links SetFill { name = exercise.name, shownAs = Set.targetName target ++ " " ++ exercise.name }) (first :: others)
+            (List.map (\{ target, options } -> viewStretch links SetFill { name = Set.optionsName options, shownAs = Set.targetName target ++ " " ++ Set.optionsName options }) (first :: others)
                 ++ (if restFollows then
                         [ viewStretch links RestFill { name = (Word.definition Glossary.rest).title, shownAs = "Rest" } ]
 

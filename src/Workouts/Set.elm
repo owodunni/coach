@@ -1,12 +1,13 @@
-module Workouts.Set exposing (Amounts, Load(..), Set, Target(..), differOnlyInReps, doing, forEveryone, isWeighed, lifting, loadName, name, reps, targetName, withNote)
+module Workouts.Set exposing (Amounts, Load(..), Set, Target(..), canBeDoneWith, differOnlyInReps, doing, forEveryone, hasOption, isWeighed, lifting, loadName, name, optionsName, reps, targetName, withNote, withOption)
 
 import Exercises.Exercise exposing (Exercise)
+import NonEmpty exposing (NonEmpty)
 
 
 type alias Set =
     { target : Target
     , load : Maybe Load
-    , exercise : Exercise
+    , options : NonEmpty Exercise
     , note : Maybe String
     }
 
@@ -35,7 +36,7 @@ forEveryone amount =
 
 doing : Target -> Exercise -> Set
 doing target exercise =
-    { target = target, load = Nothing, exercise = exercise, note = Nothing }
+    { target = target, load = Nothing, options = ( exercise, [] ), note = Nothing }
 
 
 reps : Int -> Exercise -> Set
@@ -48,14 +49,36 @@ lifting load set =
     { set | load = Just load }
 
 
+withOption : Exercise -> Set -> Set
+withOption exercise set =
+    { set | options = NonEmpty.add exercise set.options }
+
+
 withNote : String -> Set -> Set
 withNote note set =
     { set | note = Just note }
 
 
-name : { any | exercise : Exercise, note : Maybe String } -> String
-name { exercise, note } =
-    exercise.name :: List.filterMap identity [ note ] |> String.join ", "
+name : { any | options : NonEmpty Exercise, note : Maybe String } -> String
+name { options, note } =
+    optionsName options :: List.filterMap identity [ note ] |> String.join ", "
+
+
+optionsName : NonEmpty Exercise -> String
+optionsName =
+    NonEmpty.toList >> List.map .name >> String.join " or "
+
+
+hasOption : String -> Set -> Bool
+hasOption id { options } =
+    NonEmpty.toList options |> List.any (\option -> option.id == id)
+
+
+{-| One of its options is enough. The equipment is by its id.
+-}
+canBeDoneWith : List String -> Set -> Bool
+canBeDoneWith equipment { options } =
+    NonEmpty.toList options |> List.any (.equipment >> List.all (\{ id } -> List.member id equipment))
 
 
 isWeighed : Set -> Bool
@@ -70,7 +93,7 @@ isWeighed { load } =
 
 differOnlyInReps : Set -> Set -> Bool
 differOnlyInReps one other =
-    (one.exercise.id == other.exercise.id)
+    (NonEmpty.map .id one.options == NonEmpty.map .id other.options)
         && (one.load == other.load)
         && (one.note == other.note)
         && (one.target == other.target || (isReps one.target && isReps other.target))

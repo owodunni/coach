@@ -15,6 +15,7 @@ import Wiki.Word as Word
 import Wiki.WordFor as WordFor
 import Workouts.Block as Block exposing (Block, Kind(..), MainKind(..))
 import Workouts.BlockView as BlockView
+import Workouts.Prescription as Prescription
 import Workouts.Workout as Workout exposing (Workout)
 
 
@@ -42,7 +43,7 @@ viewRows =
 viewBlock : Links Route -> { paired : List Block, workouts : List Workout } -> Block -> Html msg
 viewBlock links { paired, workouts } block =
     Screen.view (Html.text block.name)
-        [ case Block.needs { equipment = Block.equipment block, company = block.company } of
+        [ case Block.needs { sets = Prescription.allSets block.prescription, company = block.company } of
             [] ->
                 Html.text ""
 

@@ -6,7 +6,7 @@ module Blocks.PrescriptionField exposing (view)
 import Exercises.Exercise exposing (Exercise)
 import Html exposing (Html)
 import Html.Attributes as Attr
-import NonEmpty
+import NonEmpty exposing (NonEmpty)
 import Route exposing (Route)
 import Timer.Format as Format exposing (Format)
 import Timer.FormatField as FormatField
@@ -86,18 +86,7 @@ viewSet : List Exercise -> { title : String, onChange : Set -> msg, onRemove : M
 viewSet exercises { title, onChange, onRemove } set =
     viewGroup (Attr.class "gap-4 pt-1 pb-4")
         { title = title, onRemove = onRemove }
-        [ Select.view
-            { label = "Exercise"
-            , options =
-                (if List.any (\exercise -> exercise.id == set.exercise.id) exercises then
-                    exercises
-
-                 else
-                    set.exercise :: exercises
-                )
-                    |> List.sortBy .name
-                    |> List.map (\exercise -> { label = exercise.name, chosen = exercise.id == set.exercise.id, onPress = onChange { set | exercise = exercise } })
-            }
+        [ viewOptions exercises (\options -> onChange { set | options = options }) set.options
         , viewTarget (\target -> onChange { set | target = target }) set.target
         , viewLoad (\load -> onChange { set | load = load }) set.load
         , TextField.view
@@ -116,6 +105,33 @@ viewSet exercises { title, onChange, onRemove } set =
                         }
             }
         ]
+
+
+{-| After the last there is a place for one more.
+-}
+viewOptions : List Exercise -> (NonEmpty Exercise -> msg) -> NonEmpty Exercise -> Html msg
+viewOptions exercises onChange (( first, others ) as options) =
+    let
+        choices : Maybe Exercise -> (Exercise -> NonEmpty Exercise) -> List { label : String, chosen : Bool, onPress : msg }
+        choices current toOptions =
+            (Maybe.map List.singleton current |> Maybe.withDefault [])
+                ++ List.filter (\{ id } -> NonEmpty.toList options |> List.all (\option -> option.id /= id)) exercises
+                |> List.sortBy .name
+                |> List.map (\exercise -> { label = exercise.name, chosen = Just exercise == current, onPress = onChange (toOptions exercise) })
+
+        viewOther : Int -> Maybe Exercise -> Html msg
+        viewOther index current =
+            Select.view
+                { label = "Option " ++ String.fromInt (index + 2)
+                , options =
+                    { label = "No other option", chosen = current == Nothing, onPress = onChange ( first, List.take index others ++ List.drop (index + 1) others ) }
+                        :: choices current (\exercise -> ( first, List.take index others ++ exercise :: List.drop (index + 1) others ))
+                }
+    in
+    Html.div [ Attr.class "flex flex-col gap-4" ]
+        (Select.view { label = "Exercise", options = choices (Just first) (\exercise -> ( exercise, others )) }
+            :: List.indexedMap viewOther (List.map Just others ++ [ Nothing ])
+        )
 
 
 viewTarget : (Target -> msg) -> Target -> Html msg

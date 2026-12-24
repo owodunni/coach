@@ -21,7 +21,9 @@ import Task
 import Time
 import Timer.Page as Timer
 import Today.Page as Today
+import UI.Button as Button
 import UI.Icon as Icon
+import UI.Link as Link
 import UI.Screen as Screen
 import Url exposing (Url)
 import Wiki.Contents as Contents exposing (Contents)
@@ -62,6 +64,7 @@ type Msg
     | PreviewOpened String
     | PreviewForgotten String
     | UpdateAccepted
+    | BackPressed
 
 
 main : Program () Model Msg
@@ -179,6 +182,9 @@ update msg model =
         UpdateAccepted ->
             ( model, Shell.updateNow )
 
+        BackPressed ->
+            ( model, Nav.back model.key 1 )
+
 
 {-| The clock's address means nothing without a clock, as after a reload. One that is over stays, so
 that you can read about your score in the wiki and come back to it.
@@ -250,7 +256,7 @@ view model =
         -- Keyed, so that every screen starts scrolled to its top.
         [ Keyed.node "div"
             [ Attr.class "min-h-0 flex-1 overflow-y-auto" ]
-            [ ( Route.toHref model.route, viewScreen model ) ]
+            [ ( Route.toHref model.route, Html.div [ Attr.class "h-full" ] [ viewCorners model.route, viewScreen model ] ) ]
         , if model.route == Route.Clock then
             Html.text ""
 
@@ -261,6 +267,57 @@ view model =
                 ]
         ]
     }
+
+
+{-| What every screen has beside its title, except the clock.
+-}
+viewCorners : Route -> Html Msg
+viewCorners route =
+    if route == Route.Clock then
+        Html.text ""
+
+    else
+        Html.header
+            [ Attr.class "relative z-10 mx-auto h-0 max-w-page"
+            , Attr.class
+                (if isOnHero route then
+                    "text-on-hero"
+
+                 else
+                    "text-ink"
+                )
+            ]
+            [ Html.div [ Attr.class "absolute top-1 left-1" ]
+                [ if route == Route.Today then
+                    Link.icon { label = "Wiki", icon = Icon.book, href = Route.toHref Route.Wiki }
+
+                  else if tabOf route == Just route then
+                    Html.text ""
+
+                  else
+                    Button.icon { label = "Back", icon = Icon.back, onPress = BackPressed }
+                ]
+            , Html.div [ Attr.class "absolute top-1 right-1" ]
+                [ if route == Route.Settings then
+                    Html.text ""
+
+                  else
+                    Link.icon { label = "Settings", icon = Icon.gear, href = Route.toHref Route.Settings }
+                ]
+            ]
+
+
+isOnHero : Route -> Bool
+isOnHero route =
+    case route of
+        Route.Wiki ->
+            True
+
+        Route.Article _ ->
+            True
+
+        _ ->
+            False
 
 
 viewScreen : Model -> Html Msg

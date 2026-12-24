@@ -9,7 +9,7 @@ import UI.Icon as Icon
 view : { label : String, shownLabel : Html msg, value : String, less : Maybe msg, more : Maybe msg } -> Html msg
 view { label, shownLabel, value, less, more } =
     Html.div
-        [ Attr.class "flex items-center justify-between gap-4"
+        [ Attr.class "flex min-h-14 items-center justify-between gap-4"
         , Attr.attribute "role" "group"
         , Attr.attribute "aria-label" label
         ]
@@ -28,7 +28,7 @@ step { icon, label, onPress } =
         [ Attr.type_ "button"
         , Attr.attribute "aria-label" label
         , Attr.disabled (onPress == Nothing)
-        , Attr.class "material-control size-control cursor-pointer rounded-stepper text-icon-large disabled:cursor-default disabled:opacity-disabled"
+        , Attr.class "material-control size-11 cursor-pointer rounded-stepper text-icon-large disabled:cursor-default disabled:opacity-disabled"
         , onPress |> Maybe.map Events.onClick |> Maybe.withDefault (Attr.class "")
         ]
         [ icon ]

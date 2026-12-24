@@ -8,6 +8,7 @@ import Timer.Format as Format exposing (Format)
 import UI.Button as Button
 import UI.Icon as Icon
 import UI.RowList as RowList
+import UI.Screen as Screen
 import Wiki.Article as Article exposing (Article, Section)
 import Wiki.Contents as Contents exposing (Contents)
 import Wiki.Drawing as Drawing
@@ -287,18 +288,19 @@ viewArticle contents { definition, parts, picture } =
     in
     Html.main_ []
         [ viewHero definition.title [ Html.p [ Attr.class "text-lead" ] (LinkedText.view links definition.summary) ]
-        , Html.div [ Attr.class "mx-auto flex max-w-page flex-col gap-6 px-4 py-8" ]
+        , Html.div [ Attr.class "mx-auto flex max-w-page flex-col gap-4 px-4 py-5" ]
             (List.map (paragraph links) definition.details
                 ++ [ viewScreens contents.introduction definition
                    , picture |> Maybe.map (Drawing.view links >> viewPart "For example") |> Maybe.withDefault (Html.text "")
                    , viewUnlessEmpty "What it has" (viewParts links) others
                    , viewUnlessEmpty "One of these" (viewParts links) alternatives
                    , viewUnlessEmpty "Where it is used" viewLinks (List.filter (Article.mentions definition) (Contents.articles contents))
-                   , RowList.link
-                        { title = titleOfIntroduction
-                        , detail = "How the words connect, and a list of them all"
-                        , href = Route.toHref Route.Wiki
-                        }
+                   , RowList.links
+                        [ { title = titleOfIntroduction
+                          , detail = "How the words connect, and a list of them all"
+                          , href = Route.toHref Route.Wiki
+                          }
+                        ]
                    ]
             )
         ]
@@ -361,7 +363,7 @@ viewParts links =
                     RowList.link { title = definition.title ++ quantityName quantity, detail = definition.summary, href = hrefOf definition }
 
                 Plain title ->
-                    Html.p [ Attr.class "px-4 py-1 font-strong" ] (LinkedText.view links (title ++ quantityName quantity))
+                    Html.p [ Attr.class "px-4 py-2 font-strong" ] (LinkedText.view links (title ++ quantityName quantity))
         )
         >> RowList.view
 
@@ -404,17 +406,17 @@ type Ground
 
 viewHero : String -> List (Html msg) -> Html msg
 viewHero title content =
-    viewGround Field (Html.h1 [ Attr.class "text-title" ] [ Html.text title ] :: content)
+    viewGround (Attr.class "pt-1 pb-5") Field (Screen.viewTitle (Html.text title) :: content)
 
 
 viewBand : Ground -> String -> List (Html msg) -> Html msg
 viewBand ground title content =
     Html.section [ Attr.attribute "aria-label" title ]
-        [ viewGround ground (Html.h2 [ Attr.class "text-heading text-balance" ] [ Html.text title ] :: content) ]
+        [ viewGround (Attr.class "py-6") ground (Html.h2 [ Attr.class "text-heading text-balance" ] [ Html.text title ] :: content) ]
 
 
-viewGround : Ground -> List (Html msg) -> Html msg
-viewGround ground content =
+viewGround : Html.Attribute msg -> Ground -> List (Html msg) -> Html msg
+viewGround padding ground content =
     Html.div
         [ Attr.class
             (case ground of
@@ -428,7 +430,7 @@ viewGround ground content =
                     "bg-hero text-on-hero"
             )
         ]
-        [ Html.div [ Attr.class "mx-auto flex max-w-page flex-col gap-5 px-4 py-8" ] content ]
+        [ Html.div [ Attr.class "mx-auto flex max-w-page flex-col gap-4 px-4", padding ] content ]
 
 
 viewFact : Links Route -> String -> String -> Html msg

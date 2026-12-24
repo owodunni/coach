@@ -64,8 +64,10 @@ view links model =
                     |> List.map (\format -> { label = Format.name format, chosen = Format.name format == Format.name model, onPress = FormatSet format })
             }
         , Html.p [ Attr.class "text-ink-soft" ] (LinkedText.viewWord links (WordFor.format model) (Format.name model) :: Html.text ". " :: LinkedText.view links (Format.explain model))
-        , Html.div [ Attr.class "flex flex-col gap-4" ] (viewSettings links model)
-        , Html.p [] [ Html.text ("Total " ++ Format.clockTime (Format.totalSeconds model)) ]
+        , Html.div [ Attr.class "flex flex-col separated material-card rounded-card px-4" ]
+            (viewSettings links model
+                ++ [ Html.p [ Attr.class "flex min-h-11 items-center text-ink-soft" ] [ Html.text ("Total " ++ Format.clockTime (Format.totalSeconds model)) ] ]
+            )
         , Button.primary { label = "Start the clock", onPress = StartPressed }
         ]
 

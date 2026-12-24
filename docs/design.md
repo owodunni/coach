@@ -63,7 +63,7 @@ plain variables for WebViews that do not know `light-dark()`.
 | `material-card`     | cards, and the lists of rows that look like one           |
 | `material-outline`  | a group with only a line around it                        |
 | `material-empty`    | where something could have been                           |
-| `material-bar`      | the tabs and notices along the bottom                     |
+| `material-bar`      | what lies along the bottom: the tabs, and notices above   |
 | `material-sheet`    | what comes up from the bottom                             |
 | `material-control`  | secondary buttons, choices, steppers and what you type in |
 | `material-chosen`   | a choice that is switched on                              |

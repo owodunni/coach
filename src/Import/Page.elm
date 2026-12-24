@@ -11,7 +11,8 @@ import Wiki.Links exposing (Links)
 
 view : Links Route -> Html msg
 view links =
-    Screen.view (Html.text "Import a workout")
+    Screen.viewWithActions [ Button.disabled "Import" ]
+        (Html.text "Import a workout")
         [ Screen.message (LinkedText.view links "Coming later: paste the workout from your box and run it here.")
         , Html.div [ Attr.class "flex flex-col gap-1" ]
             [ Html.label [ Attr.for "board", Attr.class "font-label" ] [ Html.text "Workout from your box" ]
@@ -24,5 +25,4 @@ view links =
                 ]
                 []
             ]
-        , Button.disabled "Import"
         ]

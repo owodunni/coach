@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { testAccessibility } from "./accessibility.ts";
 import { skip } from "./clockTime.ts";
+import { saveLook } from "./look.ts";
 
 async function recordBeepPitches(page: Page): Promise<() => Promise<number[]>> {
   await page.addInitScript(() => {
@@ -19,6 +20,20 @@ async function recordBeepPitches(page: Page): Promise<() => Promise<number[]>> {
   return () =>
     page.evaluate(() => (window as unknown as { beeps: number[] }).beeps);
 }
+
+test("work and rest have the same colours in every theme", async ({ page }) => {
+  await page.clock.install();
+  await saveLook(page, { appearance: "light", theme: "orange" });
+  await page.goto("/workouts/squat-tabata");
+  await page.getByRole("button", { name: "Start the clock" }).click();
+  const screen = page.getByRole("main");
+  await skip(page, 11_000);
+  await expect(page.getByRole("heading", { name: "Work" })).toBeVisible();
+  await expect(screen).toHaveCSS("background-color", "rgb(31, 107, 74)");
+  await skip(page, 20_000);
+  await expect(page.getByRole("heading", { name: "Rest" })).toBeVisible();
+  await expect(screen).toHaveCSS("background-color", "rgb(29, 79, 145)");
+});
 
 test("beeps through a workout and says when to rest", async ({ page }) => {
   await page.clock.install();

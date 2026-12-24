@@ -45,8 +45,10 @@ Today, Workouts, Timer and Library are the tabs. The others open from inside a s
   has an article: what it means, an example, what it is made of and where it is used.
   Opens from the library, and its articles from the linked words on any screen.
   Every article leads to the introduction.
-- **Settings**: which commit the web app and the Android app are from. Opens from
-  the gear in the corner of every screen.
+- **Settings**: light, dark or as the phone has it, and a theme, both remembered on the
+  phone. Below that, which commit the web app and the Android app are from. Opens from
+  the gear in the corner of every screen. The clock's colours for work and rest are the
+  same in every theme.
 
 The wiki explains the words used here. [language.md](language.md) says where to find it
 in the code.

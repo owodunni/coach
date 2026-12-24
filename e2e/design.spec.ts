@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { contrastOf, saveLook, themes } from "./look.ts";
 
 test("a platform can restyle the app by giving the roles other values", async ({
   page,
@@ -74,3 +75,21 @@ test("a platform can put its own image in place of an icon", async ({
   await expect(stopwatch).toHaveCSS("width", "24px");
   await expect(stopwatch.locator("circle")).toBeHidden();
 });
+
+for (const theme of themes) {
+  for (const appearance of ["light", "dark"] as const) {
+    test(`the labels of buttons stand out in ${theme}, ${appearance}`, async ({
+      page,
+    }) => {
+      await saveLook(page, { theme, appearance });
+      await page.goto("/timer");
+      const start = page.getByRole("button", { name: "Start the clock" });
+      const chosen = page.getByRole("button", { name: "AMRAP" });
+      const other = page.getByRole("button", { name: "EMOM" });
+      await expect(chosen).toHaveAttribute("aria-pressed", "true");
+      expect(await contrastOf(start)).toBeGreaterThan(6);
+      expect(await contrastOf(chosen)).toBeGreaterThan(6);
+      expect(await contrastOf(other)).toBeGreaterThan(6);
+    });
+  }
+}

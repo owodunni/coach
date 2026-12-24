@@ -72,7 +72,8 @@ src/
   Library/          the Library tab: lists and searches the exercises and words
   Clock/Sound.elm   a port, played by Clock/sound.ts
   Builds/           updates and previews; Shell.elm is the port to updates.ts
-  Settings/         which commits are running
+  Settings/         light, dark and the themes, put on by wear.ts, and which
+                    commits are running
   UI/               controls that know nothing about any feature
   style.css         the design system
 src-tauri/src/      the Android shell; builds.rs picks the web app to run

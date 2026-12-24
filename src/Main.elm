@@ -1,4 +1,4 @@
-module Main exposing (main)
+module Main exposing (Flags, Model, Msg, main)
 
 import Browser
 import Browser.Navigation as Nav
@@ -17,7 +17,9 @@ import Html.Keyed as Keyed
 import Import.Page as Import
 import Library.Page as Library
 import Route exposing (Route)
+import Settings.Look as Look exposing (Look)
 import Settings.Page as Settings
+import Settings.Wear as Wear
 import Task
 import Time
 import Timer.Page as Timer
@@ -47,6 +49,13 @@ type alias Model =
     , clock : Maybe Clock.Model
     , notice : Maybe Notice
     , running : Maybe Running
+    , look : Look
+    }
+
+
+type alias Flags =
+    { appearance : Maybe String
+    , theme : Maybe String
     }
 
 
@@ -67,13 +76,14 @@ type Msg
     | PreviewOpened String
     | PreviewForgotten String
     | UpdateAccepted
+    | LookChosen Look
     | BackPressed
 
 
-main : Program () Model Msg
+main : Program Flags Model Msg
 main =
     Browser.application
-        { init = \() -> init
+        { init = init
         , update = update
         , view = view
         , subscriptions = subscriptions
@@ -82,8 +92,8 @@ main =
         }
 
 
-init : Url -> Nav.Key -> ( Model, Cmd Msg )
-init url key =
+init : Flags -> Url -> Nav.Key -> ( Model, Cmd Msg )
+init flags url key =
     let
         ( model, showRoute ) =
             show (Route.fromUrl url)
@@ -97,6 +107,7 @@ init url key =
                 , clock = Nothing
                 , notice = Nothing
                 , running = Nothing
+                , look = Look.fromIds flags
                 }
     in
     ( model, Cmd.batch [ showRoute, readDate ] )
@@ -188,6 +199,9 @@ update msg model =
 
         UpdateAccepted ->
             ( model, Shell.updateNow )
+
+        LookChosen look ->
+            ( { model | look = look }, Wear.wear look )
 
         BackPressed ->
             ( model, Nav.back model.key 1 )
@@ -368,7 +382,14 @@ viewScreen model =
                 |> Maybe.withDefault (Html.text "")
 
         Route.Settings ->
-            Settings.view wikiLinks { onLeavePreview = PreviewLeft, onOpenPreview = PreviewOpened, onForgetPreview = PreviewForgotten } model.running
+            Settings.view wikiLinks
+                { onChooseLook = LookChosen
+                , onLeavePreview = PreviewLeft
+                , onOpenPreview = PreviewOpened
+                , onForgetPreview = PreviewForgotten
+                }
+                model.look
+                model.running
 
 
 wikiLinks : Links Route

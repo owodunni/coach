@@ -122,11 +122,13 @@ thePlan =
         (record Set
             |> field .target (one Glossary.target)
             |> field .load (optional (one Glossary.load))
-            |> field .exercise (one Glossary.exercise)
+            |> field .options (oneOrMore (one Glossary.exercise))
             |> field .note (optional (one Glossary.note))
             |> endRecord
         )
         |> Article.withPicture (PartsOfSet Examples.heavySet)
+    , Article.about Glossary.option
+        (one Glossary.exercise)
     , Article.about Glossary.target
         (oneOf
             (\reps meters calories seconds asManyAsYouCan value ->
@@ -233,6 +235,7 @@ whatYouDid =
     [ Article.about Glossary.attempt
         (record Attempt
             |> field .block (one Glossary.block)
+            |> field .picks (anyNumber (both notShown (one Glossary.option)))
             |> field .changes (anyNumber (both (one Glossary.exercise) (one Glossary.change)))
             |> endRecord
         )

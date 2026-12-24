@@ -1,5 +1,6 @@
 module Workouts.PageTest exposing (suite)
 
+import Exercises.Library as Exercises
 import Expect
 import Fuzz
 import Fuzzers
@@ -9,11 +10,14 @@ import Test exposing (Test)
 import Test.Html.Event as Event
 import Test.Html.Query as Query
 import Test.Html.Selector as Selector exposing (Selector)
+import Timer.Format exposing (Format(..))
 import Wiki.Links as Links
 import Workouts.Attempt as Attempt
+import Workouts.Block as Block exposing (Kind(..), MainKind(..))
 import Workouts.Library
 import Workouts.Page as Page exposing (Effect(..), Model, Msg)
 import Workouts.Prescription as Prescription
+import Workouts.Set as Set
 import Workouts.Workout exposing (Workout)
 
 
@@ -25,7 +29,7 @@ suite =
                 Page.init
                     |> press "Start the clock" workout
                     |> Tuple.second
-                    |> Expect.equal (StartClock (workout.blocks |> NonEmpty.map (Attempt.start (\_ -> Nothing))))
+                    |> Expect.equal (StartClock (workout.blocks |> NonEmpty.map (Attempt.start { option = \_ -> Nothing, change = \_ -> Nothing })))
         , Test.fuzz (Fuzz.oneOfValues Workouts.Library.all) "a change in one workout leaves the others as they were" <|
             \workout ->
                 if workout.id == cindy.id then
@@ -41,11 +45,22 @@ suite =
                 let
                     withoutScalings : Workout
                     withoutScalings =
-                        { cindy | blocks = NonEmpty.map (\block -> { block | prescription = Prescription.mapSets (\({ exercise } as set) -> { set | exercise = { exercise | scalings = [] } }) block.prescription }) cindy.blocks }
+                        { cindy | blocks = NonEmpty.map (\block -> { block | prescription = Prescription.mapSets (\set -> { set | options = NonEmpty.map (\exercise -> { exercise | scalings = [] }) set.options }) block.prescription }) cindy.blocks }
                 in
                 withPushUpsOnYourKnees cindy
                     |> view withoutScalings
                     |> Query.has [ Selector.text " as prescribed" ]
+        , Test.test "an option that you pick is what you do, and still Rx" <|
+            \() ->
+                Page.init
+                    |> pressInSheet runOrRope (labelled "Double-unders")
+                    |> Tuple.first
+                    |> view runOrRope
+                    |> Expect.all
+                        [ Query.has [ Selector.text " as prescribed" ]
+                        , Query.has [ Selector.text "Double-unders" ]
+                        , Query.hasNot [ Selector.exactText "Run" ]
+                        ]
         , Test.test "Change asks for the sheet, and Done and tapping beside it to close it" <|
             \() ->
                 Expect.all
@@ -55,6 +70,20 @@ suite =
                     ]
                     ()
         ]
+
+
+runOrRope : Workout
+runOrRope =
+    { id = "run-or-rope"
+    , name = "Run or rope"
+    , blocks =
+        ( Block.unnamed (Main Metcon)
+            { format = Amrap { seconds = 600 }
+            , rounds = ( ( Set.reps 50 Exercises.run |> Set.withOption Exercises.doubleUnder, [] ), [] )
+            }
+        , []
+        )
+    }
 
 
 cindy : Workout

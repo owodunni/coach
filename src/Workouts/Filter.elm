@@ -4,6 +4,8 @@ import Exercises.Equipment exposing (Equipment)
 import NonEmpty
 import Timer.Format as Format
 import Workouts.Block as Block exposing (Block, Company(..))
+import Workouts.Prescription as Prescription
+import Workouts.Set as Set exposing (Set)
 import Workouts.Workout as Workout exposing (Workout)
 
 
@@ -47,7 +49,7 @@ matches : Filter -> Workout -> Bool
 matches filter workout =
     hasTimeFor filter (NonEmpty.toList workout.blocks)
         && (Workout.company workout == filter.company)
-        && hasEquipment filter (Workout.equipment workout)
+        && hasEquipment filter (Workout.sets workout)
 
 
 {-| Partners can also do a block that is for one.
@@ -56,12 +58,12 @@ fitsBlock : Filter -> Block -> Bool
 fitsBlock filter block =
     hasTimeFor filter [ block ]
         && (block.company == Solo || block.company == filter.company)
-        && hasEquipment filter (Block.equipment block)
+        && hasEquipment filter (Prescription.allSets block.prescription)
 
 
-hasEquipment : Filter -> List Equipment -> Bool
+hasEquipment : Filter -> List Set -> Bool
 hasEquipment filter =
-    List.all (\{ id } -> List.member id filter.equipment)
+    List.all (Set.canBeDoneWith filter.equipment)
 
 
 hasTimeFor : Filter -> List Block -> Bool

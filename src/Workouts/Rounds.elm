@@ -31,12 +31,17 @@ viewNumberedRound viewRows index rows =
 
 viewRound : ViewRows msg -> List Row -> Html msg
 viewRound viewRows =
-    List.map
+    List.concatMap
         (\row ->
+            let
+                ( first, others ) =
+                    row.options
+            in
             { amount = row.amount
-            , name = row.exercise.name
+            , name = first.name
             , detail = Prescription.rowDetail row
-            , href = Route.toHref (Route.Exercise row.exercise.id)
+            , href = Route.toHref (Route.Exercise first.id)
             }
+                :: List.map (\option -> { amount = "or", name = option.name, detail = "", href = Route.toHref (Route.Exercise option.id) }) others
         )
         >> viewRows

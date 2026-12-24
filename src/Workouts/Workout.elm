@@ -1,4 +1,4 @@
-module Workouts.Workout exposing (Workout, arrange, company, countName, describe, describeWithNeeds, equipment, exercises, insert, totalSeconds, uses)
+module Workouts.Workout exposing (Workout, arrange, company, countName, describe, describeWithNeeds, equipment, exercises, insert, sets, totalSeconds, uses)
 
 import Distinct
 import Exercises.Equipment exposing (Equipment)
@@ -7,6 +7,7 @@ import NonEmpty exposing (NonEmpty)
 import Timer.Format as Format
 import Workouts.Block as Block exposing (Block, Company(..), Kind(..))
 import Workouts.Prescription as Prescription
+import Workouts.Set exposing (Set)
 
 
 {-| `arrange` makes the list of blocks.
@@ -82,8 +83,13 @@ totalSeconds { blocks } =
 
 
 exercises : Workout -> List Exercise
-exercises { blocks } =
-    NonEmpty.toList blocks |> List.concatMap (.prescription >> Prescription.allSets) |> List.map .exercise
+exercises =
+    sets >> List.concatMap (.options >> NonEmpty.toList)
+
+
+sets : Workout -> List Set
+sets { blocks } =
+    NonEmpty.toList blocks |> List.concatMap (.prescription >> Prescription.allSets)
 
 
 uses : Exercise -> Workout -> Bool
@@ -91,6 +97,8 @@ uses { id } workout =
     exercises workout |> List.any (\used -> used.id == id)
 
 
+{-| Of every option, though you need only one of them.
+-}
 equipment : Workout -> List Equipment
 equipment =
     exercises >> List.concatMap .equipment >> Distinct.byId
@@ -122,7 +130,7 @@ describe workout =
 describeWithNeeds : Workout -> String
 describeWithNeeds workout =
     describe workout
-        :: Block.needs { equipment = equipment workout, company = company workout }
+        :: Block.needs { sets = sets workout, company = company workout }
         |> String.join " · "
 
 

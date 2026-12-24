@@ -102,7 +102,7 @@ connection { name, quantity } =
             Just
                 ( definition
                 , if quantity == Alternative then
-                    ", an option"
+                    ", one of them"
 
                   else
                     quantityName quantity

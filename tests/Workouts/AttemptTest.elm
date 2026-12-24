@@ -3,7 +3,9 @@ module Workouts.AttemptTest exposing (suite)
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Library as Exercises
 import Expect
+import Fuzz
 import Fuzzers
+import NonEmpty
 import Test exposing (Test)
 import Timer.Format exposing (Format(..))
 import Workouts.Attempt as Attempt exposing (Attempt, Change(..), Rating(..))
@@ -17,14 +19,14 @@ suite =
     Test.describe "Workouts.Attempt"
         [ Test.fuzz Fuzzers.attempt "is Rx when nothing is changed, and then follows the prescription" <|
             \{ block } ->
-                Attempt.start (\_ -> Nothing) block
+                Attempt.start { option = \_ -> Nothing, change = \_ -> Nothing } block
                     |> Expect.all
                         [ Attempt.rating >> Expect.equal Rx
                         , Attempt.prescriptionWithChanges >> Expect.equal block.prescription
                         ]
         , Test.test "a substitute makes it scaled, and leaves the load behind" <|
             \() ->
-                Attempt.start (choose Exercises.cleanAndJerk (SubstituteWith Exercises.dumbbellSnatch)) block21
+                Attempt.start { option = \_ -> Nothing, change = choose Exercises.cleanAndJerk (SubstituteWith Exercises.dumbbellSnatch) } block21
                     |> Expect.all
                         [ Attempt.rating >> Expect.equal Scaled
                         , .block >> Expect.equal block21
@@ -33,17 +35,63 @@ suite =
                         ]
         , Test.test "a scaling is noted beside the exercise" <|
             \() ->
-                Attempt.start (choose Exercises.cleanAndJerk (Scale "lighter")) block21
+                Attempt.start { option = \_ -> Nothing, change = choose Exercises.cleanAndJerk (Scale "lighter") } block21
                     |> sets
                     |> List.map Set.name
                     |> Expect.equal [ "Clean and jerks, lighter", "Toes-to-bar" ]
         , Test.test "offers a lighter load only where there is one in kilograms" <|
             \() ->
-                Attempt.changeableExercises block21
+                Attempt.start { option = \_ -> Nothing, change = \_ -> Nothing } block21
+                    |> Attempt.changeableExercises
                     |> List.filter (\( _, changes ) -> List.member (Scale "lighter") changes)
                     |> List.map (Tuple.first >> .name)
                     |> Expect.equal [ "Clean and jerks" ]
+        , Test.fuzz (Fuzzers.block (Fuzz.oneOfValues Exercises.all)) "is Rx whichever options you pick, and every pick is one that the set offers" <|
+            \block ->
+                let
+                    attempt : Attempt
+                    attempt =
+                        Attempt.start { option = NonEmpty.last >> Just, change = \_ -> Nothing } block
+                in
+                Expect.all
+                    [ Attempt.rating >> Expect.equal Rx
+                    , sets >> List.map .options >> Expect.equal (Prescription.allSets block.prescription |> List.map (\{ options } -> ( NonEmpty.last options, [] )))
+                    ]
+                    attempt
+        , Test.test "picking an option keeps the load, and then you can change it" <|
+            \() ->
+                Attempt.start { option = \_ -> Just Exercises.dumbbellSnatch, change = choose Exercises.dumbbellSnatch (Scale "lighter") } cleanOrSnatch
+                    |> Expect.all
+                        [ Attempt.rating >> Expect.equal Scaled
+                        , sets >> List.map (\set -> ( Set.name set, set.load )) >> Expect.equal [ ( "Dumbbell snatches, lighter", Just (Kilograms { men = 61, women = 43 }) ) ]
+                        ]
+        , Test.test "offers no changes to what you still have to pick, and no option as a substitute" <|
+            \() ->
+                let
+                    offeredAfter : Maybe Exercise -> List ( String, List Change )
+                    offeredAfter picked =
+                        Attempt.start { option = \_ -> picked, change = \_ -> Nothing } cleanOrSnatch
+                            |> Attempt.changeableExercises
+                            |> List.map (Tuple.mapFirst .name)
+                in
+                Expect.all
+                    [ \() -> offeredAfter Nothing |> Expect.equal []
+                    , \() -> offeredAfter (Just Exercises.cleanAndJerk) |> Expect.equal [ ( "Clean and jerks", [ Scale "lighter" ] ) ]
+                    ]
+                    ()
+        , Test.test "does not take what the block does not offer" <|
+            \() ->
+                Attempt.start { option = \_ -> Just Exercises.burpee, change = choose Exercises.toesToBar (Scale "with wings") } cleanOrSnatch
+                    |> Expect.all [ .picks >> Expect.equal [], .changes >> Expect.equal [] ]
         ]
+
+
+cleanOrSnatch : Block
+cleanOrSnatch =
+    Block.unnamed (Main Metcon)
+        { format = ForTime { rounds = 1, capSeconds = 600 }
+        , rounds = ( ( Set.reps 21 Exercises.cleanAndJerk |> Set.withOption Exercises.dumbbellSnatch |> Set.lifting (Kilograms { men = 61, women = 43 }), [] ), [] )
+        }
 
 
 choose : Exercise -> Change -> Exercise -> Maybe Change

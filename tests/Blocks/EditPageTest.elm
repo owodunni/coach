@@ -46,6 +46,23 @@ suite =
                         [ Query.has [ Selector.tag "option", Selector.containing [ Selector.exactText "22.5" ] ]
                         , Query.hasNot [ Selector.tag "option", Selector.containing [ Selector.exactText "23.5" ] ]
                         ]
+        , Test.test "adds an option to a set, and takes it away" <|
+            \() ->
+                let
+                    names : Page.Model -> List String
+                    names =
+                        .block >> .prescription >> Prescription.allSets >> List.map (.options >> Set.optionsName)
+
+                    withOption : Page.Model
+                    withOption =
+                        Page.init squats |> select "Option 2" "Burpees"
+                in
+                Expect.all
+                    [ \() -> names withOption |> Expect.equal [ "Air squats or Burpees" ]
+                    , \() -> withOption |> select "Option 2" "No other option" |> names |> Expect.equal [ "Air squats" ]
+                    , \() -> view withOption |> Query.has [ Selector.exactText "Option 3" ]
+                    ]
+                    ()
         , Test.test "women follow the distance for men until they have their own" <|
             \() ->
                 let

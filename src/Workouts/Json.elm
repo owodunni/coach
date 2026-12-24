@@ -90,14 +90,27 @@ encodeFormat format =
             encodeVariant "intervals" [ ( "rounds", Encode.int rounds ), ( "workSeconds", Encode.int workSeconds ), ( "restSeconds", Encode.int restSeconds ) ]
 
 
+{-| Apps from before a set could have options read only the first, as its exercise.
+-}
 encodeSet : Set -> Value
-encodeSet { target, load, exercise, note } =
+encodeSet { target, load, options, note } =
+    let
+        ( first, others ) =
+            options
+    in
     Encode.object
-        [ ( "target", encodeTarget target )
-        , ( "load", encodeMaybe encodeLoad load )
-        , ( "exercise", Encode.string exercise.id )
-        , ( "note", encodeMaybe Encode.string note )
-        ]
+        ([ ( "target", encodeTarget target )
+         , ( "load", encodeMaybe encodeLoad load )
+         , ( "exercise", Encode.string first.id )
+         , ( "note", encodeMaybe Encode.string note )
+         ]
+            ++ (if List.isEmpty others then
+                    []
+
+                else
+                    [ ( "otherOptions", Encode.list (.id >> Encode.string) others ) ]
+               )
+        )
 
 
 encodeTarget : Target -> Value
@@ -234,7 +247,10 @@ setDecoder exercises =
     Decode.map4 Set
         (Decode.field "target" targetDecoder)
         (Decode.field "load" (Decode.nullable loadDecoder))
-        (Decode.field "exercise" (Exercises.Json.oneOf "exercise" .id exercises))
+        (Decode.map2 (\first others -> ( first, Maybe.withDefault [] others ))
+            (Decode.field "exercise" (Exercises.Json.oneOf "exercise" .id exercises))
+            (optionalField "otherOptions" (Decode.field "otherOptions" (Decode.list (Exercises.Json.oneOf "exercise" .id exercises))))
+        )
         (Decode.field "note" (Decode.nullable Decode.string))
 
 

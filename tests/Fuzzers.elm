@@ -89,7 +89,7 @@ nonEmpty item =
 
 attempt : Fuzzer Attempt
 attempt =
-    Fuzz.map2 Attempt
+    Fuzz.map2 (\someBlock -> Attempt someBlock [])
         (block exercise)
         (Fuzz.listOfLengthBetween 0 1 (Fuzz.map (\changed -> ( changed, Scale "lighter" )) exercise))
 
@@ -116,7 +116,7 @@ set someExercise =
             ]
         )
         (Fuzz.maybe (Fuzz.oneOfValues [ Heavy, Kilograms { men = 43, women = 30 }, Kilograms { men = 22.5, women = 15 } ]))
-        someExercise
+        (Fuzz.map2 Tuple.pair someExercise (Fuzz.oneOf [ Fuzz.constant [], Fuzz.map List.singleton someExercise ]))
         (Fuzz.maybe (Fuzz.oneOfValues [ "slow", "shared" ]))
 
 

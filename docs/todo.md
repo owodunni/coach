@@ -83,6 +83,15 @@ The screen is there but switched off.
 
 ## Release to everyone
 
+- **Do not trust or drop an update by mistake.** `specs/Updates.tla` shows it, with
+  `Hurried = TRUE` and the promises of `Updates.cfg`:
+
+  - Leave a preview before its page has called `confirm_started`, and that call confirms
+    the update behind it, which nobody has seen start. If it does not start, Coach is
+    stuck until you install a new APK.
+  - Leave a preview with a double tap, or close Coach while an update starts, and the
+    update counts as failed. You then keep the old one until the next release.
+
 - **Test updates on a phone.** Check that Coach:
   - updates by itself after a merge to main
   - opens a preview from the link in a pull request

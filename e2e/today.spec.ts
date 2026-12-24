@@ -104,37 +104,33 @@ async function swipeDown(
   });
 }
 
-test.describe("a sheet, with a finger", () => {
-  test.use({ hasTouch: true });
+test("closes when you swipe it down", async ({ page }) => {
+  await page.goto("/timer");
+  await page.goto("/");
+  await openFilters(page);
+  const sheet = page.getByRole("dialog");
+  const show = sheet.getByRole("button", { name: /^Show/ });
+  await expect(show).toBeInViewport({ ratio: 1 });
+  await swipeDown(page, { distance: 300, seconds: 0.2 });
+  await expect(sheet).toBeHidden();
+  await expect(page).toHaveURL("/");
+  await openFilters(page);
+  await expect(show).toBeInViewport({ ratio: 1 });
+});
 
-  test("closes when you swipe it down", async ({ page }) => {
-    await page.goto("/timer");
-    await page.goto("/");
-    await openFilters(page);
-    const sheet = page.getByRole("dialog");
-    const show = sheet.getByRole("button", { name: /^Show/ });
-    await expect(show).toBeInViewport({ ratio: 1 });
-    await swipeDown(page, { distance: 300, seconds: 0.2 });
-    await expect(sheet).toBeHidden();
-    await expect(page).toHaveURL("/");
-    await openFilters(page);
-    await expect(show).toBeInViewport({ ratio: 1 });
-  });
-
-  test("comes back when you hardly move it", async ({ page }) => {
-    await page.goto("/");
-    await openFilters(page);
-    const sheet = page.getByRole("dialog");
-    const start = await sheet.boundingBox();
-    await sheet.evaluate((element) => {
-      element.parentElement?.addEventListener("scroll", () => {
-        element.dataset["moved"] = "yes";
-      });
+test("comes back when you hardly move it", async ({ page }) => {
+  await page.goto("/");
+  await openFilters(page);
+  const sheet = page.getByRole("dialog");
+  const start = await sheet.boundingBox();
+  await sheet.evaluate((element) => {
+    element.parentElement?.addEventListener("scroll", () => {
+      element.dataset["moved"] = "yes";
     });
-    await swipeDown(page, { distance: 60, seconds: 2 });
-    await expect(sheet).toHaveAttribute("data-moved", "yes");
-    await expect.poll(() => sheet.boundingBox()).toEqual(start);
   });
+  await swipeDown(page, { distance: 60, seconds: 2 });
+  await expect(sheet).toHaveAttribute("data-moved", "yes");
+  await expect.poll(() => sheet.boundingBox()).toEqual(start);
 });
 
 testAccessibility("today", async (page) => {

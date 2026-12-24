@@ -289,7 +289,7 @@
      card itself. */
   --color-accent-soft: color-mix(
     in srgb,
-    var(--color-accent) 16%,
+    var(--color-accent) 14%,
     var(--color-raised)
   );
 }

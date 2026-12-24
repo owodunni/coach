@@ -22,6 +22,13 @@ suite =
                     |> press "Save"
                     |> Tuple.second
                     |> Expect.equal (Save { workout | name = "Mine" })
+        , Test.test "cannot be saved without a name" <|
+            \() ->
+                Library.heavyFives
+                    |> (\workout -> Page.init { workout | name = "" })
+                    |> view
+                    |> Query.find [ Selector.tag "button", Selector.containing [ Selector.exactText "Save" ] ]
+                    |> Query.has [ Selector.disabled True ]
         , Test.test "suggests what goes well with its blocks, and puts it where it belongs" <|
             \() ->
                 Page.blank

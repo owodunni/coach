@@ -121,6 +121,17 @@ test("changes its look without storage too", async ({ page }) => {
 });
 
 for (const theme of themes) {
+  testAccessibility(`the settings in ${theme}`, async (page) => {
+    await saveLook(page, { theme });
+    await page.goto("/settings");
+    await page.getByRole("heading", { name: "Web app" }).waitFor();
+  });
+
+  testAccessibility(`the library in ${theme}`, async (page) => {
+    await saveLook(page, { theme });
+    await page.goto("/library");
+  });
+
   testAccessibility(`the wiki in ${theme}`, async (page) => {
     await saveLook(page, { theme });
     await page.goto("/wiki");

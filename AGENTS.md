@@ -161,7 +161,8 @@ e2e/                what only a browser can show, one spec per feature;
   slowest: use it for what only a browser can show, such as history, storage, layout and
   ports.
 - Accessibility scans take the most time of all. Scan a screen once, not each of its
-  states; one page in every theme checks the colours.
+  states. `e2e/settings.spec.ts` scans the few that together show the colours in every
+  theme.
 - Write a property (`Test.fuzz`) when a rule needs no particular input: round
   trips, order not mattering, nothing lost, a rule that holds after any run of
   messages. Use an example test for a specific expected output.

@@ -181,6 +181,14 @@ testAccessibility("making an exercise", async (page) => {
   await page.goto("/exercises/double-under/edit");
 });
 
+testAccessibility("the list of blocks", async (page) => {
+  await page.goto("/blocks");
+});
+
+testAccessibility("a block", async (page) => {
+  await page.goto("/blocks/heavy-deadlifts");
+});
+
 test("goes back past what you edited and deleted", async ({ page }) => {
   const main = page.getByRole("main");
   const back = page.getByRole("button", { name: "Back" });

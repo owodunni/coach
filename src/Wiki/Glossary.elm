@@ -1,4 +1,4 @@
-module Wiki.Glossary exposing (amrap, athlete, attempt, block, box, briefing, cap, change, chipper, clock, company, composedWorkout, cue, emom, equipment, exercise, filter, forTime, format, intervals, kind, level, library, load, mainBlock, measure, metcon, note, ownWorkout, pairing, phase, prescription, rating, repScheme, rest, result, round, roundsWithRest, rx, scaled, scaling, score, set, skill, skillBlock, split, strength, substitute, target, timeline, timer, warmUp, wiki, workout, workoutOfTheDay)
+module Wiki.Glossary exposing (amrap, athlete, attempt, block, box, briefing, cap, change, chipper, clock, company, composedWorkout, cue, emom, equipment, exercise, favourite, filter, forTime, format, intervals, kind, level, library, load, mainBlock, measure, metcon, note, ownWorkout, pairing, phase, prescription, rating, repScheme, rest, result, round, roundsWithRest, rx, scaled, scaling, score, set, skill, skillBlock, split, strength, substitute, target, timeline, timer, warmUp, wiki, workout, workoutOfTheDay)
 
 import Clock.Timeline exposing (Cue, Phase, Timeline)
 import Exercises.Equipment exposing (Equipment)
@@ -8,6 +8,7 @@ import Wiki.Word as Word exposing (Word)
 import Workouts.Attempt exposing (Attempt, Change, Rating)
 import Workouts.Block exposing (Block, Company, Kind, MainKind)
 import Workouts.BlockResult exposing (BlockResult)
+import Workouts.Favourites exposing (Favourites)
 import Workouts.Filter exposing (Filter)
 import Workouts.Prescription exposing (Prescription, Round)
 import Workouts.Score exposing (Measure, Score)
@@ -191,7 +192,16 @@ equipment =
     Word.define
         { title = "Equipment"
         , summary = "What an exercise needs, such as a barbell."
-        , details = [ "A workout needs the equipment of all its blocks." ]
+        , details = [ "A workout needs the equipment of all its blocks. Say what you have in the filter, and star your favourites." ]
+        }
+
+
+favourite : Word Favourites
+favourite =
+    Word.define
+        { title = "Favourite"
+        , summary = "Equipment that you like to use."
+        , details = [ "Star it in the filter. A workout of the day that needs it comes up twice as often, and a composed workout with it comes first. The star stays when you do not have the equipment with you." ]
         }
 
 
@@ -443,7 +453,7 @@ box =
     Word.define
         { title = "Box"
         , summary = "A CrossFit gym."
-        , details = [ "It writes its workouts on the board, a whiteboard on the wall." ]
+        , details = [ "It writes its workouts on the board, a whiteboard that everyone can see." ]
         }
 
 
@@ -479,7 +489,7 @@ filter =
     Word.define
         { title = "Filter"
         , summary = "What a workout must fit to suit you."
-        , details = [ "The time you have, your equipment and your company. The workout of the day, the workouts composed for you and the list of workouts share one filter." ]
+        , details = [ "The time you have, your equipment and your company. The workout of the day, the workouts composed for you and the list of workouts share one filter. It stays until you change it." ]
         }
 
 
@@ -488,7 +498,7 @@ workoutOfTheDay =
     Word.define
         { title = "Workout of the day"
         , summary = "The one workout the app picks for today."
-        , details = [ "It comes from the library or is an own workout, and it fits your filter. The same filter gives the same workout all day. Ask for another, and you get the next that fits." ]
+        , details = [ "It comes from the library or is an own workout, and it fits your filter. The same filter and favourites give the same workout all day. Ask for another, and you get the next that fits." ]
         }
 
 

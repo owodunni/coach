@@ -23,6 +23,8 @@ place, and later give iOS its own look. Views say what a thing is, not how it lo
    - `Sheet`: what comes up from the bottom, over the screen, and goes when you swipe it
      down. `Main` opens it with an address of its own, so that Android's back button
      closes it
+   - `CheckList`: a card that unfolds to rows you can check and star. The box in its title
+     checks them all
    - `Choice`, `Stepper`, `NumberField`, `TextField` and `SearchField` for input, `Select`
      for more options than `Choice` has room for, and `Picker` to choose several
    - `Icon`, and `Link`: `icon` for an icon to tap, `external` for another site
@@ -60,18 +62,19 @@ plain variables for WebViews that do not know `light-dark()`.
 
 **Materials**: what a thing is made of, all but its shape.
 
-| Material            | For                                                       |
-| ------------------- | --------------------------------------------------------- |
-| `material-card`     | cards, and the lists of rows that look like one           |
-| `material-outline`  | a group with only a line around it                        |
-| `material-empty`    | where something could have been                           |
-| `material-bar`      | what lies along the bottom: the tabs, and notices above   |
-| `material-sheet`    | what comes up from the bottom                             |
-| `material-control`  | secondary buttons, choices, steppers and what you type in |
-| `material-chosen`   | a choice that is switched on                              |
-| `material-primary`  | the one thing to do next                                  |
-| `material-count`    | a count or a check mark on the corner of a button         |
-| `material-disabled` | a button that does nothing now                            |
+| Material             | For                                                       |
+| -------------------- | --------------------------------------------------------- |
+| `material-card`      | cards, and the lists of rows that look like one           |
+| `material-outline`   | a group with only a line around it                        |
+| `material-empty`     | where something could have been                           |
+| `material-bar`       | what lies along the bottom: the tabs, and notices above   |
+| `material-sheet`     | what comes up from the bottom                             |
+| `material-control`   | secondary buttons, choices, steppers and what you type in |
+| `material-chosen`    | a choice that is switched on                              |
+| `material-unchecked` | the empty box of something you can check                  |
+| `material-primary`   | the one thing to do next                                  |
+| `material-count`     | a count or a check mark on the corner of a button         |
+| `material-disabled`  | a button that does nothing now                            |
 
 Fills tell things apart, not borders: a card is raised from the surface, and a control from
 its card. Lines only go between the rows of a card, with `separated`.

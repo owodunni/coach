@@ -41,7 +41,8 @@ The clock has no tabs.
 - **Blocks**: warm-ups, skill blocks, strength and metcons to make workouts from. Each
   has its pairings, the blocks it goes well with. Opens from Workouts.
 - **Filters**, a sheet that the button at the top left of Today and Workouts opens: the time
-  you have, your equipment and your company. Both screens share one filter. Until you
+  you have, your equipment and your company. Star your favourite equipment, and it comes up more often.
+  Both screens share one filter, and it is still there the next day. Until you
   set it, Workouts shows everything, and Today what needs no equipment and no partner.
 - **Timer**: the same clock, set by hand, for anything else.
 - **Library**: every exercise and every word of the wiki in one list, with a search. You

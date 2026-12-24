@@ -18,8 +18,10 @@ import Wiki.Word as Word
 import Wiki.WordFor as WordFor
 import Workouts.Block as Block exposing (Block)
 import Workouts.Composer as Composer
-import Workouts.Filter as Filter exposing (Filter)
+import Workouts.Favourites as Favourites
+import Workouts.Filter as Filter
 import Workouts.Rounds as Rounds
+import Workouts.SavedFilter exposing (SavedFilter)
 import Workouts.Workout as Workout exposing (Workout)
 
 
@@ -53,12 +55,13 @@ update msg model =
             { model | composed = Nothing }
 
 
-view : Links Route -> Date -> Maybe Filter -> { workouts : List Workout, blocks : List Block } -> Model -> Html Msg
-view links date filter { workouts, blocks } model =
+view : Links Route -> Date -> SavedFilter -> { workouts : List Workout, blocks : List Block } -> Model -> Html Msg
+view links date { filter, favourites } { workouts, blocks } model =
     let
         composed : List Workout
         composed =
             Composer.compose (Date.toRataDie date) (Maybe.withDefault Filter.init filter) blocks
+                |> Favourites.first favourites
     in
     case model.composed of
         Just workout ->
@@ -72,7 +75,7 @@ view links date filter { workouts, blocks } model =
 
         Nothing ->
             viewWorkoutOfTheDay links
-                (WorkoutOfTheDay.fitting filter workouts |> NonEmpty.fromList |> Maybe.map (\fitting -> ( fitting, WorkoutOfTheDay.choose date { skipped = model.skipped } fitting )))
+                (WorkoutOfTheDay.fitting filter workouts |> Favourites.moreOften favourites |> NonEmpty.fromList |> Maybe.map (\fitting -> ( fitting, WorkoutOfTheDay.choose date { skipped = model.skipped } fitting )))
                 (List.head composed)
 
 

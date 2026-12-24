@@ -1,6 +1,5 @@
 module Exercises.Page exposing (view)
 
-import Exercises.Equipment as Equipment
 import Exercises.Exercise as Exercise exposing (Exercise)
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -44,7 +43,7 @@ viewEquipment links { equipment } =
                         "None"
 
                     needed ->
-                        needed |> List.map Equipment.name |> String.join ", "
+                        needed |> List.map .name |> String.join ", "
                 )
         }
 

@@ -1,15 +1,17 @@
-module Workouts.Filter exposing (Filter, TimeLimit(..), choiceCount, describe, fitsBlock, hasTimeFor, init, matches, nothingFits, timeName, toggleEquipment)
+module Workouts.Filter exposing (Filter, TimeLimit(..), choiceCount, describe, fitsBlock, hasTimeFor, init, matches, nothingFits, setEquipment, timeName)
 
-import Exercises.Equipment as Equipment exposing (Equipment)
+import Exercises.Equipment exposing (Equipment)
 import NonEmpty
 import Timer.Format as Format
 import Workouts.Block as Block exposing (Block, Company(..))
 import Workouts.Workout as Workout exposing (Workout)
 
 
+{-| The equipment is what you have, by its id, so that you still have it when its name changes.
+-}
 type alias Filter =
     { time : TimeLimit
-    , equipment : List Equipment
+    , equipment : List String
     , company : Company
     }
 
@@ -24,13 +26,23 @@ init =
     { time = AnyTime, equipment = [], company = Solo }
 
 
-toggleEquipment : Equipment -> Filter -> Filter
-toggleEquipment item filter =
-    if List.member item filter.equipment then
-        { filter | equipment = List.filter ((/=) item) filter.equipment }
+{-| Whether you have these, whatever else you have.
+-}
+setEquipment : List String -> Bool -> Filter -> Filter
+setEquipment ids isHad filter =
+    let
+        others : List String
+        others =
+            List.filter (\id -> not (List.member id ids)) filter.equipment
+    in
+    { filter
+        | equipment =
+            if isHad then
+                others ++ ids
 
-    else
-        { filter | equipment = item :: filter.equipment }
+            else
+                others
+    }
 
 
 matches : Filter -> Workout -> Bool
@@ -51,7 +63,7 @@ fitsBlock filter block =
 
 hasEquipment : Filter -> List Equipment -> Bool
 hasEquipment filter =
-    List.all (\item -> List.member item filter.equipment)
+    List.all (\{ id } -> List.member id filter.equipment)
 
 
 hasTimeFor : Filter -> List Block -> Bool
@@ -64,27 +76,34 @@ hasTimeFor filter blocks =
             (blocks |> List.map (.prescription >> .format >> Format.totalSeconds) |> List.sum) <= minutes * 60
 
 
-{-| How many choices differ from what a filter starts out with.
+{-| How many choices differ from what a filter starts out with. Only equipment that is offered counts: you
+cannot see any other.
 -}
-choiceCount : Filter -> Int
-choiceCount { time, equipment, company } =
-    List.length equipment
+choiceCount : List Equipment -> Filter -> Int
+choiceCount offered ({ time, company } as filter) =
+    List.length (chosenEquipment offered filter)
         + List.length (List.filter identity [ time /= init.time, company /= init.company ])
 
 
-describe : Filter -> String
-describe filter =
+chosenEquipment : List Equipment -> Filter -> List Equipment
+chosenEquipment offered { equipment } =
+    List.filter (\{ id } -> List.member id equipment) offered
+
+
+describe : List Equipment -> Filter -> String
+describe offered filter =
     String.join " · "
         [ timeName filter.time
-        , case filter.equipment of
+        , case chosenEquipment offered filter of
             [] ->
                 "No equipment"
 
             chosen ->
-                Equipment.all
-                    |> List.filter (\item -> List.member item chosen)
-                    |> List.map Equipment.name
-                    |> String.join ", "
+                if List.length chosen <= 3 then
+                    chosen |> List.map .name |> String.join ", "
+
+                else
+                    String.fromInt (List.length chosen) ++ " kinds of equipment"
         , Block.companyName filter.company
         ]
 

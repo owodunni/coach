@@ -4,6 +4,7 @@ module Library.Download exposing (Problem, Read, read)
 does not take the other workouts with it.
 -}
 
+import Exercises.Equipment exposing (Equipment)
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Json exposing (Unlinked)
 import Json.Decode as Decode exposing (Decoder)
@@ -32,14 +33,33 @@ type alias Item =
     }
 
 
-read : Value -> Result Decode.Error Read
-read =
+{-| Before the library had equipment, the exercises used what the app itself knew.
+-}
+read : { knownBefore : List Equipment } -> Value -> Result Decode.Error Read
+read { knownBefore } =
     Decode.decodeValue
-        (Decode.map3 readItems
+        (Decode.map4 (readItems knownBefore)
+            (optionalField "equipment" (Decode.list itemDecoder))
             (Decode.field "exercises" (Decode.list itemDecoder))
             (Decode.field "blocks" (Decode.list itemDecoder))
             (Decode.field "workouts" (Decode.list itemDecoder))
         )
+
+
+{-| Missing is fine, but unreadable is not.
+-}
+optionalField : String -> Decoder a -> Decoder (Maybe a)
+optionalField name decoder =
+    Decode.maybe (Decode.field name Decode.value)
+        |> Decode.andThen
+            (\found ->
+                case found of
+                    Nothing ->
+                        Decode.succeed Nothing
+
+                    Just _ ->
+                        Decode.map Just (Decode.field name decoder)
+            )
 
 
 itemDecoder : Decoder Item
@@ -50,11 +70,16 @@ itemDecoder =
         Decode.value
 
 
-readItems : List Item -> List Item -> List Item -> Read
-readItems exerciseItems blockItems workoutItems =
+readItems : List Equipment -> Maybe (List Item) -> List Item -> List Item -> List Item -> Read
+readItems knownBefore equipmentItems exerciseItems blockItems workoutItems =
     let
+        ( equipment, unreadableEquipment ) =
+            equipmentItems
+                |> Maybe.map (readEach "equipment" Exercises.Json.equipmentDecoder)
+                |> Maybe.withDefault ( knownBefore, [] )
+
         ( unlinked, unreadableExercises ) =
-            readEach "exercises" Exercises.Json.decoder exerciseItems
+            readEach "exercises" (Exercises.Json.decoder equipment) exerciseItems
 
         exercises : List Exercise
         exercises =
@@ -66,6 +91,9 @@ readItems exerciseItems blockItems workoutItems =
         ( workouts, unreadableWorkouts ) =
             readEach "workouts" (Workouts.Json.decoder blocks) workoutItems
 
+        ( retiredEquipment, offeredEquipment ) =
+            List.partition (isRetiredIn (Maybe.withDefault [] equipmentItems)) equipment
+
         ( retiredExercises, offeredExercises ) =
             List.partition (isRetiredIn exerciseItems) exercises
 
@@ -76,12 +104,13 @@ readItems exerciseItems blockItems workoutItems =
             List.partition (isRetiredIn workoutItems) workouts
     in
     { collection =
-        { exercises = offeredExercises
+        { equipment = offeredEquipment
+        , exercises = offeredExercises
         , blocks = offeredBlocks
         , workouts = offeredWorkouts
-        , retired = { exercises = retiredExercises, blocks = retiredBlocks, workouts = retiredWorkouts }
+        , retired = { equipment = retiredEquipment, exercises = retiredExercises, blocks = retiredBlocks, workouts = retiredWorkouts }
         }
-    , problems = unreadableExercises ++ List.filterMap (unlinkedProblem exercises) unlinked ++ unreadableBlocks ++ unreadableWorkouts
+    , problems = unreadableEquipment ++ unreadableExercises ++ List.filterMap (unlinkedProblem exercises) unlinked ++ unreadableBlocks ++ unreadableWorkouts
     }
 
 

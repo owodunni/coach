@@ -1,6 +1,6 @@
 module Wiki.LibraryTest exposing (suite)
 
-import Exercises.Equipment as Equipment
+import Exercises.EquipmentLibrary
 import Exercises.Library
 import Expect
 import Test exposing (Test)
@@ -51,7 +51,7 @@ suite =
                         List.concat
                             [ List.map (.definition >> .title) Library.all
                             , List.map .name Exercises.Library.all
-                            , List.map Equipment.name Equipment.all
+                            , List.map .name Exercises.EquipmentLibrary.all
                             ]
                 in
                 names

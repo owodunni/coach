@@ -4,7 +4,14 @@ import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 export const kinds = ["warmUp", "skill", "strength", "metcon"] as const;
 export const companies = ["solo", "withPartner"] as const;
 
-/** What every exercise, block and workout has. */
+export const equipmentGroups = [
+  "freeWeights",
+  "barsAndRings",
+  "machines",
+  "oddObjects",
+] as const;
+
+/** What every piece of equipment, exercise, block and workout has. */
 const item = {
   /** The order they were added in, which the workout of the day follows. */
   position: integer("position").primaryKey(),
@@ -16,8 +23,14 @@ const item = {
   updatedAt: text("updated_at").notNull(),
 };
 
+export const equipment = sqliteTable("equipment", {
+  ...item,
+  group: text("group", { enum: equipmentGroups }).notNull(),
+});
+
 export const exercises = sqliteTable("exercises", {
   ...item,
+  /** Ids of equipment. */
   equipment: text("equipment", { mode: "json" }).$type<string[]>().notNull(),
   summary: text("summary").notNull(),
   steps: text("steps", { mode: "json" }).$type<string[]>().notNull(),

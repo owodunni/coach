@@ -1,6 +1,6 @@
 module Exercises.Library exposing (airSquat, all, boxJump, burpee, cleanAndJerk, deadlift, devilsPress, doubleUnder, dumbbellSnatch, gobletSquat, hipHinge, jumpingJack, kettlebellSwing, lunge, mountainClimber, plank, pullUp, pushUp, run, scapPullUp, singleUnder, sitUp, thruster, toesToBar)
 
-import Exercises.Equipment exposing (Equipment(..))
+import Exercises.EquipmentLibrary as Equipment
 import Exercises.Exercise exposing (Exercise, Skill(..), Substitute(..))
 
 
@@ -190,7 +190,7 @@ pullUp : Exercise
 pullUp =
     { id = "pull-up"
     , name = "Pull-ups"
-    , equipment = [ PullUpBar ]
+    , equipment = [ Equipment.pullUpBar ]
     , summary = "From a dead hang to your chin over the bar."
     , steps =
         [ "Hang with your hands just outside your shoulders and your arms straight."
@@ -207,7 +207,7 @@ toesToBar : Exercise
 toesToBar =
     { id = "toes-to-bar"
     , name = "Toes-to-bar"
-    , equipment = [ PullUpBar ]
+    , equipment = [ Equipment.pullUpBar ]
     , summary = "Hang from the bar and bring your toes up to it."
     , steps =
         [ "Hang with active shoulders."
@@ -224,7 +224,7 @@ doubleUnder : Exercise
 doubleUnder =
     { id = "double-under"
     , name = "Double-unders"
-    , equipment = [ JumpRope ]
+    , equipment = [ Equipment.jumpRope ]
     , summary = "The rope passes twice under each jump."
     , steps =
         [ "Keep your elbows in and turn the rope with your wrists."
@@ -241,7 +241,7 @@ boxJump : Exercise
 boxJump =
     { id = "box-jump"
     , name = "Box jumps"
-    , equipment = [ Box ]
+    , equipment = [ Equipment.plyoBox ]
     , summary = "Jump onto the box and stand up."
     , steps =
         [ "Stand a short step from the box and swing your arms."
@@ -258,7 +258,7 @@ kettlebellSwing : Exercise
 kettlebellSwing =
     { id = "kettlebell-swing"
     , name = "Kettlebell swings"
-    , equipment = [ Kettlebell ]
+    , equipment = [ Equipment.kettlebell ]
     , summary = "A powerful hip snap that floats the bell."
     , steps =
         [ "Hinge at the hips and hike the bell back between your legs."
@@ -275,7 +275,7 @@ gobletSquat : Exercise
 gobletSquat =
     { id = "goblet-squat"
     , name = "Goblet squats"
-    , equipment = [ Kettlebell ]
+    , equipment = [ Equipment.kettlebell ]
     , summary = "A squat with the bell held at your chest."
     , steps =
         [ "Hold the kettlebell close to your chest."
@@ -292,7 +292,7 @@ dumbbellSnatch : Exercise
 dumbbellSnatch =
     { id = "dumbbell-snatch"
     , name = "Dumbbell snatches"
-    , equipment = [ Dumbbells ]
+    , equipment = [ Equipment.dumbbells ]
     , summary = "One dumbbell from the floor to overhead in one move."
     , steps =
         [ "Start with the dumbbell between your feet and your back flat."
@@ -309,7 +309,7 @@ devilsPress : Exercise
 devilsPress =
     { id = "devils-press"
     , name = "Devil's presses"
-    , equipment = [ Dumbbells ]
+    , equipment = [ Equipment.dumbbells ]
     , summary = "A burpee over dumbbells, then swing them overhead."
     , steps =
         [ "Do a burpee with your hands on the dumbbells."
@@ -326,7 +326,7 @@ deadlift : Exercise
 deadlift =
     { id = "deadlift"
     , name = "Deadlifts"
-    , equipment = [ Barbell ]
+    , equipment = [ Equipment.barbell ]
     , summary = "Pick the bar up from the floor and stand tall."
     , steps =
         [ "Stand with the bar over the middle of your feet."
@@ -343,7 +343,7 @@ thruster : Exercise
 thruster =
     { id = "thruster"
     , name = "Thrusters"
-    , equipment = [ Barbell ]
+    , equipment = [ Equipment.barbell ]
     , summary = "A front squat straight into an overhead press."
     , steps =
         [ "Rest the bar on your shoulders with your elbows high."
@@ -360,7 +360,7 @@ cleanAndJerk : Exercise
 cleanAndJerk =
     { id = "clean-and-jerk"
     , name = "Clean and jerks"
-    , equipment = [ Barbell ]
+    , equipment = [ Equipment.barbell ]
     , summary = "From the floor to your shoulders to overhead."
     , steps =
         [ "Lift the bar from the floor and jump it up to your shoulders."
@@ -394,7 +394,7 @@ scapPullUp : Exercise
 scapPullUp =
     { id = "scap-pull-up"
     , name = "Scap pull-ups"
-    , equipment = [ PullUpBar ]
+    , equipment = [ Equipment.pullUpBar ]
     , summary = "The first bit of a pull-up, with straight arms."
     , steps =
         [ "Hang from the bar with your arms straight."
@@ -411,7 +411,7 @@ hangingKneeRaise : Exercise
 hangingKneeRaise =
     { id = "hanging-knee-raise"
     , name = "Hanging knee raises"
-    , equipment = [ PullUpBar ]
+    , equipment = [ Equipment.pullUpBar ]
     , summary = "Hang from the bar and lift your knees to your chest."
     , steps =
         [ "Hang with active shoulders and your legs together."
@@ -428,7 +428,7 @@ singleUnder : Exercise
 singleUnder =
     { id = "single-under"
     , name = "Single-unders"
-    , equipment = [ JumpRope ]
+    , equipment = [ Equipment.jumpRope ]
     , summary = "The rope passes once under each jump."
     , steps =
         [ "Keep your elbows in and your hands at your hips."

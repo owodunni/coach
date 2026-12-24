@@ -152,6 +152,7 @@
   --radius-tab: calc(infinity * 1px);
   --radius-number: calc(infinity * 1px);
   --radius-badge: 0.5rem;
+  --radius-check: 0.375rem;
   --radius-pill: calc(infinity * 1px);
   --radius-drawing: 0.25rem;
 
@@ -334,6 +335,7 @@
 
     --outline-border: 1px solid var(--color-line);
     --empty-border: 2px dashed;
+    --unchecked-border: 2px solid var(--color-handle);
     --separator: 1px solid var(--color-line);
 
     --link-word-line: underline 1px;
@@ -432,6 +434,11 @@
 
 @utility material-empty {
   border: var(--empty-border);
+}
+
+/* The empty box of what you can check. */
+@utility material-unchecked {
+  border: var(--unchecked-border);
 }
 
 @utility separated {

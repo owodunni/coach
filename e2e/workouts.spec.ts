@@ -1,6 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import { testAccessibility } from "./accessibility.ts";
-import { openChanges, openFilters, startClock } from "./actions.ts";
+import {
+  openChanges,
+  openFilters,
+  startClock,
+  unfoldEquipment,
+} from "./actions.ts";
 import { skip } from "./clockTime.ts";
 
 async function chooseChange(page: Page, change: string): Promise<void> {
@@ -182,7 +187,8 @@ testAccessibility("the list of workouts", async (page) => {
 testAccessibility("the list of workouts with a filter", async (page) => {
   await page.goto("/workouts");
   await openFilters(page);
-  await page.getByRole("button", { name: "Kettlebell" }).click();
+  await unfoldEquipment(page, "Free weights");
+  await page.getByRole("checkbox", { name: "Kettlebell" }).click();
   await page.getByRole("button", { name: /^Show \d+ workouts$/ }).click();
   await page.getByRole("button", { name: "Show all" }).waitFor();
 });

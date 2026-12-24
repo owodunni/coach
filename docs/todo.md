@@ -11,8 +11,8 @@ the app's wiki explains the words used here. Remove a task when it is done.
   `FLAG_KEEP_SCREEN_ON` from Kotlin. Try it on a phone.
 - **Try the beeps on a phone**: loud enough, over music, with the ringer off,
   and what happens when the app is in the background.
-- **Remember your filters.** The equipment you own should be set once. Save them
-  like the choices of the day, in `Library.Storage`.
+- **Keep your equipment when you clear the filter.** "Show all" now forgets it, though
+  your favourites stay.
 - **Check that saved workouts survive a reinstall.** Android should back them
   up to the owner's Google Drive by itself; try it on a phone.
 - **Ask before leaving a running clock.** Android's back button now ends the
@@ -51,9 +51,9 @@ the app's wiki explains the words used here. Remove a task when it is done.
   detour over the page of the new block.
 - **More workouts.** With no equipment and little time, the same ones soon come
   back, partner workouts most of all.
-- **Let the library decide which equipment exists.** It is a fixed list in
-  `Exercises.Equipment` now; it should come with the library from the server.
-- **More equipment and exercises**: rower and bike (which can count calories), rings, wall ball, bands.
+- **Exercises for the equipment that has none**: rower and bike (which can count calories),
+  rings, wall ball, sandbag, sled and more. Only six kinds of equipment are used now. Running
+  should perhaps need "Space to run", but then it is gone until you say that you have it.
 - **A chosen video for each exercise**, instead of a YouTube search.
 
 ## Import

@@ -1,11 +1,11 @@
-module Exercises.Json exposing (Unlinked, decoder, encode, link, nameDecoder)
+module Exercises.Json exposing (Unlinked, decoder, encode, encodeEquipment, equipmentDecoder, link, nameDecoder)
 
-{-| An exercise as it is saved and sent. It names its skills and substitutes by their id, so it
-is only whole again once they are linked.
+{-| An exercise as it is saved and sent. It names its equipment, skills and substitutes by
+their id, so it needs the known equipment, and is only whole again once the others are linked.
 -}
 
 import Dict exposing (Dict)
-import Exercises.Equipment as Equipment exposing (Equipment(..))
+import Exercises.Equipment as Equipment exposing (Equipment, Group(..))
 import Exercises.Exercise as Exercise exposing (Exercise, Skill(..), Substitute(..))
 import Json.Decode as Decode exposing (Decoder)
 import Json.Encode as Encode exposing (Value)
@@ -28,7 +28,7 @@ encode exercise =
     Encode.object
         [ ( "id", Encode.string exercise.id )
         , ( "name", Encode.string exercise.name )
-        , ( "equipment", Encode.list (equipmentId >> Encode.string) exercise.equipment )
+        , ( "equipment", Encode.list (.id >> Encode.string) exercise.equipment )
         , ( "summary", Encode.string exercise.summary )
         , ( "steps", Encode.list Encode.string exercise.steps )
         , ( "skills", Encode.list (.id >> Encode.string) (Exercise.skills exercise) )
@@ -37,12 +37,12 @@ encode exercise =
         ]
 
 
-decoder : Decoder Unlinked
-decoder =
+decoder : List Equipment -> Decoder Unlinked
+decoder equipment =
     Decode.map8 Unlinked
         (Decode.field "id" Decode.string)
         (Decode.field "name" nameDecoder)
-        (Decode.field "equipment" (Decode.list equipmentDecoder))
+        (Decode.field "equipment" (Decode.list (knownEquipmentDecoder equipment)))
         (Decode.field "summary" Decode.string)
         (Decode.field "steps" (Decode.list Decode.string))
         (Decode.field "skills" (Decode.list Decode.string))
@@ -115,36 +115,57 @@ findAll known =
     List.foldr (\id -> Maybe.map2 (::) (Dict.get id known)) (Just [])
 
 
-equipmentId : Equipment -> String
-equipmentId equipment =
-    case equipment of
-        Barbell ->
-            "barbell"
-
-        Box ->
-            "plyo-box"
-
-        Dumbbells ->
-            "dumbbells"
-
-        JumpRope ->
-            "jump-rope"
-
-        Kettlebell ->
-            "kettlebell"
-
-        PullUpBar ->
-            "pull-up-bar"
+encodeEquipment : Equipment -> Value
+encodeEquipment { id, name, group } =
+    Encode.object
+        [ ( "id", Encode.string id )
+        , ( "name", Encode.string name )
+        , ( "group", Encode.string (groupId group) )
+        ]
 
 
 equipmentDecoder : Decoder Equipment
 equipmentDecoder =
+    Decode.map3 Equipment
+        (Decode.field "id" Decode.string)
+        (Decode.field "name" nameDecoder)
+        (Decode.field "group" groupDecoder)
+
+
+groupId : Group -> String
+groupId group =
+    case group of
+        FreeWeights ->
+            "freeWeights"
+
+        BarsAndRings ->
+            "barsAndRings"
+
+        Machines ->
+            "machines"
+
+        OddObjects ->
+            "oddObjects"
+
+
+groupDecoder : Decoder Group
+groupDecoder =
+    findBy groupId Equipment.groups (\id -> "There is no group “" ++ id ++ "” of equipment.")
+
+
+knownEquipmentDecoder : List Equipment -> Decoder Equipment
+knownEquipmentDecoder equipment =
+    findBy .id equipment (\id -> "There is no equipment “" ++ id ++ "”.")
+
+
+findBy : (a -> String) -> List a -> (String -> String) -> Decoder a
+findBy toId items sayMissing =
     Decode.string
         |> Decode.andThen
             (\id ->
-                Equipment.all
-                    |> List.filter (\equipment -> equipmentId equipment == id)
+                items
+                    |> List.filter (\item -> toId item == id)
                     |> List.head
                     |> Maybe.map Decode.succeed
-                    |> Maybe.withDefault (Decode.fail ("There is no equipment “" ++ id ++ "”."))
+                    |> Maybe.withDefault (Decode.fail (sayMissing id))
             )

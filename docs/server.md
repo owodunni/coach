@@ -79,21 +79,21 @@ The dashboard cannot give production and previews different values.
 
 ## The library
 
-The exercises, blocks and workouts that everyone gets are in D1, Cloudflare's SQLite.
+The equipment, exercises, blocks and workouts that everyone gets are in D1, Cloudflare's SQLite.
 Anyone can read them. Changing them needs a key, and is mostly done by Claude Code, with
 the skill in `.claude/skills/publish/`.
 
-There is a table for each: `exercises`, `blocks` and `workouts`. A row is one of them, with
-its fields as columns under our own words. A block names its exercises by their id, and a
+There is a table for each: `equipment`, `exercises`, `blocks` and `workouts`. A row is one of them, with
+its fields as columns under our own words. An exercise names its equipment by its id, a block its exercises, and a
 workout its blocks. The server sends a row as it is.
 
-| Request                 | Key          | Does                                                  |
-| ----------------------- | ------------ | ----------------------------------------------------- |
-| `GET /v1/library`       |              | Everything. What the app reads                        |
-| `GET /v1/workouts`      |              | All of one table. Also `exercises` and `blocks`       |
-| `GET /v1/workouts/{id}` |              | One item                                              |
-| `PUT /v1/workouts/{id}` | any          | Adds it (201), or replaces the whole of it (200)      |
-| `DELETE` the same       | `may_delete` | Deletes it (204), unless something else uses it (409) |
+| Request                 | Key          | Does                                                         |
+| ----------------------- | ------------ | ------------------------------------------------------------ |
+| `GET /v1/library`       |              | Everything. What the app reads                               |
+| `GET /v1/workouts`      |              | All of one table. Also `equipment`, `exercises` and `blocks` |
+| `GET /v1/workouts/{id}` |              | One item                                                     |
+| `PUT /v1/workouts/{id}` | any          | Adds it (201), or replaces the whole of it (200)             |
+| `DELETE` the same       | `may_delete` | Deletes it (204), unless something else uses it (409)        |
 
 ```http
 PUT /v1/workouts/heavy-only
@@ -103,11 +103,15 @@ Content-Type: application/json
 { "name": "Heavy only", "blocks": ["hinge-practice", "heavy-deadlifts"] }
 ```
 
-- **One at a time, in order:** a new exercise, then a block with it, then a workout with
-  that block. To delete, go the other way.
+- **One at a time, in order:** new equipment, then an exercise that needs it, then a block with that, then a workout with
+  the block. To delete, go the other way.
 - **To stop offering an item**, `PUT` it with `"retired": true`. It is still there for
   whatever uses it. Prefer this to deleting: the server cannot see who has the item in a
   workout of their own, and without it that workout is gone from their screen.
+- **Equipment** has a `name` and a `group`: `freeWeights`, `barsAndRings`, `machines` or
+  `oddObjects`. The filter lists it at once, also before an exercise needs it. When it is
+  retired, nobody can choose it any more, so retire what needs it too. A new group needs a
+  new version of the app first.
 - **The Worker reads the library with the app's own Elm code** (`src/Library/Check.elm`)
   before it writes, and refuses a change that the app could not read or run.
 - **Of two changes at the same moment**, one gets a 409: send it again. Each was checked
@@ -171,12 +175,12 @@ column a default, or let it be empty.
 ### On the phone
 
 The app works without the server. It starts with the library that is compiled in
-(`Workouts/Library.elm`, `Exercises/Library.elm`), downloads the newest at every start
+(`Workouts/Library.elm`, `Exercises/Library.elm`, `Exercises/EquipmentLibrary.elm`), downloads the newest at every start
 and when you come back to it, and saves that. An item that this version of the app
 cannot read is left out, with what is made of it. An APK built on a computer keeps the
 library of its own code.
 
-Rust saves three files (`src-tauri/src/saved.rs`), and a browser uses its local storage:
+Rust saves four files (`src-tauri/src/saved.rs`), and a browser uses its local storage:
 
 - `library`: the last download.
 - `own`: your own workouts, blocks and exercises. They never leave the phone, so nobody
@@ -184,6 +188,8 @@ Rust saves three files (`src-tauri/src/saved.rs`), and a browser uses its local 
   item that the app cannot read is kept as it is, for a version that can.
 - `choices`: which workouts today's is picked from. They are chosen once a day, so that
   a download does not change the workout of the day.
+- `filter`: the filter, with the equipment you have, and your favourites. They are yours, so the
+  server never sees them.
 
 Your own ids start with `own-`, and the server refuses those.
 

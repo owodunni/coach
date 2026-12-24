@@ -1,7 +1,6 @@
 module Workouts.Page exposing (Changes, Effect(..), Model, Msg, Place, init, update, viewBriefing, viewSheet)
 
 import Dict exposing (Dict)
-import Exercises.Equipment as Equipment
 import Exercises.Exercise exposing (Exercise)
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -144,7 +143,7 @@ viewTotalAndNeeds links workout =
                     []
 
                 needed ->
-                    [ needed |> List.map Equipment.name |> String.join ", " |> LinkedText.viewWord links (Word.definition Glossary.equipment) ]
+                    [ needed |> List.map .name |> String.join ", " |> LinkedText.viewWord links (Word.definition Glossary.equipment) ]
 
         company : List (Html msg)
         company =

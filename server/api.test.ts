@@ -189,14 +189,24 @@ void test("starts with a library that the app can read", async () => {
   const found = await library();
   assert.deepEqual(await check(found), []);
   assert.deepEqual(
-    [found.exercises.length, found.blocks.length, found.workouts.length],
-    [24, 32, 23],
+    [
+      found.equipment.length,
+      found.exercises.length,
+      found.blocks.length,
+      found.workouts.length,
+    ],
+    [25, 24, 32, 23],
   );
 });
 
 void test("lists and finds exercises, blocks and workouts by themselves", async () => {
   const all = await library();
-  for (const collection of ["exercises", "blocks", "workouts"] as const) {
+  for (const collection of [
+    "equipment",
+    "exercises",
+    "blocks",
+    "workouts",
+  ] as const) {
     assert.deepEqual(await read(await send("GET", collection)), {
       [collection]: all[collection],
     });
@@ -237,6 +247,30 @@ void test("adds an exercise, a block with it and a workout with that", async () 
   assert.equal((await library()).workouts.at(-1)?.id, "rows");
 });
 
+void test("adds equipment, which stays while an exercise needs it", async () => {
+  const yoke = { name: "Yoke", group: "oddObjects" };
+  const carry = { ...row, name: "Yoke carry", equipment: ["yoke"] };
+  await assertProblem(
+    await put("exercises/yoke-carry", carry),
+    422,
+    "unreadable",
+    /no equipment “yoke”/,
+  );
+  assert.equal((await put("equipment/yoke", yoke)).status, 201);
+  assert.equal((await put("exercises/yoke-carry", carry)).status, 201);
+  await assertProblem(
+    await remove("equipment/yoke"),
+    409,
+    "in-use",
+    /exercises\/yoke-carry/,
+  );
+  assert.equal(
+    (await put("equipment/yoke", { ...yoke, retired: true })).status,
+    200,
+  );
+  assert.deepEqual(await check(await library()), []);
+});
+
 void test("replaces an item, and leaves it in its place", async () => {
   const before = await library();
   const response = await put("exercises/push-up", {
@@ -260,6 +294,13 @@ void test("replaces an item, and leaves it in its place", async () => {
 void test("refuses what the app could not read or run", async () => {
   const before = await library();
   for (const [path, content, type, detail] of [
+    ["equipment/yoke", { name: "Yoke", group: "odd" }, "invalid", /group/],
+    [
+      "equipment/yoke",
+      { name: "Y", group: "oddObjects" },
+      "unreadable",
+      /two letters/,
+    ],
     ["exercises/own-1", row, "invalid", /own-/],
     ["exercises/new", row, "invalid", /new/],
     ["exercises/Ring-row", row, "invalid", /lower-case/],

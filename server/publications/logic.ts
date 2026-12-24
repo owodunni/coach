@@ -6,7 +6,7 @@ import type {
   LibraryRepository,
 } from "../library/repository.ts";
 import { Refusal } from "../refusal.ts";
-import { type Collection, collections } from "../tables.ts";
+import { type Collection, collections } from "../schema.ts";
 import type {
   NewEntry,
   Publication,

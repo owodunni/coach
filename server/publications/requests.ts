@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { collection } from "../library/schemas.ts";
+import { collection } from "../library/requests.ts";
 
 export const pageQuery = z.object({ before: z.string().optional() });
 

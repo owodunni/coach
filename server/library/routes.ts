@@ -4,7 +4,7 @@ import { cors } from "hono/cors";
 import { etag, RETAINED_304_HEADERS } from "hono/etag";
 import { authenticate } from "../keys/authenticate.ts";
 import type { Environment } from "../environment.ts";
-import { itemAddress, itemsAddress } from "./schemas.ts";
+import { itemAddress, itemsAddress } from "./requests.ts";
 
 const itemsPath = "/:collection{exercises|blocks|workouts}";
 

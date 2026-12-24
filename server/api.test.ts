@@ -15,7 +15,7 @@ import { sha256 } from "./hash.ts";
 import { entriesPerDay } from "./publications/logic.ts";
 import type { Item, Library } from "./library/repository.ts";
 import type { Publication } from "./publications/repository.ts";
-import { keys, publications, versions } from "./tables.ts";
+import { keys, publications, versions } from "./schema.ts";
 import { servicesWith } from "./services.ts";
 
 const key = "coach_test";

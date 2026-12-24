@@ -4,6 +4,7 @@
 #   .elm: elm-format, then compile the app or the tests.
 #   .ts:  eslint --fix, then Prettier; remaining ESLint errors are reported.
 #   .rs:  rustfmt.
+#   .tla: the TLA+ formatter, which also parses it.
 #   rest: Prettier, if it knows the file type.
 set -uo pipefail
 cd "$CLAUDE_PROJECT_DIR" || exit 0
@@ -36,6 +37,9 @@ case "$file" in
     ;;
   *.rs)
     out=$(rustfmt --edition 2024 "$file" 2>&1) || fail "rustfmt failed on $file:" "$out"
+    ;;
+  "$CLAUDE_PROJECT_DIR"/specs/*.tla)
+    out=$(specs/format.sh "$file" 2>&1) || fail "The TLA+ formatter failed:" "$out"
     ;;
   *)
     out=$(prettier --write --ignore-unknown --log-level warn "$file" 2>&1) ||

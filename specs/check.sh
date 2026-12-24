@@ -6,31 +6,11 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 # 1.8.0 is a moving prerelease, so its checksum does not last.
-version=1.7.4
-checksum=936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88
-cache="${XDG_CACHE_HOME:-$HOME/.cache}/coach"
-jar="$cache/tla2tools-$version.jar"
-
-if ! java -version >/dev/null 2>&1; then
-  echo "TLC needs Java 11 or newer" >&2
-  exit 1
-fi
-
+jar=$(./java-tool.sh tla2tools-1.7.4.jar \
+  https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar \
+  936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88)
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
-
-if [ ! -f "$jar" ]; then
-  mkdir -p "$cache"
-  download=$(mktemp "$cache/download.XXXXXX")
-  trap 'rm -rf "$scratch" "$download"' EXIT
-  curl --fail --silent --show-error --location --retry 3 --output "$download" \
-    "https://github.com/tlaplus/tlaplus/releases/download/v$version/tla2tools.jar"
-  echo "$checksum  $download" | shasum -a 256 --check --status || {
-    echo "tla2tools.jar $version does not have the expected checksum" >&2
-    exit 1
-  }
-  mv "$download" "$jar"
-fi
 
 # Updates.cfg and Updates.hurried.cfg both check Updates.tla.
 tlc() {

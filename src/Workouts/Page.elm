@@ -77,9 +77,9 @@ placeOf workout blockNumber exercise =
 
 viewList : Links Route -> List Workout -> Html msg
 viewList links workouts =
-    Screen.view (LinkedText.viewWord links (Word.definition Glossary.workout) "Workouts")
-        [ Button.link { label = "Import a workout", href = Route.toHref Route.Import }
-        , workouts
+    Screen.viewWithActions [ Button.link { label = "Import a workout", href = Route.toHref Route.Import } ]
+        (LinkedText.viewWord links (Word.definition Glossary.workout) "Workouts")
+        [ workouts
             |> List.map (\workout -> { title = workout.name, detail = String.join " · " (Workout.describe workout :: needs workout), href = Route.toHref (Route.Workout workout.id) })
             |> RowList.links
         ]

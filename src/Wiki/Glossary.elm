@@ -408,7 +408,7 @@ clock =
     Word.define
         { title = "Clock"
         , summary = "What takes you through a block."
-        , details = [ "It follows a timeline, with cues to follow by ear. After a block it offers the next. A clock without a workout is a timer." ]
+        , details = [ "It follows a timeline, with cues to follow by ear. After a block it offers the next. A clock without a workout is a timer.", "It goes on while you look at something else, until you stop it. Music on your phone pauses with it." ]
         }
 
 
@@ -444,7 +444,7 @@ cue =
     Word.define
         { title = "Cue"
         , summary = "A sound that says a phase is about to end, or that another has begun."
-        , details = [ "You can follow the clock without looking at it." ]
+        , details = [ "You can follow the clock without looking at it. Music on your phone gets quieter for it." ]
         }
 
 

@@ -1,4 +1,4 @@
-module Clock.Timeline exposing (Cue(..), Phase(..), Segment, Timeline, durationMillis, endRound, finish, fromFormat, getReadyMillis, latestCueBetween, segmentAt)
+module Clock.Timeline exposing (Cue(..), Phase(..), Segment, Timeline, cues, durationMillis, endRound, finish, fromFormat, getReadyMillis, latestCueBetween, segmentAt, segments)
 
 import Timer.Format exposing (Format(..))
 
@@ -78,7 +78,7 @@ append ( phase, round, seconds ) before =
 
 
 endRound : { atMillis : Int, restSeconds : Int } -> Timeline -> Timeline
-endRound { atMillis, restSeconds } (ConsecutiveSegments segments) =
+endRound { atMillis, restSeconds } timeline =
     let
         split : Segment -> List Segment
         split segment =
@@ -97,12 +97,12 @@ endRound { atMillis, restSeconds } (ConsecutiveSegments segments) =
             else
                 [ segment ]
     in
-    ConsecutiveSegments (List.concatMap split segments)
+    ConsecutiveSegments (List.concatMap split (segments timeline))
 
 
 finish : Int -> Timeline -> Timeline
-finish atMillis (ConsecutiveSegments segments) =
-    segments
+finish atMillis timeline =
+    segments timeline
         |> List.filter (\segment -> segment.startMillis < atMillis)
         |> List.map (\segment -> { segment | endMillis = min atMillis segment.endMillis })
         |> ConsecutiveSegments
@@ -114,22 +114,32 @@ contains time segment =
 
 
 durationMillis : Timeline -> Int
-durationMillis (ConsecutiveSegments segments) =
-    segments |> List.map .endMillis |> List.maximum |> Maybe.withDefault 0
+durationMillis timeline =
+    segments timeline |> List.map .endMillis |> List.maximum |> Maybe.withDefault 0
+
+
+segments : Timeline -> List Segment
+segments (ConsecutiveSegments inOrder) =
+    inOrder
 
 
 segmentAt : Int -> Timeline -> Maybe Segment
-segmentAt time (ConsecutiveSegments segments) =
-    segments |> List.filter (\segment -> time < segment.endMillis) |> List.head
+segmentAt time timeline =
+    segments timeline |> List.filter (\segment -> time < segment.endMillis) |> List.head
 
 
 latestCueBetween : Int -> Int -> Timeline -> Maybe Cue
-latestCueBetween before after (ConsecutiveSegments segments) =
-    (List.concatMap segmentCues segments ++ [ ( durationMillis (ConsecutiveSegments segments), Finished ) ])
+latestCueBetween before after timeline =
+    cues timeline
         |> List.filter (\( time, _ ) -> before < time && time <= after)
         |> List.reverse
         |> List.head
         |> Maybe.map Tuple.second
+
+
+cues : Timeline -> List ( Int, Cue )
+cues timeline =
+    List.concatMap segmentCues (segments timeline) ++ [ ( durationMillis timeline, Finished ) ]
 
 
 segmentCues : Segment -> List ( Int, Cue )

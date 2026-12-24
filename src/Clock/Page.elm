@@ -1,5 +1,6 @@
-module Clock.Page exposing (Effect(..), Model, Msg(..), State, Subject, isOver, isTicking, roundsDone, runBlocks, runTimer, update, view)
+module Clock.Page exposing (Effect(..), Model, Msg(..), State, Subject, isTicking, notification, roundsDone, runBlocks, runTimer, update, view, viewBar)
 
+import Clock.Notification as Notification exposing (Count(..), Notification, Press, Reading)
 import Clock.Timeline as Timeline exposing (Cue(..), Phase(..), Segment, Timeline)
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -8,6 +9,7 @@ import Route exposing (Route)
 import Time
 import Timer.Format as Format exposing (Format(..))
 import UI.Button as Button
+import UI.Icon as Icon
 import UI.NumberField as NumberField
 import UI.RowList as RowList
 import Wiki.LinkedText as LinkedText
@@ -50,13 +52,17 @@ type Msg
     | RoundDone
     | NumberTyped String
     | NextBlockPressed
-    | LeavePressed
+    | PressedOnPhone Press Time.Posix
+    | BackPressed
+    | StopPressed
 
 
 type Effect
     = NoEffect
     | PlayCue Cue
-    | Leave
+    | ReachCue Cue
+    | GoBack
+    | Stop
 
 
 runTimer : Format -> Model
@@ -111,29 +117,14 @@ isTicking model =
             False
 
 
-isOver : Model -> Bool
-isOver model =
-    model.state == Over
-
-
 update : Msg -> Model -> ( Model, Effect )
 update msg model =
     case ( msg, model.state ) of
-        ( Ticked now, WaitingForFirstTick ) ->
-            ( { model | state = Running { lastTick = now } }, NoEffect )
-
-        ( Ticked now, Running { lastTick } ) ->
-            advance (max 0 (Time.posixToMillis now - Time.posixToMillis lastTick))
-                { model | state = Running { lastTick = now } }
+        ( Ticked now, _ ) ->
+            tick now model
 
         ( PausePressed, _ ) ->
-            ( if isTicking model then
-                { model | state = Paused }
-
-              else
-                model
-            , NoEffect
-            )
+            ( pause model, NoEffect )
 
         ( ResumePressed, Paused ) ->
             ( { model | state = WaitingForFirstTick }, NoEffect )
@@ -147,11 +138,46 @@ update msg model =
         ( NextBlockPressed, _ ) ->
             ( nextBlock model |> Maybe.map .start |> Maybe.withDefault model, NoEffect )
 
-        ( LeavePressed, _ ) ->
-            ( model, Leave )
+        ( PressedOnPhone Notification.Pause at, _ ) ->
+            tick at model |> Tuple.mapFirst pause
+
+        ( PressedOnPhone Notification.Resume at, Paused ) ->
+            ( { model | state = Running { lastTick = at } }, NoEffect )
+
+        ( BackPressed, _ ) ->
+            ( model, GoBack )
+
+        ( StopPressed, _ ) ->
+            ( model, Stop )
 
         _ ->
             ( model, NoEffect )
+
+
+tick : Time.Posix -> Model -> ( Model, Effect )
+tick now model =
+    case model.state of
+        WaitingForFirstTick ->
+            ( { model | state = Running { lastTick = now } }, NoEffect )
+
+        Running { lastTick } ->
+            advance (max 0 (Time.posixToMillis now - Time.posixToMillis lastTick))
+                { model | state = Running { lastTick = now } }
+
+        Paused ->
+            ( model, NoEffect )
+
+        Over ->
+            ( model, NoEffect )
+
+
+pause : Model -> Model
+pause model =
+    if isTicking model then
+        { model | state = Paused }
+
+    else
+        model
 
 
 {-| Not while the clock runs, so that a stray tap cannot end a block.
@@ -249,7 +275,7 @@ advance passedMillis model =
       else
         { model | elapsedMillis = elapsed }
     , Timeline.latestCueBetween model.elapsedMillis elapsed model.timeline
-        |> Maybe.map PlayCue
+        |> Maybe.map ReachCue
         |> Maybe.withDefault NoEffect
     )
 
@@ -318,7 +344,92 @@ roundsDone model =
                 Format.fixedRoundCount (formatOf model) |> Maybe.withDefault 0
 
 
-{-| Only a clock that is over links to the wiki: leaving a running one ends the workout.
+{-| What the phone shows while the clock runs. Until the first tick nobody knows when the timeline began, so it
+stays what it was.
+-}
+notification : Maybe Notification -> Model -> Maybe Notification
+notification before model =
+    case model.state of
+        WaitingForFirstTick ->
+            before
+
+        Running { lastTick } ->
+            let
+                moment : Int -> Time.Posix
+                moment millis =
+                    Time.millisToPosix (Time.posixToMillis lastTick - model.elapsedMillis + millis)
+            in
+            Just
+                (Notification.Ticking
+                    { readings = Timeline.segments model.timeline |> List.map (reading moment model)
+                    , cues = Timeline.cues model.timeline |> List.map (Tuple.mapFirst moment)
+                    , endsAt = moment (Timeline.durationMillis model.timeline)
+                    }
+                )
+
+        Paused ->
+            currentSegment model
+                |> Maybe.map
+                    (\segment ->
+                        Notification.Paused
+                            { title = "Paused"
+                            , detail = String.join " · " [ phaseName segment.phase, Format.clockTime (secondsShown segment model), roundsText model ]
+                            }
+                    )
+
+        Over ->
+            Nothing
+
+
+reading : (Int -> Time.Posix) -> Model -> Segment -> Reading
+reading moment model segment =
+    { from = moment segment.startMillis
+    , title = phaseName segment.phase
+    , detail = roundsText { model | elapsedMillis = segment.startMillis }
+    , count =
+        case count segment model of
+            UpFrom millis ->
+                UpFrom (moment millis)
+
+            DownTo millis ->
+                DownTo (moment millis)
+    }
+
+
+{-| Lies above the tabs on every other screen, so that you can look around while the clock runs.
+-}
+viewBar : Model -> Html Msg
+viewBar model =
+    let
+        bar : { colours : Html.Attribute Msg, title : String, seconds : Int } -> Html Msg -> Html Msg
+        bar { colours, title, seconds } control =
+            Html.div [ Attr.class "flex items-center gap-2 pr-2", colours, Attr.attribute "role" "region", Attr.attribute "aria-label" "Clock" ]
+                [ Html.a [ Attr.href (Route.toHref Route.Clock), Attr.class "flex min-h-tab flex-1 items-center justify-between gap-4 pl-4 text-button" ]
+                    [ Html.span [] [ Html.text title ]
+                    , Html.span [ Attr.class "tabular-nums", Attr.attribute "role" "timer" ] [ Html.text (Format.clockTime seconds) ]
+                    ]
+                , control
+                ]
+    in
+    case ( model.state, currentSegment model ) of
+        ( Over, _ ) ->
+            bar { colours = overColours, title = overTitle model, seconds = secondsSinceStart model } (Html.text "")
+
+        ( _, Nothing ) ->
+            bar { colours = overColours, title = overTitle model, seconds = secondsSinceStart model } (Html.text "")
+
+        ( _, Just segment ) ->
+            bar
+                { colours = phaseColours segment.phase, title = phaseName segment.phase, seconds = secondsShown segment model }
+                (if model.state == Paused then
+                    Button.icon { label = "Resume", icon = Icon.play, onPress = ResumePressed }
+
+                 else
+                    Button.icon { label = "Pause", icon = Icon.pause, onPress = PausePressed }
+                )
+
+
+{-| Only a clock that is over links to the wiki: a stray tap must not take you away from a running one.
 -}
 view : Links Route -> Model -> Html Msg
 view links model =
@@ -336,16 +447,7 @@ view links model =
 viewSegment : Segment -> Model -> Html Msg
 viewSegment segment model =
     screen
-        { colours =
-            case segment.phase of
-                GetReady ->
-                    Attr.class "bg-surface text-ink"
-
-                Work ->
-                    Attr.class "bg-work text-on-work"
-
-                Rest ->
-                    Attr.class "bg-rest text-on-rest"
+        { colours = phaseColours segment.phase
         , title = phaseName segment.phase
         , detail = roundsText model
         , seconds = secondsShown segment model
@@ -371,7 +473,7 @@ viewSegment segment model =
 
                   else
                     Button.secondary { label = "Pause", onPress = PausePressed }
-                , Button.secondary { label = "Stop", onPress = LeavePressed }
+                , Button.secondary { label = "Stop", onPress = StopPressed }
                 ]
             ]
         ]
@@ -392,7 +494,7 @@ viewCurrentOrNextRound model =
 viewOver : Links Route -> Model -> Html Msg
 viewOver links model =
     screen
-        { colours = Attr.class "bg-surface text-ink"
+        { colours = overColours
         , title = overTitle model
         , detail = roundsOutOfTotal model
         , seconds = secondsSinceStart model
@@ -403,11 +505,11 @@ viewOver links model =
         , Html.div [ Attr.class "flex w-full flex-col gap-3" ]
             (case nextBlock model of
                 Nothing ->
-                    [ Button.primary { label = "Done", onPress = LeavePressed } ]
+                    [ Button.primary { label = "Done", onPress = StopPressed } ]
 
                 Just _ ->
                     [ viewNextBlock Button.primary model
-                    , Button.secondary { label = "Stop", onPress = LeavePressed }
+                    , Button.secondary { label = "Stop", onPress = StopPressed }
                     ]
             )
         ]
@@ -487,13 +589,17 @@ viewNextBlock button model =
             Html.text ""
 
 
-screen : { colours : Html.Attribute msg, title : String, detail : String, seconds : Int } -> List (Html msg) -> Html msg
+screen : { colours : Html.Attribute Msg, title : String, detail : String, seconds : Int } -> List (Html Msg) -> Html Msg
 screen { colours, title, detail, seconds } controls =
     Html.main_
         [ Attr.class "fixed inset-0 overflow-y-auto safe-area"
         , colours
         ]
-        [ Html.div [ Attr.class "flex min-h-full flex-col items-center justify-between gap-6 px-4 py-8 landscape:flex-row landscape:justify-evenly landscape:py-4" ]
+        [ Html.div [ Attr.class "relative z-10 h-0" ]
+            [ Html.div [ Attr.class "absolute top-1 left-1" ]
+                [ Button.icon { label = "Back", icon = Icon.back, onPress = BackPressed } ]
+            ]
+        , Html.div [ Attr.class "flex min-h-full flex-col items-center justify-between gap-6 px-4 py-8 landscape:flex-row landscape:justify-evenly landscape:py-4" ]
             [ Html.div [ Attr.class "flex grow flex-col items-center justify-evenly gap-4 landscape:grow-0" ]
                 [ Html.div [ Attr.class "flex flex-col items-center gap-1", Attr.attribute "role" "status" ]
                     [ Html.h1 [ Attr.class "text-clock-phase" ] [ Html.text title ]
@@ -508,6 +614,24 @@ screen { colours, title, detail, seconds } controls =
             , Html.div [ Attr.class "flex w-full max-w-page flex-col items-center gap-6 landscape:max-w-clock-controls" ] controls
             ]
         ]
+
+
+phaseColours : Phase -> Html.Attribute msg
+phaseColours phase =
+    case phase of
+        GetReady ->
+            Attr.class "bg-surface text-ink"
+
+        Work ->
+            Attr.class "bg-work text-on-work"
+
+        Rest ->
+            Attr.class "bg-rest text-on-rest"
+
+
+overColours : Html.Attribute msg
+overColours =
+    Attr.class "bg-surface text-ink"
 
 
 phaseName : Phase -> String
@@ -547,15 +671,25 @@ roundsDoneText model =
 
 secondsShown : Segment -> Model -> Int
 secondsShown segment model =
+    case count segment model of
+        UpFrom millis ->
+            (model.elapsedMillis - millis) // 1000
+
+        DownTo millis ->
+            (millis - model.elapsedMillis + 999) // 1000
+
+
+count : Segment -> Model -> Count Int
+count segment model =
     case ( formatOf model, segment.phase ) of
         ( ForTime _, Work ) ->
-            secondsSinceStart model
+            UpFrom Timeline.getReadyMillis
 
         ( RoundsWithRest _, Work ) ->
-            secondsSinceStart model
+            UpFrom Timeline.getReadyMillis
 
         _ ->
-            (segment.endMillis - model.elapsedMillis + 999) // 1000
+            DownTo segment.endMillis
 
 
 secondsSinceStart : Model -> Int

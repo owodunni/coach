@@ -2,6 +2,31 @@
 declare module "*.elm" {
   export type Cue = "countdown" | "go" | "rest" | "finished";
 
+  /** What the phone shows of the clock. `Clock/Phone.elm` makes it, with times as in `Date.now()`. */
+  export type ClockNotification =
+    | {
+        readonly kind: "ticking";
+        readonly readings: readonly {
+          readonly from: number;
+          readonly title: string;
+          readonly detail: string;
+          readonly zero: number;
+          readonly countsDown: boolean;
+        }[];
+        readonly cues: readonly { readonly at: number; readonly cue: Cue }[];
+        readonly endsAt: number;
+      }
+    | {
+        readonly kind: "paused";
+        readonly title: string;
+        readonly detail: string;
+      };
+
+  export interface ClockPress {
+    readonly press: "pause" | "resume";
+    readonly at: number;
+  }
+
   /** `BuildInfo` in `src-tauri/src/builds/bundle.rs`. */
   export interface BuildInfo {
     readonly commit: string;
@@ -66,6 +91,18 @@ declare module "*.elm" {
     };
     readonly playCue: {
       subscribe: (callback: (cue: Cue) => void) => void;
+    };
+    /** The phone plays these by itself while it shows the clock. */
+    readonly reachCue: {
+      subscribe: (callback: (cue: Cue) => void) => void;
+    };
+    readonly showOnPhone: {
+      subscribe: (
+        callback: (notification: ClockNotification | null) => void,
+      ) => void;
+    };
+    readonly pressesOnPhone: {
+      send: (press: ClockPress) => void;
     };
     readonly wearLook: {
       subscribe: (

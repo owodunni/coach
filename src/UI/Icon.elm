@@ -1,4 +1,4 @@
-module UI.Icon exposing (another, back, book, calendar, check, clipboard, close, down, filter, fold, forward, gear, less, more, plus, shuffle, star, starred, stopwatch, unfold, up)
+module UI.Icon exposing (another, back, book, calendar, check, clipboard, close, down, filter, fold, forward, gear, less, more, pause, play, plus, shuffle, star, starred, stopwatch, unfold, up)
 
 import Html exposing (Html)
 import Html.Attributes as Attributes
@@ -42,6 +42,16 @@ clipboard =
         , Svg.rect [ Attr.x "9", Attr.y "3", Attr.width "6", Attr.height "4", Attr.rx "1" ] []
         , line "M9 12h6M9 16h6"
         ]
+
+
+pause : Html msg
+pause =
+    view "pause" [ line "M9 6v12M15 6v12" ]
+
+
+play : Html msg
+play =
+    view "play" [ line "M8 5.5v13l10.5-6.5z" ]
 
 
 plus : Html msg

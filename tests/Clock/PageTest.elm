@@ -1,5 +1,6 @@
 module Clock.PageTest exposing (suite)
 
+import Clock.Notification as Notification exposing (Count(..), Notification, Press(..))
 import Clock.Page as Page exposing (Effect(..), Model, Msg(..))
 import Clock.Timeline exposing (Cue(..))
 import Exercises.Library as Exercises
@@ -142,7 +143,103 @@ suite =
                     , \over -> List.foldl press over msgs |> (\later -> { later | typed = over.typed }) |> Expect.equal over
                     ]
                     model
+        , Test.fuzz3 Fuzzers.format (Fuzz.intRange 0 300) (Fuzz.floatRange 0 0.999) "the phone knows what the clock will show until its end" <|
+            \format now fraction ->
+                let
+                    clock : Model
+                    clock =
+                        after now format
+                in
+                case Page.notification Nothing clock of
+                    Just (Notification.Ticking { readings, endsAt }) ->
+                        let
+                            later : Int
+                            later =
+                                now * 1000 + floor (fraction * toFloat (Time.posixToMillis endsAt - now * 1000))
+                        in
+                        case readings |> List.filter (\{ from } -> Time.posixToMillis from <= later) |> List.reverse |> List.head of
+                            Just { title, detail, count } ->
+                                clock
+                                    |> press (Ticked (Time.millisToPosix later))
+                                    |> Expect.all
+                                        [ shows [ title, detail, Format.clockTime (secondsAt later count) ]
+                                        , Page.notification Nothing >> Expect.equal (Page.notification Nothing clock)
+                                        ]
+
+                            Nothing ->
+                                Expect.fail "The phone has nothing to show."
+
+                    _ ->
+                        Page.isTicking clock |> Expect.equal False
+        , Test.test "the phone hears when the athlete has ended a round" <|
+            \() ->
+                after 40 (RoundsWithRest { rounds = 2, restSeconds = 60, capSeconds = 600 })
+                    |> press RoundDone
+                    |> Page.notification Nothing
+                    |> titlesAndCueTimes
+                    |> Expect.equal ( [ "Get ready", "Work", "Rest", "Work" ], [ 5, 6, 7, 8, 9, 10, 35, 36, 37, 38, 39, 40, 95, 96, 97, 98, 99, 100, 605, 606, 607, 608, 609, 610 ] )
+        , Test.test "the phone shows where a paused clock stands, and nothing once it is over" <|
+            \() ->
+                after 75 fran
+                    |> Expect.all
+                        [ press PausePressed
+                            >> Page.notification Nothing
+                            >> Expect.equal (Just (Notification.Paused { title = "Paused", detail = "Work · 1:05 · 3 rounds left" }))
+                        , press (tickAt 9999) >> Page.notification Nothing >> Expect.equal Nothing
+                        ]
+        , Test.test "the phone keeps what it shows until the first tick" <|
+            \() ->
+                let
+                    paused : Model
+                    paused =
+                        after 20 fran |> press PausePressed
+
+                    before : Maybe Notification
+                    before =
+                        Page.notification Nothing paused
+                in
+                press ResumePressed paused |> Page.notification before |> Expect.equal before
+        , Test.test "a press on the phone counts from when it was made, though the app may be slow" <|
+            \() ->
+                after 20 fran
+                    |> press (PressedOnPhone Pause (Time.millisToPosix 50000))
+                    |> Expect.all
+                        [ shows [ "0:40", "Resume" ]
+                        , press (PressedOnPhone Resume (Time.millisToPosix 100000)) >> press (tickAt 105) >> shows [ "0:45", "Pause" ]
+                        ]
+        , Test.fuzz2 Fuzzers.format messages "a press on the phone never does the opposite" <|
+            \format msgs ->
+                let
+                    model : Model
+                    model =
+                        List.foldl press (Page.runTimer format) msgs
+                in
+                Expect.all
+                    [ press (PressedOnPhone Pause (Time.millisToPosix 0)) >> Page.isTicking >> Expect.equal False
+                    , press (PressedOnPhone Resume (Time.millisToPosix 0)) >> press ResumePressed >> Page.isTicking >> Expect.equal (Page.isTicking (press ResumePressed model))
+                    ]
+                    model
         ]
+
+
+titlesAndCueTimes : Maybe Notification -> ( List String, List Int )
+titlesAndCueTimes notification =
+    case notification of
+        Just (Notification.Ticking { readings, cues }) ->
+            ( List.map .title readings, List.map (\( at, _ ) -> Time.posixToMillis at // 1000) cues )
+
+        _ ->
+            ( [], [] )
+
+
+secondsAt : Int -> Count Time.Posix -> Int
+secondsAt now count =
+    case count of
+        UpFrom moment ->
+            (now - Time.posixToMillis moment) // 1000
+
+        DownTo moment ->
+            (Time.posixToMillis moment - now + 999) // 1000
 
 
 fran : Format

@@ -34,7 +34,7 @@ the second which words to avoid and what we left out.
 - The other pages link our words to the wiki too, with `Wiki/LinkedText.elm`: `view`
   for a sentence, `viewWord` for a label, `viewPill` for one beside a title. Do the same
   for new text. Leave out what is inside a link or a button, the steps of an exercise
-  ("rest on your forearms"), and a running clock, where a stray tap would end the workout.
+  ("rest on your forearms"), and a running clock, where a stray tap would take you away from it.
 
 ## Working here
 
@@ -72,7 +72,8 @@ src/
     <Concept>.elm   its rules, free of Html, Cmd and JSON
     Library.elm     the workouts, exercises or wiki articles the app comes with
   Library/          the Library tab: lists and searches the exercises and words
-  Clock/Sound.elm   a port, played by Clock/sound.ts
+  Clock/Sound.elm   a port, played by Clock/sound.ts in a browser
+  Clock/Phone.elm   the port to phone.ts, which hands the clock to Android
   Library/          the library and your own, as they are saved and downloaded;
                     Storage.elm is the port to storage.ts, and Check.elm runs on the server
   Builds/           updates and previews; Shell.elm is the port to updates.ts
@@ -81,6 +82,7 @@ src/
   UI/               controls that know nothing about any feature
   style.css         the design system
 src-tauri/src/      the Android shell; builds.rs picks the web app to run
+src-tauri/gen/android/  its Kotlin: ClockService.kt keeps the clock going in the background
 server/             the Worker with the library, and the migrations of its database
   library/          routes.ts, logic.ts and repository.ts, each a layer
   deploy/           deploys, names previews, and signs the web build for the app
@@ -108,6 +110,10 @@ e2e/                what only a browser can show, one spec per feature;
   module in `Workouts/`. Many workouts can have the same block. `Workout.arrange` says
   which blocks make a workout, and `Workouts.Composer` makes new ones. A prescription is the plan and never changes; what the
   athlete does with a block is an `Attempt`, and how it went a `BlockResult`.
+- `Main` keeps the clock on every screen, until the athlete stops it. Android only follows it:
+  `Clock.Notification` is all it needs to go on by itself, and a press on the notification
+  goes to the web app first. `src/Clock/Phone.tla` models this: change it together with
+  `phone.ts`, `ClockPlugin.kt` and `ClockService.kt`.
 - The clock runs one attempt at a time. When the athlete ends a round, the
   `Clock.Timeline` is cut there.
 - `NonEmpty` is for lists that make no sense when empty, such as the sets of a round.

@@ -1,4 +1,5 @@
 mod builds;
+mod clock;
 mod saved;
 
 /// # Panics
@@ -14,6 +15,7 @@ pub fn run() {
         .plugin(tauri_plugin_deep_link::init())
         .plugin(builds::assets::load_downloaded(builds.clone()))
         .plugin(saved::open_folder())
+        .plugin(clock::connect_phone())
         .manage(builds)
         .invoke_handler(tauri::generate_handler![
             builds::build_status,
@@ -23,6 +25,9 @@ pub fn run() {
             builds::show_installed,
             saved::load_saved,
             saved::save,
+            clock::show_clock,
+            clock::play_tone,
+            clock::listen_to_clock,
         ])
         .run(context)
         .expect("error while running tauri application");

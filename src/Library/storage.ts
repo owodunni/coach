@@ -34,7 +34,10 @@ export async function loadSaved(): Promise<Saved> {
 export function connectStorage(ports: Ports): void {
   ports.save.subscribe(({ name, content }) => {
     save(name, JSON.stringify(content)).catch(() => {
-      ports.saveFailures.send(null);
+      // The library and today's choices can be had again.
+      if (name === "own") {
+        ports.saveFailures.send(null);
+      }
     });
   });
   void downloadLibrary(ports);

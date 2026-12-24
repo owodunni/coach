@@ -38,6 +38,11 @@ the app's wiki explains the words used here. Remove a task when it is done.
 
 - **Add something to the library with the skill.** Main has to be deployed first, and a key made (see
   [server.md](server.md)).
+- **Say so when your own item cannot be read.** A block in the library that becomes another
+  kind can make your own workout with it impossible. It is still saved, but no longer
+  shown. The server cannot know, as your own workouts are only on your phone.
+- **Show in the editor of a block which others name it as a pairing.** Its page shows
+  them, but you can only remove those it names itself.
 - **More blocks and pairings.** Composed workouts are only as good as these: there are
   three skill blocks, two warm-ups and four strength blocks. Most metcons have no
   skill block, and partner metcons are not paired with anything.

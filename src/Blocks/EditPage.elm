@@ -76,15 +76,20 @@ update msg ({ block } as model) =
             ( model, Delete block )
 
 
-view : Links Route -> { title : String, canDelete : Bool, usedBy : List String } -> { exercises : List Exercise, blocks : List Block } -> Model -> Html Msg
-view links { title, canDelete, usedBy } { exercises, blocks } { block, isAskingToDelete } =
+view : Links Route -> { title : String, canDelete : Bool, usedBy : List String, breaks : Block -> List String } -> { exercises : List Exercise, blocks : List Block } -> Model -> Html Msg
+view links { title, canDelete, usedBy, breaks } { exercises, blocks } { block, isAskingToDelete } =
     Screen.viewWithActions
         (SaveButton.view
             (if String.length (String.trim block.name) < 2 then
                 Err [ Html.text "Give it a name to save it." ]
 
              else
-                Ok SavePressed
+                case breaks block of
+                    [] ->
+                        Ok SavePressed
+
+                    broken ->
+                        Err (LinkedText.view links ("As a " ++ Block.kindName block.kind ++ " block it no longer fits where it is in " ++ String.join ", " broken ++ "."))
             )
         )
         (Html.text title)

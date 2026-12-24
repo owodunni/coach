@@ -192,3 +192,148 @@ testAccessibility("the list of blocks", async (page) => {
 testAccessibility("a block", async (page) => {
   await page.goto("/blocks/heavy-deadlifts");
 });
+
+test("goes back past what you edited and deleted", async ({ page }) => {
+  const main = page.getByRole("main");
+  const back = page.getByRole("button", { name: "Back" });
+  await page.goto("/timer");
+  await page.getByRole("link", { name: "Workouts" }).click();
+  await page.getByRole("link", { name: "New workout" }).click();
+  await page.getByLabel("Name").fill("Mine");
+  await page.getByLabel("Metcon").selectOption("Fran");
+  await page.getByRole("button", { name: "Save" }).click();
+
+  await main.getByRole("link", { name: "Edit" }).click();
+  await page.getByLabel("Name").fill("Changed");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("heading", { name: "Changed" })).toBeVisible();
+  await back.click();
+  await expect(page.getByRole("heading", { name: "Workouts" })).toBeVisible();
+
+  await main.getByRole("link", { name: "Changed" }).click();
+  await main.getByRole("link", { name: "Fran", exact: true }).click();
+  await page.goBack();
+  await main.getByRole("link", { name: "Edit" }).click();
+  await expect(page.getByLabel("Name")).toHaveValue("Changed");
+  await page.getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("button", { name: "Yes, delete it" }).click();
+  await expect(page.getByRole("heading", { name: "Workouts" })).toBeVisible();
+  await expect(main.getByRole("link", { name: "Changed" })).toHaveCount(0);
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "Timer" })).toBeVisible();
+});
+
+test("skips the page of what you deleted after a reload", async ({ page }) => {
+  await page.goto("/workouts");
+  await page.getByRole("link", { name: "New workout" }).click();
+  await page.getByLabel("Name").fill("Mine");
+  await page.getByLabel("Metcon").selectOption("Fran");
+  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("link", { name: "Edit" }).click();
+  await page.reload();
+  await page.getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("button", { name: "Yes, delete it" }).click();
+  await expect(page.getByRole("heading", { name: "Workouts" })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "Workouts" })).toBeVisible();
+});
+
+test("takes a deleted block out of the workout you are making", async ({
+  page,
+}) => {
+  await page.goto("/workouts/new");
+  await page.getByLabel("Name").fill("Mine");
+  await page.getByLabel("Metcon").selectOption("Fran");
+  await page.getByRole("link", { name: "Make a new block" }).click();
+  await expect(page.getByRole("heading", { name: "New block" })).toBeVisible();
+  await page.getByLabel("Name").fill("Passing");
+  await page.getByRole("button", { name: "Save" }).click();
+  await page.goBack();
+  await page.getByLabel("Metcon").selectOption("Passing");
+  await page.goForward();
+  await page.getByRole("link", { name: "Edit" }).click();
+  await page.getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("button", { name: "Yes, delete it" }).click();
+  await expect(page.getByLabel("Name")).toHaveValue("Mine");
+  await expect(page.getByRole("button", { name: "Remove Fran" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Remove Passing" }),
+  ).toHaveCount(0);
+});
+
+test("leads to the list when there is nothing to go back to", async ({
+  page,
+}) => {
+  await page.goto("/workouts/new");
+  await page.getByLabel("Name").fill("Mine");
+  await page.getByLabel("Metcon").selectOption("Fran");
+  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("link", { name: "Edit" }).click();
+  await page.getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("button", { name: "Yes, delete it" }).click();
+  await expect(page.getByRole("heading", { name: "Workouts" })).toBeVisible();
+});
+
+async function makeMetcon(page: Page, name: string): Promise<void> {
+  await page.goto("/blocks/new");
+  await page.getByLabel("Name").fill(name);
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
+}
+
+async function makeSkillBlock(page: Page): Promise<void> {
+  await page.getByRole("link", { name: "Edit" }).click();
+  await page.getByRole("button", { name: "Skill", exact: true }).click();
+}
+
+test("does not let a block break your workout", async ({ page }) => {
+  await makeMetcon(page, "Passing");
+  await page.goto("/workouts/new");
+  await page.getByLabel("Name").fill("Mine");
+  await page.getByLabel("Metcon").selectOption("Passing");
+  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("link", { name: "Passing" }).click();
+  await makeSkillBlock(page);
+  await expect(page.getByText("no longer fits where it is")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save" })).toBeDisabled();
+});
+
+test("the workout you are making follows a change to its block", async ({
+  page,
+}) => {
+  await page.goto("/workouts/new");
+  await page.getByLabel("Name").fill("Mine");
+  await page.getByRole("link", { name: "Make a new block" }).click();
+  await expect(page.getByRole("heading", { name: "New block" })).toBeVisible();
+  await page.getByLabel("Name").fill("Passing");
+  await page.getByRole("button", { name: "Save" }).click();
+  await page.goBack();
+  await page.getByLabel("Metcon").selectOption("Passing");
+  await expect(page.getByRole("button", { name: "Save" })).toBeEnabled();
+  await page.goForward();
+  await makeSkillBlock(page);
+  await page.getByRole("button", { name: "Save" }).click();
+  await page.goBack();
+  await expect(
+    page.getByRole("button", { name: "Remove Passing" }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save" })).toBeDisabled();
+});
+
+test("offers the next block after adding one", async ({ page }) => {
+  await page.goto("/workouts/new");
+  const strength = page.getByLabel("Strength");
+  await strength.selectOption("Goblet strength");
+  await expect(page.getByText("Strength ·").first()).toBeVisible();
+  await expect(strength.locator("option:checked")).toHaveText("Choose one");
+});
+
+test("your version of a block goes well with the same blocks", async ({
+  page,
+}) => {
+  await page.goto("/blocks/heavy-deadlifts");
+  await page.getByRole("link", { name: "Make my own version" }).click();
+  await expect(
+    page.getByRole("button", { name: /^Remove Hinge practice/ }),
+  ).toBeVisible();
+});

@@ -1,10 +1,10 @@
-module Library.Collection exposing (Collection, Items, blockUsers, exerciseUsers, findBlock, findExercise, findWorkout, known, withOwn)
+module Library.Collection exposing (Collection, Items, blockUsers, brokenBy, exerciseUsers, findBlock, findExercise, findWorkout, known, withOwn)
 
 import Exercises.Exercise as Exercise exposing (Exercise)
 import NonEmpty
 import Workouts.Block exposing (Block)
 import Workouts.Prescription as Prescription
-import Workouts.Workout exposing (Workout)
+import Workouts.Workout as Workout exposing (Workout)
 
 
 type alias Items =
@@ -82,3 +82,20 @@ blockUsers : String -> Collection -> List Workout
 blockUsers id { workouts } =
     workouts
         |> List.filter (.blocks >> NonEmpty.toList >> List.any (\block -> block.id == id))
+
+
+{-| The workouts that would not be one any more if the block became this: it can say another kind.
+-}
+brokenBy : Block -> Collection -> List Workout
+brokenBy changed collection =
+    let
+        change : Block -> Block
+        change block =
+            if block.id == changed.id then
+                changed
+
+            else
+                block
+    in
+    blockUsers changed.id collection
+        |> List.filter (\{ blocks } -> NonEmpty.toList blocks |> List.map change |> Workout.arrange |> Result.toMaybe |> (==) Nothing)

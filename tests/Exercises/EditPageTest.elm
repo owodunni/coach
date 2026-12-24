@@ -1,10 +1,13 @@
 module Exercises.EditPageTest exposing (suite)
 
 import Exercises.EditPage as Page exposing (Effect(..), Msg(..))
+import Exercises.Exercise exposing (Skill(..))
 import Exercises.Library as Exercises
 import Expect
 import Fuzz
+import Json.Encode as Encode
 import Test exposing (Test)
+import Test.Html.Event as Event
 import Test.Html.Query as Query
 import Test.Html.Selector as Selector
 import Wiki.Links as Links
@@ -34,6 +37,23 @@ suite =
                         [ Query.hasNot [ Selector.tag "option", Selector.exactText Exercises.deadlift.name ]
                         , Query.has [ Selector.tag "option", Selector.exactText Exercises.airSquat.name ]
                         ]
+        , Test.test "shows a skill that is no longer offered, and keeps it beside a new one" <|
+            \() ->
+                view [] (Page.init Exercises.doubleUnder)
+                    |> Query.findAll [ Selector.tag "select" ]
+                    |> Query.first
+                    |> Event.simulate (Event.custom "change" (Encode.object [ ( "target", Encode.object [ ( "value", Encode.string "1" ) ] ) ]))
+                    |> Event.toResult
+                    |> Result.map
+                        (\msg ->
+                            case msg of
+                                Changed { skills } ->
+                                    List.map (\(Skill { id }) -> id) skills |> List.member Exercises.singleUnder.id
+
+                                _ ->
+                                    False
+                        )
+                    |> Expect.equal (Ok True)
         , Test.test "cannot be deleted while something uses it" <|
             \() ->
                 view [ "Mine" ] (Page.init Exercises.airSquat)
@@ -51,5 +71,5 @@ withSteps steps exercise =
 
 view : List String -> Page.Model -> Query.Single Msg
 view usedBy model =
-    Page.view (Links.fromNames []) { title = "Edit", canDelete = True, usedBy = usedBy } Exercises.all model
+    Page.view (Links.fromNames []) { title = "Edit", canDelete = True, usedBy = usedBy } { offered = List.filter (.id >> (/=) Exercises.singleUnder.id) Exercises.all, known = Exercises.all } model
         |> Query.fromHtml

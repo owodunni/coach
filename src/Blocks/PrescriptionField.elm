@@ -51,10 +51,14 @@ view links exercises onChange prescription =
                                 round
                         )
                )
-            ++ [ Button.secondary
-                    { label = "Add a different round"
-                    , onPress = change { prescription | rounds = NonEmpty.add (NonEmpty.getCycling (NonEmpty.length prescription.rounds - 1) prescription.rounds) prescription.rounds }
-                    }
+            ++ [ if NonEmpty.length prescription.rounds >= Format.highestRoundCount then
+                    Html.text ""
+
+                 else
+                    Button.secondary
+                        { label = "Add a different round"
+                        , onPress = change { prescription | rounds = NonEmpty.add (NonEmpty.getCycling (NonEmpty.length prescription.rounds - 1) prescription.rounds) prescription.rounds }
+                        }
                ]
         )
 

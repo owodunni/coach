@@ -15,6 +15,7 @@ view { label, options } =
         , Html.span [ Attr.class "flex material-control rounded-field pr-3" ]
             [ Html.select
                 [ Attr.class "min-h-control w-full pl-3"
+                , Attr.value (chosenIndex options)
                 , Events.on "change" (Events.targetValue |> Decode.andThen (chosenFrom (List.map .onPress options)))
                 ]
                 (List.indexedMap
@@ -25,6 +26,18 @@ view { label, options } =
                 )
             ]
         ]
+
+
+{-| The browser keeps its own idea of what is chosen when the options change. Elm only corrects it by the value.
+-}
+chosenIndex : List { option | chosen : Bool } -> String
+chosenIndex options =
+    options
+        |> List.indexedMap Tuple.pair
+        |> List.filter (Tuple.second >> .chosen)
+        |> List.head
+        |> Maybe.map (Tuple.first >> String.fromInt)
+        |> Maybe.withDefault ""
 
 
 chosenFrom : List msg -> String -> Decode.Decoder msg

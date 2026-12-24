@@ -29,21 +29,21 @@ suite =
                     |> Expect.equal ( Just Filter.init, Nothing )
         , Test.fuzz (Fuzz.oneOfValues [ ( "Just me", Solo ), ( "With a partner", WithPartner ) ]) "the company you tap is the one chosen" <|
             \( label, company ) ->
-                view Nothing 3 [ Opened ]
+                view Nothing 3 []
                     |> Query.find [ Selector.tag "button", Selector.containing [ Selector.exactText label ] ]
                     |> Event.simulate Event.click
                     |> Event.expect (CompanyChosen company)
         , Test.test "without a filter, shows as chosen what the screen goes by" <|
             \() ->
                 Expect.all
-                    [ \() -> view Nothing 3 [ Opened ] |> Query.findAll chosen |> Query.count (Expect.equal 0)
-                    , \() -> view (Just Filter.init) 3 [ Opened ] |> Query.findAll chosen |> Query.count (Expect.equal 2)
-                    , \() -> view (Just Filter.init) 3 [ Opened, TimeChosen (Minutes 10), EquipmentToggled JumpRope ] |> Query.findAll chosen |> Query.count (Expect.equal 3)
+                    [ \() -> view Nothing 3 [] |> Query.findAll chosen |> Query.count (Expect.equal 0)
+                    , \() -> view (Just Filter.init) 3 [] |> Query.findAll chosen |> Query.count (Expect.equal 2)
+                    , \() -> view (Just Filter.init) 3 [ TimeChosen (Minutes 10), EquipmentToggled JumpRope ] |> Query.findAll chosen |> Query.count (Expect.equal 3)
                     ]
                     ()
         , Test.fuzz (Fuzz.oneOfValues [ ( 6, "Show 6 workouts" ), ( 1, "Show 1 workout" ), ( 0, "No workout fits" ) ]) "says how many workouts you will see" <|
             \( found, label ) ->
-                view Nothing found [ Opened ]
+                view Nothing found []
                     |> Query.has [ Selector.exactText label ]
         , Test.fuzz (Fuzz.intRange -300 -270) "closes when it is swiped nearly out of sight" <|
             \scrolled ->
@@ -64,7 +64,7 @@ suite =
 -}
 scrollTo : Int -> Result String Msg
 scrollTo scrolled =
-    view Nothing 3 [ Opened ]
+    view Nothing 3 []
         |> Event.simulate
             (Event.custom "scroll"
                 (Encode.object
@@ -88,7 +88,7 @@ chosen =
 
 after : List Msg -> FilterSheet.Model
 after =
-    List.foldl FilterSheet.update FilterSheet.init
+    List.foldl (\msg -> FilterSheet.update msg >> Tuple.first) FilterSheet.init
 
 
 view : Maybe Filter -> Int -> List Msg -> Query.Single Msg

@@ -1,4 +1,4 @@
-module Workouts.Page exposing (Changes, Effect(..), Model, Msg, Place, init, leave, update, viewBriefing)
+module Workouts.Page exposing (Changes, Effect(..), Model, Msg, Place, init, update, viewBriefing, viewSheet)
 
 import Dict exposing (Dict)
 import Exercises.Equipment as Equipment
@@ -25,9 +25,7 @@ import Workouts.Workout as Workout exposing (Company(..), Workout)
 
 
 type alias Model =
-    { changes : Changes
-    , isChanging : Bool
-    }
+    { changes : Changes }
 
 
 type alias Changes =
@@ -53,19 +51,14 @@ type Msg
 
 type Effect
     = NoEffect
+    | OpenSheet
+    | CloseSheet
     | StartClock (NonEmpty Attempt)
 
 
 init : Model
 init =
-    { changes = Dict.empty, isChanging = False }
-
-
-{-| Your changes stay, but the sheet you chose them in closes.
--}
-leave : Model -> Model
-leave model =
-    { model | isChanging = False }
+    { changes = Dict.empty }
 
 
 update : Msg -> Model -> ( Model, Effect )
@@ -75,10 +68,10 @@ update msg model =
             ( { model | changes = Dict.update place (\_ -> change) model.changes }, NoEffect )
 
         ChangePressed ->
-            ( { model | isChanging = True }, NoEffect )
+            ( model, OpenSheet )
 
         ChangingDone ->
-            ( { model | isChanging = False }, NoEffect )
+            ( model, CloseSheet )
 
         StartPressed workout ->
             ( model, StartClock (startAttempts workout model.changes |> NonEmpty.map .attempt) )
@@ -118,11 +111,6 @@ viewBriefing links workout model =
         (Html.text workout.name)
         [ viewTotalAndNeeds links workout
         , Html.div [ Attr.class "flex flex-col gap-5" ] (NonEmpty.toList planned |> List.map (.attempt >> viewBlock links))
-        , if model.isChanging then
-            viewSheet links planned model.changes
-
-          else
-            Html.text ""
         ]
 
 
@@ -282,10 +270,10 @@ definitionOf rating =
             Word.definition Glossary.scaled
 
 
-viewSheet : Links Route -> NonEmpty Planned -> Changes -> Html Msg
-viewSheet links planned changes =
+viewSheet : Links Route -> Workout -> Model -> Html Msg
+viewSheet links workout { changes } =
     Sheet.view { title = "Change an exercise", corner = Html.text "", onClose = ChangingDone }
-        ((case planned of
+        ((case startAttempts workout changes of
             ( only, [] ) ->
                 explainRating links (Attempt.rating only.attempt) :: viewChoices only changes
 

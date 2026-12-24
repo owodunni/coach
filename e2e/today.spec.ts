@@ -98,6 +98,7 @@ test.describe("a sheet, with a finger", () => {
   test.use({ hasTouch: true });
 
   test("closes when you swipe it down", async ({ page }) => {
+    await page.goto("/timer");
     await page.goto("/");
     await openFilters(page);
     const sheet = page.getByRole("dialog");
@@ -105,6 +106,7 @@ test.describe("a sheet, with a finger", () => {
     await expect(show).toBeInViewport({ ratio: 1 });
     await swipeDown(page, { distance: 300, seconds: 0.2 });
     await expect(sheet).toBeHidden();
+    await expect(page).toHaveURL("/");
     await openFilters(page);
     await expect(show).toBeInViewport({ ratio: 1 });
   });

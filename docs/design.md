@@ -15,7 +15,7 @@ place, and later give iOS its own look. Views say what a thing is, not how it lo
    - `RowList`: rows that link somewhere, together in one card. `shortLink` is for a long
      list: one line for each text, and a tag at the end. `amountLinks`, and
      `amountLinksInCard` below the title of a card, put the amount of each in a badge, all as wide as the widest
-   - `Sheet`: what comes up from the bottom, over the screen, and goes when you swipe it down
+   - `Sheet`: what comes up from the bottom, over the screen, and goes when you swipe it down. `Main` opens it with an address of its own, so that Android's back button closes it
    - `Choice`, `Stepper`, `NumberField` and `SearchField` for input
    - `Icon`, and `Link`: `icon` for an icon to tap, `external` for another site
 2. **Otherwise combine a material, a shape and a size**, as in

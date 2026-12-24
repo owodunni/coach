@@ -49,6 +49,45 @@ test("goes back to where you came from, and to the settings from anywhere", asyn
   await expect(page.getByRole("heading", { name: "Workouts" })).toBeVisible();
 });
 
+for (const { address, open, name } of [
+  { address: "/", open: "Filters", name: "Workout of the day" },
+  { address: "/workouts", open: "Filters", name: "Workouts" },
+  { address: "/workouts/cindy", open: "Change", name: "Cindy" },
+]) {
+  test(`going back closes the sheet of ${address}, then leaves`, async ({
+    page,
+  }) => {
+    await page.goto("/timer");
+    await page.goto(address);
+    const sheet = page.getByRole("dialog");
+    const title = page.getByRole("heading", { level: 1, name });
+    await page.getByRole("button", { name: open }).click();
+    await expect(sheet).toBeVisible();
+    await page.goBack();
+    await expect(sheet).toBeHidden();
+    await expect(title).toBeVisible();
+
+    await page.getByRole("button", { name: open }).click();
+    await sheet.getByRole("button", { name: /^(Show|Done)/ }).click();
+    await expect(sheet).toBeHidden();
+    await expect(title).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole("heading", { name: "Timer" })).toBeVisible();
+  });
+}
+
+test("a sheet does not open by itself after a reload", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Filters" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "Workout of the day" }),
+  ).toBeVisible();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(page).toHaveURL("/");
+});
+
 for (const { address, next } of [
   { address: "/", next: "Start workout" },
   { address: "/workouts", next: "Import a workout" },

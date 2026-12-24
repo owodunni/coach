@@ -65,7 +65,7 @@ for (const { address, next } of [
     const spaceBelow = await button.evaluate(
       (element) =>
         (document.querySelector("nav")?.getBoundingClientRect().top ??
-          window.innerHeight) - element.getBoundingClientRect().bottom,
+          Infinity) - element.getBoundingClientRect().bottom,
     );
     expect(spaceBelow).toBeLessThan(20);
     expect(spaceBelow).toBeGreaterThanOrEqual(0);

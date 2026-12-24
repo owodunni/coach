@@ -347,19 +347,15 @@ view model =
         -- Keyed, so that every screen starts scrolled to its top.
         [ Keyed.node "div"
             [ Attr.class "min-h-0 flex-1 overflow-y-auto" ]
-            [ ( Route.toHref model.route, Html.div [ Attr.class "h-full" ] [ viewCorners model.route, viewScreen model ] ) ]
-        , viewFilter model
+            [ ( Route.toHref model.route, Html.div [ Attr.class "h-full" ] [ viewCorners model, viewScreen model ] ) ]
+        , viewFilterSheet model
         , if model.route == Route.Clock then
             Html.text ""
 
           else
             Html.div []
                 [ Banner.view { onClose = NoticeClosed, onUpdate = UpdateAccepted } model.notice
-                , if hasTabs model.route then
-                    viewTabs model.route
-
-                  else
-                    Html.text ""
+                , viewTabs model.route
                 ]
         ]
     }
@@ -367,23 +363,21 @@ view model =
 
 {-| Lies over the screens that go through the workouts. They share one filter.
 -}
-viewFilter : Model -> Html Msg
-viewFilter model =
+viewFilterSheet : Model -> Html Msg
+viewFilterSheet model =
     case model.route of
         Route.Today ->
-            let
-                found : Int
-                found =
-                    List.length (WorkoutOfTheDay.fitting model.filterSheet.filter Workouts.Library.all)
-            in
-            FilterSheet.view wikiLinks { whenNotSet = Just Filter.init, found = found, hasActions = found > 0 } model.filterSheet
+            FilterSheet.viewSheet wikiLinks
+                { whenNotSet = Just Filter.init
+                , found = List.length (WorkoutOfTheDay.fitting model.filterSheet.filter Workouts.Library.all)
+                }
+                model.filterSheet
                 |> Html.map FilterMsg
 
         Route.Workouts ->
-            FilterSheet.view wikiLinks
+            FilterSheet.viewSheet wikiLinks
                 { whenNotSet = Nothing
                 , found = List.length (WorkoutList.found model.filterSheet.filter Workouts.Library.all model.workoutList)
-                , hasActions = True
                 }
                 model.filterSheet
                 |> Html.map FilterMsg
@@ -394,8 +388,8 @@ viewFilter model =
 
 {-| What every screen has beside its title, except the clock.
 -}
-viewCorners : Route -> Html Msg
-viewCorners route =
+viewCorners : Model -> Html Msg
+viewCorners { route, filterSheet } =
     if route == Route.Clock then
         Html.text ""
 
@@ -411,7 +405,10 @@ viewCorners route =
                 )
             ]
             [ Html.div [ Attr.class "absolute top-1 left-1" ]
-                [ if tabOf route == Just route then
+                [ if route == Route.Today || route == Route.Workouts then
+                    FilterSheet.viewButton filterSheet |> Html.map FilterMsg
+
+                  else if tabOf route == Just route then
                     Html.text ""
 
                   else
@@ -510,18 +507,6 @@ wiki =
 viewNotFound : Html msg
 viewNotFound =
     Screen.view (Html.text "Not found") [ Screen.message [ Html.text "This is not in the app any more." ] ]
-
-
-{-| The way to the clock takes their place in a briefing.
--}
-hasTabs : Route -> Bool
-hasTabs route =
-    case route of
-        Route.Workout id ->
-            Workouts.Library.find id == Nothing
-
-        _ ->
-            True
 
 
 viewTabs : Route -> Html msg

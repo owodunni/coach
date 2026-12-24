@@ -14,7 +14,6 @@ test("the filter decides which workout you get", async ({ page }) => {
   await page.getByRole("button", { name: "Show 1 workout" }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(page.getByRole("heading", { name: "Quick pair" })).toBeVisible();
-  await expect(page.getByText("1 workout fits")).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Another workout" }),
   ).toBeHidden();
@@ -60,15 +59,70 @@ test("gives another workout, and starts over when the filter changes", async ({
   await expect(workout).toHaveText(first);
 });
 
-test("the filter button stays clear of what you do next", async ({ page }) => {
+test("leads from an exercise of the workout to how it is done", async ({
+  page,
+}) => {
   await page.goto("/");
-  const start = page.getByRole("link", { name: "Start workout" });
-  await expect(start).toBeInViewport({ ratio: 1 });
-  const filters = await page
-    .getByRole("button", { name: "Filters" })
-    .boundingBox();
-  const next = await start.boundingBox();
-  expect((filters?.y ?? 0) + (filters?.height ?? 0)).toBeLessThan(next?.y ?? 0);
+  const exercise = page.getByRole("main").getByRole("listitem").first();
+  await exercise.getByRole("link").click();
+  await expect(
+    page.getByRole("link", { name: "Find videos on YouTube" }),
+  ).toBeVisible();
+});
+
+/** The times are part of the touches, so that a busy computer does not turn a slow swipe into a fling. */
+async function swipeDown(
+  page: Page,
+  swipe: { readonly distance: number; readonly seconds: number },
+): Promise<void> {
+  const title = page.getByRole("dialog").getByRole("heading", { level: 2 });
+  const { x, y } = (await title.boundingBox()) ?? { x: 0, y: 0 };
+  const browser = await page.context().newCDPSession(page);
+  const start = Date.now() / 1000;
+  const steps = 10;
+  for (let step = 0; step <= steps; step += 1) {
+    await browser.send("Input.dispatchTouchEvent", {
+      type: step === 0 ? "touchStart" : "touchMove",
+      touchPoints: [{ x: x + 5, y: y + 5 + (swipe.distance * step) / steps }],
+      timestamp: start + (swipe.seconds * step) / steps,
+    });
+  }
+  await browser.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+    timestamp: start + swipe.seconds,
+  });
+}
+
+test.describe("a sheet, with a finger", () => {
+  test.use({ hasTouch: true });
+
+  test("closes when you swipe it down", async ({ page }) => {
+    await page.goto("/");
+    await openFilters(page);
+    const sheet = page.getByRole("dialog");
+    const show = sheet.getByRole("button", { name: /^Show/ });
+    await expect(show).toBeInViewport({ ratio: 1 });
+    await swipeDown(page, { distance: 300, seconds: 0.2 });
+    await expect(sheet).toBeHidden();
+    await openFilters(page);
+    await expect(show).toBeInViewport({ ratio: 1 });
+  });
+
+  test("comes back when you hardly move it", async ({ page }) => {
+    await page.goto("/");
+    await openFilters(page);
+    const sheet = page.getByRole("dialog");
+    const start = await sheet.boundingBox();
+    await sheet.evaluate((element) => {
+      element.parentElement?.addEventListener("scroll", () => {
+        element.dataset["moved"] = "yes";
+      });
+    });
+    await swipeDown(page, { distance: 60, seconds: 2 });
+    await expect(sheet).toHaveAttribute("data-moved", "yes");
+    await expect.poll(() => sheet.boundingBox()).toEqual(start);
+  });
 });
 
 testAccessibility("today", async (page) => {

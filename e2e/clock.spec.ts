@@ -35,6 +35,26 @@ test("work and rest have the same colours in every theme", async ({ page }) => {
   await expect(screen).toHaveCSS("background-color", "rgb(29, 79, 145)");
 });
 
+test("fills the screen, also behind the bars of the phone", async ({
+  page,
+}) => {
+  const browser = await page.context().newCDPSession(page);
+  await browser.send("Emulation.setSafeAreaInsetsOverride", {
+    insets: { top: 40, bottom: 48 },
+  });
+  await page.clock.install();
+  await page.goto("/workouts/cindy");
+  await page.getByRole("button", { name: "Start the clock" }).click();
+  await skip(page, 11_000);
+  const clock = page.getByRole("main");
+  const screen = page.viewportSize();
+  expect(await clock.boundingBox()).toEqual({ x: 0, y: 0, ...screen });
+  const last = await page.getByRole("button", { name: "Pause" }).boundingBox();
+  expect((last?.y ?? 0) + (last?.height ?? 0)).toBeLessThanOrEqual(
+    (screen?.height ?? 0) - 48,
+  );
+});
+
 test("beeps through a workout and says when to rest", async ({ page }) => {
   await page.clock.install();
   const beeps = await recordBeepPitches(page);

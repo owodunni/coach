@@ -1,8 +1,7 @@
-module Workouts.FilterSheet exposing (Model, Msg(..), close, init, update, view)
+module Workouts.FilterSheet exposing (Model, Msg(..), close, init, update, viewButton, viewSheet)
 
 import Exercises.Equipment as Equipment exposing (Equipment)
 import Html exposing (Html)
-import Html.Attributes as Attr
 import Route exposing (Route)
 import UI.Button as Button
 import UI.Choice as Choice
@@ -71,59 +70,49 @@ choose change model =
     { model | filter = model.filter |> Maybe.withDefault Filter.init |> change |> Just }
 
 
-{-| The button that floats over the end of a screen, and the sheet it opens. The screen says which
-filter it goes by when none is set, if any, how many workouts it finds, and whether it ends in a row
-of actions to stay clear of.
+viewButton : Model -> Html Msg
+viewButton { filter } =
+    Button.iconWithCount
+        { label = "Filters"
+        , icon = Icon.filter
+        , count = filter |> Maybe.map Filter.choiceCount |> Maybe.withDefault 0
+        , onPress = Opened
+        }
+
+
+{-| The sheet, when it is open. The screen says which filter it goes by when none is set, if any, and
+how many workouts it finds.
 -}
-view : Links Route -> { whenNotSet : Maybe Filter, found : Int, hasActions : Bool } -> Model -> Html Msg
-view links { whenNotSet, found, hasActions } model =
-    Html.div [ Attr.attribute "role" "search", Attr.class "relative mx-auto h-0 w-full max-w-page" ]
-        [ Html.div
-            [ Attr.class "absolute right-4"
-            , Attr.class
-                (if hasActions then
-                    "bottom-20"
+viewSheet : Links Route -> { whenNotSet : Maybe Filter, found : Int } -> Model -> Html Msg
+viewSheet links { whenNotSet, found } model =
+    if model.isOpen then
+        Sheet.view
+            { title = "Filters"
+            , corner =
+                if model.filter == Nothing then
+                    Html.text ""
+
+                else
+                    Button.quiet { label = "Clear", onPress = Cleared }
+            , onClose = Closed
+            }
+            (viewChoices links
+                (if model.filter == Nothing then
+                    whenNotSet
 
                  else
-                    "bottom-4"
+                    model.filter
                 )
-            ]
-            [ Button.floating
-                { label = "Filters"
-                , icon = Icon.filter
-                , count = model.filter |> Maybe.map Filter.choiceCount |> Maybe.withDefault 0
-                , onPress = Opened
-                }
-            ]
-        , if model.isOpen then
-            Sheet.view
-                { title = "Filters"
-                , corner =
-                    if model.filter == Nothing then
-                        Html.text ""
-
-                    else
-                        Button.quiet { label = "Clear", onPress = Cleared }
-                , onClose = Closed
-                }
-                (viewChoices links
-                    (if model.filter == Nothing then
-                        whenNotSet
+                ++ [ if found == 0 then
+                        Button.disabled "No workout fits"
 
                      else
-                        model.filter
-                    )
-                    ++ [ if found == 0 then
-                            Button.disabled "No workout fits"
+                        Button.primary { label = "Show " ++ Workout.countName found, onPress = Closed }
+                   ]
+            )
 
-                         else
-                            Button.primary { label = "Show " ++ Workout.countName found, onPress = Closed }
-                       ]
-                )
-
-          else
-            Html.text ""
-        ]
+    else
+        Html.text ""
 
 
 viewChoices : Links Route -> Maybe Filter -> List (Html Msg)

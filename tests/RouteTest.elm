@@ -11,7 +11,7 @@ suite : Test
 suite =
     Test.describe "Route"
         [ Test.fuzz
-            (Fuzz.oneOfValues [ Today, Workouts, Workout "fran", Import, Library, Exercise "burpee", Timer, Wiki, Article "workout-of-the-day", Clock, Settings ])
+            (Fuzz.oneOfValues [ Today, Workouts, Workout "fran", Library, Exercise "burpee", Timer, Wiki, Article "workout-of-the-day", Clock, Settings ])
             "every screen's address leads back to it"
           <|
             \route ->

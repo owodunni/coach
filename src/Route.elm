@@ -7,7 +7,6 @@ type Route
     = Today
     | Workouts
     | Workout String
-    | Import
     | Library
     | Exercise String
     | Timer
@@ -28,9 +27,6 @@ toHref route =
 
         Workout id ->
             "/workouts/" ++ id
-
-        Import ->
-            "/import"
 
         Library ->
             "/library"
@@ -80,9 +76,6 @@ fromUrl url =
 
         [ "", "workouts", id ] ->
             Workout id
-
-        [ "", "import" ] ->
-            Import
 
         [ "", "library" ] ->
             Library

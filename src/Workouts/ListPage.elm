@@ -66,7 +66,7 @@ view links filter workouts model =
         shown =
             found filter workouts model
     in
-    Screen.viewWithActions [ Button.link { label = "Import a workout", href = Route.toHref Route.Import } ]
+    Screen.view
         (LinkedText.viewWord links (Word.definition Glossary.workout) "Workouts")
         [ Html.div [ Attr.class "flex gap-2" ]
             [ SearchField.view { label = "Search workouts and exercises", value = model.search, onInput = SearchTyped }

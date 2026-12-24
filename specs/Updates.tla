@@ -79,7 +79,7 @@ ShowInstalled ==
     /\ UNCHANGED current
 
 ConfirmStarted ==
-    IF preview \/ starting = None
+    IF starting = None
     THEN UNCHANGED files
     ELSE /\ current' = starting
          /\ starting' = None
@@ -182,6 +182,9 @@ Spec == Init /\ [][Next]_vars /\ Fairness
 
 \* Coach would never start again: a stuck page cannot download the next one.
 NeverKeepsABrokenBuild == current \notin broken
+
+\* A preview that starts would confirm the update that waits behind it.
+NothingStartsBehindAPreview == preview => starting = None
 
 NeverGetsStuckThreeTimes == \A build \in Builds : timesStuck[build] <= 2
 

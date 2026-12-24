@@ -20,7 +20,7 @@ type Target
 
 
 type Load
-    = Kilograms { men : Int, women : Int }
+    = Kilograms { men : Float, women : Float }
     | Heavy
 
 
@@ -100,7 +100,7 @@ loadName : Load -> String
 loadName load =
     case load of
         Kilograms { men, women } ->
-            String.fromInt men ++ "/" ++ String.fromInt women ++ " kg"
+            String.fromFloat men ++ "/" ++ String.fromFloat women ++ " kg"
 
         Heavy ->
             "heavy"

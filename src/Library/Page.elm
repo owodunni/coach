@@ -1,4 +1,4 @@
-module Library.Page exposing (Model, Msg(..), init, update, view)
+module Library.Page exposing (Model, Msg, init, update, view)
 
 import Exercises.Exercise as Exercises
 import Html exposing (Html)

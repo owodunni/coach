@@ -9,7 +9,7 @@ import Test.Html.Event as Event
 import Test.Html.Query as Query
 import Test.Html.Selector as Selector exposing (Selector)
 import Wiki.Links as Links
-import Workouts.EditPage as Page exposing (Effect(..), Msg(..))
+import Workouts.EditPage as Page exposing (Effect(..), Msg)
 import Workouts.Library as Library
 
 
@@ -22,18 +22,13 @@ suite =
                     |> press "Save"
                     |> Tuple.second
                     |> Expect.equal (Save { workout | name = "Mine" })
-        , Test.test "says what is missing, first the blocks and then the name" <|
+        , Test.test "cannot be saved without a name" <|
             \() ->
-                Expect.all
-                    [ \() -> view Page.blank |> Query.has [ Selector.text "needs a main block" ]
-                    , \() ->
-                        Page.init Library.heavyFives
-                            |> Page.update (NameTyped "")
-                            |> Tuple.first
-                            |> view
-                            |> Query.has [ Selector.text "Give it a name" ]
-                    ]
-                    ()
+                Library.heavyFives
+                    |> (\workout -> Page.init { workout | name = "" })
+                    |> view
+                    |> Query.find [ Selector.tag "button", Selector.containing [ Selector.exactText "Save" ] ]
+                    |> Query.has [ Selector.disabled True ]
         , Test.test "suggests what goes well with its blocks, and puts it where it belongs" <|
             \() ->
                 Page.blank

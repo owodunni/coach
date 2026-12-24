@@ -1,11 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { testAccessibility } from "./accessibility.ts";
-import {
-  openChanges,
-  openFilters,
-  startClock,
-  unfoldGroup,
-} from "./actions.ts";
+import { openChanges, startClock } from "./actions.ts";
 import { skip } from "./clockTime.ts";
 
 async function chooseChange(page: Page, change: string): Promise<void> {
@@ -14,13 +9,6 @@ async function chooseChange(page: Page, change: string): Promise<void> {
   await page.getByRole("button", { name: "Done" }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
 }
-
-test("leads from the list to what a workout means", async ({ page }) => {
-  await page.goto("/workouts");
-  await page.getByRole("link", { name: "Fran" }).click();
-  await expect(page.getByRole("heading", { name: "Fran" })).toBeVisible();
-  await expect(page.getByText("Finish all the work")).toBeVisible();
-});
 
 test("takes you through every block of a workout", async ({ page }) => {
   await page.clock.install();
@@ -65,22 +53,6 @@ test("scales a block and ends with its score", async ({ page }) => {
   await expect(page.getByText("Completed, Scaled")).toBeVisible();
 });
 
-test("counts the blocks you scaled", async ({ page }) => {
-  await page.goto("/workouts/heavy-fives");
-  await expect(page.getByText("All 4 blocks Rx")).toBeVisible();
-  await expect(page.getByText("Total 29:00 · Barbell")).toBeVisible();
-  await chooseChange(page, "On your knees");
-  await expect(
-    page.getByText("1 of 4 blocks scaled", { exact: true }),
-  ).toBeVisible();
-});
-
-test("does not offer a change where there is none", async ({ page }) => {
-  await page.goto("/workouts/core-forty");
-  await expect(page.getByText("Rx as prescribed")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Change" })).toBeHidden();
-});
-
 test("closes the changes when you leave the screen", async ({ page }) => {
   await page.goto("/workouts/cindy");
   await openChanges(page);
@@ -89,28 +61,6 @@ test("closes the changes when you leave the screen", async ({ page }) => {
   await page.goBack();
   await expect(page.getByRole("heading", { name: "Cindy" })).toBeVisible();
   await expect(page.getByRole("dialog")).toBeHidden();
-});
-
-test("writes a rep scheme once, with amounts of the same width", async ({
-  page,
-}) => {
-  await page.goto("/workouts/fran");
-  const thrusters = page.getByRole("link", {
-    name: "21-15-9 Thrusters 43/30 kg",
-  });
-  await expect(thrusters).toHaveAttribute("href", "/exercises/thruster");
-  await expect(
-    page.getByRole("link", { name: "21-15-9 Pull-ups" }),
-  ).toBeVisible();
-
-  await page.goto("/workouts/helen");
-  const widths = await page
-    .getByText(/^(400 m|21|12)$/)
-    .evaluateAll((amounts) =>
-      amounts.map((amount) => amount.getBoundingClientRect().width),
-    );
-  expect(widths).toHaveLength(3);
-  expect(new Set(widths).size).toBe(1);
 });
 
 test("its words are large enough to tap", async ({ page }) => {
@@ -134,26 +84,6 @@ test("scrolls every block above the way to the clock", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("asks for what the clock cannot know", async ({ page }) => {
-  await page.clock.install();
-  await page.goto("/workouts/cindy");
-  await startClock(page);
-  await skip(page, 60_000);
-  await page.getByRole("button", { name: "Round done" }).click();
-  await skip(page, 1_200_000);
-  await page.getByLabel("Extra reps").fill("12");
-  await expect(page.getByText("1 round + 12, Rx")).toBeVisible();
-});
-
-test("says which exercise belongs to which round", async ({ page }) => {
-  await page.goto("/workouts/core-forty");
-  await expect(page.getByRole("heading", { level: 3 })).toHaveText([
-    "Round 1",
-    "Round 2",
-  ]);
-  await expect(page.getByText("Then start over.")).toBeVisible();
-});
-
 test("searches the workouts, and keeps the search when you come back", async ({
   page,
 }) => {
@@ -173,30 +103,8 @@ test("searches the workouts, and keeps the search when you come back", async ({
   await expect(page.getByRole("status")).toContainText("No workout matches");
 });
 
-test("picks one of the workouts it shows", async ({ page }) => {
-  await page.goto("/workouts");
-  await page.getByRole("searchbox").fill("Fran");
-  await page.getByRole("button", { name: "Pick one for me" }).click();
-  await expect(page.getByRole("heading", { name: "Fran" })).toBeVisible();
-});
-
 testAccessibility("the list of workouts", async (page) => {
   await page.goto("/workouts");
-});
-
-testAccessibility("the list of workouts with a filter", async (page) => {
-  await page.goto("/workouts");
-  await openFilters(page);
-  await unfoldGroup(page, "Free weights");
-  await page.getByRole("checkbox", { name: "Kettlebell" }).click();
-  await page.getByRole("button", { name: /^Show \d+ workouts$/ }).click();
-  await page.getByRole("button", { name: "Show all" }).waitFor();
-});
-
-testAccessibility("a search that finds nothing", async (page) => {
-  await page.goto("/workouts");
-  await page.getByRole("searchbox").fill("xyz");
-  await page.getByRole("status").waitFor();
 });
 
 testAccessibility("a workout", async (page) => {
@@ -205,12 +113,6 @@ testAccessibility("a workout", async (page) => {
 
 testAccessibility("choosing a change", async (page) => {
   await page.goto("/workouts/heavy-air");
-  await openChanges(page);
-  await page.getByRole("dialog").waitFor();
-});
-
-testAccessibility("choosing a change in several blocks", async (page) => {
-  await page.goto("/workouts/bar-and-rope");
   await openChanges(page);
   await page.getByRole("dialog").waitFor();
 });

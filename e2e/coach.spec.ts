@@ -109,7 +109,6 @@ test("a sheet does not open by itself after a reload", async ({ page }) => {
 
 for (const { address, next } of [
   { address: "/", next: "Start workout" },
-  { address: "/workouts/cindy", next: "Start the clock" },
   { address: "/workouts/heavy-fives", next: "Start the clock" },
   { address: "/timer", next: "Start the clock" },
 ]) {

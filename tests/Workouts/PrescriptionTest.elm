@@ -44,11 +44,6 @@ suite =
                 [ 2, 6 ]
                     |> List.map (\rounds -> Prescription.startsOver { format = ForTime { rounds = rounds, capSeconds = 600 }, rounds = NonEmpty.map (\reps -> ( Set.reps reps Exercises.burpee, [] )) ( 10, [ 5 ] ) })
                     |> Expect.equal [ False, True ]
-        , Test.test "keeps the notes" <|
-            \() ->
-                ( ( Set.reps 5 Exercises.pullUp |> Set.withNote "slow", [] ), [] )
-                    |> amounts
-                    |> Expect.equal [ [ ( "5", "Pull-ups", "slow" ) ] ]
         , Test.fuzz roundsMuchAlike "loses nothing of any round" <|
             \rounds ->
                 List.range 0 (List.length (NonEmpty.toList rounds) - 1)

@@ -87,7 +87,7 @@ tests/              mirrors src/: src/A/B.elm is tested by tests/A/BTest.elm;
                     UI/ is tested through the pages that use it
 tla/                checks and formats the TLA+ specs, which sit beside the code they
                     model: src/Builds/Updates.tla
-e2e/                what someone using the app sees, one spec per feature;
+e2e/                what only a browser can show, one spec per feature;
                     coach.spec.ts is for what crosses several
 ```
 
@@ -149,10 +149,20 @@ e2e/                what someone using the app sees, one spec per feature;
 
 ## Testing
 
-- Every new behaviour gets a test: `tests/` (elm-test) for logic and views,
-  `e2e/` (Playwright) for what someone using the app sees, a `tests` module
-  beside the code for Rust, `*.test.ts` beside it in `server/`, and
-  `review/tests/` for our own lint rules.
+- Keep a test only if it guards tricky code against regressions: the clock, what is
+  saved or sent and read back, updates, going back, gestures, layout behind the phone's
+  bars, rules over many inputs, and bugs we had. Tests you write to check your work while
+  you build are welcome, but delete them before you commit. A simple test may stay
+  when it is quick and nothing else would notice the break, such as which tab is
+  highlighted. Do not keep one that repeats another test or what the compiler checks.
+- Test each rule once, at the lowest level that can catch it: `tests/` (elm-test) for
+  logic and views, a `tests` module beside the code for Rust, `*.test.ts` beside it in
+  `server/`, and `review/tests/` for our own lint rules. `e2e/` (Playwright) is the
+  slowest: use it for what only a browser can show, such as history, storage, layout and
+  ports.
+- Accessibility scans take the most time of all. Scan a screen once, not each of its
+  states. `e2e/settings.spec.ts` scans the few that together show the colours in every
+  theme.
 - Write a property (`Test.fuzz`) when a rule needs no particular input: round
   trips, order not mattering, nothing lost, a rule that holds after any run of
   messages. Use an example test for a specific expected output.

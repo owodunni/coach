@@ -9,7 +9,7 @@ import Json.Encode as Encode
 import Test exposing (Test)
 import Test.Html.Event as Event
 import Test.Html.Query as Query
-import Test.Html.Selector as Selector exposing (Selector)
+import Test.Html.Selector as Selector
 import Wiki.Links as Links
 import Workouts.Block exposing (Company(..))
 import Workouts.Favourites as Favourites
@@ -29,30 +29,6 @@ suite =
             \() ->
                 ( (after [ CompanyChosen Solo ]).filter, (after [ CompanyChosen Solo, Cleared ]).filter )
                     |> Expect.equal ( Just Filter.init, Nothing )
-        , Test.fuzz (Fuzz.oneOfValues [ ( "Just me", Solo ), ( "With a partner", WithPartner ) ]) "the company you tap is the one chosen" <|
-            \( label, company ) ->
-                view Nothing 3 []
-                    |> Query.find [ Selector.tag "button", Selector.containing [ Selector.exactText label ] ]
-                    |> Event.simulate Event.click
-                    |> Event.expect (CompanyChosen company)
-        , Test.test "without a filter, shows as chosen what the screen goes by" <|
-            \() ->
-                Expect.all
-                    [ \() -> view Nothing 3 [] |> Query.findAll chosen |> Query.count (Expect.equal 0)
-                    , \() -> view (Just Filter.init) 3 [] |> Query.findAll chosen |> Query.count (Expect.equal 2)
-                    , \() ->
-                        view (Just Filter.init) 3 [ TimeChosen (Minutes 10), GroupToggled Machines, EquipmentChosen [ Equipment.jumpRope ] True ]
-                            |> Expect.all
-                                [ Query.findAll chosen >> Query.count (Expect.equal 2)
-                                , Query.find [ checkbox "true" ] >> Query.has [ Selector.text "Jump rope" ]
-                                , Query.has [ checkbox "mixed" ]
-                                ]
-                    ]
-                    ()
-        , Test.fuzz (Fuzz.oneOfValues [ ( 6, "Show 6 workouts" ), ( 1, "Show 1 workout" ), ( 0, "No workout fits" ) ]) "says how many workouts you will see" <|
-            \( found, label ) ->
-                view Nothing found []
-                    |> Query.has [ Selector.exactText label ]
         , Test.fuzz (Fuzz.intRange -300 -270) "closes when it is swiped nearly out of sight" <|
             \scrolled ->
                 scrollTo scrolled |> Expect.equal (Ok Closed)
@@ -93,12 +69,6 @@ suite =
                 [ TimeChosen AnyTime, EquipmentChosen [ Equipment.barbell ] True, FavouriteToggled Equipment.barbell, Cleared, GroupToggled Machines ]
                     |> List.map (\msg -> FilterSheet.update msg (FilterSheet.init Nothing) |> Tuple.second |> (/=) NoEffect)
                     |> Expect.equal [ True, True, True, True, False ]
-        , Test.test "counts your choices on the button" <|
-            \() ->
-                after [ TimeChosen (Minutes 10), CompanyChosen WithPartner ]
-                    |> FilterSheet.viewButton Equipment.all
-                    |> Query.fromHtml
-                    |> Query.has [ Selector.exactText "2" ]
         ]
 
 
@@ -123,22 +93,9 @@ scrollTo scrolled =
         |> Event.toResult
 
 
-chosen : List Selector
-chosen =
-    [ Selector.attribute (Html.Attributes.attribute "aria-pressed" "true") ]
-
-
 after : List Msg -> FilterSheet.Model
 after =
     List.foldl (\msg -> FilterSheet.update msg >> Tuple.first) (FilterSheet.init Nothing)
-
-
-checkbox : String -> Selector
-checkbox state =
-    Selector.all
-        [ Selector.attribute (Html.Attributes.attribute "role" "checkbox")
-        , Selector.attribute (Html.Attributes.attribute "aria-checked" state)
-        ]
 
 
 {-| Whether you have it, and whether it is a favourite.

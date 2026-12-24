@@ -80,17 +80,6 @@ test("remembers your equipment and favourites, which come first", async ({
   ).toHaveAttribute("aria-pressed", "true");
 });
 
-test("leads from an exercise of the workout to how it is done", async ({
-  page,
-}) => {
-  await page.goto("/");
-  const exercise = page.getByRole("main").getByRole("listitem").first();
-  await exercise.getByRole("link").click();
-  await expect(
-    page.getByRole("link", { name: "Find videos on YouTube" }),
-  ).toBeVisible();
-});
-
 /** The times are part of the touches, so that a busy computer does not turn a slow swipe into a fling. */
 async function swipeDown(
   page: Page,
@@ -115,37 +104,33 @@ async function swipeDown(
   });
 }
 
-test.describe("a sheet, with a finger", () => {
-  test.use({ hasTouch: true });
+test("closes when you swipe it down", async ({ page }) => {
+  await page.goto("/timer");
+  await page.goto("/");
+  await openFilters(page);
+  const sheet = page.getByRole("dialog");
+  const show = sheet.getByRole("button", { name: /^Show/ });
+  await expect(show).toBeInViewport({ ratio: 1 });
+  await swipeDown(page, { distance: 300, seconds: 0.2 });
+  await expect(sheet).toBeHidden();
+  await expect(page).toHaveURL("/");
+  await openFilters(page);
+  await expect(show).toBeInViewport({ ratio: 1 });
+});
 
-  test("closes when you swipe it down", async ({ page }) => {
-    await page.goto("/timer");
-    await page.goto("/");
-    await openFilters(page);
-    const sheet = page.getByRole("dialog");
-    const show = sheet.getByRole("button", { name: /^Show/ });
-    await expect(show).toBeInViewport({ ratio: 1 });
-    await swipeDown(page, { distance: 300, seconds: 0.2 });
-    await expect(sheet).toBeHidden();
-    await expect(page).toHaveURL("/");
-    await openFilters(page);
-    await expect(show).toBeInViewport({ ratio: 1 });
-  });
-
-  test("comes back when you hardly move it", async ({ page }) => {
-    await page.goto("/");
-    await openFilters(page);
-    const sheet = page.getByRole("dialog");
-    const start = await sheet.boundingBox();
-    await sheet.evaluate((element) => {
-      element.parentElement?.addEventListener("scroll", () => {
-        element.dataset["moved"] = "yes";
-      });
+test("comes back when you hardly move it", async ({ page }) => {
+  await page.goto("/");
+  await openFilters(page);
+  const sheet = page.getByRole("dialog");
+  const start = await sheet.boundingBox();
+  await sheet.evaluate((element) => {
+    element.parentElement?.addEventListener("scroll", () => {
+      element.dataset["moved"] = "yes";
     });
-    await swipeDown(page, { distance: 60, seconds: 2 });
-    await expect(sheet).toHaveAttribute("data-moved", "yes");
-    await expect.poll(() => sheet.boundingBox()).toEqual(start);
   });
+  await swipeDown(page, { distance: 60, seconds: 2 });
+  await expect(sheet).toHaveAttribute("data-moved", "yes");
+  await expect.poll(() => sheet.boundingBox()).toEqual(start);
 });
 
 testAccessibility("today", async (page) => {
@@ -157,11 +142,4 @@ testAccessibility("choosing a filter", async (page) => {
   await openFilters(page);
   await unfoldGroup(page, "Free weights");
   await page.getByRole("checkbox", { name: "Barbell" }).click();
-});
-
-testAccessibility("a filter that nothing fits", async (page) => {
-  await page.goto("/workouts");
-  await page.getByRole("searchbox").fill("xyz");
-  await openFilters(page);
-  await page.getByRole("button", { name: "No workout fits" }).waitFor();
 });

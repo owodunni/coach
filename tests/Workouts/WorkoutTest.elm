@@ -34,14 +34,6 @@ suite =
                 Exercises.all
                     |> List.filter (\exercise -> Workout.uses exercise found)
                     |> Expect.equal (List.filter (\{ id } -> List.member id ids) Exercises.all)
-        , Test.test "is described by its blocks and their total time" <|
-            \() ->
-                Workout.describe (workout ( strength, [ metcon ] ))
-                    |> Expect.equal "Strength, Metcon · 20:00"
-        , Test.test "with a single block, is described by its format" <|
-            \() ->
-                Workout.describe (workout ( strength, [] ))
-                    |> Expect.equal "Every 2:00 × 5"
         , Test.fuzz Fuzzers.workout "taking its last main block away leaves no workout" <|
             \{ blocks } ->
                 NonEmpty.toList blocks

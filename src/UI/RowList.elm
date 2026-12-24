@@ -2,6 +2,7 @@ module UI.RowList exposing (amounts, labelled, link, links, view)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
+import UI.Icon as Icon
 
 
 links : List { title : String, detail : String, href : String } -> Html msg
@@ -11,15 +12,18 @@ links =
 
 link : { title : String, detail : String, href : String } -> Html msg
 link { title, detail, href } =
-    Html.a [ Attr.href href, Attr.class "flex min-h-11 flex-col gap-1 material-card rounded-row p-4" ]
-        [ Html.span [ Attr.class "font-strong" ] [ Html.text title ]
-        , Html.span [ Attr.class "text-detail text-ink-soft" ] [ Html.text detail ]
+    Html.a [ Attr.href href, Attr.class "flex min-h-14 items-center gap-2 py-2 pr-2 pl-4" ]
+        [ Html.span [ Attr.class "flex min-w-0 flex-1 flex-col" ]
+            [ Html.span [ Attr.class "font-strong" ] [ Html.text title ]
+            , Html.span [ Attr.class "text-detail text-ink-soft" ] [ Html.text detail ]
+            ]
+        , Html.span [ Attr.class "text-ink-soft" ] [ Icon.forward ]
         ]
 
 
 view : List (Html msg) -> Html msg
 view rows =
-    Html.ul [ Attr.class "flex flex-col gap-3" ]
+    Html.ul [ Attr.class "flex flex-col separated material-card rounded-card" ]
         (List.map (\row -> Html.li [] [ row ]) rows)
 
 

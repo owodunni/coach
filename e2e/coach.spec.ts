@@ -30,6 +30,21 @@ test("the tabs show where you are", async ({ page }) => {
   await expect(current).toHaveCount(0);
 });
 
+test("goes back to where you came from, and to the settings from anywhere", async ({
+  page,
+}) => {
+  await page.goto("/workouts");
+  await expect(page.getByRole("button", { name: "Back" })).toBeHidden();
+  await page.getByRole("link", { name: "Cindy" }).click();
+  await page.getByRole("link", { name: "Settings" }).click();
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Settings" })).toBeHidden();
+  await page.getByRole("button", { name: "Back" }).click();
+  await expect(page.getByRole("heading", { name: "Cindy" })).toBeVisible();
+  await page.getByRole("button", { name: "Back" }).click();
+  await expect(page.getByRole("heading", { name: "Workouts" })).toBeVisible();
+});
+
 for (const { address, folded = [], links } of [
   {
     address: "/",

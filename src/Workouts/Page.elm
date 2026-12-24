@@ -101,7 +101,7 @@ viewBriefing : Links Route -> Workout -> Model -> Html Msg
 viewBriefing links workout model =
     Screen.view (Html.text workout.name)
         [ Html.p [ Attr.class "font-strong" ] (Html.text (Workout.describe workout) :: viewNeeds links workout)
-        , Html.div [ Attr.class "flex flex-col gap-8" ]
+        , Html.div [ Attr.class "flex flex-col gap-5" ]
             (numberedBlocks workout
                 |> NonEmpty.toList
                 |> List.map (\( number, block ) -> viewBlock links (placeOf workout number) (startAttempt workout number block model) model)
@@ -143,8 +143,8 @@ viewBlock links toPlace attempt model =
         { format } =
             block.prescription
     in
-    Html.section [ Attr.class "flex flex-col gap-3" ]
-        [ Html.div [ Attr.class "flex flex-col gap-1" ]
+    Html.section [ Attr.class "flex flex-col gap-2" ]
+        [ Html.div [ Attr.class "flex flex-col" ]
             [ Html.h2 [ Attr.class "text-section" ] [ LinkedText.viewWord links (WordFor.kind block.kind) (Block.kindName block.kind) ]
             , Html.p [ Attr.class "font-label" ] [ LinkedText.viewWord links (WordFor.format format) (Format.describe format) ]
             , Html.p [ Attr.class "text-ink-soft" ] (LinkedText.view links (Format.explain format))
@@ -155,12 +155,12 @@ viewBlock links toPlace attempt model =
                 Html.text ""
 
             changeable ->
-                Html.details [ Attr.class "material-card rounded-row px-4" ]
+                Html.details [ Attr.class "material-card rounded-card px-4" ]
                     [ Html.summary [ Attr.class "min-h-11 cursor-pointer py-3" ]
                         [ Html.span [ Attr.class "font-strong" ] [ Html.text (Attempt.ratingName (Attempt.rating attempt)) ]
                         , Html.span [ Attr.class "text-ink-soft" ] [ Html.text " · Change an exercise" ]
                         ]
-                    , Html.div [ Attr.class "flex flex-col gap-5 pt-2 pb-4" ]
+                    , Html.div [ Attr.class "flex flex-col gap-4 pt-1 pb-4" ]
                         (viewRating links (Attempt.rating attempt)
                             :: List.map (\( exercise, changes ) -> viewChanges (toPlace exercise) exercise changes model) changeable
                         )

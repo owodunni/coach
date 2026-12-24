@@ -44,7 +44,7 @@ Today, Workouts, Timer and Exercises are the tabs. The others open from inside a
   Opens from the book on Today, and its articles from the linked words on any screen.
   Every article leads to the introduction.
 - **Settings**: which commit the web app and the Android app are from. Opens from
-  the gear on Today.
+  the gear in the corner of every screen.
 
 The wiki explains the words used here. [language.md](language.md) says where to find it
 in the code.

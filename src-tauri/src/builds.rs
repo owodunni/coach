@@ -22,7 +22,7 @@ use bundle::{BuildInfo, Bundle, Rejected, Verifier};
 
 /// Raise it by one when the web app starts to use a new command, or `bundle.signed`
 /// changes format: older APKs then refuse the web app. `vite.config.ts` reads it.
-const NATIVE_API_VERSION: u32 = 3;
+const NATIVE_API_VERSION: u32 = 4;
 
 /// A web app downloaded to replace the one in the APK at the next start. It does
 /// not replace the current one until it has started correctly.

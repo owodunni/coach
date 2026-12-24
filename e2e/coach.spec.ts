@@ -19,6 +19,49 @@ test("goes from the workout of the day to the clock and back", async ({
   ).toBeVisible();
 });
 
+test("the clock goes on while you look around, and waits in a bar above the tabs", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto("/workouts/cindy");
+  await startClock(page);
+  await skip(page, 70_000);
+  await page.getByRole("button", { name: "Round done" }).click();
+  await page.getByRole("button", { name: "Back" }).click();
+  await expect(page.getByRole("heading", { name: "Cindy" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Library" }).click();
+  const bar = page.getByRole("region", { name: "Clock" });
+  await skip(page, 60_000);
+  await expect(bar.getByRole("link")).toHaveText(/^Work1[78]:\d\d$/);
+  await bar.getByRole("button", { name: "Pause" }).click();
+  const paused = await bar.getByRole("timer").innerText();
+  await skip(page, 60_000);
+  await expect(bar.getByRole("timer")).toHaveText(paused);
+  await bar.getByRole("button", { name: "Resume" }).click();
+
+  await bar.getByRole("link").click();
+  await expect(page.getByText("1 round done")).toBeVisible();
+  await expect(bar).toBeHidden();
+  await page.getByRole("button", { name: "Stop" }).click();
+  await expect(page.getByRole("heading", { name: "Library" })).toBeVisible();
+  await expect(bar).toBeHidden();
+});
+
+test("the bar has your score until you are done with it", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/workouts/cindy");
+  await startClock(page);
+  await page.goBack();
+  await skip(page, 1_300_000);
+  const bar = page.getByRole("region", { name: "Clock" });
+  await bar.getByRole("link", { name: "Well done!" }).click();
+  await page.getByLabel("Extra reps").fill("12");
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(page.getByRole("heading", { name: "Cindy" })).toBeVisible();
+  await expect(bar).toBeHidden();
+});
+
 test("the tabs show where you are", async ({ page }) => {
   await page.goto("/exercises/thruster");
   const tabs = page.getByRole("navigation");

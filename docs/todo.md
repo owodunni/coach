@@ -6,17 +6,20 @@ the app's wiki explains the words used here. Remove a task when it is done.
 
 ## Make it usable for a real workout
 
-- **Keep the screen on while the clock runs.** Android's WebView may not
-  support the web's wake lock, so this probably needs
-  `FLAG_KEEP_SCREEN_ON` from Kotlin. Try it on a phone.
-- **Try the beeps on a phone**: loud enough, over music, with the ringer off,
-  and what happens when the app is in the background.
+- **Try the clock on a phone**:
+  - the screen stays on while it runs, in every part of the app
+  - the beeps are loud enough, over music and with the ringer off
+  - music gets quieter for the beeps, and pauses and resumes with the clock, in Spotify
+    and in YouTube Music
+  - the notification counts, pauses and resumes, also after ten minutes with the phone
+    locked
 - **Keep your equipment when you clear the filter.** "Show all" now forgets it, though
   your favourites stay.
 - **Check that saved workouts survive a reinstall.** Android should back them
   up to the owner's Google Drive by itself; try it on a phone.
-- **Ask before leaving a running clock.** Android's back button now ends the
-  workout without a question.
+- **Ask before starting a clock while another runs.** The new one now replaces it without
+  a question. Android 11 and older also close the app, and the clock with it, when you go
+  back from its first screen.
 - **Hide Android's status and navigation bars** behind the clock.
 - **Let the status bar follow the settings.** Android colours its icons for the
   phone's own light or dark mode, so they are hard to see when Coach is set to the

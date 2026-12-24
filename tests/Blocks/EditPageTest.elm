@@ -53,9 +53,30 @@ suite =
                     |> press "Delete"
                     |> view
                     |> Query.has [ Selector.text "Delete Mine for good?" ]
+        , Test.test "cannot be saved as a kind that breaks a workout" <|
+            \() ->
+                Page.view (Links.fromNames []) { title = "Edit", canDelete = True, usedBy = [], breaks = always [ "My workout" ] } { exercises = [], blocks = [] } (Page.init { squats | name = "Mine" })
+                    |> Query.fromHtml
+                    |> Query.has [ Selector.text "no longer fits where it is in My workout" ]
+        , Test.test "offers no more rounds than the clock can run" <|
+            \() ->
+                let
+                    withRounds : Int -> Page.Model
+                    withRounds count =
+                        let
+                            { prescription } =
+                                squats
+                        in
+                        Page.init { squats | prescription = { prescription | rounds = ( Tuple.first prescription.rounds, List.repeat (count - 1) (Tuple.first prescription.rounds) ) } }
+                in
+                Expect.all
+                    [ \() -> view (withRounds 99) |> Query.has [ Selector.exactText "Add a different round" ]
+                    , \() -> view (withRounds 100) |> Query.hasNot [ Selector.exactText "Add a different round" ]
+                    ]
+                    ()
         , Test.test "cannot be deleted while a workout uses it" <|
             \() ->
-                Page.view (Links.fromNames []) { title = "Edit", canDelete = True, usedBy = [ "My workout" ] } { exercises = [], blocks = [] } (Page.init squats)
+                Page.view (Links.fromNames []) { title = "Edit", canDelete = True, usedBy = [ "My workout" ], breaks = always [] } { exercises = [], blocks = [] } (Page.init squats)
                     |> Query.fromHtml
                     |> Expect.all
                         [ Query.has [ Selector.text "used by My workout" ]
@@ -95,7 +116,7 @@ press name model =
 
 view : Page.Model -> Query.Single Msg
 view model =
-    Page.view (Links.fromNames []) { title = "Edit", canDelete = True, usedBy = [] } { exercises = Exercises.all, blocks = [] } model
+    Page.view (Links.fromNames []) { title = "Edit", canDelete = True, usedBy = [], breaks = always [] } { exercises = Exercises.all, blocks = [] } model
         |> Query.fromHtml
 
 

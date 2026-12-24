@@ -112,12 +112,16 @@ lines =
     String.lines >> List.map String.trim >> List.filter ((/=) "")
 
 
-view : Links Route -> { title : String, canDelete : Bool, usedBy : List String } -> List Exercise -> Model -> Html Msg
-view links { title, canDelete, usedBy } exercises { exercise, steps, scalings, isAskingToDelete } =
+view : Links Route -> { title : String, canDelete : Bool, usedBy : List String } -> { offered : List Exercise, known : List Exercise } -> Model -> Html Msg
+view links { title, canDelete, usedBy } { offered, known } { exercise, steps, scalings, isAskingToDelete } =
     let
         toChooseFrom : List Exercise
         toChooseFrom =
-            exercises |> List.filter (Exercise.needs exercise.id >> not) |> List.sortBy .name
+            offered |> List.filter (Exercise.needs exercise.id >> not) |> List.sortBy .name
+
+        withChosen : List Exercise -> List Exercise
+        withChosen chosen =
+            List.filter (\{ id } -> not (List.any (.id >> (==) id) toChooseFrom)) chosen ++ toChooseFrom
 
         toOption : Exercise -> { id : String, name : String }
         toOption { id, name } =
@@ -125,7 +129,7 @@ view links { title, canDelete, usedBy } exercises { exercise, steps, scalings, i
 
         withIds : List String -> List Exercise
         withIds ids =
-            List.filter (\{ id } -> List.member id ids) toChooseFrom
+            List.filter (\{ id } -> List.member id ids) known
     in
     Screen.viewWithActions
         (SaveButton.view
@@ -152,13 +156,13 @@ view links { title, canDelete, usedBy } exercises { exercise, steps, scalings, i
             , label = "Add a skill"
             , onChange = \chosen -> Changed { exercise | skills = withIds chosen |> List.map Skill }
             }
-            { chosen = List.map .id (Exercise.skills exercise), options = List.map toOption toChooseFrom }
+            { chosen = List.map .id (Exercise.skills exercise), options = List.map toOption (withChosen (Exercise.skills exercise)) }
         , Picker.view
             { title = LinkedText.viewWord links (Word.definition Glossary.substitute) "Without the equipment"
             , label = "Add a substitute"
             , onChange = \chosen -> Changed { exercise | substitutes = withIds chosen |> List.map Substitute }
             }
-            { chosen = List.map .id (Exercise.substitutes exercise), options = List.map toOption toChooseFrom }
+            { chosen = List.map .id (Exercise.substitutes exercise), options = List.map toOption (withChosen (Exercise.substitutes exercise)) }
         , case ( canDelete, usedBy ) of
             ( False, _ ) ->
                 Html.text ""

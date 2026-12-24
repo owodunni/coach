@@ -81,7 +81,7 @@ planBlocks workout changes =
     let
         plan : Int -> Block -> Planned
         plan number block =
-            { attempt = Attempt.start (\exercise -> Dict.get (placeOf workout number exercise) changes) block
+            { attempt = Attempt.start (\exercise -> Dict.get (placeOf workout number exercise) changes |> Maybe.andThen (ifOffered block exercise)) block
             , toPlace = placeOf workout number
             }
 
@@ -89,6 +89,17 @@ planBlocks workout changes =
             workout.blocks
     in
     ( plan 0 first, List.indexedMap (\index -> plan (index + 1)) others )
+
+
+{-| The exercise, or the block in this place, may have changed since you chose.
+-}
+ifOffered : Block -> Exercise -> Change -> Maybe Change
+ifOffered block exercise change =
+    if Attempt.changeableExercises block |> List.any (\( { id }, offered ) -> id == exercise.id && List.member change offered) then
+        Just change
+
+    else
+        Nothing
 
 
 placeOf : Workout -> Int -> Exercise -> Place

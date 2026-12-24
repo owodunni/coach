@@ -1,4 +1,4 @@
-module Timer.Format exposing (Format(..), athleteEndsRounds, clockTime, describe, explain, fixedRoundCount, name, tabata, totalSeconds, withAtLeast)
+module Timer.Format exposing (Format(..), athleteEndsRounds, clockTime, describe, explain, fixedRoundCount, highestRoundCount, name, tabata, totalSeconds, withAtLeast)
 
 {-| Every number is at least 1.
 -}
@@ -34,6 +34,13 @@ athleteEndsRounds format =
 
         Intervals _ ->
             False
+
+
+{-| `Clock.Timeline` lays out every round, so an endless number would hang the phone.
+-}
+highestRoundCount : Int
+highestRoundCount =
+    100
 
 
 fixedRoundCount : Format -> Maybe Int

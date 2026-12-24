@@ -13,6 +13,7 @@ import Wiki.Links as Links
 import Workouts.Attempt as Attempt
 import Workouts.Library
 import Workouts.Page as Page exposing (Effect(..), Model, Msg)
+import Workouts.Prescription as Prescription
 import Workouts.Workout exposing (Workout)
 
 
@@ -44,6 +45,16 @@ suite =
                         |> press "Start the clock" workout
                         |> Tuple.second
                         |> Expect.equal (press "Start the clock" workout Page.init |> Tuple.second)
+        , Test.test "a change that is no longer offered is gone" <|
+            \() ->
+                let
+                    withoutScalings : Workout
+                    withoutScalings =
+                        { cindy | blocks = NonEmpty.map (\block -> { block | prescription = Prescription.mapSets (\({ exercise } as set) -> { set | exercise = { exercise | scalings = [] } }) block.prescription }) cindy.blocks }
+                in
+                withPushUpsOnYourKnees cindy
+                    |> view withoutScalings
+                    |> Query.has [ Selector.text " as prescribed" ]
         , Test.test "Change asks for the sheet, and Done and tapping beside it to close it" <|
             \() ->
                 Expect.all

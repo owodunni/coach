@@ -9,7 +9,7 @@ import Exercises.Json
 import Json.Decode as Decode exposing (Decoder)
 import Json.Encode as Encode exposing (Value)
 import NonEmpty exposing (NonEmpty)
-import Timer.Format exposing (Format(..))
+import Timer.Format as Format exposing (Format(..))
 import Workouts.Block exposing (Block, Company(..), Kind(..), MainKind(..))
 import Workouts.Prescription exposing (Prescription)
 import Workouts.Set exposing (Load(..), Set, Target(..))
@@ -303,11 +303,9 @@ amount =
     Decode.field "count" (from1To 10000)
 
 
-{-| `Clock.Timeline` lays out every round, so an endless number would hang the phone.
--}
 roundCount : Decoder Int
 roundCount =
-    Decode.field "rounds" (from1To 100)
+    Decode.field "rounds" (from1To Format.highestRoundCount)
 
 
 secondsIn : String -> Decoder Int

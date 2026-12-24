@@ -45,6 +45,28 @@ test("goes back to where you came from, and to the settings from anywhere", asyn
   await expect(page.getByRole("heading", { name: "Workouts" })).toBeVisible();
 });
 
+for (const { address, next } of [
+  { address: "/", next: "Start workout" },
+  { address: "/workouts", next: "Import a workout" },
+  { address: "/workouts/cindy", next: "Start the clock" },
+  { address: "/workouts/heavy-fives", next: "Start the clock" },
+  { address: "/timer", next: "Start the clock" },
+]) {
+  test(`${address} has “${next}” at the bottom of the screen`, async ({
+    page,
+  }) => {
+    await page.goto(address);
+    const button = page.getByRole("main").getByText(next, { exact: true });
+    await expect(button).toBeInViewport({ ratio: 1 });
+    const spaceBelow = await button.evaluate(
+      (element) =>
+        (document.querySelector("nav")?.getBoundingClientRect().top ??
+          Infinity) - element.getBoundingClientRect().bottom,
+    );
+    expect(spaceBelow).toBeLessThan(20);
+  });
+}
+
 for (const { address, folded = [], links } of [
   {
     address: "/",

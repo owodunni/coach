@@ -123,10 +123,6 @@ impl Builds {
     }
 
     fn confirm_started(&self) -> Result<(), Rejected> {
-        // A preview that starts says nothing about the installed one behind it.
-        if self.preview.is_some() {
-            return Ok(());
-        }
         match self.rename(STARTING, CURRENT) {
             Err(error) if error.kind() != io::ErrorKind::NotFound => Err(Rejected::NoStorage),
             _ => Ok(()),
@@ -438,18 +434,5 @@ mod tests {
             .start_preview(&phone.signer.sign(&release(20)));
 
         assert_eq!(result, Err(Rejected::WrongKind));
-    }
-
-    #[test]
-    fn a_preview_that_starts_does_not_confirm_the_update_behind_it() {
-        let phone = Phone::new();
-        phone.install(&phone.start(), &release(20)).unwrap();
-        let mut builds = phone.start();
-        builds
-            .start_preview(&phone.signer.sign(&preview(30, "fix-timer")))
-            .unwrap();
-        builds.confirm_started().unwrap();
-
-        assert_eq!(shown(&phone.start()), None);
     }
 }

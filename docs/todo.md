@@ -46,8 +46,7 @@ the app's wiki explains the words used here. Remove a task when it is done.
   `Exercises.Equipment` now; it should come with the library from the server.
 - **More equipment and exercises**: rower and bike (which can count calories), rings, wall ball, bands.
 - **A chosen video for each exercise**, instead of a YouTube search.
-- **Search and filter** the workouts and exercises. Reuse `Today.Filter`.
-- **Link an exercise to the workouts that use it.**
+- **Search and filter** the workouts. Reuse `Today.Filter`.
 
 ## Import
 

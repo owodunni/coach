@@ -1,4 +1,4 @@
-module UI.Choice exposing (view)
+module UI.Choice exposing (view, viewUntitled)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -9,8 +9,20 @@ view : { title : Html msg, options : List { label : String, chosen : Bool, onPre
 view { title, options } =
     Html.fieldset []
         [ Html.legend [ Attr.class "mb-2 font-label" ] [ title ]
-        , Html.div [ Attr.class "flex flex-wrap gap-2" ] (List.map viewOption options)
+        , viewOptions [] options
         ]
+
+
+{-| For choices that speak for themselves. The label is for screen readers.
+-}
+viewUntitled : { label : String, options : List { label : String, chosen : Bool, onPress : msg } } -> Html msg
+viewUntitled { label, options } =
+    viewOptions [ Attr.attribute "role" "group", Attr.attribute "aria-label" label ] options
+
+
+viewOptions : List (Html.Attribute msg) -> List { label : String, chosen : Bool, onPress : msg } -> Html msg
+viewOptions attributes options =
+    Html.div (Attr.class "flex flex-wrap gap-2" :: attributes) (List.map viewOption options)
 
 
 viewOption : { label : String, chosen : Bool, onPress : msg } -> Html msg

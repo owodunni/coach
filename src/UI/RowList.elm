@@ -1,4 +1,4 @@
-module UI.RowList exposing (amounts, labelled, link, links, view)
+module UI.RowList exposing (amounts, labelled, link, links, shortLink, view)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -17,6 +17,20 @@ link { title, detail, href } =
             [ Html.span [ Attr.class "font-strong" ] [ Html.text title ]
             , Html.span [ Attr.class "text-detail text-ink-soft" ] [ Html.text detail ]
             ]
+        , Html.span [ Attr.class "text-ink-soft" ] [ Icon.forward ]
+        ]
+
+
+{-| Keeps to one line for each text, for a long list. The tag can be empty.
+-}
+shortLink : { title : String, detail : String, tag : String, href : String } -> Html msg
+shortLink { title, detail, tag, href } =
+    Html.a [ Attr.href href, Attr.class "flex min-h-14 items-center gap-2 py-2 pr-2 pl-4" ]
+        [ Html.span [ Attr.class "flex min-w-0 flex-1 flex-col" ]
+            [ Html.span [ Attr.class "truncate font-strong" ] [ Html.text title ]
+            , Html.span [ Attr.class "truncate text-detail text-ink-soft" ] [ Html.text detail ]
+            ]
+        , Html.span [ Attr.class "text-detail text-ink-soft" ] [ Html.text tag ]
         , Html.span [ Attr.class "text-ink-soft" ] [ Icon.forward ]
         ]
 

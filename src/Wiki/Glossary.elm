@@ -173,7 +173,7 @@ exercise =
     Word.define
         { title = "Exercise"
         , summary = "Something you can learn to do, such as a thruster."
-        , details = [ "Its page shows how to do it, the skills that prepare for it, and its scalings and substitutes." ]
+        , details = [ "Its page shows how to do it, the skills that prepare for it, its scalings and substitutes, and the workouts with it." ]
         }
 
 
@@ -442,8 +442,8 @@ library : Word Never
 library =
     Word.define
         { title = "Library"
-        , summary = "The workouts and exercises the app comes with."
-        , details = [ "The workout of the day is picked from it. The wiki explains the words it uses." ]
+        , summary = "All that the app comes with: workouts, exercises and words."
+        , details = [ "The Library screen lists the exercises and the words, so that you can look one up. The workouts have a screen of their own, and the workout of the day is picked from them. The wiki explains the words." ]
         }
 
 
@@ -479,5 +479,5 @@ wiki =
     Word.define
         { title = "Wiki"
         , summary = "The words of training, explained in the app."
-        , details = [ "Start with workout, and follow the links." ]
+        , details = [ "Start with workout, and follow the links. The library lists every word beside the exercises." ]
         }

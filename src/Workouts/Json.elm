@@ -12,7 +12,7 @@ import NonEmpty exposing (NonEmpty)
 import Timer.Format as Format exposing (Format(..))
 import Workouts.Block exposing (Block, Company(..), Kind(..), MainKind(..))
 import Workouts.Prescription exposing (Prescription)
-import Workouts.Set exposing (Load(..), Set, Target(..))
+import Workouts.Set exposing (Amounts, Load(..), Set, Target(..))
 import Workouts.Workout as Workout exposing (Workout)
 
 
@@ -107,16 +107,29 @@ encodeTarget target =
             encodeVariant "reps" [ ( "count", Encode.int count ) ]
 
         Meters distance ->
-            encodeVariant "meters" [ ( "count", Encode.int distance ) ]
+            encodeVariant "meters" (encodeAmounts distance)
 
         Calories count ->
-            encodeVariant "calories" [ ( "count", Encode.int count ) ]
+            encodeVariant "calories" (encodeAmounts count)
 
         Seconds seconds ->
             encodeVariant "seconds" [ ( "count", Encode.int seconds ) ]
 
         AsManyAsYouCan ->
             encodeVariant "asManyAsYouCan" []
+
+
+{-| Apps from before women could have an amount of their own read only the count.
+-}
+encodeAmounts : Amounts -> List ( String, Value )
+encodeAmounts { men, women } =
+    ( "count", Encode.int men )
+        :: (if women == men then
+                []
+
+            else
+                [ ( "women", Encode.int women ) ]
+           )
 
 
 encodeLoad : Load -> Value
@@ -235,10 +248,10 @@ targetDecoder =
                     Just (Decode.map Reps amount)
 
                 "meters" ->
-                    Just (Decode.map Meters amount)
+                    Just (Decode.map Meters amounts)
 
                 "calories" ->
-                    Just (Decode.map Calories amount)
+                    Just (Decode.map Calories amounts)
 
                 "seconds" ->
                     Just (Decode.map Seconds amount)
@@ -277,7 +290,34 @@ named what nameDecoder toDecoder =
 
 amount : Decoder Int
 amount =
-    Decode.field "count" (from1To 10000)
+    amountIn "count"
+
+
+amounts : Decoder Amounts
+amounts =
+    Decode.map2 (\men women -> { men = men, women = Maybe.withDefault men women })
+        amount
+        (optionalField "women" (amountIn "women"))
+
+
+amountIn : String -> Decoder Int
+amountIn field =
+    Decode.field field (from1To 10000)
+
+
+{-| Not there is fine, but there and wrong is not.
+-}
+optionalField : String -> Decoder a -> Decoder (Maybe a)
+optionalField field decodeField =
+    Decode.maybe (Decode.field field Decode.value)
+        |> Decode.andThen
+            (\found ->
+                if found == Nothing then
+                    Decode.succeed Nothing
+
+                else
+                    Decode.map Just decodeField
+            )
 
 
 roundCount : Decoder Int

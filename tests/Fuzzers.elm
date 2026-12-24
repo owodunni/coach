@@ -10,7 +10,7 @@ import Workouts.Block exposing (Block, Company(..), Kind(..), MainKind(..))
 import Workouts.Favourites as Favourites exposing (Favourites)
 import Workouts.Filter exposing (Filter, TimeLimit(..))
 import Workouts.Prescription exposing (Prescription, Round)
-import Workouts.Set exposing (Load(..), Set, Target(..))
+import Workouts.Set as Set exposing (Amounts, Load(..), Set, Target(..))
 import Workouts.Workout as Workout exposing (Workout)
 
 
@@ -109,8 +109,8 @@ set someExercise =
     Fuzz.map4 Set
         (Fuzz.oneOf
             [ Fuzz.map Reps (Fuzz.intRange 1 100)
-            , Fuzz.map Meters (Fuzz.intRange 1 5000)
-            , Fuzz.map Calories (Fuzz.intRange 1 100)
+            , Fuzz.map Meters (amounts 5000)
+            , Fuzz.map Calories (amounts 100)
             , Fuzz.map Seconds (Fuzz.intRange 1 300)
             , Fuzz.constant AsManyAsYouCan
             ]
@@ -118,6 +118,16 @@ set someExercise =
         (Fuzz.maybe (Fuzz.oneOfValues [ Heavy, Kilograms { men = 43, women = 30 }, Kilograms { men = 22.5, women = 15 } ]))
         someExercise
         (Fuzz.maybe (Fuzz.oneOfValues [ "slow", "shared" ]))
+
+
+{-| Often the same for everyone.
+-}
+amounts : Int -> Fuzzer Amounts
+amounts highest =
+    Fuzz.oneOf
+        [ Fuzz.map Set.forEveryone (Fuzz.intRange 1 highest)
+        , Fuzz.map2 Amounts (Fuzz.intRange 1 highest) (Fuzz.intRange 1 highest)
+        ]
 
 
 exercise : Fuzzer Exercise

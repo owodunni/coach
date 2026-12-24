@@ -370,7 +370,7 @@ helen =
         { format = ForTime { rounds = 3, capSeconds = 15 * 60 }
         , rounds =
             everyRound
-                ( Set.doing (Meters 400) Exercises.run
+                ( Set.doing (Meters (Set.forEveryone 400)) Exercises.run
                 , [ Set.reps 21 Exercises.kettlebellSwing |> Set.lifting (Kilograms { men = 24, women = 16 })
                   , Set.reps 12 Exercises.pullUp
                   ]
@@ -390,7 +390,7 @@ outAndBack =
         { format = ForTime { rounds = 5, capSeconds = 25 * 60 }
         , rounds =
             everyRound
-                ( Set.doing (Meters 400) Exercises.run
+                ( Set.doing (Meters (Set.forEveryone 400)) Exercises.run
                 , [ Set.reps 15 Exercises.airSquat
                   , Set.reps 10 Exercises.pushUp
                   ]
@@ -663,7 +663,7 @@ passTheBell =
             everyRound
                 ( Set.reps 30 Exercises.kettlebellSwing |> Set.withNote "shared"
                 , [ Set.reps 20 Exercises.gobletSquat |> Set.withNote "shared"
-                  , Set.doing (Meters 200) Exercises.run |> Set.withNote "together"
+                  , Set.doing (Meters (Set.forEveryone 200)) Exercises.run |> Set.withNote "together"
                   ]
                 )
         }

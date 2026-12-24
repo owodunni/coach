@@ -6,6 +6,7 @@ import Expect
 import Fuzz exposing (Fuzzer)
 import Fuzzers
 import Html.Attributes as Attr
+import Json.Encode as Encode
 import NonEmpty
 import Test exposing (Test)
 import Test.Html.Event as Event
@@ -15,7 +16,7 @@ import Timer.Format as Format
 import Wiki.Links as Links
 import Workouts.Block exposing (Block)
 import Workouts.Prescription as Prescription
-import Workouts.Set as Set exposing (Load(..))
+import Workouts.Set as Set exposing (Load(..), Target(..))
 
 
 suite : Test
@@ -45,6 +46,22 @@ suite =
                         [ Query.has [ Selector.tag "option", Selector.containing [ Selector.exactText "22.5" ] ]
                         , Query.hasNot [ Selector.tag "option", Selector.containing [ Selector.exactText "23.5" ] ]
                         ]
+        , Test.test "women follow the distance for men until they have their own" <|
+            \() ->
+                let
+                    runs : Page.Model
+                    runs =
+                        Page.init { squats | prescription = Prescription.mapSets (\set -> { set | target = Meters (Set.forEveryone 400) }) squats.prescription }
+
+                    distances : Page.Model -> List Target
+                    distances =
+                        .block >> .prescription >> Prescription.allSets >> List.map .target
+                in
+                Expect.all
+                    [ \() -> runs |> select "Men" "500" |> distances |> Expect.equal [ Meters (Set.forEveryone 500) ]
+                    , \() -> runs |> select "Women" "300" |> select "Men" "500" |> distances |> Expect.equal [ Meters { men = 500, women = 300 } ]
+                    ]
+                    ()
         , Test.test "cannot be saved without a name" <|
             \() ->
                 Page.init squats
@@ -122,6 +139,26 @@ press name model =
         |> List.head
         |> Maybe.map (\msg -> Page.update msg model |> Tuple.first)
         |> Maybe.withDefault model
+
+
+select : String -> String -> Page.Model -> Page.Model
+select label option model =
+    let
+        field : Query.Single Msg
+        field =
+            view model |> Query.find [ Selector.tag "label", Selector.containing [ Selector.exactText label ] ]
+    in
+    List.range 0 100
+        |> List.filter (\index -> field |> Query.findAll [ Selector.tag "option" ] |> Query.index index |> Query.has [ Selector.exactText option ] |> (==) Expect.pass)
+        |> List.head
+        |> Maybe.andThen (\index -> field |> Query.find [ Selector.tag "select" ] |> Event.simulate (Event.custom "change" (chosen (String.fromInt index))) |> Event.toResult |> Result.toMaybe)
+        |> Maybe.map (\msg -> Page.update msg model |> Tuple.first)
+        |> Maybe.withDefault model
+
+
+chosen : String -> Encode.Value
+chosen value =
+    Encode.object [ ( "target", Encode.object [ ( "value", Encode.string value ) ] ) ]
 
 
 view : Page.Model -> Query.Single Msg

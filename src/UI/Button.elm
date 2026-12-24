@@ -46,7 +46,7 @@ disabled : String -> Html msg
 disabled label =
     Html.button
         [ Attr.type_ "button"
-        , Attr.class "material-primary min-h-control rounded-button px-4 text-button opacity-disabled"
+        , Attr.class "material-primary min-h-control rounded-button px-5 text-button opacity-disabled"
         , Attr.disabled True
         ]
         [ Html.text label ]
@@ -68,7 +68,7 @@ anchor : List (Html.Attribute msg) -> { label : String, href : String } -> Html 
 anchor attributes { label, href } =
     Html.a
         (Attr.href href
-            :: Attr.class "flex material-primary min-h-control items-center justify-center rounded-button px-4 text-button"
+            :: Attr.class "flex material-primary min-h-control items-center justify-center rounded-button px-5 text-button"
             :: attributes
         )
         [ Html.text label ]
@@ -78,7 +78,7 @@ button : Html.Attribute msg -> { label : String, onPress : msg } -> Html msg
 button material { label, onPress } =
     Html.button
         [ Attr.type_ "button"
-        , Attr.class "min-h-control cursor-pointer rounded-button px-4 text-button"
+        , Attr.class "min-h-control cursor-pointer rounded-button px-5 text-button"
         , material
         , Events.onClick onPress
         ]

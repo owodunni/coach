@@ -2,6 +2,15 @@
 
 @source "./**/*.elm";
 
+/* Only Latin: other letters use the font of the phone. */
+@font-face {
+  font-family: "Inter";
+  font-weight: 100 900;
+  font-display: block;
+  src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2")
+    format("woff2");
+}
+
 /* The design system. docs/design.md explains its three levels:
    1. the palette: the colours there are,
    2. the roles: what a colour, shape, size or icon is for,
@@ -44,13 +53,10 @@
   --palette-grey-950: #151816;
   --palette-green-100: #e1eee6;
   --palette-green-300: #7dcfa6;
-  --palette-green-400: #4cc38a;
-  --palette-green-500: #17794f;
   --palette-green-600: #1f6b4a;
   --palette-green-700: #1b4a35;
-  --palette-green-800: #1f2f27;
-  --palette-green-900: #10231a;
-  --palette-green-950: #0b1510;
+  --palette-green-800: #22402f;
+  --palette-green-900: #003a20;
   --palette-blue-100: #c3d7f5;
   --palette-blue-300: #9cc3f5;
   --palette-blue-600: #3d5a8a;
@@ -72,8 +78,6 @@
   --color-line-soft: var(--palette-grey-500-25);
   --color-accent: var(--palette-green-600);
   --color-on-accent: var(--palette-white);
-  --color-primary: var(--palette-green-500);
-  --color-on-primary: var(--palette-white);
   --color-work: var(--palette-green-600);
   --color-on-work: var(--palette-white);
   --color-rest: var(--palette-blue-700);
@@ -94,7 +98,7 @@
   /* Roles: shape. */
   --radius-card: 1rem;
   --radius-row: 0.5rem;
-  --radius-button: 0.875rem;
+  --radius-button: calc(infinity * 1px);
   --radius-field: 0.875rem;
   --radius-choice: 1.5rem;
   --radius-stepper: calc(infinity * 1px);
@@ -102,13 +106,14 @@
   --radius-drawing: 0.25rem;
 
   /* Roles: size. Nothing you tap may be smaller than min-h-11. */
-  --spacing-control: 3.25rem;
+  --spacing-control: 2.75rem;
   --spacing-tab: 3.5rem;
   --spacing-icon: 1.5rem;
   --container-page: 28rem;
   --container-clock-controls: 20rem;
 
   /* Roles: text. */
+  --font-sans: "Inter", system-ui, sans-serif;
   --text-title: 1.25rem;
   --text-title--line-height: calc(1.75 / 1.25);
   --text-title--font-weight: 600;
@@ -128,9 +133,9 @@
   --text-lead--line-height: calc(1.75 / 1.125);
   --text-detail: 0.875rem;
   --text-detail--line-height: calc(1.25 / 0.875);
-  --text-button: 1.0625rem;
-  --text-button--line-height: calc(1.5 / 1.0625);
-  --text-button--font-weight: 700;
+  --text-button: 0.9375rem;
+  --text-button--line-height: calc(1.25 / 0.9375);
+  --text-button--font-weight: 600;
   --text-value: 1.25rem;
   --text-value--line-height: calc(1.75 / 1.25);
   --text-value--font-weight: 700;
@@ -176,8 +181,6 @@
     --color-line-soft: var(--palette-grey-500-25);
     --color-accent: var(--palette-green-300);
     --color-on-accent: var(--palette-green-900);
-    --color-primary: var(--palette-green-400);
-    --color-on-primary: var(--palette-green-950);
     --color-work: var(--palette-green-300);
     --color-on-work: var(--palette-green-900);
     --color-rest: var(--palette-blue-300);
@@ -223,10 +226,10 @@
     --control-shadow: none;
     --control-backdrop: none;
 
-    --chosen-fill: var(--color-primary);
+    --chosen-fill: var(--color-accent);
     --chosen-border: none;
 
-    --primary-fill: var(--color-primary);
+    --primary-fill: var(--color-accent);
     --primary-border: none;
     --primary-shadow: none;
     --primary-backdrop: none;
@@ -272,7 +275,7 @@
 @utility material-chosen {
   border: var(--chosen-border);
   background: var(--chosen-fill);
-  color: var(--color-on-primary);
+  color: var(--color-on-accent);
   box-shadow: var(--control-shadow);
   backdrop-filter: var(--control-backdrop);
 }
@@ -281,7 +284,7 @@
 @utility material-primary {
   border: var(--primary-border);
   background: var(--primary-fill);
-  color: var(--color-on-primary);
+  color: var(--color-on-accent);
   box-shadow: var(--primary-shadow);
   backdrop-filter: var(--primary-backdrop);
 }

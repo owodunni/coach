@@ -6,13 +6,14 @@ declare module "*.elm" {
   export interface ShownClock {
     readonly readings: readonly {
       readonly from: number;
+      readonly phase: "getReady" | "work" | "rest";
       readonly title: string;
       readonly detail: string;
       readonly zero: number;
       readonly countsDown: boolean;
     }[];
     readonly cues: readonly { readonly at: number; readonly cue: Cue }[];
-    /** Null while it is paused. */
+    /** Null while it is paused, at the time that its one reading has at `from`. */
     readonly endsAt: number | null;
   }
 

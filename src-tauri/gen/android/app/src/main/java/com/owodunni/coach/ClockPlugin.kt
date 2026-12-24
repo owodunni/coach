@@ -13,7 +13,7 @@ import app.tauri.plugin.Channel
 import app.tauri.plugin.Invoke
 import app.tauri.plugin.Plugin
 
-/** Without an end while it is paused. */
+/** Without an end while it is paused, at the time that its one reading has at `from`. */
 @InvokeArg
 class ShownClock {
   var readings: List<Reading> = emptyList()
@@ -24,6 +24,7 @@ class ShownClock {
 @InvokeArg
 class Reading {
   var from = 0L
+  var phase = ""
   var title = ""
   var detail = ""
   var zero = 0L

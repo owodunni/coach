@@ -1,6 +1,6 @@
 module Clock.Notification exposing (Notification(..), Reading)
 
-import Clock.Timeline exposing (Cue)
+import Clock.Timeline exposing (Cue, Phase)
 import Time
 
 
@@ -8,11 +8,14 @@ import Time
 -}
 type Notification
     = Ticking { readings : List Reading, cues : List ( Time.Posix, Cue ), endsAt : Time.Posix }
-    | Paused { title : String, detail : String }
+    | Paused Reading
 
 
+{-| What the clock says from a moment on. While it is paused, the time stands still at that moment.
+-}
 type alias Reading =
     { from : Time.Posix
+    , phase : Phase
     , title : String
     , detail : String
     , zero : Time.Posix

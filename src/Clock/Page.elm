@@ -362,7 +362,7 @@ notification before model =
             in
             Just
                 (Notification.Ticking
-                    { readings = Timeline.segments model.timeline |> List.map (reading moment model)
+                    { readings = Timeline.segments model.timeline |> List.map (\segment -> reading moment segment { model | elapsedMillis = segment.startMillis })
                     , cues = Timeline.cues model.timeline |> List.map (Tuple.mapFirst moment)
                     , endsAt = moment (Timeline.durationMillis model.timeline)
                     }
@@ -372,29 +372,28 @@ notification before model =
             currentSegment model
                 |> Maybe.map
                     (\segment ->
-                        Notification.Paused
-                            { title = "Paused"
-                            , detail = String.join " · " (phaseName segment.phase :: Format.clockTime (secondsShown segment model) :: setsText segment model ++ [ roundsText model ])
-                            }
+                        let
+                            standing : Reading
+                            standing =
+                                reading Time.millisToPosix segment model
+                        in
+                        Notification.Paused { standing | title = "Paused · " ++ standing.title }
                     )
 
         Over ->
             Nothing
 
 
-reading : (Int -> Time.Posix) -> Model -> Segment -> Reading
-reading moment model segment =
+reading : (Int -> Time.Posix) -> Segment -> Model -> Reading
+reading moment segment model =
     let
         { zero, countsDown } =
             count segment model
-
-        atStart : Model
-        atStart =
-            { model | elapsedMillis = segment.startMillis }
     in
-    { from = moment segment.startMillis
+    { from = moment model.elapsedMillis
+    , phase = segment.phase
     , title = phaseName segment.phase
-    , detail = setsText segment atStart ++ [ roundsText atStart ] |> String.join " · "
+    , detail = setsText segment model ++ [ roundsText model ] |> String.join " · "
     , zero = moment zero
     , countsDown = countsDown
     }

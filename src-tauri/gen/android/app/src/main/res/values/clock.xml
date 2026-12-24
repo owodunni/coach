@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The palette of src/style.css. Deep in the dark too, so that white text stands out. -->
+<resources>
+    <color name="work">#1F6B4A</color>
+    <color name="rest">#1D4F91</color>
+    <color name="get_ready">#303030</color>
+</resources>

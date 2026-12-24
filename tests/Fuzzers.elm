@@ -1,4 +1,4 @@
-module Fuzzers exposing (attempt, format, prescription, workout, workouts)
+module Fuzzers exposing (attempt, filter, format, prescription, workout, workouts)
 
 import Exercises.Equipment as Equipment
 import Exercises.Exercise exposing (Exercise)
@@ -7,6 +7,7 @@ import NonEmpty exposing (NonEmpty)
 import Timer.Format exposing (Format(..))
 import Workouts.Attempt exposing (Attempt, Change(..))
 import Workouts.Block exposing (Block, Kind(..), MainBlock, MainKind(..))
+import Workouts.Filter exposing (Filter, TimeLimit(..))
 import Workouts.Prescription exposing (Prescription, Round)
 import Workouts.Set exposing (Load(..), Set, Target(..))
 import Workouts.Workout exposing (Company(..), Workout)
@@ -102,3 +103,15 @@ workouts : Fuzzer (List Workout)
 workouts =
     Fuzz.listOfLengthBetween 0 8 workout
         |> Fuzz.map (List.indexedMap (\index found -> { found | id = String.fromInt index }))
+
+
+filter : Fuzzer Filter
+filter =
+    Fuzz.map3 Filter
+        (Fuzz.oneOfValues [ AnyTime, Minutes 10, Minutes 20, Minutes 30 ])
+        (Equipment.all
+            |> List.map (\item -> Fuzz.maybe (Fuzz.constant item))
+            |> Fuzz.sequence
+            |> Fuzz.map (List.filterMap identity)
+        )
+        (Fuzz.oneOfValues [ Solo, WithPartner ])

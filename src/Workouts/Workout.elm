@@ -1,4 +1,4 @@
-module Workouts.Workout exposing (Company(..), Workout, blocks, describe, equipment, totalSeconds, uses)
+module Workouts.Workout exposing (Company(..), Workout, blocks, countName, describe, describeWithNeeds, equipment, exercises, totalSeconds, uses)
 
 import Exercises.Equipment as Equipment exposing (Equipment)
 import Exercises.Exercise exposing (Exercise)
@@ -6,7 +6,6 @@ import NonEmpty exposing (NonEmpty)
 import Timer.Format as Format
 import Workouts.Block as Block exposing (Block, Kind(..), MainBlock)
 import Workouts.Prescription as Prescription exposing (Prescription)
-import Workouts.Set exposing (Set)
 
 
 type alias Workout =
@@ -51,24 +50,24 @@ totalSeconds workout =
     prescriptions workout |> List.map (.format >> Format.totalSeconds) |> List.sum
 
 
+exercises : Workout -> List Exercise
+exercises workout =
+    prescriptions workout |> List.concatMap Prescription.allSets |> List.map .exercise
+
+
 equipment : Workout -> List Equipment
 equipment workout =
     let
         needed : List Equipment
         needed =
-            allSets workout |> List.concatMap (.exercise >> .equipment)
+            exercises workout |> List.concatMap .equipment
     in
     Equipment.all |> List.filter (\item -> List.member item needed)
 
 
 uses : Exercise -> Workout -> Bool
 uses { id } workout =
-    allSets workout |> List.any (\set -> set.exercise.id == id)
-
-
-allSets : Workout -> List Set
-allSets workout =
-    prescriptions workout |> List.concatMap Prescription.allSets
+    exercises workout |> List.any (\used -> used.id == id)
 
 
 describe : Workout -> String
@@ -81,3 +80,31 @@ describe workout =
             (NonEmpty.toList several |> List.map (.kind >> Block.kindName) |> String.join ", ")
                 ++ " · "
                 ++ Format.clockTime (totalSeconds workout)
+
+
+describeWithNeeds : Workout -> String
+describeWithNeeds workout =
+    (describe workout
+        :: List.map Equipment.name (equipment workout)
+        ++ (case workout.company of
+                Solo ->
+                    []
+
+                WithPartner ->
+                    [ "With a partner" ]
+           )
+    )
+        |> String.join " · "
+
+
+countName : Int -> String
+countName count =
+    case count of
+        0 ->
+            "No workouts"
+
+        1 ->
+            "1 workout"
+
+        _ ->
+            String.fromInt count ++ " workouts"

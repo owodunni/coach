@@ -1,4 +1,4 @@
-module UI.Button exposing (close, disabled, externalLink, icon, link, primary, secondary, text)
+module UI.Button exposing (close, disabled, externalLink, floating, icon, link, primary, quiet, secondary, secondaryIcon)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -16,16 +16,55 @@ secondary =
     button (Attr.class "material-control")
 
 
-{-| Only its label, for something small beside a text.
+{-| A small one that stands back, beside a title or a text.
 -}
-text : { label : String, onPress : msg } -> Html msg
-text { label, onPress } =
+quiet : { label : String, onPress : msg } -> Html msg
+quiet { label, onPress } =
     Html.button
         [ Attr.type_ "button"
-        , Attr.class "min-h-11 min-w-11 cursor-pointer rounded-button px-2 text-button text-accent"
+        , Attr.class "min-h-11 min-w-11 shrink-0 cursor-pointer rounded-button px-2 text-button text-accent"
         , Events.onClick onPress
         ]
         [ Html.text label ]
+
+
+{-| Beside a button or a field. The label is for screen readers.
+-}
+secondaryIcon : { label : String, icon : Html msg, onPress : msg } -> Html msg
+secondaryIcon options =
+    Html.button
+        [ Attr.type_ "button"
+        , Attr.attribute "aria-label" options.label
+        , Attr.class "flex size-control shrink-0 cursor-pointer items-center justify-center material-control rounded-button"
+        , Events.onClick options.onPress
+        ]
+        [ options.icon ]
+
+
+{-| Lies over the screen, with a count unless that is zero. The label is for screen readers.
+-}
+floating : { label : String, icon : Html msg, count : Int, onPress : msg } -> Html msg
+floating options =
+    Html.button
+        [ Attr.type_ "button"
+        , Attr.attribute "aria-label"
+            (if options.count == 0 then
+                options.label
+
+             else
+                options.label ++ ", " ++ String.fromInt options.count
+            )
+        , Attr.class "relative flex size-floating cursor-pointer items-center justify-center material-floating rounded-floating"
+        , Events.onClick options.onPress
+        ]
+        [ options.icon
+        , if options.count == 0 then
+            Html.text ""
+
+          else
+            Html.span [ Attr.class "absolute -top-1 -right-1 flex size-count items-center justify-center material-count rounded-count text-count" ]
+                [ Html.text (String.fromInt options.count) ]
+        ]
 
 
 {-| A cross. The label is for screen readers.

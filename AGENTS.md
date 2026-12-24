@@ -66,7 +66,8 @@ src/
   Main.elm          wires pages to the browser, and draws the tabs
   Route.elm         the screens and their addresses
   <Feature>/        one folder per feature, named after what it is about
-    Page.elm        its Model, Msg, update and view
+    Page.elm        its Model, Msg, update and view; a second screen with a Model of its
+                    own gets its own, such as Workouts/ListPage.elm
     <Concept>.elm   its rules, free of Html, Cmd and JSON
     Library.elm     the workouts, exercises or wiki articles the app comes with
   Library/          the Library tab: lists and searches the exercises and words
@@ -91,6 +92,8 @@ e2e/                what someone using the app sees, one spec per feature;
   other features, without cycles. No page uses another page: it links to it, or
   returns an effect. Only `Main` uses ports and the libraries, and hands pages
   the workouts, exercises and wiki links they show. A library may use another library.
+- What two pages share belongs to `Main`, which hands it to both: `Workouts.FilterSheet`
+  holds the filter for Today and for the list of workouts, and `Main` draws it over them.
 - A page's `update` returns its own `Effect`, not a `Cmd`; `Main` turns it into
   one. This lets tests see what a page asked for. A page without effects returns
   only its model, and one without state is only a view.

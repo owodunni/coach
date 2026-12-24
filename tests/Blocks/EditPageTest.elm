@@ -14,6 +14,8 @@ import Test.Html.Selector as Selector
 import Timer.Format as Format
 import Wiki.Links as Links
 import Workouts.Block exposing (Block)
+import Workouts.Prescription as Prescription
+import Workouts.Set as Set exposing (Load(..))
 
 
 suite : Test
@@ -34,6 +36,14 @@ suite =
                     |> Expect.all
                         [ .prescription >> .rounds >> NonEmpty.length >> Expect.equal 2
                         , roundsBeyondFormat >> Expect.equal 0
+                        ]
+        , Test.test "offers half kilos where dumbbells and plates come in them" <|
+            \() ->
+                Page.init { squats | prescription = Prescription.mapSets (Set.lifting (Kilograms { men = 20, women = 15 })) squats.prescription }
+                    |> view
+                    |> Expect.all
+                        [ Query.has [ Selector.tag "option", Selector.containing [ Selector.exactText "22.5" ] ]
+                        , Query.hasNot [ Selector.tag "option", Selector.containing [ Selector.exactText "23.5" ] ]
                         ]
         , Test.test "cannot be saved without a name" <|
             \() ->

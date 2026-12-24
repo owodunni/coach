@@ -123,7 +123,7 @@ encodeLoad : Load -> Value
 encodeLoad load =
     case load of
         Kilograms { men, women } ->
-            encodeVariant "kilograms" [ ( "men", Encode.int men ), ( "women", Encode.int women ) ]
+            encodeVariant "kilograms" [ ( "men", Encode.float men ), ( "women", Encode.float women ) ]
 
         Heavy ->
             encodeVariant "heavy" []
@@ -258,7 +258,7 @@ loadDecoder =
         (\load ->
             case load of
                 "kilograms" ->
-                    Just (Decode.map2 (\men women -> Kilograms { men = men, women = women }) (Decode.field "men" (from1To 500)) (Decode.field "women" (from1To 500)))
+                    Just (Decode.map2 (\men women -> Kilograms { men = men, women = women }) (Decode.field "men" kilograms) (Decode.field "women" kilograms))
 
                 "heavy" ->
                     Just (Decode.succeed Heavy)
@@ -300,6 +300,21 @@ from1To highest =
 
                 else
                     Decode.fail ("Expecting a number from 1 to " ++ String.fromInt highest ++ ".")
+            )
+
+
+{-| In half kilos: the smallest plates are 1.25 kg, and there is one on each side.
+-}
+kilograms : Decoder Float
+kilograms =
+    Decode.float
+        |> Decode.andThen
+            (\number ->
+                if number >= 1 && number <= 500 && toFloat (round (number * 2)) == number * 2 then
+                    Decode.succeed number
+
+                else
+                    Decode.fail "Expecting a load from 1 to 500 kg, in whole or half kilos."
             )
 
 

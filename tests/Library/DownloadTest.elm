@@ -96,7 +96,22 @@ suite =
                     |> Result.andThen read
                     |> Result.map (.problems >> List.map .id >> List.member "cindy")
                     |> Expect.equal (Ok True)
+        , Test.test "reads a load in whole and half kilos, and nothing between or beyond" <|
+            \() ->
+                [ "22.5", "43", "1", "500", "22.3", "0.5", "500.5" ]
+                    |> List.map canReadFranAt
+                    |> Expect.equal [ True, True, True, True, False, False, False ]
         ]
+
+
+canReadFranAt : String -> Bool
+canReadFranAt kilograms =
+    Encode.encode 0 (sent { equipment = Equipment.all, exercises = Exercises.Library.all, blocks = Workouts.Library.blocks, workouts = Workouts.Library.all })
+        |> String.replace "\"men\":43" ("\"men\":" ++ kilograms)
+        |> Decode.decodeString Decode.value
+        |> Result.andThen read
+        |> Result.map (.problems >> List.map .id >> List.member "fran" >> not)
+        |> Result.withDefault False
 
 
 read : Value -> Result Decode.Error Read

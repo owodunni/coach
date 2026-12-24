@@ -115,7 +115,7 @@ set someExercise =
             , Fuzz.constant AsManyAsYouCan
             ]
         )
-        (Fuzz.maybe (Fuzz.oneOfValues [ Heavy, Kilograms { men = 43, women = 30 } ]))
+        (Fuzz.maybe (Fuzz.oneOfValues [ Heavy, Kilograms { men = 43, women = 30 }, Kilograms { men = 22.5, women = 15 } ]))
         someExercise
         (Fuzz.maybe (Fuzz.oneOfValues [ "slow", "shared" ]))
 

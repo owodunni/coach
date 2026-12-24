@@ -1,53 +1,121 @@
 import { zValidator } from "@hono/zod-validator";
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { etag, RETAINED_304_HEADERS } from "hono/etag";
-import { authenticate } from "../keys/authenticate.ts";
-import type { Environment } from "../environment.ts";
-import { itemAddress, itemsAddress } from "./requests.ts";
+import { z } from "zod";
+import type { Environment } from "../api.ts";
+import { mayDelete, mayWrite } from "../keys.ts";
+import { problem } from "../problem.ts";
+import { type Collection, companies, type Draft, kinds } from "./logic.ts";
 
-const itemsPath = "/:collection{exercises|blocks|workouts}";
+const texts = z.array(z.string());
+const item = { name: z.string(), retired: z.boolean().default(false) };
 
-/** Everyone can read the library, and only a key its history. */
+/** What is in a prescription, and whether the ids exist, is for `src/Library/Check.elm`. */
+const exercise = z.strictObject({
+  ...item,
+  equipment: texts,
+  summary: z.string(),
+  steps: texts,
+  skills: texts,
+  scalings: texts,
+  substitutes: texts,
+});
+const block = z.strictObject({
+  ...item,
+  kind: z.enum(kinds),
+  company: z.enum(companies),
+  prescription: z.record(z.string(), z.unknown()),
+  pairings: texts,
+});
+const workout = z.strictObject({ ...item, blocks: texts });
+
+/** The app has a page at `/workouts/new`, and names what its user makes `own-1`. */
+const address = z.object({
+  id: z
+    .string()
+    .max(60)
+    .regex(
+      /^(?!new$|own-)[a-z0-9]+(-[a-z0-9]+)*$/,
+      "An id is lower-case words with dashes. “new” and “own-…” are taken.",
+    ),
+});
+
+function refuseInvalid(
+  result: { success: true } | { success: false; error: z.core.$ZodError },
+  c: Context,
+): Response | undefined {
+  if (result.success) {
+    return undefined;
+  }
+  // Hono does not read a body that does not say it is JSON.
+  if (c.req.header("Content-Type")?.includes("json") !== true) {
+    return problem(
+      c,
+      415,
+      "not-json",
+      "Send “Content-Type: application/json”.",
+    );
+  }
+  const detail = result.error.issues.map(({ path, message }) =>
+    [...path, message].join(": "),
+  );
+  return problem(c, 422, "invalid", detail.join("\n"));
+}
+
+/** The same for each, so that whoever knows one knows them all. */
+function itemRoutes<C extends Collection>(
+  collection: C,
+  draft: z.ZodType<Draft<C>>,
+): Hono<Environment> {
+  const routes = new Hono<Environment>();
+  routes
+    .get("/", async (c) =>
+      c.json({ [collection]: (await c.var.library.all())[collection] }),
+    )
+    .get("/:id", async (c) =>
+      c.json(await c.var.library.find(collection, c.req.param("id"))),
+    )
+    .put(
+      "/:id",
+      mayWrite,
+      bodyLimit({
+        maxSize: 64 * 1024,
+        onError: (c) => problem(c, 413, "too-long", "The most is 64 KiB."),
+      }),
+      zValidator("param", address, refuseInvalid),
+      zValidator("json", draft, refuseInvalid),
+      async (c) => {
+        const { item, isNew } = await c.var.library.save(
+          collection,
+          c.req.valid("param").id,
+          c.req.valid("json"),
+        );
+        return c.json(item, isNew ? 201 : 200);
+      },
+    )
+    .delete("/:id", mayWrite, mayDelete, async (c) => {
+      await c.var.library.delete(collection, c.req.param("id"));
+      return c.body(null, 204);
+    });
+  return routes;
+}
+
+/** Everyone can read the library. A key can add and change, and some can delete. */
 export const libraryRoutes = new Hono<Environment>()
+  .use(cors({ allowMethods: ["GET"] }))
   .get(
     "/library",
-    cors(),
     etag({
       retainedHeaders: [...RETAINED_304_HEADERS, "Access-Control-Allow-Origin"],
     }),
-    async (c) => {
-      const library = await c.env.library.library();
-      return c.json(library, 200, {
-        ETag: `"${String(library.publication)}"`,
-        // Ask every time, but download only what is new.
+    async (c) =>
+      // Ask every time, but download only what is new.
+      c.json(await c.var.library.all(), 200, {
         "Cache-Control": "public, no-cache",
-      });
-    },
+      }),
   )
-  .get(itemsPath, cors(), zValidator("param", itemsAddress), async (c) => {
-    const { collection } = c.req.valid("param");
-    const library = await c.env.library.library();
-    return c.json({ [collection]: library[collection] });
-  })
-  .get(
-    `${itemsPath}/:id`,
-    cors(),
-    zValidator("param", itemAddress),
-    async (c) => {
-      const { collection, id } = c.req.valid("param");
-      const [newest] = await c.env.library.versions(collection, id);
-      return c.json(newest);
-    },
-  )
-  .get(
-    `${itemsPath}/:id/versions`,
-    authenticate,
-    zValidator("param", itemAddress),
-    async (c) => {
-      const { collection, id } = c.req.valid("param");
-      return c.json({
-        versions: await c.env.library.versions(collection, id),
-      });
-    },
-  );
+  .route("/exercises", itemRoutes("exercises", exercise))
+  .route("/blocks", itemRoutes("blocks", block))
+  .route("/workouts", itemRoutes("workouts", workout));

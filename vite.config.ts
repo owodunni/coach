@@ -8,8 +8,8 @@ import elm from "vite-plugin-elm";
 import {
   branchBeingBuilt,
   previewBeingBuilt,
-} from "./.cloudflare/preview-name.ts";
-import { signedBuild } from "./.cloudflare/signed-build.ts";
+} from "./server/deploy/preview-name.ts";
+import { signedBuild } from "./server/deploy/signed-build.ts";
 
 // Set by `tauri android dev` so that a phone can reach this computer.
 const tauriDevHost = process.env["TAURI_DEV_HOST"];

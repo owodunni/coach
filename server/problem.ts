@@ -1,15 +1,13 @@
 import type { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
-import { type Reason, Refusal } from "./refusal.ts";
+import { Refusal } from "./library/logic.ts";
 
-const statuses: Record<Reason, ContentfulStatusCode> = {
+const statuses: Record<Refusal["reason"], ContentfulStatusCode> = {
   "not-found": 404,
-  "already-reversed": 409,
-  "version-conflict": 409,
-  "invalid-publication": 422,
-  "idempotency-key-reused": 422,
-  "daily-limit-reached": 429,
+  "in-use": 409,
+  outdated: 409,
+  unreadable: 422,
 };
 
 /** What went wrong, as RFC 9457 describes it. */
@@ -18,7 +16,6 @@ export function problem(
   status: ContentfulStatusCode,
   type: string,
   detail: string,
-  headers: Record<string, string> = {},
 ): Response {
   return c.body(
     JSON.stringify({
@@ -28,19 +25,13 @@ export function problem(
       detail,
     }),
     status,
-    { "Content-Type": "application/problem+json", ...headers },
+    { "Content-Type": "application/problem+json" },
   );
 }
 
 export function problemFrom(error: Error, c: Context): Response {
   if (error instanceof Refusal) {
-    return problem(
-      c,
-      statuses[error.reason],
-      error.reason,
-      error.message,
-      error.reason === "daily-limit-reached" ? { "Retry-After": "3600" } : {},
-    );
+    return problem(c, statuses[error.reason], error.reason, error.message);
   }
   if (error instanceof HTTPException) {
     // Only what Hono finds wrong with a body comes without a response of ours.

@@ -81,8 +81,8 @@ src/
   style.css         the design system
 src-tauri/src/      the Android shell; builds.rs picks the web app to run
 server/             the Worker with the library, and the migrations of its database
-  <feature>/        routes.ts, logic.ts and repository.ts, each a layer
-.cloudflare/        deploys, names previews, and signs the web build for the app
+  library/          routes.ts, logic.ts and repository.ts, each a layer
+  deploy/           deploys, names previews, and signs the web build for the app
 tests/              mirrors src/: src/A/B.elm is tested by tests/A/BTest.elm;
                     UI/ is tested through the pages that use it
 tla/                checks and formats the TLA+ specs, which sit beside the code they
@@ -110,7 +110,7 @@ e2e/                what someone using the app sees, one spec per feature;
 - The clock runs one attempt at a time. When the athlete ends a round, the
   `Clock.Timeline` is cut there.
 - `NonEmpty` is for lists that make no sense when empty, such as the sets of a round.
-- To add to the library, publish (`docs/server.md`). `Workouts/Library.elm` and
+- To add to the library, send it to the server (`docs/server.md`). `Workouts/Library.elm` and
   `Exercises/Library.elm` are what a new install starts with. When you change those, add a new exercise or piece of equipment to the `all`
   list beside it too; the compiler finds the rest, also for a new format or kind
   of block.
@@ -123,10 +123,9 @@ e2e/                what someone using the app sees, one spec per feature;
 - The library in the database has to stay readable: when `Workouts/Json.elm` or
   `Exercises/Json.elm` changes, read the old form too. Released apps read what is
   published, and your own workouts are saved in it.
-- The server only adds. Never write code or a migration that changes or deletes what is
-  published.
-- The server is grouped by feature too. In a feature, `routes.ts` asks `logic.ts`, and
-  that asks `repository.ts`; a lint rule keeps it so. Use what Hono comes with before you
+- The server's tables are our words: one for exercises, one for blocks, one for workouts.
+  `routes.ts` asks `logic.ts`, and that asks `repository.ts`; a lint rule keeps it so.
+  Keep what only one file uses in that file. Use what Hono comes with before you
   write middleware, Zod for what a request must look like, and Drizzle for every query.
   To change a table, change `server/schema.ts` and run `pnpm run migration:new`. A push
   applies it, so never change a migration that was pushed.
@@ -152,7 +151,7 @@ e2e/                what someone using the app sees, one spec per feature;
 
 - Every new behaviour gets a test: `tests/` (elm-test) for logic and views,
   `e2e/` (Playwright) for what someone using the app sees, a `tests` module
-  beside the code for Rust, `*.test.ts` beside it in `.cloudflare/` and `server/`, and
+  beside the code for Rust, `*.test.ts` beside it in `server/`, and
   `review/tests/` for our own lint rules.
 - Write a property (`Test.fuzz`) when a rule needs no particular input: round
   trips, order not mattering, nothing lost, a rule that holds after any run of

@@ -1,11 +1,6 @@
 // Deploys the build of main or of a branch, after bringing its database up to date.
 // Run by Cloudflare, which does not wait for the checks on GitHub.
 import { execFileSync } from "node:child_process";
-import {
-  changes,
-  migrationsFolder,
-  readMigrations,
-} from "../server/migrations.ts";
 import { previewBeingBuilt } from "./preview-name.ts";
 
 interface Database {
@@ -27,21 +22,11 @@ function findDatabase(name: string): Database | undefined {
   return found.find((database) => database.name === name);
 }
 
-function refuseChanges(): void {
-  for (const { name, sql } of readMigrations(migrationsFolder)) {
-    const refused = changes(sql);
-    if (refused.length > 0) {
-      throw new Error(`${name} does more than add:\n${refused.join("\n")}`);
-    }
-  }
-}
-
 function applyMigrations(database: Database): void {
-  refuseChanges();
   cf(
     ...["d1", "migrations", "apply", database.uuid],
-    ...["--dir", migrationsFolder],
-    ...["--pattern", `${migrationsFolder}/*/migration.sql`],
+    ...["--dir", "server/migrations"],
+    ...["--pattern", "server/migrations/*/migration.sql"],
   );
   // For cloudflare.config.ts, because a preview does not find its database by name.
   process.env["LIBRARY_DATABASE_ID"] = database.uuid;

@@ -21,7 +21,7 @@ not to decorate it.
 1. **Write down the promises first**, in plain words, with the user if they are not
    clear: "a build that does not start is never shown twice".
 2. **Read the code**, if there is any. Model what it does, not what it should do.
-3. **Write `<Name>.tla`** and `<Name>.cfg` in the feature's folder in `src/`, beside the
+3. **Write `<Name>.tla`** and `<Name>.cfg` in the feature's folder, beside the
    code it models. Start from `src/Builds/Updates.tla`. A second configuration is
    `<Name>.<variant>.cfg`. Point to the spec from every file it models, also in Rust:
    nobody who edits those will look for it.

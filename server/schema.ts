@@ -1,78 +1,62 @@
-import { type SQL, sql } from "drizzle-orm";
-import {
-  type AnySQLiteColumn,
-  check,
-  index,
-  integer,
-  sqliteTable,
-  text,
-  unique,
-} from "drizzle-orm/sqlite-core";
+import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
-/** In this order, because each is made of the one before. */
-export const collections = ["exercises", "blocks", "workouts"] as const;
-export type Collection = (typeof collections)[number];
+/** `src/Wiki/Glossary.elm` says what the words in here mean. */
+export const kinds = ["warmUp", "skill", "strength", "metcon"] as const;
+export const companies = ["solo", "withPartner"] as const;
 
-const statuses = ["active", "retired"] as const;
-export type Status = (typeof statuses)[number];
+/** What every exercise, block and workout has. */
+const item = {
+  /** The order they were added in, which the workout of the day follows. */
+  position: integer("position").primaryKey(),
+  id: text("id").notNull().unique(),
+  name: text("name").notNull(),
+  /** No longer offered, but still there for what uses it, also on someone's phone. */
+  retired: integer("retired", { mode: "boolean" }).notNull().default(false),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+};
 
-/** Written out, because a table cannot be made with parameters. */
-function oneOf(column: AnySQLiteColumn, values: readonly string[]): SQL {
-  const list = values.map((value) => `'${value}'`).join(", ");
-  return sql`${column} IN (${sql.raw(list)})`;
-}
+export const exercises = sqliteTable("exercises", {
+  ...item,
+  equipment: text("equipment", { mode: "json" }).$type<string[]>().notNull(),
+  summary: text("summary").notNull(),
+  steps: text("steps", { mode: "json" }).$type<string[]>().notNull(),
+  /** Ids of exercises. */
+  skills: text("skills", { mode: "json" }).$type<string[]>().notNull(),
+  scalings: text("scalings", { mode: "json" }).$type<string[]>().notNull(),
+  /** Ids of exercises. */
+  substitutes: text("substitutes", { mode: "json" })
+    .$type<string[]>()
+    .notNull(),
+});
 
-/**
- * A ledger: what is written here stays. A correction is a new version, never a change.
- * The triggers that keep it so are only in `server/migrations/`, because Drizzle has no
- * word for them.
- */
-export const publications = sqliteTable(
-  "publications",
-  {
-    position: integer("position").primaryKey({ autoIncrement: true }),
-    id: text("id").notNull().unique(),
-    publishedAt: text("published_at").notNull(),
-    publishedBy: text("published_by").notNull(),
-    description: text("description").notNull(),
-    reverses: text("reverses")
-      .unique()
-      .references((): AnySQLiteColumn => publications.id),
-    idempotencyKey: text("idempotency_key").notNull(),
-    fingerprint: text("fingerprint").notNull(),
-  },
-  (table) => [
-    unique().on(table.publishedBy, table.idempotencyKey),
-    index("publications_by_day").on(table.publishedBy, table.publishedAt),
-  ],
-);
+export const blocks = sqliteTable("blocks", {
+  ...item,
+  kind: text("kind", { enum: kinds }).notNull(),
+  company: text("company", { enum: companies }).notNull(),
+  /** The format and the sets of each round, as `src/Workouts/Json.elm` writes them. */
+  prescription: text("prescription", { mode: "json" })
+    .$type<unknown>()
+    .notNull(),
+  /** Ids of the blocks it goes well with. */
+  pairings: text("pairings", { mode: "json" }).$type<string[]>().notNull(),
+});
 
-export const versions = sqliteTable(
-  "versions",
-  {
-    position: integer("position").primaryKey({ autoIncrement: true }),
-    publication: text("publication")
-      .notNull()
-      .references(() => publications.id),
-    collection: text("collection", { enum: collections }).notNull(),
-    id: text("id").notNull(),
-    version: integer("version").notNull(),
-    status: text("status", { enum: statuses }).notNull(),
-    content: text("content", { mode: "json" }).$type<unknown>().notNull(),
-  },
-  (table) => [
-    unique().on(table.collection, table.id, table.version),
-    index("versions_by_publication").on(table.publication),
-    check("a_known_collection", oneOf(table.collection, collections)),
-    check("a_known_status", oneOf(table.status, statuses)),
-    check("content_is_json", sql`json_valid(${table.content})`),
-  ],
-);
+export const workouts = sqliteTable("workouts", {
+  ...item,
+  /** Ids of blocks, in the order you do them. */
+  blocks: text("blocks", { mode: "json" }).$type<string[]>().notNull(),
+});
 
-/** Only the hash of each key, so that a copy of the database opens nothing. */
-export const keys = sqliteTable("keys", {
+/** One row, which every write raises: `library/Library.tla` says why. */
+export const revision = sqliteTable("revision", {
+  number: integer("number").notNull(),
+});
+
+/** Every key can add and change. Only the hash, so that a copy of this opens nothing. */
+export const apiKeys = sqliteTable("api_keys", {
   name: text("name").primaryKey(),
   hash: text("hash").notNull().unique(),
+  mayDelete: integer("may_delete", { mode: "boolean" }).notNull(),
   createdAt: text("created_at").notNull(),
-  revokedAt: text("revoked_at"),
 });

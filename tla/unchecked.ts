@@ -96,7 +96,7 @@ export function uncheckedDefinitions(files: Files): string[] {
 }
 
 if (import.meta.main) {
-  const paths = globSync("{src,src-tauri/src}/**/*.{tla,cfg}").sort();
+  const paths = globSync("{src,src-tauri/src,server}/**/*.{tla,cfg}").sort();
   const unchecked = [...new Set(paths.map(dirname))].flatMap((folder) =>
     uncheckedDefinitions(
       Object.fromEntries(

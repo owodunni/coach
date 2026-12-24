@@ -1,4 +1,4 @@
-//! A whole web app in one signed file, made by `.cloudflare/signed-build.ts`.
+//! A whole web app in one signed file, made by `server/deploy/signed-build.ts`.
 //!
 //! Tauri signs its own updates with minisign, a small tool for signing files, and
 //! so does this. The app holds only the public keys. They can check a signature,

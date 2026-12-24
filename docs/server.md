@@ -3,28 +3,19 @@
 One Cloudflare Worker, `coach`, described in `cloudflare.config.ts`. It serves the
 web app at `coach.jardoole.xyz`, and the [library](#the-library) under `/v1`. The code
 is in `server/`, with [Hono](https://hono.dev), [Zod](https://zod.dev) and
-[Drizzle](https://orm.drizzle.team). Like the app, it has a folder for each feature:
+[Drizzle](https://orm.drizzle.team).
 
-| Folder                 | About                                                      |
-| ---------------------- | ---------------------------------------------------------- |
-| `server/library/`      | The exercises, blocks and workouts, and whether they work  |
-| `server/publications/` | The ledger: publishing, reversing, and what one key may do |
-| `server/keys/`         | Who may publish                                            |
+| File                           | Does                                                         |
+| ------------------------------ | ------------------------------------------------------------ |
+| `server/schema.ts`             | The tables. Drizzle writes the [migrations](#change-a-table) |
+| `server/library/routes.ts`     | Addresses, and what a request must look like                 |
+| `server/library/logic.ts`      | The rules. Knows nothing of HTTP or SQL                      |
+| `server/library/repository.ts` | The queries                                                  |
+| `server/keys.ts`               | What a key may do                                            |
+| `server/deploy/`               | Deploys, names previews, and signs the web build for the app |
 
-In a folder, each layer is a file that asks only the one below:
-
-| File            | Does                                                           |
-| --------------- | -------------------------------------------------------------- |
-| `routes.ts`     | Addresses and headers. `requests.ts` says what a request holds |
-| `logic.ts`      | The rules. Knows nothing of HTTP or SQL                        |
-| `repository.ts` | The queries                                                    |
-
-`keys/` has no routes of its own: `authenticate.ts` guards those of the others. `api.ts`
-and `services.ts` put the features together. `schema.ts` describes the tables, which
-refer to each other, and Drizzle writes the [migrations](#change-a-table) from it.
-
-The web app downloads the library with Hono's client, which gets the address from the
-type of the routes. What comes back is read by Elm, which cannot use TypeScript's types.
+Each layer of the library asks only the one below. `cf` writes its own files to
+`.cloudflare/`, and nothing of ours is there.
 
 ## Deploys
 
@@ -35,7 +26,7 @@ Cloudflare builds every push itself, through its connection to GitHub.
 | main        | `pnpm run deploy`         | `coach.jardoole.xyz`           |
 | `fix-timer` | `pnpm run deploy:preview` | `fix-timer.coach.jardoole.xyz` |
 
-Both first bring the database [up to date](#change-a-table) (`.cloudflare/deploy.ts`).
+Both first bring the database [up to date](#change-a-table) (`server/deploy/deploy.ts`).
 
 Each address also has two files for the app:
 
@@ -89,79 +80,55 @@ The dashboard cannot give production and previews different values.
 ## The library
 
 The exercises, blocks and workouts that everyone gets are in D1, Cloudflare's SQLite.
-Anyone can read them. Publishing needs a key, and is mostly done by Claude Code, with
+Anyone can read them. Changing them needs a key, and is mostly done by Claude Code, with
 the skill in `.claude/skills/publish/`.
 
-### A ledger
+There is a table for each: `exercises`, `blocks` and `workouts`. A row is one of them, with
+its fields as columns under our own words. A block names its exercises by their id, and a
+workout its blocks. The server sends a row as it is.
 
-It works like a bank's books: you never edit a balance, you post a transaction. The
-only way to change the library is to add a **publication**. It adds a new version of
-each item it is about, and the old versions stay. A mistake is undone by a
-**reversal**, which is a publication too.
-
-| Request                                | Key | Does                                                  |
-| -------------------------------------- | --- | ----------------------------------------------------- |
-| `GET /v1/library`                      |     | Everything, in its newest version. What the app reads |
-| `GET /v1/workouts`                     |     | One collection. Also `exercises` and `blocks`         |
-| `GET /v1/workouts/{id}`                |     | The newest version of one item                        |
-| `GET /v1/workouts/{id}/versions`       | yes | Every version, newest first                           |
-| `GET /v1/publications`                 | yes | The ledger, 20 at a time, newest first                |
-| `POST /v1/publications`                | yes | Publishes                                             |
-| `GET /v1/publications/{id}`            | yes | One publication                                       |
-| `POST /v1/publications/{id}/reversals` | yes | Puts back what it replaced                            |
-
-There is no `PUT`, `PATCH` or `DELETE`.
+| Request                 | Key          | Does                                                  |
+| ----------------------- | ------------ | ----------------------------------------------------- |
+| `GET /v1/library`       |              | Everything. What the app reads                        |
+| `GET /v1/workouts`      |              | All of one table. Also `exercises` and `blocks`       |
+| `GET /v1/workouts/{id}` |              | One item                                              |
+| `PUT /v1/workouts/{id}` | any          | Adds it (201), or replaces the whole of it (200)      |
+| `DELETE` the same       | `may_delete` | Deletes it (204), unless something else uses it (409) |
 
 ```http
-POST /v1/publications
+PUT /v1/workouts/heavy-only
 Authorization: Bearer coach_…
 Content-Type: application/json
-Idempotency-Key: 5f0c2f6e-3a52-4d0b-9f43-0b7a3c1f7a55
 
-{
-  "description": "A short strength workout",
-  "entries": [
-    {
-      "collection": "workouts",
-      "id": "heavy-only",
-      "replaces": null,
-      "status": "active",
-      "content": {
-        "id": "heavy-only",
-        "name": "Heavy only",
-        "blocks": ["hinge-practice", "heavy-deadlifts"]
-      }
-    }
-  ]
-}
+{ "name": "Heavy only", "blocks": ["hinge-practice", "heavy-deadlifts"] }
 ```
 
-- **All of it or nothing.** A new exercise, a block with it and a workout with that
-  block go in one publication, of at most 50 entries.
-- **`replaces`** is the version you changed, or null for something new. If someone else
-  was first, the answer is 409: read it again.
-- **`Idempotency-Key`** makes it safe to try again. The same key and body publish once,
-  and the second answer has `Idempotency-Replayed: true`.
-- **To retire** an item, send `"status": "retired"` without a `content`. The app stops
-  offering it, and still has it for whatever uses it.
+- **One at a time, in order:** a new exercise, then a block with it, then a workout with
+  that block. To delete, go the other way.
+- **To stop offering an item**, `PUT` it with `"retired": true`. It is still there for
+  whatever uses it. Prefer this to deleting: the server cannot see who has the item in a
+  workout of their own, and without it that workout is gone from their screen.
+- **The Worker reads the library with the app's own Elm code** (`src/Library/Check.elm`)
+  before it writes, and refuses a change that the app could not read or run.
+- **Of two changes at the same moment**, one gets a 409: send it again. Each was checked
+  against a library without the other, and together they could break it.
+  `server/library/Library.tla` shows how.
 - **Errors** are `application/problem+json` ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)).
   Go by the `type`, and read the `detail`.
-- **The Worker reads every publication with the app's own Elm code**
-  (`src/Library/Check.elm`), and refuses what the app could not read or run.
 
 ### When a key leaks
 
-Whoever has it can add publications, up to 200 entries a day, until you revoke it. They
-cannot change or delete anything: the Worker has no code for it, and triggers in the
-database refuse it. Revoke the key, and reverse what it published:
+Whoever has a key can add and change anything, and with one that may delete, delete it too.
+Give what does not need to delete a key that cannot. Take the key away:
 
 ```sql
-UPDATE keys SET revoked_at = datetime('now') WHERE name = 'claude-code'
+DELETE FROM api_keys WHERE name = 'claude-code'
 ```
 
-A key says who published. The database has only its hash. This does not protect against
-a leaked Cloudflare token, which can delete the database itself. D1's Time Travel can
-bring back an earlier state, but not a deleted database.
+Then put the database back with [D1's Time
+Travel](https://developers.cloudflare.com/d1/reference/time-travel/), which keeps every
+minute of the last 7 days on the free plan. Take the key away again after that, because it
+comes back too. The database has only the hash of a key.
 
 ### Set it up
 
@@ -176,7 +143,8 @@ The next deploy finds it by its name and fills it. Then make a key, and run the 
 this prints:
 
 ```sh
-pnpm run key:new claude-code
+pnpm run key:new claude-code           # can add and change
+pnpm run key:new owner --may-delete    # can delete too
 ```
 
 Give the key to Claude Code as a network secret for the host, never in a chat.
@@ -189,16 +157,12 @@ That is also how `pnpm run dev` starts.
 
 1. Change `server/schema.ts`.
 2. `pnpm run migration:new --name <what-it-adds>` writes the SQL to `server/migrations/`.
-   For what Drizzle has no word for, such as a trigger, add `--custom` and write it
-   yourself.
+   For what Drizzle cannot write, such as new rows, add `--custom` and write it yourself.
 3. Push. The deploy applies the migration just before the code that needs it: a push to
    a branch in the database that all previews share, and main in the real one.
 
-The checks fail when the schema has something that no migration makes, and when a
-migration does more than add. The deploy refuses the second too, because Cloudflare does
-not wait for the checks. For some changes, such as a new check on a column, Drizzle copies
-a table and drops the old one. That passes by the triggers and removes them, so find a way
-that adds: a new column or a new table.
+The checks fail when the schema has something that no migration makes. Read the SQL before
+you push it: Cloudflare does not wait for the checks, and a migration can drop a column.
 
 A migration is applied once, so never change one that you pushed: add another. The old
 code runs until the deploy is done, so it has to work with the new tables: give a new
@@ -227,7 +191,7 @@ Your own ids start with `own-`, and the server refuses those.
 
 Checked in December 2026. The free plan allows 100,000 requests a day, and 10 ms of CPU
 for each. When nothing changed, the answer to a download is a 304 without the library.
-Publishing runs the Elm check on the whole library, and is the first to outgrow this.
+A change runs the Elm check on the whole library, and is the first to outgrow this.
 
 Workouts from a box are published to everyone. Ask the box first, and write them in our
 own words.

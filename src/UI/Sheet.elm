@@ -11,7 +11,8 @@ closes it. The `corner` is for one small thing beside the title, and the `action
 bottom. Both stay in sight when the content is long and scrolls between them.
 
 A swipe is ordinary scrolling: the sheet lies below an empty button as high as the screen, and snaps
-either open or out of sight. `flex-col-reverse` makes the scrolling start at the bottom, where the
+either open or out of sight. It comes back unless you pull it down a third of the way
+(`snap-start-from-a-third`). `flex-col-reverse` makes the scrolling start at the bottom, where the
 sheet is. Long content scrolls by itself. The browser keeps a swipe with what it scrolled first, so one
 that scrolls the content back to its top does not close the sheet, and one that starts there does. The
 sheet closes at nine tenths of the way, because the scrolling can stop just short of the end.
@@ -40,7 +41,7 @@ view { title, corner, action, onClose } content =
         , Html.button
             [ Attr.type_ "button"
             , Attr.attribute "aria-label" "Close"
-            , Attr.class "h-full w-full shrink-0 cursor-pointer snap-start"
+            , Attr.class "h-full w-full shrink-0 cursor-pointer snap-start-from-a-third"
             , Events.onClick onClose
             ]
             []

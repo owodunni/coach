@@ -124,7 +124,7 @@ test("closes when you swipe it down", async ({ page }) => {
   await expect(show).toBeInViewport({ ratio: 1 });
 });
 
-test("comes back when you hardly move it", async ({ page }) => {
+test("comes back when you swipe fast but not far", async ({ page }) => {
   await page.goto("/");
   await openFilters(page);
   const sheet = page.getByRole("dialog");
@@ -134,7 +134,7 @@ test("comes back when you hardly move it", async ({ page }) => {
       element.dataset["moved"] = "yes";
     });
   });
-  await swipe(page, titleOf(sheet), { distance: 60, seconds: 2 });
+  await swipe(page, titleOf(sheet), { distance: 120, seconds: 0.1 });
   await expect(sheet).toHaveAttribute("data-moved", "yes");
   await expect.poll(() => sheet.boundingBox()).toEqual(start);
 });

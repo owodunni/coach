@@ -53,7 +53,7 @@ not to decorate it.
 - Give crashes, lost messages and impatient people actions of their own.
 - Keep it small: 2 or 3 builds, phones or messages find nearly every mistake. If TLC
   takes more than some seconds, make the model smaller before you make it cleverer.
-- Say when a promise needs an assumption, and make it a constant, as `Hurried` is. Then
+- Say when a promise needs an assumption, and make it a constant, as `EarlyCloses` is. Then
   one configuration shows what holds with it, and another what holds without.
 - Safety ("never") goes in `INVARIANTS`, or as `[][...]_vars` in `PROPERTIES`. Liveness
   ("in the end", `~>` or `<>`) goes in `PROPERTIES` and needs fairness: `WF_vars` for a

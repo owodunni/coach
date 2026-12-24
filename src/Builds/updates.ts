@@ -77,30 +77,31 @@ export function keepUpToDate(ports: Ports): void {
 }
 
 async function start(ports: Ports): Promise<void> {
+  // Taps and links wait for this: replacing the page before its start is confirmed
+  // would confirm or undo the wrong build.
+  const confirmed: Promise<Status> = confirmStarted((link) => {
+    void confirmed.then(() => openLink(ports, link));
+  });
   ports.closePreview.subscribe(() => {
-    void showInstalledBuild();
+    void confirmed.then(() => replacePage(showInstalled));
   });
   ports.openPreview.subscribe((preview) => {
-    void openPreview(ports, preview);
+    void confirmed.then(() => openPreview(ports, preview));
   });
   ports.forgetPreview.subscribe((preview) => {
     saveOpenedPreviews(openedPreviews().filter((opened) => opened !== preview));
     void tellRunningBuilds(ports);
   });
-  await onOpenUrl((links) => {
-    void openLink(ports, links[0]);
-  });
-  const status = await invoke<Status>("build_status");
-
-  // Only now, so that a build that does not get this far is undone.
-  await invoke("confirm_started");
+  const status = await confirmed;
 
   const apkPreview = status.apk.preview;
   if (apkPreview !== null) {
     ports.acceptUpdate.subscribe(() => {
       void openBuild(ports, apkPreview, async (signed) => {
-        await invoke("install_update", { signed });
-        await showInstalledBuild();
+        await replacePage(async () => {
+          await invoke("install_update", { signed });
+          await showInstalled();
+        });
       });
     });
   }
@@ -121,6 +122,18 @@ async function start(ports: Ports): Promise<void> {
   }
 }
 
+async function confirmStarted(
+  onLink: (link: string | undefined) => void,
+): Promise<Status> {
+  await onOpenUrl((links) => {
+    onLink(links[0]);
+  });
+  const status = await invoke<Status>("build_status");
+  // Only now, so that a build that does not get this far is undone.
+  await invoke("confirm_started");
+  return status;
+}
+
 async function openLink(ports: Ports, link: string | undefined): Promise<void> {
   // Any web page can open such a link, so it can only name a preview.
   const preview = /^coach:\/\/preview\/([a-z0-9-]{1,40})$/.exec(
@@ -135,9 +148,10 @@ async function openLink(ports: Ports, link: string | undefined): Promise<void> {
 
 async function openPreview(ports: Ports, preview: string): Promise<void> {
   await openBuild(ports, preview, async (signed) => {
-    await invoke("start_preview", { signed });
-    rememberPreview(preview);
-    reload();
+    await replacePage(async () => {
+      await invoke("start_preview", { signed });
+      rememberPreview(preview);
+    });
   });
 }
 
@@ -232,11 +246,26 @@ async function download(address: string, file: string): Promise<Response> {
   return response;
 }
 
-async function showInstalledBuild(): Promise<void> {
+async function showInstalled(): Promise<void> {
   await invoke("show_installed");
-  reload();
 }
 
-function reload(): void {
-  location.replace("/");
+let isBeingReplaced = false;
+
+/**
+ * Only once: the page keeps running until the next one is there, and a second
+ * `show_installed` would undo an update that is about to start.
+ */
+async function replacePage(chooseNext: () => Promise<void>): Promise<void> {
+  if (isBeingReplaced) {
+    return;
+  }
+  isBeingReplaced = true;
+  try {
+    await chooseNext();
+    location.replace("/");
+  } catch (error) {
+    isBeingReplaced = false;
+    throw error;
+  }
 }

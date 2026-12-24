@@ -15,6 +15,8 @@ const installed = `install_update ${bundle.toString("base64")}`;
 interface Shell {
   readonly apkPreview?: string;
   readonly debugApk?: boolean;
+  /** A command that answers only after `answerHeld`. */
+  readonly held?: string;
   readonly link?: string;
   readonly opened?: readonly string[];
   readonly preview?: string;
@@ -64,9 +66,14 @@ async function openInApp(page: Page, shell: Shell = {}): Promise<void> {
     const calls = JSON.parse(
       sessionStorage.getItem("calls") ?? "[]",
     ) as string[];
+    let answerHeld = (): void => undefined;
+    const held = new Promise<void>((resolve) => {
+      answerHeld = resolve;
+    });
     Object.assign(window, {
       isTauri: true,
       calls,
+      answerHeld,
       __TAURI_INTERNALS__: {
         transformCallback: () => 1,
         invoke: (command: string, args?: { signed?: string }) => {
@@ -74,7 +81,9 @@ async function openInApp(page: Page, shell: Shell = {}): Promise<void> {
             args?.signed === undefined ? command : `${command} ${args.signed}`,
           );
           sessionStorage.setItem("calls", JSON.stringify(calls));
-          return Promise.resolve().then(() => answers[command]?.());
+          return (command === shell.held ? held : Promise.resolve()).then(() =>
+            answers[command]?.(),
+          );
         },
       },
     });
@@ -252,6 +261,36 @@ test("opens a preview from its link, and leaves it", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "fix-timer", exact: true }),
   ).toBeVisible();
+});
+
+test("leaves a preview only after it has confirmed its start", async ({
+  page,
+}) => {
+  await runPreview(page);
+  await openInApp(page, { preview: "fix-timer", held: "confirm_started" });
+  await openSettings(page);
+  await page.getByRole("button", { name: "Leave the preview" }).click();
+  // Any command the tap gave on its own comes before this one.
+  await page.evaluate(() => fetch("/build.json"));
+  expect(await calls(page)).toContain("confirm_started");
+  expect(await calls(page)).not.toContain("show_installed");
+
+  await page.evaluate(() => {
+    (window as unknown as { answerHeld: () => void }).answerHeld();
+  });
+  await expect(async () => {
+    expect(await calls(page)).toContain("show_installed");
+  }).toPass({ timeout: 5000 });
+});
+
+test("leaves a preview once when tapped twice", async ({ page }) => {
+  await runPreview(page);
+  await openInApp(page, { preview: "fix-timer", held: "show_installed" });
+  await openSettings(page);
+  await page.getByRole("button", { name: "Leave the preview" }).dblclick();
+  await page.evaluate(() => fetch("/build.json"));
+  const left = (await calls(page)).filter((call) => call === "show_installed");
+  expect(left).toHaveLength(1);
 });
 
 test("the settings switch to a preview opened before", async ({ page }) => {

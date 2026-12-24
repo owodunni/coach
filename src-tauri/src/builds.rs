@@ -30,7 +30,10 @@ const CANDIDATE: &str = "candidate.signed";
 const STARTING: &str = "starting.signed";
 /// The last one that started correctly.
 const CURRENT: &str = "current.signed";
-/// The last one that did not. Kept so that it is not downloaded again.
+/// The last one that did not. It may only have been closed too early, so it can be
+/// downloaded again for a second try.
+const UNFINISHED: &str = "unfinished.signed";
+/// The last one that did not start twice. Kept so that it is not downloaded again.
 const FAILED: &str = "failed.signed";
 
 pub struct Builds {
@@ -98,12 +101,19 @@ impl Builds {
 
     fn show_installed(&mut self) {
         self.preview = None;
-        // One that is still starting never got as far as `confirm_started`.
-        let _ = self.rename(STARTING, FAILED);
+        self.give_up_on_starting();
         self.installed = self
             .start_candidate()
             .or_else(|| self.read(CURRENT))
             .map(Arc::new);
+    }
+
+    /// One that is still starting never got as far as `confirm_started`.
+    fn give_up_on_starting(&self) {
+        let built_at = |file| self.read(file).map(|bundle| bundle.info.built_at);
+        let first_try =
+            built_at(STARTING).is_some_and(|starting| built_at(UNFINISHED) != Some(starting));
+        let _ = self.rename(STARTING, if first_try { UNFINISHED } else { FAILED });
     }
 
     fn start_candidate(&self) -> Option<Bundle> {
@@ -295,12 +305,34 @@ mod tests {
 
         let builds = phone.start();
         assert_eq!(shown(&builds), Some(20));
-        assert_eq!(
-            phone.install(&builds, &release(30)),
-            Err(Rejected::NotNewer)
-        );
         phone.install(&builds, &release(40)).unwrap();
         assert_eq!(shown(&phone.start()), Some(40));
+    }
+
+    #[test]
+    fn gives_an_update_that_never_started_one_more_try() {
+        let phone = Phone::new();
+        phone.update_to(20);
+        for _ in 0..2 {
+            phone.install(&phone.start(), &release(30)).unwrap();
+            assert_eq!(shown(&phone.start()), Some(30));
+            assert_eq!(shown(&phone.start()), Some(20));
+        }
+
+        assert_eq!(
+            phone.install(&phone.start(), &release(30)),
+            Err(Rejected::NotNewer)
+        );
+    }
+
+    #[test]
+    fn keeps_an_update_that_was_closed_early_and_then_started() {
+        let phone = Phone::new();
+        phone.install(&phone.start(), &release(20)).unwrap();
+        phone.start();
+        phone.update_to(20);
+
+        assert_eq!(shown(&phone.start()), Some(20));
     }
 
     #[test]

@@ -12,7 +12,6 @@ export const tones: Readonly<Record<Cue, Tone>> = {
   finished: { hertz: 1320, seconds: 1.5 },
 };
 
-/** For a browser. On a phone, `phone.ts` leaves the sound to Android. */
 export function connectSound(ports: Ports): void {
   // Created at the first cue: browsers keep audio silent until a tap.
   let context: AudioContext | undefined;

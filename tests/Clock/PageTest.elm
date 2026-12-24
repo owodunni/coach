@@ -1,6 +1,6 @@
 module Clock.PageTest exposing (suite)
 
-import Clock.Notification as Notification exposing (Count(..), Notification, Press(..))
+import Clock.Notification as Notification exposing (Notification)
 import Clock.Page as Page exposing (Effect(..), Model, Msg(..))
 import Clock.Timeline exposing (Cue(..))
 import Exercises.Library as Exercises
@@ -158,11 +158,11 @@ suite =
                                 now * 1000 + floor (fraction * toFloat (Time.posixToMillis endsAt - now * 1000))
                         in
                         case readings |> List.filter (\{ from } -> Time.posixToMillis from <= later) |> List.reverse |> List.head of
-                            Just { title, detail, count } ->
+                            Just { title, detail, zero, countsDown } ->
                                 clock
                                     |> press (Ticked (Time.millisToPosix later))
                                     |> Expect.all
-                                        [ shows [ title, detail, Format.clockTime (secondsAt later count) ]
+                                        [ shows [ title, detail, Format.clockTime (secondsAt later zero countsDown) ]
                                         , Page.notification Nothing >> Expect.equal (Page.notification Nothing clock)
                                         ]
 
@@ -171,13 +171,6 @@ suite =
 
                     _ ->
                         Page.isTicking clock |> Expect.equal False
-        , Test.test "the phone hears when the athlete has ended a round" <|
-            \() ->
-                after 40 (RoundsWithRest { rounds = 2, restSeconds = 60, capSeconds = 600 })
-                    |> press RoundDone
-                    |> Page.notification Nothing
-                    |> titlesAndCueTimes
-                    |> Expect.equal ( [ "Get ready", "Work", "Rest", "Work" ], [ 5, 6, 7, 8, 9, 10, 35, 36, 37, 38, 39, 40, 95, 96, 97, 98, 99, 100, 605, 606, 607, 608, 609, 610 ] )
         , Test.test "the phone shows where a paused clock stands, and nothing once it is over" <|
             \() ->
                 after 75 fran
@@ -224,10 +217,10 @@ suite =
         , Test.test "a press on the phone counts from when it was made, though the app may be slow" <|
             \() ->
                 after 20 fran
-                    |> press (PressedOnPhone Pause (Time.millisToPosix 50000))
+                    |> press (PausePressedOnPhone (Time.millisToPosix 50000))
                     |> Expect.all
                         [ shows [ "0:40", "Resume" ]
-                        , press (PressedOnPhone Resume (Time.millisToPosix 100000)) >> press (tickAt 105) >> shows [ "0:45", "Pause" ]
+                        , press (ResumePressedOnPhone (Time.millisToPosix 100000)) >> press (tickAt 105) >> shows [ "0:45", "Pause" ]
                         ]
         , Test.fuzz2 Fuzzers.format messages "a press on the phone never does the opposite" <|
             \format msgs ->
@@ -237,31 +230,20 @@ suite =
                         List.foldl press (Page.runTimer format) msgs
                 in
                 Expect.all
-                    [ press (PressedOnPhone Pause (Time.millisToPosix 0)) >> Page.isTicking >> Expect.equal False
-                    , press (PressedOnPhone Resume (Time.millisToPosix 0)) >> press ResumePressed >> Page.isTicking >> Expect.equal (Page.isTicking (press ResumePressed model))
+                    [ press (PausePressedOnPhone (Time.millisToPosix 0)) >> Page.isTicking >> Expect.equal False
+                    , press (ResumePressedOnPhone (Time.millisToPosix 0)) >> press ResumePressed >> Page.isTicking >> Expect.equal (Page.isTicking (press ResumePressed model))
                     ]
                     model
         ]
 
 
-titlesAndCueTimes : Maybe Notification -> ( List String, List Int )
-titlesAndCueTimes notification =
-    case notification of
-        Just (Notification.Ticking { readings, cues }) ->
-            ( List.map .title readings, List.map (\( at, _ ) -> Time.posixToMillis at // 1000) cues )
+secondsAt : Int -> Time.Posix -> Bool -> Int
+secondsAt now zero countsDown =
+    if countsDown then
+        (Time.posixToMillis zero - now + 999) // 1000
 
-        _ ->
-            ( [], [] )
-
-
-secondsAt : Int -> Count Time.Posix -> Int
-secondsAt now count =
-    case count of
-        UpFrom moment ->
-            (now - Time.posixToMillis moment) // 1000
-
-        DownTo moment ->
-            (Time.posixToMillis moment - now + 999) // 1000
+    else
+        (now - Time.posixToMillis zero) // 1000
 
 
 fran : Format

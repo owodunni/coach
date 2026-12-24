@@ -6,7 +6,7 @@
 (* in src-tauri/gen/android.                                               *)
 (*                                                                         *)
 (* Left out: the time, and with it the phone that stops by itself when the *)
-(* timeline ends. Also a call of the old page that Rust still holds when   *)
+(* timeline ends. Also a call of the old page that Tauri still holds when   *)
 (* the next page has made its first.                                       *)
 (***************************************************************************)
 EXTENDS Naturals, Sequences
@@ -24,7 +24,7 @@ VARIABLE clock
 VARIABLE phone
 
 \* What the web app told the phone. phone.ts waits for each call to be done
-\* before it makes the next, because Rust runs them at the same time.
+\* before it makes the next, because Tauri does not promise their order.
 VARIABLE calls
 
 \* What was pressed on the notification.

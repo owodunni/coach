@@ -13,18 +13,12 @@ import app.tauri.plugin.Channel
 import app.tauri.plugin.Invoke
 import app.tauri.plugin.Plugin
 
-/** `ClockNotification` in `src/elm.d.ts`, with a tone for each cue. */
+/** Without an end while it is paused. */
 @InvokeArg
 class ShownClock {
-  lateinit var kind: String
-  var title = ""
-  var detail = ""
   var readings: List<Reading> = emptyList()
   var cues: List<Cue> = emptyList()
-  var endsAt = 0L
-
-  val isTicking: Boolean
-    get() = kind == "ticking"
+  var endsAt: Long? = null
 }
 
 @InvokeArg
@@ -39,6 +33,11 @@ class Reading {
 @InvokeArg
 class Cue {
   var at = 0L
+  lateinit var tone: Tone
+}
+
+@InvokeArg
+class Tone {
   var hertz = 0.0
   var seconds = 0.0
 }
@@ -48,13 +47,10 @@ class Listener {
   lateinit var presses: Channel
 }
 
-/**
- * What the web app asks of the phone, through `src-tauri/src/clock.rs`. `src/Clock/Phone.tla` models
- * the order it can happen in: change it with this.
- */
+/** `src/Clock/phone.ts` calls this. `Phone.tla` beside it models the order: change it with this. */
 @TauriPlugin
 class ClockPlugin(created: Activity) : Plugin(created) {
-  /** Android can recreate the screen, and the plugin stays. Nothing while the app is closed. */
+  /** Null while the app is closed. Android can recreate the screen under the same plugin. */
   private var screen: Activity? = created
   private var hasAskedToNotify = false
 
@@ -68,7 +64,7 @@ class ClockPlugin(created: Activity) : Plugin(created) {
   fun show(invoke: Invoke) {
     val screen = screen ?: return invoke.reject("The app is closed.")
     val clock = invoke.parseArgs(ShownClock::class.java)
-    keepOn(screen, clock.isTicking)
+    keepOn(screen, clock.endsAt != null)
     askToNotify(screen)
     ClockService.show(screen.applicationContext, clock)
     invoke.resolve()
@@ -83,15 +79,13 @@ class ClockPlugin(created: Activity) : Plugin(created) {
 
   @Command
   fun play(invoke: Invoke) {
-    val screen = screen ?: return invoke.reject("The app is closed.")
-    val tone = invoke.parseArgs(Cue::class.java)
-    Speaker.of(screen).play(tone.hertz, tone.seconds)
+    ClockService.play(invoke.parseArgs(Tone::class.java))
     invoke.resolve()
   }
 
   override fun onResume(activity: AppCompatActivity) {
     screen = activity
-    // Android shows it only once you allowed it, which you may just have done.
+    // You may just have allowed it, and Android does not show an earlier one.
     ClockService.showAgain()
   }
 
@@ -110,7 +104,6 @@ class ClockPlugin(created: Activity) : Plugin(created) {
     }
   }
 
-  /** The clock runs without it too, only unseen. Android stops asking after the second no. */
   private fun askToNotify(screen: Activity) {
     if (hasAskedToNotify || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
     hasAskedToNotify = true

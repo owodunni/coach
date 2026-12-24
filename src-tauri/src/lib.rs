@@ -25,9 +25,6 @@ pub fn run() {
             builds::show_installed,
             saved::load_saved,
             saved::save,
-            clock::show_clock,
-            clock::play_tone,
-            clock::listen_to_clock,
         ])
         .run(context)
         .expect("error while running tauri application");

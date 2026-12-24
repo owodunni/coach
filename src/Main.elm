@@ -8,7 +8,7 @@ import Builds.Banner as Banner
 import Builds.Notice exposing (Notice)
 import Builds.Running exposing (Running)
 import Builds.Shell as Shell
-import Clock.Notification as Notification exposing (Notification)
+import Clock.Notification exposing (Notification)
 import Clock.Page as Clock
 import Clock.Phone as Phone
 import Clock.Sound as Sound
@@ -80,7 +80,7 @@ type alias Model =
     , timer : Timer.Model
     , library : Library.Model
     , clock : Maybe Clock.Model
-    , isStoppingClock : Bool
+    , stoppedClock : Maybe Clock.Model
     , onPhone : Maybe Notification
     , notice : Maybe Notice
     , running : Maybe Running
@@ -116,7 +116,6 @@ type Msg
     | TimerMsg Timer.Msg
     | LibraryMsg Library.Msg
     | ClockMsg Clock.Msg
-    | PressedOnPhone (Maybe ( Notification.Press, Time.Posix ))
     | NoticeReceived (Maybe Notice)
     | NoticeClosed
     | RunningReceived (Maybe Running)
@@ -188,7 +187,7 @@ init flags url key =
                 , timer = Timer.init
                 , library = Library.init
                 , clock = Nothing
-                , isStoppingClock = False
+                , stoppedClock = Nothing
                 , onPhone = Nothing
                 , notice = Nothing
                 , running = Nothing
@@ -229,8 +228,9 @@ subscriptions model =
         , Shell.running RunningReceived
         , Storage.downloads LibraryDownloaded
         , Storage.failures SaveFailed
-        , Phone.presses PressedOnPhone
-        , if shownClock model |> Maybe.map Clock.isTicking |> Maybe.withDefault False then
+        , Phone.pauses (Clock.PausePressedOnPhone >> ClockMsg)
+        , Phone.resumes (Clock.ResumePressedOnPhone >> ClockMsg)
+        , if model.clock |> Maybe.map Clock.isTicking |> Maybe.withDefault False then
             Time.every 100 (Clock.Ticked >> ClockMsg)
 
           else
@@ -316,13 +316,12 @@ update msg model =
             ( { model | library = Library.update libraryMsg model.library }, Cmd.none )
 
         ClockMsg clockMsg ->
-            updateClock clockMsg model
+            case model.clock |> Maybe.map (Clock.update clockMsg) of
+                Just ( clock, effect ) ->
+                    performClock effect { model | clock = Just clock }
 
-        PressedOnPhone (Just ( press, at )) ->
-            updateClock (Clock.PressedOnPhone press at) model
-
-        PressedOnPhone Nothing ->
-            ( model, Cmd.none )
+                Nothing ->
+                    ( model, Cmd.none )
 
         NoticeReceived notice ->
             ( { model | notice = notice }, Cmd.none )
@@ -404,33 +403,12 @@ update msg model =
                     ( model, Cmd.none )
 
 
-updateClock : Clock.Msg -> Model -> ( Model, Cmd Msg )
-updateClock msg model =
-    case shownClock model |> Maybe.map (Clock.update msg) of
-        Just ( clock, effect ) ->
-            performClock effect { model | clock = Just clock }
-
-        Nothing ->
-            ( model, Cmd.none )
-
-
-{-| None once it is stopped, though its screen still draws it until the address has changed.
--}
-shownClock : Model -> Maybe Clock.Model
-shownClock model =
-    if model.isStoppingClock then
-        Nothing
-
-    else
-        model.clock
-
-
 tellPhone : ( Model, Cmd Msg ) -> ( Model, Cmd Msg )
 tellPhone ( model, cmd ) =
     let
         onPhone : Maybe Notification
         onPhone =
-            shownClock model |> Maybe.andThen (Clock.notification model.onPhone)
+            model.clock |> Maybe.andThen (Clock.notification model.onPhone)
     in
     if onPhone == model.onPhone then
         ( model, cmd )
@@ -607,8 +585,8 @@ updateFilter msg model =
         }
 
 
-{-| The clock's address means nothing without a clock, as after a reload. The clock itself goes on when you
-leave its screen, until you stop it.
+{-| The clock's address means nothing without a clock, as after a reload. One that you
+stopped stays until its address is gone, because Nav.back first reports the address it is leaving.
 -}
 show : Route -> Model -> ( Model, Cmd Msg )
 show route before =
@@ -620,13 +598,12 @@ show route before =
     if route /= Route.Clock then
         ( { model
             | route = route
-            , clock = shownClock model
-            , isStoppingClock = False
+            , stoppedClock = Nothing
           }
         , Cmd.none
         )
 
-    else if model.clock == Nothing then
+    else if model.clock == Nothing && model.stoppedClock == Nothing then
         ( { model | route = Route.Today }, Nav.replaceUrl model.key (Route.toHref Route.Today) )
 
     else
@@ -635,7 +612,7 @@ show route before =
 
 startClock : Clock.Model -> Model -> ( Model, Cmd Msg )
 startClock clock model =
-    ( { model | clock = Just clock, isStoppingClock = False }, Nav.pushUrl model.key (Route.toHref Route.Clock) )
+    ( { model | clock = Just clock }, Nav.pushUrl model.key (Route.toHref Route.Clock) )
 
 
 openSheet : Model -> ( Model, Cmd Msg )
@@ -905,7 +882,7 @@ performClock effect model =
             ( model, Nav.back model.key 1 )
 
         Clock.Stop ->
-            ( { model | isStoppingClock = True }, Nav.back model.key 1 )
+            ( { model | clock = Nothing, stoppedClock = model.clock }, Nav.back model.key 1 )
 
 
 view : Model -> Browser.Document Msg
@@ -930,7 +907,7 @@ view model =
             Html.div [ Attr.class "material-bar" ]
                 [ viewSaveFailure model.couldNotSave
                 , Banner.view { onClose = NoticeClosed, onUpdate = UpdateAccepted } model.notice
-                , shownClock model |> Maybe.map (Clock.viewBar >> Html.map ClockMsg) |> Maybe.withDefault (Html.text "")
+                , model.clock |> Maybe.map (Clock.viewBar >> Html.map ClockMsg) |> Maybe.withDefault (Html.text "")
                 , viewTabs model.route
                 ]
         ]
@@ -1097,7 +1074,9 @@ viewScreen model =
                 |> Maybe.withDefault viewNotFound
 
         Route.Clock ->
-            model.clock
+            [ model.clock, model.stoppedClock ]
+                |> List.filterMap identity
+                |> List.head
                 |> Maybe.map (Clock.view model.links >> Html.map ClockMsg)
                 |> Maybe.withDefault (Html.text "")
 

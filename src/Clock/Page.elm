@@ -1,6 +1,6 @@
 module Clock.Page exposing (Effect(..), Model, Msg(..), State, Subject, isTicking, notification, roundsDone, runBlocks, runTimer, update, view, viewBar)
 
-import Clock.Notification as Notification exposing (Count(..), Notification, Press, Reading)
+import Clock.Notification as Notification exposing (Notification, Reading)
 import Clock.Timeline as Timeline exposing (Cue(..), Phase(..), Segment, Timeline)
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -52,7 +52,8 @@ type Msg
     | RoundDone
     | NumberTyped String
     | NextBlockPressed
-    | PressedOnPhone Press Time.Posix
+    | PausePressedOnPhone Time.Posix
+    | ResumePressedOnPhone Time.Posix
     | BackPressed
     | StopPressed
 
@@ -138,10 +139,10 @@ update msg model =
         ( NextBlockPressed, _ ) ->
             ( nextBlock model |> Maybe.map .start |> Maybe.withDefault model, NoEffect )
 
-        ( PressedOnPhone Notification.Pause at, _ ) ->
+        ( PausePressedOnPhone at, _ ) ->
             tick at model |> Tuple.mapFirst pause
 
-        ( PressedOnPhone Notification.Resume at, Paused ) ->
+        ( ResumePressedOnPhone at, Paused ) ->
             ( { model | state = Running { lastTick = at } }, NoEffect )
 
         ( BackPressed, _ ) ->
@@ -373,7 +374,7 @@ notification before model =
                     (\segment ->
                         Notification.Paused
                             { title = "Paused"
-                            , detail = String.join " · " (phaseName segment.phase :: Format.clockTime (secondsShown segment model) :: setsAndRounds segment model)
+                            , detail = String.join " · " (phaseName segment.phase :: Format.clockTime (secondsShown segment model) :: setsText segment model ++ [ roundsText model ])
                             }
                     )
 
@@ -383,92 +384,79 @@ notification before model =
 
 reading : (Int -> Time.Posix) -> Model -> Segment -> Reading
 reading moment model segment =
+    let
+        { zero, countsDown } =
+            count segment model
+
+        atStart : Model
+        atStart =
+            { model | elapsedMillis = segment.startMillis }
+    in
     { from = moment segment.startMillis
     , title = phaseName segment.phase
-    , detail = setsAndRounds segment { model | elapsedMillis = segment.startMillis } |> String.join " · "
-    , count =
-        case count segment model of
-            UpFrom millis ->
-                UpFrom (moment millis)
-
-            DownTo millis ->
-                DownTo (moment millis)
+    , detail = setsText segment atStart ++ [ roundsText atStart ] |> String.join " · "
+    , zero = moment zero
+    , countsDown = countsDown
     }
 
 
-setsAndRounds : Segment -> Model -> List String
-setsAndRounds segment model =
-    List.filterMap identity [ setsText segment model, Just (roundsText model) ]
-
-
-{-| The sets of the round you are in, or of the one that comes after this rest.
+{-| None on a clock without a workout.
 -}
-setsText : Segment -> Model -> Maybe String
+setsText : Segment -> Model -> List String
 setsText segment model =
-    case currentOrNextRound model of
+    case currentOrNextRound model |> List.map Prescription.describeRow of
         [] ->
-            Nothing
+            []
 
-        rows ->
-            Just
-                ((if segment.phase == Rest then
-                    "Next: "
+        sets ->
+            [ if segment.phase == Rest then
+                "Next: " ++ String.join ", " sets
 
-                  else
-                    ""
-                 )
-                    ++ (rows |> List.map Prescription.describeRow |> String.join ", ")
-                )
+              else
+                String.join ", " sets
+            ]
 
 
-{-| Lies above the tabs on every other screen, so that you can look around while the clock runs.
--}
 viewBar : Model -> Html Msg
 viewBar model =
     let
-        bar : { colours : Html.Attribute Msg, title : String, sets : Maybe String, seconds : Int } -> Html Msg -> Html Msg
-        bar { colours, title, sets, seconds } control =
-            Html.div [ Attr.class "flex items-center gap-2 pr-2", colours, Attr.attribute "role" "region", Attr.attribute "aria-label" "Clock" ]
-                [ Html.a [ Attr.href (Route.toHref Route.Clock), Attr.class "flex min-h-tab flex-1 items-center justify-between gap-4 py-2 pl-4" ]
+        bar : { colours : Html.Attribute Msg, title : String, sets : List String, seconds : Int } -> List (Html Msg) -> Html Msg
+        bar { colours, title, sets, seconds } controls =
+            Html.section [ Attr.class "flex items-center gap-2 pr-2", colours, Attr.attribute "aria-label" "Clock" ]
+                (Html.a [ Attr.href (Route.toHref Route.Clock), Attr.class "flex min-h-tab flex-1 items-center justify-between gap-4 py-2 pl-4" ]
                     [ Html.span [ Attr.class "flex flex-col" ]
-                        [ Html.span [ Attr.class "text-button" ] [ Html.text title ]
-                        , sets |> Maybe.map (\text -> Html.span [ Attr.class "text-detail" ] [ Html.text text ]) |> Maybe.withDefault (Html.text "")
-                        ]
+                        (Html.span [ Attr.class "text-button" ] [ Html.text title ]
+                            :: List.map (\text -> Html.span [ Attr.class "text-detail" ] [ Html.text text ]) sets
+                        )
                     , Html.span [ Attr.class "text-button tabular-nums", Attr.attribute "role" "timer" ] [ Html.text (Format.clockTime seconds) ]
                     ]
-                , control
-                ]
+                    :: controls
+                )
     in
-    case ( model.state, currentSegment model ) of
-        ( Over, _ ) ->
-            bar { colours = overColours, title = overTitle model, sets = Nothing, seconds = secondsSinceStart model } (Html.text "")
+    case currentSegment model of
+        Nothing ->
+            bar { colours = overColours, title = overTitle model, sets = [], seconds = secondsSinceStart model } []
 
-        ( _, Nothing ) ->
-            bar { colours = overColours, title = overTitle model, sets = Nothing, seconds = secondsSinceStart model } (Html.text "")
-
-        ( _, Just segment ) ->
+        Just segment ->
             bar
                 { colours = phaseColours segment.phase, title = phaseName segment.phase, sets = setsText segment model, seconds = secondsShown segment model }
-                (if model.state == Paused then
+                [ if model.state == Paused then
                     Button.icon { label = "Resume", icon = Icon.play, onPress = ResumePressed }
 
-                 else
+                  else
                     Button.icon { label = "Pause", icon = Icon.pause, onPress = PausePressed }
-                )
+                ]
 
 
 {-| Only a clock that is over links to the wiki: a stray tap must not take you away from a running one.
 -}
 view : Links Route -> Model -> Html Msg
 view links model =
-    case ( model.state, currentSegment model ) of
-        ( Over, _ ) ->
+    case currentSegment model of
+        Nothing ->
             viewOver links model
 
-        ( _, Nothing ) ->
-            viewOver links model
-
-        ( _, Just segment ) ->
+        Just segment ->
             viewSegment segment model
 
 
@@ -709,25 +697,28 @@ roundsDoneText model =
 
 secondsShown : Segment -> Model -> Int
 secondsShown segment model =
-    case count segment model of
-        UpFrom millis ->
-            (model.elapsedMillis - millis) // 1000
+    let
+        { zero, countsDown } =
+            count segment model
+    in
+    if countsDown then
+        (zero - model.elapsedMillis + 999) // 1000
 
-        DownTo millis ->
-            (millis - model.elapsedMillis + 999) // 1000
+    else
+        (model.elapsedMillis - zero) // 1000
 
 
-count : Segment -> Model -> Count Int
+count : Segment -> Model -> { zero : Int, countsDown : Bool }
 count segment model =
     case ( formatOf model, segment.phase ) of
         ( ForTime _, Work ) ->
-            UpFrom Timeline.getReadyMillis
+            { zero = Timeline.getReadyMillis, countsDown = False }
 
         ( RoundsWithRest _, Work ) ->
-            UpFrom Timeline.getReadyMillis
+            { zero = Timeline.getReadyMillis, countsDown = False }
 
         _ ->
-            DownTo segment.endMillis
+            { zero = segment.endMillis, countsDown = True }
 
 
 secondsSinceStart : Model -> Int

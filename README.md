@@ -37,7 +37,7 @@ an installed app.
 
 Needs Node 24, pnpm, Rust through [rustup](https://rustup.rs) and the
 [Tauri prerequisites](https://tauri.app/start/prerequisites/), including the
-Android SDK and NDK. The checks also need Go and ShellCheck.
+Android SDK and NDK. The checks also need Go, ShellCheck and Java 11 or newer.
 
 ```sh
 pnpm run setup               # dependencies and the test browser

@@ -29,7 +29,10 @@ The APK comes with a copy of the web app, so it always starts, also without a ne
 1. In the background, the app downloads the newest `bundle.signed` of main.
 2. Rust checks its signature and saves it (`src-tauri/src/builds.rs`).
 3. The next start shows it. If it does not get going, the start after that goes back
-   to the one before.
+   to the one before. It may only have been closed too early, so the app downloads it
+   again for one more try, unless there is a newer one.
+
+`specs/Updates.tla` checks these rules in every order that things can happen.
 
 A new APK is only needed when `src-tauri/` changed. The app then says so, with a link to
 download it. Until you install it, you keep the newest web app that your APK can run:

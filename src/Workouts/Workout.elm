@@ -1,10 +1,12 @@
-module Workouts.Workout exposing (Company(..), Workout, blocks, describe, equipment, totalSeconds)
+module Workouts.Workout exposing (Company(..), Workout, blocks, describe, equipment, totalSeconds, uses)
 
 import Exercises.Equipment as Equipment exposing (Equipment)
+import Exercises.Exercise exposing (Exercise)
 import NonEmpty exposing (NonEmpty)
 import Timer.Format as Format
 import Workouts.Block as Block exposing (Block, Kind(..), MainBlock)
 import Workouts.Prescription as Prescription exposing (Prescription)
+import Workouts.Set exposing (Set)
 
 
 type alias Workout =
@@ -54,9 +56,19 @@ equipment workout =
     let
         needed : List Equipment
         needed =
-            prescriptions workout |> List.concatMap Prescription.allSets |> List.concatMap (.exercise >> .equipment)
+            allSets workout |> List.concatMap (.exercise >> .equipment)
     in
     Equipment.all |> List.filter (\item -> List.member item needed)
+
+
+uses : Exercise -> Workout -> Bool
+uses { id } workout =
+    allSets workout |> List.any (\set -> set.exercise.id == id)
+
+
+allSets : Workout -> List Set
+allSets workout =
+    prescriptions workout |> List.concatMap Prescription.allSets
 
 
 describe : Workout -> String

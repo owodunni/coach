@@ -11,13 +11,18 @@ suite : Test
 suite =
     Test.describe "Route"
         [ Test.fuzz
-            (Fuzz.oneOfValues [ Today, Workouts, Workout "fran", Import, Exercises, Exercise "burpee", Timer, Wiki, Article "workout-of-the-day", Clock, Settings ])
+            (Fuzz.oneOfValues [ Today, Workouts, Workout "fran", Import, Library, Exercise "burpee", Timer, Wiki, Article "workout-of-the-day", Clock, Settings ])
             "every screen's address leads back to it"
           <|
             \route ->
                 Url.fromString ("http://localhost" ++ Route.toHref route)
                     |> Maybe.map Route.fromUrl
                     |> Expect.equal (Just route)
+        , Test.test "the address the exercises had before leads to the library" <|
+            \() ->
+                Url.fromString "http://localhost/exercises"
+                    |> Maybe.map Route.fromUrl
+                    |> Expect.equal (Just Library)
         , Test.test "an unknown address leads to today" <|
             \() ->
                 Url.fromString "http://localhost/nowhere"

@@ -10,8 +10,9 @@ place, and later give iOS its own look. Views say what a thing is, not how it lo
      `icon`, `disabled`, and `link` or `externalLink` for a link that looks like a button
    - `Screen`: `view` for a page with its title, `card`, `message`. `Main` puts the way back
      and the gear beside the title.
-   - `RowList`: rows that link somewhere, together in one card, or amounts
-   - `Choice`, `Stepper` and `NumberField` for input
+   - `RowList`: rows that link somewhere, together in one card, or amounts. `shortLink` is
+     for a long list: one line for each text, and a tag at the end
+   - `Choice`, `Stepper`, `NumberField` and `SearchField` for input
    - `Icon`, and `Link`: `icon` for an icon to tap, `external` for another site
 2. **Otherwise combine a material, a shape and a size**, as in
    `material-card rounded-card p-5`. Markup used twice becomes a function in `UI/`.

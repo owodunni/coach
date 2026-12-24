@@ -15,6 +15,7 @@ import Html exposing (Html)
 import Html.Attributes as Attr
 import Html.Keyed as Keyed
 import Import.Page as Import
+import Library.Page as Library
 import Route exposing (Route)
 import Settings.Page as Settings
 import Task
@@ -42,6 +43,7 @@ type alias Model =
     , today : Today.Model
     , workouts : Workouts.Model
     , timer : Timer.Model
+    , library : Library.Model
     , clock : Maybe Clock.Model
     , notice : Maybe Notice
     , running : Maybe Running
@@ -56,6 +58,7 @@ type Msg
     | WorkoutsMsg Workouts.Msg
     | TodayMsg Today.Msg
     | TimerMsg Timer.Msg
+    | LibraryMsg Library.Msg
     | ClockMsg Clock.Msg
     | NoticeReceived (Maybe Notice)
     | NoticeClosed
@@ -90,6 +93,7 @@ init url key =
                 , today = Today.init
                 , workouts = Workouts.init
                 , timer = Timer.init
+                , library = Library.init
                 , clock = Nothing
                 , notice = Nothing
                 , running = Nothing
@@ -152,6 +156,9 @@ update msg model =
                     Timer.update timerMsg model.timer
             in
             performTimer effect { model | timer = timer }
+
+        LibraryMsg libraryMsg ->
+            ( { model | library = Library.update libraryMsg model.library }, Cmd.none )
 
         ClockMsg clockMsg ->
             case Maybe.map (Clock.update clockMsg) model.clock of
@@ -288,10 +295,7 @@ viewCorners route =
                 )
             ]
             [ Html.div [ Attr.class "absolute top-1 left-1" ]
-                [ if route == Route.Today then
-                    Link.icon { label = "Wiki", icon = Icon.book, href = Route.toHref Route.Wiki }
-
-                  else if tabOf route == Just route then
+                [ if tabOf route == Just route then
                     Html.text ""
 
                   else
@@ -339,12 +343,12 @@ viewScreen model =
         Route.Import ->
             Import.view wikiLinks
 
-        Route.Exercises ->
-            Exercises.viewList wikiLinks Exercises.Library.all
+        Route.Library ->
+            Library.view wiki model.library |> Html.map LibraryMsg
 
         Route.Exercise id ->
             Exercises.Library.find id
-                |> Maybe.map (Exercises.viewExercise wikiLinks)
+                |> Maybe.map (Exercises.view wikiLinks Workouts.Library.all)
                 |> Maybe.withDefault viewNotFound
 
         Route.Timer ->
@@ -391,7 +395,7 @@ viewTabs current =
         ([ { tab = Route.Today, label = "Today", icon = Icon.calendar }
          , { tab = Route.Workouts, label = "Workouts", icon = Icon.clipboard }
          , { tab = Route.Timer, label = "Timer", icon = Icon.stopwatch }
-         , { tab = Route.Exercises, label = "Exercises", icon = Icon.dumbbell }
+         , { tab = Route.Library, label = "Library", icon = Icon.book }
          ]
             |> List.map (\{ tab, label, icon } -> viewTab { isCurrent = tabOf current == Just tab, href = Route.toHref tab, label = label, icon = icon })
         )
@@ -424,7 +428,7 @@ viewTab { isCurrent, href, label, icon } =
         ]
 
 
-{-| The settings and the wiki have no tab: you reach them from inside the other screens.
+{-| The settings have no tab: you reach them from inside the other screens.
 -}
 tabOf : Route -> Maybe Route
 tabOf route =
@@ -444,17 +448,17 @@ tabOf route =
         Route.Timer ->
             Just Route.Timer
 
-        Route.Exercises ->
-            Just Route.Exercises
+        Route.Library ->
+            Just Route.Library
 
         Route.Exercise _ ->
-            Just Route.Exercises
+            Just Route.Library
 
         Route.Wiki ->
-            Nothing
+            Just Route.Library
 
         Route.Article _ ->
-            Nothing
+            Just Route.Library
 
         Route.Settings ->
             Nothing

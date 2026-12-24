@@ -36,9 +36,10 @@ test("leads from a word to what it is made of, and back", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("opens from the book on Today", async ({ page }) => {
+test("opens from the library", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Wiki", exact: true }).click();
+  await page.getByRole("link", { name: "Library", exact: true }).click();
+  await page.getByRole("link", { name: /^The language of CrossFit/ }).click();
   await expect(
     page.getByRole("heading", { name: "The language of CrossFit" }),
   ).toBeVisible();
@@ -59,8 +60,8 @@ test("links the words in a text to their pages", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Exercise", exact: true }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "See all exercises" }).click();
-  await expect(page.getByRole("heading", { name: "Exercises" })).toBeVisible();
+  await page.getByRole("link", { name: "See all exercises and words" }).click();
+  await expect(page.getByRole("heading", { name: "Library" })).toBeVisible();
 });
 
 test("draws a workout from the library, and leads to it", async ({ page }) => {

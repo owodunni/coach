@@ -19,7 +19,7 @@ it.
 
 ## Screens
 
-Today, Workouts, Timer and Exercises are the tabs. The others open from inside a screen.
+Today, Workouts, Timer and Library are the tabs. The others open from inside a screen.
 
 - **Today**, where the app starts: the workout of the day and the filters for
   time, equipment and company. The same filters give the same workout all day.
@@ -36,12 +36,14 @@ Today, Workouts, Timer and Exercises are the tabs. The others open from inside a
 - **Import**: a place for pasting a workout as text. It is switched off until
   something can read real boards.
 - **Timer**: the same clock, set by hand, for anything else.
-- **Exercises**: every exercise the app knows, with how to do it, the skills
-  that prepare for it, scalings, substitutes and a link to videos.
+- **Library**: every exercise and every word of the wiki in one list, with a search. You
+  can show only the exercises or only the words. Leads to the wiki's introduction.
+- **Exercise**: how to do it, its equipment, a link to videos, the skills that prepare
+  for it, scalings, substitutes and the workouts that use it.
 - **Wiki**: explains the language of CrossFit that the app is built on. It opens
   with an illustrated introduction, from a whole workout down to one set. Every word
   has an article: what it means, an example, what it is made of and where it is used.
-  Opens from the book on Today, and its articles from the linked words on any screen.
+  Opens from the library, and its articles from the linked words on any screen.
   Every article leads to the introduction.
 - **Settings**: which commit the web app and the Android app are from. Opens from
   the gear in the corner of every screen.

@@ -22,9 +22,13 @@ test("the tabs show where you are", async ({ page }) => {
   await page.goto("/exercises/thruster");
   const tabs = page.getByRole("navigation");
   const current = tabs.locator("[aria-current=page]");
-  await expect(current).toHaveAccessibleName("Exercises");
+  await expect(current).toHaveAccessibleName("Library");
   await tabs.getByRole("link", { name: "Timer" }).click();
   await expect(current).toHaveAccessibleName("Timer");
+  for (const address of ["/library", "/wiki", "/wiki/round"]) {
+    await page.goto(address);
+    await expect(current).toHaveAccessibleName("Library");
+  }
   await page.goto("/settings");
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
   await expect(current).toHaveCount(0);
@@ -78,7 +82,7 @@ for (const { address, folded = [], links } of [
   },
   { address: "/workouts/quick-pair", links: { "With a partner": "company" } },
   { address: "/import", links: { workout: "workout", box: "box" } },
-  { address: "/exercises", links: { Exercises: "exercise" } },
+  { address: "/library", links: { Library: "library" } },
   {
     address: "/exercises/double-under",
     links: {
@@ -86,6 +90,7 @@ for (const { address, folded = [], links } of [
       "Skills to practise first": "skill",
       "Make it easier": "scaling",
       "Without the equipment": "substitute",
+      "Workouts with it": "workout",
     },
   },
   {

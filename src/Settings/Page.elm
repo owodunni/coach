@@ -6,7 +6,9 @@ import Html exposing (Html)
 import Html.Attributes as Attr
 import Html.Events as Events
 import Route exposing (Route)
+import Settings.Look as Look exposing (Appearance(..), Look, Theme)
 import UI.Button as Button
+import UI.Icon as Icon
 import UI.Link as Link
 import UI.Screen as Screen
 import Wiki.LinkedText as LinkedText
@@ -14,27 +16,125 @@ import Wiki.Links exposing (Links)
 
 
 type alias Actions msg =
-    { onLeavePreview : msg
+    { onChooseLook : Look -> msg
+    , onLeavePreview : msg
     , onOpenPreview : String -> msg
     , onForgetPreview : String -> msg
     }
 
 
-view : Links Route -> Actions msg -> Maybe Running -> Html msg
-view links actions running =
+view : Links Route -> Actions msg -> Look -> Maybe Running -> Html msg
+view links actions look running =
     Screen.view (Html.text "Settings")
-        (case running of
-            Nothing ->
-                [ Screen.message [ Html.text "This build does not know which commit it is from." ] ]
-
-            Just { webApp, apk, preview, otherPreviews } ->
-                List.filterMap identity
-                    [ Maybe.map (viewPreview actions) preview
-                    , viewOtherPreviews actions otherPreviews
-                    , Just (viewBuild "Web app" (LinkedText.view links "The screens and the workouts. Updates by itself.") webApp [])
-                    , Maybe.map viewApk apk
-                    ]
+        (viewAppearances actions look
+            :: viewThemes actions look
+            :: viewRunning links actions running
         )
+
+
+viewAppearances : Actions msg -> Look -> Html msg
+viewAppearances { onChooseLook } look =
+    viewGroup "Appearance"
+        (Html.div [ Attr.class "grid grid-cols-3 gap-2" ]
+            (List.map
+                (\appearance -> viewAppearance { chosen = appearance == look.appearance, onPress = onChooseLook { look | appearance = appearance } } appearance)
+                Look.appearances
+            )
+        )
+
+
+viewAppearance : { chosen : Bool, onPress : msg } -> Appearance -> Html msg
+viewAppearance option appearance =
+    let
+        ( name, sample ) =
+            case appearance of
+                FollowSystem ->
+                    ( "Follow system", Attr.class "material-card" )
+
+                Light ->
+                    ( "Light", Attr.class "sample-light" )
+
+                Dark ->
+                    ( "Dark", Attr.class "sample-dark" )
+    in
+    viewSample option
+        [ Attr.class "relative min-h-18 px-1 text-button", sample ]
+        [ Html.text name
+        , if option.chosen then
+            Html.span [ Attr.class "absolute top-1 left-1 rounded-button material-chosen" ] [ Icon.check ]
+
+          else
+            Html.text ""
+        ]
+
+
+viewThemes : Actions msg -> Look -> Html msg
+viewThemes { onChooseLook } look =
+    viewGroup ("Theme · " ++ Look.themeName look.theme)
+        -- As wide as the screen, so that the swatches scroll off its edge.
+        (Html.div [ Attr.class "-mx-4 flex gap-1.5 overflow-x-auto px-4 py-1" ]
+            (List.map
+                (\theme -> viewSwatch { chosen = theme == look.theme, onPress = onChooseLook { look | theme = theme } } theme)
+                Look.themes
+            )
+        )
+
+
+viewSwatch : { chosen : Bool, onPress : msg } -> Theme -> Html msg
+viewSwatch option theme =
+    viewSample option
+        [ Attr.class "size-15 shrink-0 p-1.5", Attr.attribute "aria-label" (Look.themeName theme) ]
+        [ Html.span
+            [ Attr.class "block size-full rounded-swatch sample-theme"
+            , Attr.attribute "data-theme" (Look.themeId theme)
+            ]
+            []
+        ]
+
+
+viewGroup : String -> Html msg -> Html msg
+viewGroup title samples =
+    Html.fieldset [ Attr.class "min-w-0" ]
+        [ Html.legend [ Attr.class "mb-1 text-subsection" ] [ Html.text title ], samples ]
+
+
+viewSample : { chosen : Bool, onPress : msg } -> List (Html.Attribute msg) -> List (Html msg) -> Html msg
+viewSample { chosen, onPress } attributes =
+    Html.button
+        (Attr.type_ "button"
+            :: Attr.attribute "aria-pressed"
+                (if chosen then
+                    "true"
+
+                 else
+                    "false"
+                )
+            :: Attr.class "cursor-pointer rounded-sample"
+            :: Attr.class
+                (if chosen then
+                    "chosen-ring"
+
+                 else
+                    ""
+                )
+            :: Events.onClick onPress
+            :: attributes
+        )
+
+
+viewRunning : Links Route -> Actions msg -> Maybe Running -> List (Html msg)
+viewRunning links actions running =
+    case running of
+        Nothing ->
+            [ Screen.message [ Html.text "This build does not know which commit it is from." ] ]
+
+        Just { webApp, apk, preview, otherPreviews } ->
+            List.filterMap identity
+                [ Maybe.map (viewPreview actions) preview
+                , viewOtherPreviews actions otherPreviews
+                , Just (viewBuild "Web app" (LinkedText.view links "The screens and the workouts. Updates by itself.") webApp [])
+                , Maybe.map viewApk apk
+                ]
 
 
 viewPreview : Actions msg -> Preview -> Html msg
@@ -91,10 +191,10 @@ viewApk build =
 
 viewBuild : String -> List (Html msg) -> Build -> List ( String, Html msg ) -> Html msg
 viewBuild title explanation build more =
-    Screen.card
-        [ Html.h2 [ Attr.class "text-card-title" ] [ Html.text title ]
-        , Html.p [ Attr.class "text-ink-soft" ] explanation
-        , Html.dl []
+    Html.section []
+        [ Html.h2 [ Attr.class "text-subsection" ] [ Html.text title ]
+        , Html.p [ Attr.class "mb-2 text-detail text-ink-soft" ] explanation
+        , Html.dl [ Attr.class "separated material-card rounded-card" ]
             ([ ( "Commit", viewCommit build.commit )
              , ( "Date", Html.text (Date.toIsoString build.date) )
              ]
@@ -106,9 +206,9 @@ viewBuild title explanation build more =
 
 viewRow : ( String, Html msg ) -> Html msg
 viewRow ( name, value ) =
-    Html.div [ Attr.class "flex min-h-11 items-center justify-between gap-4" ]
-        [ Html.dt [ Attr.class "text-ink-soft" ] [ Html.text name ]
-        , Html.dd [ Attr.class "min-w-0 break-words text-right" ] [ value ]
+    Html.div [ Attr.class "flex min-h-11 items-center justify-between gap-4 px-4" ]
+        [ Html.dt [] [ Html.text name ]
+        , Html.dd [ Attr.class "min-w-0 break-words text-right text-ink-soft" ] [ value ]
         ]
 
 

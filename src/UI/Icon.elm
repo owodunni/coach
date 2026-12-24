@@ -1,4 +1,4 @@
-module UI.Icon exposing (back, book, calendar, clipboard, close, down, dumbbell, forward, gear, less, more, stopwatch)
+module UI.Icon exposing (back, book, calendar, check, clipboard, close, down, dumbbell, forward, gear, less, more, stopwatch)
 
 import Html exposing (Html)
 import Html.Attributes as Attributes
@@ -23,6 +23,11 @@ calendar =
         , line "M4 10h16M8 3v4M16 3v4"
         , Svg.circle [ Attr.cx "12", Attr.cy "15.5", Attr.r "1.5", Attr.fill "currentColor" ] []
         ]
+
+
+check : Html msg
+check =
+    view "check" [ line "M7 12.5l3.5 3.5L17 9" ]
 
 
 clipboard : Html msg

@@ -1,6 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
-import { keys } from "./schema.ts";
+import { keys } from "../tables.ts";
 
 export class KeyRepository {
   readonly #db: DrizzleD1Database;

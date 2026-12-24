@@ -5,9 +5,9 @@ import type { Linter } from "eslint";
 import { fileURLToPath } from "node:url";
 import tseslint from "typescript-eslint";
 
-function layer(files: string, group: string[]): Linter.Config {
+function layer(files: string[], group: string[]): Linter.Config {
   return {
-    files: [files],
+    files,
     rules: { "no-restricted-imports": ["error", { patterns: [{ group }] }] },
   };
 }
@@ -42,10 +42,31 @@ export default defineConfig(
       "@typescript-eslint/switch-exhaustiveness-check": "error",
     },
   },
-  // The server's layers: api asks logic, and logic asks repositories.
-  layer("server/api/**/*.ts", ["**/repositories/*", "drizzle-orm*"]),
-  layer("server/logic/**/*.ts", ["**/api/*", "hono*", "drizzle-orm*"]),
-  layer("server/repositories/**/*.ts", ["**/api/*", "**/logic/*", "hono*"]),
+  // The server's layers: the routes ask the logic, and the logic asks the repository.
+  layer(
+    ["server/*/{routes,schemas,authenticate}.ts"],
+    ["**/repository.ts", "**/tables.ts", "drizzle-orm*"],
+  ),
+  layer(
+    ["server/*/logic.ts"],
+    [
+      "**/routes.ts",
+      "**/schemas.ts",
+      "**/authenticate.ts",
+      "hono*",
+      "drizzle-orm*",
+    ],
+  ),
+  layer(
+    ["server/*/repository.ts"],
+    [
+      "**/routes.ts",
+      "**/schemas.ts",
+      "**/authenticate.ts",
+      "**/logic.ts",
+      "hono*",
+    ],
+  ),
   {
     files: ["e2e/**/*.ts"],
     extends: [playwright.configs["flat/recommended"]],

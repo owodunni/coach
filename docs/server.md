@@ -3,17 +3,26 @@
 One Cloudflare Worker, `coach`, described in `cloudflare.config.ts`. It serves the
 web app at `coach.jardoole.xyz`, and the [library](#the-library) under `/v1`. The code
 is in `server/`, with [Hono](https://hono.dev), [Zod](https://zod.dev) and
-[Drizzle](https://orm.drizzle.team), in layers that ask only the one below:
+[Drizzle](https://orm.drizzle.team). Like the app, it has a folder for each feature:
 
-| Folder                 | Does                                                              |
-| ---------------------- | ----------------------------------------------------------------- |
-| `server/api/`          | The routes: addresses, headers, what a request must look like     |
-| `server/logic/`        | The rules: what may be published, and when. Knows nothing of HTTP |
-| `server/repositories/` | The queries, and the tables they are about                        |
-| `server/migrations/`   | Makes the tables, and the triggers that keep what is published    |
+| Folder                 | About                                                      |
+| ---------------------- | ---------------------------------------------------------- |
+| `server/library/`      | The exercises, blocks and workouts, and whether they work  |
+| `server/publications/` | The ledger: publishing, reversing, and what one key may do |
+| `server/keys/`         | Who may publish                                            |
 
-`server/services.ts` puts them together. The migrations are written by hand, because
-Drizzle cannot describe a trigger. A test compares them to `repositories/schema.ts`.
+In a folder, each layer is a file that asks only the one below:
+
+| File            | Does                                                          |
+| --------------- | ------------------------------------------------------------- |
+| `routes.ts`     | Addresses and headers. `schemas.ts` says what a request holds |
+| `logic.ts`      | The rules. Knows nothing of HTTP or SQL                       |
+| `repository.ts` | The queries                                                   |
+
+`keys/` has no routes of its own: `authenticate.ts` guards those of the others. `api.ts`
+and `services.ts` put the features together. `tables.ts` describes the tables, which
+refer to each other, for Drizzle. `migrations/` makes them, by hand because Drizzle
+cannot describe a trigger. A test compares the two.
 
 The web app downloads the library with Hono's client, which gets the address from the
 type of the routes. What comes back is read by Elm, which cannot use TypeScript's types.

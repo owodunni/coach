@@ -11,7 +11,7 @@
     "dev": "vite",
     "build": "vite build",
     "deploy:preview": "cf previews deploy --preview-name \"$(node .cloudflare/preview-name.ts)\"",
-    "key:new": "node server/new-key.ts",
+    "key:new": "node server/keys/new-key.ts",
     "tauri": "tauri",
     "format": "run-s format:*",
     "format:elm": "elm-format --yes src tests review/src review/tests",

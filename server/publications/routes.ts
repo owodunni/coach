@@ -1,9 +1,9 @@
 import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import { authenticate } from "./authenticate.ts";
-import type { Environment } from "./environment.ts";
-import { problem } from "./problem.ts";
+import { authenticate } from "../keys/authenticate.ts";
+import type { Environment } from "../environment.ts";
+import { problem } from "../problem.ts";
 import { idempotencyHeader, newPublication, pageQuery } from "./schemas.ts";
 
 const withIdempotencyKey = zValidator(
@@ -25,7 +25,7 @@ export const publicationRoutes = new Hono<Environment>()
   .use("/publications/*", authenticate)
   .get("/publications", zValidator("query", pageQuery), async (c) => {
     const { before } = c.req.valid("query");
-    const page = await c.env.reading.publications(before ?? null);
+    const page = await c.env.publications.page(before ?? null);
     return c.json({
       publications: page.publications,
       next:
@@ -64,7 +64,7 @@ export const publicationRoutes = new Hono<Environment>()
       );
     }),
     async (c) => {
-      const { publication, replayed } = await c.env.publishing.publish(
+      const { publication, replayed } = await c.env.publications.publish(
         {
           publishedBy: c.var.publishedBy,
           idempotencyKey: c.req.valid("header")["idempotency-key"],
@@ -78,10 +78,10 @@ export const publicationRoutes = new Hono<Environment>()
     },
   )
   .get("/publications/:id", async (c) =>
-    c.json(await c.env.reading.publication(c.req.param("id"))),
+    c.json(await c.env.publications.find(c.req.param("id"))),
   )
   .post("/publications/:id/reversals", withIdempotencyKey, async (c) => {
-    const { publication, replayed } = await c.env.publishing.reverse(
+    const { publication, replayed } = await c.env.publications.reverse(
       {
         publishedBy: c.var.publishedBy,
         idempotencyKey: c.req.valid("header")["idempotency-key"],

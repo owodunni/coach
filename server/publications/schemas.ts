@@ -1,13 +1,5 @@
 import { z } from "zod";
-import { collections } from "../logic/publishing.ts";
-
-const collection = z.enum(
-  collections,
-  "“collection” is “exercises”, “blocks” or “workouts”.",
-);
-
-export const itemsAddress = z.object({ collection });
-export const itemAddress = z.object({ collection, id: z.string() });
+import { collection } from "../library/schemas.ts";
 
 export const pageQuery = z.object({ before: z.string().optional() });
 

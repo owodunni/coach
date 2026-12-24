@@ -1,7 +1,7 @@
 import type { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
-import { type Reason, Refusal } from "../logic/refusal.ts";
+import { type Reason, Refusal } from "./refusal.ts";
 
 const statuses: Record<Reason, ContentfulStatusCode> = {
   "not-found": 404,

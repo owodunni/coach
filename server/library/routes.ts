@@ -2,14 +2,14 @@ import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { etag, RETAINED_304_HEADERS } from "hono/etag";
-import { authenticate } from "./authenticate.ts";
-import type { Environment } from "./environment.ts";
+import { authenticate } from "../keys/authenticate.ts";
+import type { Environment } from "../environment.ts";
 import { itemAddress, itemsAddress } from "./schemas.ts";
 
 const itemsPath = "/:collection{exercises|blocks|workouts}";
 
 /** Everyone can read the library, and only a key its history. */
-export const itemRoutes = new Hono<Environment>()
+export const libraryRoutes = new Hono<Environment>()
   .get(
     "/library",
     cors(),
@@ -17,7 +17,7 @@ export const itemRoutes = new Hono<Environment>()
       retainedHeaders: [...RETAINED_304_HEADERS, "Access-Control-Allow-Origin"],
     }),
     async (c) => {
-      const library = await c.env.reading.library();
+      const library = await c.env.library.library();
       return c.json(library, 200, {
         ETag: `"${String(library.publication)}"`,
         // Ask every time, but download only what is new.
@@ -27,7 +27,7 @@ export const itemRoutes = new Hono<Environment>()
   )
   .get(itemsPath, cors(), zValidator("param", itemsAddress), async (c) => {
     const { collection } = c.req.valid("param");
-    const library = await c.env.reading.library();
+    const library = await c.env.library.library();
     return c.json({ [collection]: library[collection] });
   })
   .get(
@@ -36,7 +36,7 @@ export const itemRoutes = new Hono<Environment>()
     zValidator("param", itemAddress),
     async (c) => {
       const { collection, id } = c.req.valid("param");
-      const [newest] = await c.env.reading.versions(collection, id);
+      const [newest] = await c.env.library.versions(collection, id);
       return c.json(newest);
     },
   )
@@ -47,7 +47,7 @@ export const itemRoutes = new Hono<Environment>()
     async (c) => {
       const { collection, id } = c.req.valid("param");
       return c.json({
-        versions: await c.env.reading.versions(collection, id),
+        versions: await c.env.library.versions(collection, id),
       });
     },
   );

@@ -1,6 +1,6 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { hc } from "hono/client";
-import type { Api } from "../../server/api/api.ts";
+import type { Api } from "../../server/api.ts";
 import { serverAddress } from "../Builds/updates.ts";
 import type { Ports, Saved } from "../Main.elm";
 

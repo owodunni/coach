@@ -16,7 +16,7 @@ import {
   publications,
   type Status,
   versions,
-} from "./schema.ts";
+} from "../tables.ts";
 
 interface Entry {
   readonly collection: Collection;
@@ -54,16 +54,6 @@ export class PublicationRepository {
 
   constructor(db: DrizzleD1Database) {
     this.#db = db;
-  }
-
-  async newestId(): Promise<string | null> {
-    const newest = await this.#db
-      .select({ id: publications.id })
-      .from(publications)
-      .orderBy(desc(publications.position))
-      .limit(1)
-      .get();
-    return newest?.id ?? null;
   }
 
   async find(id: string): Promise<Publication | null> {

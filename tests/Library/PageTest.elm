@@ -8,7 +8,7 @@ import Library.Page as Page exposing (Model, Msg(..))
 import Test exposing (Test)
 import Test.Html.Event as Event
 import Test.Html.Query as Query
-import Test.Html.Selector as Selector
+import Test.Html.Selector as Selector exposing (Selector)
 import Wiki.Examples
 import Wiki.Library
 
@@ -62,7 +62,7 @@ suite =
         ]
 
 
-row : String -> List Selector.Selector
+row : String -> List Selector
 row title =
     [ Selector.tag "a", Selector.containing [ Selector.exactText title ] ]
 

@@ -1,6 +1,6 @@
 module Library.Entry exposing (Entry, Topic(..), all, search)
 
-import Exercises.Exercise as Exercise
+import Exercises.Exercise exposing (Exercise)
 import Route exposing (Route)
 import Wiki.Article as Article exposing (Article)
 import Wiki.Contents as Contents exposing (Contents)
@@ -26,7 +26,7 @@ all contents =
         |> List.sortBy (.title >> String.toLower)
 
 
-fromExercise : Exercise.Exercise -> Entry
+fromExercise : Exercise -> Entry
 fromExercise { id, name, summary } =
     { title = name, summary = summary, topic = Exercise, route = Route.Exercise id }
 

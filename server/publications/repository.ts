@@ -16,7 +16,7 @@ import {
   publications,
   type Status,
   versions,
-} from "../tables.ts";
+} from "../schema.ts";
 
 interface Entry {
   readonly collection: Collection;

@@ -128,7 +128,7 @@ e2e/                what someone using the app sees, one spec per feature;
 - The server is grouped by feature too. In a feature, `routes.ts` asks `logic.ts`, and
   that asks `repository.ts`; a lint rule keeps it so. Use what Hono comes with before you
   write middleware, Zod for what a request must look like, and Drizzle for every query.
-  When a migration changes a table, change `server/tables.ts` too.
+  When a migration changes a table, change `server/schema.ts` too.
 - No check compares the two sides of a port. Change the Elm module, its `.ts` file
   and `elm.d.ts` together, and try it in the app.
 - Split a module when it holds a second concept, not when it gets long.

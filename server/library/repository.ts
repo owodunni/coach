@@ -5,7 +5,7 @@ import {
   publications,
   type Status,
   versions,
-} from "../tables.ts";
+} from "../schema.ts";
 
 export interface Item {
   readonly id: string;

@@ -44,14 +44,14 @@ export default defineConfig(
   },
   // The server's layers: the routes ask the logic, and the logic asks the repository.
   layer(
-    ["server/*/{routes,schemas,authenticate}.ts"],
-    ["**/repository.ts", "**/tables.ts", "drizzle-orm*"],
+    ["server/*/{routes,requests,authenticate}.ts"],
+    ["**/repository.ts", "**/schema.ts", "drizzle-orm*"],
   ),
   layer(
     ["server/*/logic.ts"],
     [
       "**/routes.ts",
-      "**/schemas.ts",
+      "**/requests.ts",
       "**/authenticate.ts",
       "hono*",
       "drizzle-orm*",
@@ -61,7 +61,7 @@ export default defineConfig(
     ["server/*/repository.ts"],
     [
       "**/routes.ts",
-      "**/schemas.ts",
+      "**/requests.ts",
       "**/authenticate.ts",
       "**/logic.ts",
       "hono*",

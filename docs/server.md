@@ -13,14 +13,14 @@ is in `server/`, with [Hono](https://hono.dev), [Zod](https://zod.dev) and
 
 In a folder, each layer is a file that asks only the one below:
 
-| File            | Does                                                          |
-| --------------- | ------------------------------------------------------------- |
-| `routes.ts`     | Addresses and headers. `schemas.ts` says what a request holds |
-| `logic.ts`      | The rules. Knows nothing of HTTP or SQL                       |
-| `repository.ts` | The queries                                                   |
+| File            | Does                                                           |
+| --------------- | -------------------------------------------------------------- |
+| `routes.ts`     | Addresses and headers. `requests.ts` says what a request holds |
+| `logic.ts`      | The rules. Knows nothing of HTTP or SQL                        |
+| `repository.ts` | The queries                                                    |
 
 `keys/` has no routes of its own: `authenticate.ts` guards those of the others. `api.ts`
-and `services.ts` put the features together. `tables.ts` describes the tables, which
+and `services.ts` put the features together. `schema.ts` describes the tables, which
 refer to each other, for Drizzle. `migrations/` makes them, by hand because Drizzle
 cannot describe a trigger. A test compares the two.
 

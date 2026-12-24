@@ -4,7 +4,7 @@ import { bodyLimit } from "hono/body-limit";
 import { authenticate } from "../keys/authenticate.ts";
 import type { Environment } from "../environment.ts";
 import { problem } from "../problem.ts";
-import { idempotencyHeader, newPublication, pageQuery } from "./schemas.ts";
+import { idempotencyHeader, newPublication, pageQuery } from "./requests.ts";
 
 const withIdempotencyKey = zValidator(
   "header",

@@ -112,7 +112,7 @@ viewNumberedRound index rows =
 
 viewRows : List Row -> Html msg
 viewRows =
-    List.map (\{ amount, name } -> ( amount, name )) >> RowList.amounts
+    List.map (\row -> { amount = row.amount, name = row.exercise.name, detail = Prescription.rowDetail row }) >> RowList.amounts
 
 
 viewFilter : Links Route -> Model -> Html Msg

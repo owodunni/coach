@@ -20,12 +20,14 @@ it.
 ## Screens
 
 Today, Workouts, Timer and Library are the tabs. The others open from inside a screen.
+A briefing and the clock have no tabs.
 
 - **Today**, where the app starts: the workout of the day and the filters for
   time, equipment and company. The same filters give the same workout all day.
 - **Workout**, the briefing: every block with its format, what that means, and its
-  sets, each linking to its exercise. Choose a scaling or a substitute, and see
-  whether the block is still Rx. Starts the clock.
+  sets, each linking to its exercise. A rep scheme is written once, as 21-15-9. The
+  bottom of the screen says whether you do it Rx, opens a sheet to choose a scaling or
+  a substitute, and starts the clock. With several blocks, it counts those you scaled.
 - **Clock**, full screen, one block at a time: ten seconds to get ready, then the
   time, the rounds left (or done, in an AMRAP), the sets of this round, and work
   or rest by colour. Beeps

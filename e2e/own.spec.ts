@@ -49,7 +49,9 @@ test("makes an exercise, and a block with it", async ({ page }) => {
   await page.getByRole("link", { name: "New block" }).click();
   await page.getByLabel("Name").fill("Rows");
   await page.getByRole("button", { name: "Strength" }).click();
-  await page.getByLabel("Exercise").selectOption("Ring rows");
+  await page
+    .getByRole("combobox", { name: "Exercise" })
+    .selectOption("Ring rows");
   await page.getByLabel("Add a pairing").selectOption("Fran (Metcon)");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("link", { name: "10 Ring rows" })).toBeVisible();

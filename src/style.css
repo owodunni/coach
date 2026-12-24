@@ -38,6 +38,7 @@
 
   /* 1. Palette. Tailwind makes no classes from these, so no view can use them. */
   --palette-white: #ffffff;
+  --palette-black-55: #0000008c;
   --palette-white-15: #ffffff26;
   --palette-white-20: #ffffff33;
   --palette-grey-50: #f7f7f7;
@@ -101,6 +102,7 @@
   );
   --color-line: var(--palette-grey-500);
   --color-line-soft: var(--palette-grey-500-25);
+  --color-backdrop: var(--palette-black-55);
   --color-accent: light-dark(var(--theme-light), var(--theme-dark));
   --color-on-accent: light-dark(var(--palette-white), var(--theme-on-dark));
   --color-accent-soft: light-dark(
@@ -137,6 +139,7 @@
 
   /* Roles: shape. */
   --radius-card: 1rem;
+  --radius-sheet: 1.25rem;
   --radius-row: 0.5rem;
   --radius-button: calc(infinity * 1px);
   --radius-field: 0.875rem;
@@ -146,6 +149,8 @@
   --radius-stepper: calc(infinity * 1px);
   --radius-tab: calc(infinity * 1px);
   --radius-number: calc(infinity * 1px);
+  --radius-badge: 0.5rem;
+  --radius-pill: calc(infinity * 1px);
   --radius-drawing: 0.25rem;
 
   /* Roles: size. Nothing you tap may be smaller than min-h-11. */
@@ -179,6 +184,9 @@
   --text-button: 0.9375rem;
   --text-button--line-height: calc(1.25 / 0.9375);
   --text-button--font-weight: 600;
+  --text-amount: 0.9375rem;
+  --text-amount--line-height: calc(1.25 / 0.9375);
+  --text-amount--font-weight: 600;
   --text-value: 1.25rem;
   --text-value--line-height: calc(1.75 / 1.25);
   --text-value--font-weight: 700;
@@ -299,6 +307,8 @@
     --bar-shadow: none;
     --bar-backdrop: none;
 
+    --sheet-fill: var(--color-raised);
+
     --control-fill: var(--color-control);
     --control-border: none;
     --control-shadow: none;
@@ -339,6 +349,12 @@
   background: var(--bar-fill);
   box-shadow: var(--bar-shadow);
   backdrop-filter: var(--bar-backdrop);
+}
+
+/* Comes up over the screen, down to the edge of the phone. */
+@utility material-sheet {
+  padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+  background: var(--sheet-fill);
 }
 
 /* What you press or type in. */
@@ -414,6 +430,21 @@
   & > :not(:last-child) {
     border-bottom: var(--separator);
   }
+}
+
+/* A list of amounts and what they are of. The first column is as wide as its widest
+   amount, but leaves at least half for the rest. */
+@utility amount-rows {
+  display: grid;
+  grid-template-columns: fit-content(50%) minmax(0, 1fr) max-content;
+  column-gap: 0.75rem;
+}
+
+/* A row of that list, or what fills one, on the same columns. */
+@utility amount-row {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
 }
 
 /* Starts a new part, below a line. */

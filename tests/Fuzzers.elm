@@ -1,4 +1,4 @@
-module Fuzzers exposing (attempt, format, workout, workouts)
+module Fuzzers exposing (attempt, format, prescription, workout, workouts)
 
 import Exercises.Equipment as Equipment
 import Exercises.Exercise exposing (Exercise)
@@ -86,7 +86,7 @@ set =
         )
         (Fuzz.maybe (Fuzz.oneOfValues [ Heavy, Kilograms { men = 43, women = 30 } ]))
         exercise
-        (Fuzz.constant Nothing)
+        (Fuzz.maybe (Fuzz.oneOfValues [ "slow", "shared" ]))
 
 
 exercise : Fuzzer Exercise

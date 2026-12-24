@@ -1,4 +1,4 @@
-module Workouts.Page exposing (Effect(..), Model, Msg, Place, init, update, viewBriefing, viewList)
+module Workouts.Page exposing (Changes, Effect(..), Model, Msg, Place, init, leave, update, viewBriefing, viewList)
 
 import Dict exposing (Dict)
 import Exercises.Equipment as Equipment
@@ -12,6 +12,7 @@ import UI.Button as Button
 import UI.Choice as Choice
 import UI.RowList as RowList
 import UI.Screen as Screen
+import UI.Sheet as Sheet
 import Wiki.Glossary as Glossary
 import Wiki.LinkedText as LinkedText
 import Wiki.Links exposing (Links)
@@ -24,6 +25,12 @@ import Workouts.Workout as Workout exposing (Company(..), Workout)
 
 
 type alias Model =
+    { changes : Changes
+    , isChanging : Bool
+    }
+
+
+type alias Changes =
     Dict Place Change
 
 
@@ -31,8 +38,16 @@ type alias Place =
     ( String, Int, String )
 
 
+{-| An attempt at one of the blocks, and where its changes are kept.
+-}
+type alias Planned =
+    { attempt : Attempt, toPlace : Exercise -> Place }
+
+
 type Msg
     = ChangeChosen Place (Maybe Change)
+    | ChangePressed
+    | ChangingDone
     | StartPressed Workout
 
 
@@ -43,31 +58,45 @@ type Effect
 
 init : Model
 init =
-    Dict.empty
+    { changes = Dict.empty, isChanging = False }
+
+
+{-| Your changes stay, but the sheet you chose them in closes.
+-}
+leave : Model -> Model
+leave model =
+    { model | isChanging = False }
 
 
 update : Msg -> Model -> ( Model, Effect )
 update msg model =
     case msg of
         ChangeChosen place change ->
-            ( Dict.update place (\_ -> change) model, NoEffect )
+            ( { model | changes = Dict.update place (\_ -> change) model.changes }, NoEffect )
+
+        ChangePressed ->
+            ( { model | isChanging = True }, NoEffect )
+
+        ChangingDone ->
+            ( { model | isChanging = False }, NoEffect )
 
         StartPressed workout ->
-            ( model, StartClock (numberedBlocks workout |> NonEmpty.map (\( number, block ) -> startAttempt workout number block model)) )
+            ( model, StartClock (startAttempts workout model.changes |> NonEmpty.map .attempt) )
 
 
-numberedBlocks : Workout -> NonEmpty ( Int, Block )
-numberedBlocks workout =
+startAttempts : Workout -> Changes -> NonEmpty Planned
+startAttempts workout changes =
     let
+        plan : Int -> Block -> Planned
+        plan number block =
+            { attempt = Attempt.start (\exercise -> Dict.get (placeOf workout number exercise) changes) block
+            , toPlace = placeOf workout number
+            }
+
         ( first, others ) =
             Workout.blocks workout
     in
-    ( ( 0, first ), List.indexedMap (\index block -> ( index + 1, block )) others )
-
-
-startAttempt : Workout -> Int -> Block -> Model -> Attempt
-startAttempt workout number block model =
-    Attempt.start (\exercise -> Dict.get (placeOf workout number exercise) model) block
+    ( plan 0 first, List.indexedMap (\index -> plan (index + 1)) others )
 
 
 placeOf : Workout -> Int -> Exercise -> Place
@@ -99,20 +128,38 @@ needs workout =
 
 viewBriefing : Links Route -> Workout -> Model -> Html Msg
 viewBriefing links workout model =
-    Screen.viewWithActions [ Button.primary { label = "Start the clock", onPress = StartPressed workout } ]
+    let
+        planned : NonEmpty Planned
+        planned =
+            startAttempts workout model.changes
+    in
+    Screen.viewWithActions
+        [ viewRatingBar links (NonEmpty.map .attempt planned)
+        , Button.primary { label = "Start the clock", onPress = StartPressed workout }
+        ]
         (Html.text workout.name)
-        [ Html.p [ Attr.class "font-strong" ] (Html.text (Workout.describe workout) :: viewNeeds links workout)
-        , Html.div [ Attr.class "flex flex-col gap-5" ]
-            (numberedBlocks workout
-                |> NonEmpty.toList
-                |> List.map (\( number, block ) -> viewBlock links (placeOf workout number) (startAttempt workout number block model) model)
-            )
+        [ viewTotalAndNeeds links workout
+        , Html.div [ Attr.class "flex flex-col gap-5" ] (NonEmpty.toList planned |> List.map (.attempt >> viewBlock links))
+        , if model.isChanging then
+            viewSheet links planned model.changes
+
+          else
+            Html.text ""
         ]
 
 
-viewNeeds : Links Route -> Workout -> List (Html msg)
-viewNeeds links workout =
+viewTotalAndNeeds : Links Route -> Workout -> Html msg
+viewTotalAndNeeds links workout =
     let
+        total : List (Html msg)
+        total =
+            case Workout.blocks workout of
+                ( _, [] ) ->
+                    []
+
+                _ ->
+                    [ Html.text ("Total " ++ Format.clockTime (Workout.totalSeconds workout)) ]
+
         equipment : List (Html msg)
         equipment =
             case Workout.equipment workout of
@@ -131,70 +178,30 @@ viewNeeds links workout =
                 WithPartner ->
                     [ LinkedText.viewWord links (Word.definition Glossary.company) "With a partner" ]
     in
-    List.concatMap (\need -> [ Html.text " · ", need ]) (equipment ++ company)
+    case total ++ equipment ++ company of
+        [] ->
+            Html.text ""
+
+        facts ->
+            Html.p [ Attr.class "-mt-3 text-center text-detail text-ink-soft" ] (List.intersperse (Html.text " · ") facts)
 
 
-viewBlock : Links Route -> (Exercise -> Place) -> Attempt -> Model -> Html Msg
-viewBlock links toPlace attempt model =
+viewBlock : Links Route -> Attempt -> Html msg
+viewBlock links attempt =
     let
-        { block } =
-            attempt
-
-        { format } =
-            block.prescription
+        { kind, prescription } =
+            attempt.block
     in
     Html.section [ Attr.class "flex flex-col gap-2" ]
         [ Html.div [ Attr.class "flex flex-col" ]
-            [ Html.h2 [ Attr.class "text-section" ] [ LinkedText.viewWord links (WordFor.kind block.kind) (Block.kindName block.kind) ]
-            , Html.p [ Attr.class "font-label" ] [ LinkedText.viewWord links (WordFor.format format) (Format.describe format) ]
-            , Html.p [ Attr.class "text-ink-soft" ] (LinkedText.view links (Format.explain format))
+            [ Html.div [ Attr.class "flex flex-wrap items-center gap-x-2" ]
+                [ Html.h2 [ Attr.class "text-section" ] [ LinkedText.viewWord links (WordFor.format prescription.format) (Format.describe prescription.format) ]
+                , LinkedText.viewPill links (WordFor.kind kind) (Block.kindName kind)
+                ]
+            , Html.p [ Attr.class "text-ink-soft" ] (LinkedText.view links (Format.explain prescription.format))
             ]
         , viewRounds (Attempt.prescriptionWithChanges attempt)
-        , case Attempt.changeableExercises block of
-            [] ->
-                Html.text ""
-
-            changeable ->
-                Html.details [ Attr.class "material-card rounded-card px-4" ]
-                    [ Html.summary [ Attr.class "min-h-11 cursor-pointer py-3" ]
-                        [ Html.span [ Attr.class "font-strong" ] [ Html.text (Attempt.ratingName (Attempt.rating attempt)) ]
-                        , Html.span [ Attr.class "text-ink-soft" ] [ Html.text " · Change an exercise" ]
-                        ]
-                    , Html.div [ Attr.class "flex flex-col gap-4 pt-1 pb-4" ]
-                        (viewRating links (Attempt.rating attempt)
-                            :: List.map (\( exercise, changes ) -> viewChanges (toPlace exercise) exercise changes model) changeable
-                        )
-                    ]
         ]
-
-
-viewRating : Links Route -> Rating -> Html msg
-viewRating links rating =
-    let
-        { title, summary } =
-            case rating of
-                Rx ->
-                    Word.definition Glossary.rx
-
-                Scaled ->
-                    Word.definition Glossary.scaled
-    in
-    Html.p [ Attr.class "text-ink-soft" ] (LinkedText.view links (title ++ ". " ++ summary))
-
-
-viewChanges : Place -> Exercise -> List Change -> Model -> Html Msg
-viewChanges place exercise changes model =
-    let
-        chosen : Maybe Change
-        chosen =
-            Dict.get place model
-    in
-    Choice.view
-        { title = Html.text exercise.name
-        , options =
-            (( "As prescribed", Nothing ) :: List.map (\change -> ( Attempt.changeName change, Just change )) changes)
-                |> List.map (\( label, change ) -> { label = label, chosen = chosen == change, onPress = ChangeChosen place change })
-        }
 
 
 viewRounds : Prescription -> Html msg
@@ -216,7 +223,7 @@ viewRounds prescription =
 
 viewNumberedRound : Int -> List Row -> Html msg
 viewNumberedRound index rows =
-    Html.div [ Attr.class "flex flex-col gap-2" ]
+    Html.div [ Attr.class "flex flex-col gap-1" ]
         [ Html.h3 [ Attr.class "font-label" ] [ Html.text ("Round " ++ String.fromInt (index + 1)) ]
         , viewRows rows
         ]
@@ -225,10 +232,126 @@ viewNumberedRound index rows =
 viewRows : List Row -> Html msg
 viewRows =
     List.map
-        (\{ amount, name, exercise } ->
-            { title = amount ++ " " ++ name
-            , detail = exercise.summary
-            , href = Route.toHref (Route.Exercise exercise.id)
+        (\row ->
+            { amount = row.amount
+            , name = row.exercise.name
+            , detail = Prescription.rowDetail row
+            , href = Route.toHref (Route.Exercise row.exercise.id)
             }
         )
-        >> RowList.links
+        >> RowList.amountLinks
+
+
+viewRatingBar : Links Route -> NonEmpty Attempt -> Html Msg
+viewRatingBar links attempts =
+    Html.div [ Attr.class "-mt-2 -mr-2 flex min-h-11 items-center justify-between gap-2" ]
+        [ Html.p [ Attr.class "text-ink-soft" ] (NonEmpty.map Attempt.rating attempts |> viewRatings links)
+        , if NonEmpty.toList attempts |> List.any canChange then
+            Button.text { label = "Change", onPress = ChangePressed }
+
+          else
+            Html.text ""
+        ]
+
+
+canChange : Attempt -> Bool
+canChange { block } =
+    not (List.isEmpty (Attempt.changeableExercises block))
+
+
+{-| A rating is said of a block, so several blocks are counted, not rated together.
+-}
+viewRatings : Links Route -> NonEmpty Rating -> List (Html msg)
+viewRatings links ratings =
+    case ratings of
+        ( Rx, [] ) ->
+            [ viewRating links Rx, Html.text " as prescribed" ]
+
+        ( Scaled, [] ) ->
+            [ viewRating links Scaled, Html.text " with your changes" ]
+
+        ( first, others ) ->
+            let
+                count : Int
+                count =
+                    1 + List.length others
+            in
+            case List.length (List.filter ((==) Scaled) (first :: others)) of
+                0 ->
+                    [ Html.text ("All " ++ String.fromInt count ++ " blocks "), viewRating links Rx ]
+
+                scaled ->
+                    [ Html.text (String.fromInt scaled ++ " of " ++ String.fromInt count ++ " blocks "), viewRatingAs "scaled" links Scaled ]
+
+
+viewRating : Links Route -> Rating -> Html msg
+viewRating links rating =
+    viewRatingAs (Attempt.ratingName rating) links rating
+
+
+viewRatingAs : String -> Links Route -> Rating -> Html msg
+viewRatingAs shownAs links rating =
+    Html.strong [ Attr.class "text-ink" ] [ LinkedText.viewWord links (definitionOf rating) shownAs ]
+
+
+definitionOf : Rating -> Word.Definition
+definitionOf rating =
+    case rating of
+        Rx ->
+            Word.definition Glossary.rx
+
+        Scaled ->
+            Word.definition Glossary.scaled
+
+
+viewSheet : Links Route -> NonEmpty Planned -> Changes -> Html Msg
+viewSheet links planned changes =
+    Sheet.view { title = "Change an exercise", corner = Html.text "", onClose = ChangingDone }
+        ((case planned of
+            ( only, [] ) ->
+                explainRating links (Attempt.rating only.attempt) :: viewChoices only changes
+
+            several ->
+                NonEmpty.toList several
+                    |> List.filter (.attempt >> canChange)
+                    |> List.map (\block -> viewChoicesOfBlock links block changes)
+         )
+            ++ [ Button.primary { label = "Done", onPress = ChangingDone } ]
+        )
+
+
+explainRating : Links Route -> Rating -> Html msg
+explainRating links rating =
+    let
+        { title, summary } =
+            definitionOf rating
+    in
+    Html.p [ Attr.class "text-ink-soft" ] (LinkedText.view links (title ++ ". " ++ summary))
+
+
+viewChoicesOfBlock : Links Route -> Planned -> Changes -> Html Msg
+viewChoicesOfBlock links ({ attempt } as planned) changes =
+    Html.section [ Attr.class "flex flex-col gap-3" ]
+        (Html.div [ Attr.class "flex items-baseline justify-between gap-2" ]
+            [ Html.h3 [ Attr.class "text-subsection" ]
+                [ Html.text (Block.kindName attempt.block.kind ++ " · " ++ Format.describe attempt.block.prescription.format) ]
+            , viewRating links (Attempt.rating attempt)
+            ]
+            :: viewChoices planned changes
+        )
+
+
+viewChoices : Planned -> Changes -> List (Html Msg)
+viewChoices { attempt, toPlace } chosen =
+    Attempt.changeableExercises attempt.block
+        |> List.map (\( exercise, options ) -> viewChoice (toPlace exercise) exercise options chosen)
+
+
+viewChoice : Place -> Exercise -> List Change -> Changes -> Html Msg
+viewChoice place exercise options chosen =
+    Choice.view
+        { title = Html.text exercise.name
+        , options =
+            (( "As prescribed", Nothing ) :: List.map (\change -> ( Attempt.changeName change, Just change )) options)
+                |> List.map (\( label, change ) -> { label = label, chosen = Dict.get place chosen == change, onPress = ChangeChosen place change })
+        }

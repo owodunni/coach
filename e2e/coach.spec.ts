@@ -65,9 +65,10 @@ for (const { address, next } of [
     const spaceBelow = await button.evaluate(
       (element) =>
         (document.querySelector("nav")?.getBoundingClientRect().top ??
-          Infinity) - element.getBoundingClientRect().bottom,
+          window.innerHeight) - element.getBoundingClientRect().bottom,
     );
     expect(spaceBelow).toBeLessThan(20);
+    expect(spaceBelow).toBeGreaterThanOrEqual(0);
   });
 }
 
@@ -86,22 +87,20 @@ for (const { address, folded = [], links } of [
   {
     address: "/workouts/heavy-fives",
     links: {
+      "AMRAP 5:00": "amrap",
       "Warm-up": "warm-up",
       Skill: "skill-block",
       Strength: "strength",
       Metcon: "metcon",
       Barbell: "equipment",
+      Rx: "rx",
     },
   },
   {
     address: "/workouts/core-forty",
     links: { "10 × 0:40 work, 0:20 rest": "intervals", rest: "rest" },
   },
-  {
-    address: "/workouts/heavy-air",
-    folded: ["Change an exercise"],
-    links: { Rx: "rx" },
-  },
+  { address: "/workouts/cindy", links: { Rx: "rx", rounds: "round" } },
   { address: "/workouts/quick-pair", links: { "With a partner": "company" } },
   { address: "/import", links: { workout: "workout", box: "box" } },
   { address: "/library", links: { Library: "library" } },

@@ -283,7 +283,7 @@ viewBlock links { kind, prescription } =
             ]
         , Format.fixedRoundCount prescription.format |> Maybe.map viewTicks |> Maybe.withDefault (Html.text "")
         , Html.p [ Attr.class "text-detail" ]
-            (LinkedText.view links (Prescription.roundRows 1 prescription |> List.map (\{ amount, name } -> amount ++ " " ++ name) |> String.join ", "))
+            (LinkedText.view links (Prescription.roundRows 1 prescription |> List.map Prescription.describeRow |> String.join ", "))
         ]
 
 
@@ -429,10 +429,10 @@ viewResult links { attempt, score } =
             (Format.describe attempt.block.prescription.format
                 :: (case Prescription.overview (Attempt.prescriptionWithChanges attempt) of
                         EveryRound rows ->
-                            List.map (\{ amount, name } -> amount ++ " " ++ name) rows
+                            List.map Prescription.describeRow rows
 
                         RoundByRound rounds ->
-                            NonEmpty.toList rounds |> List.concat |> List.map (\{ amount, name } -> amount ++ " " ++ name)
+                            NonEmpty.toList rounds |> List.concat |> List.map Prescription.describeRow
                    )
             )
         , if List.isEmpty attempt.changes then

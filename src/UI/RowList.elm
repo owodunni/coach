@@ -1,4 +1,4 @@
-module UI.RowList exposing (amounts, labelled, link, links, shortLink, view)
+module UI.RowList exposing (amountLinks, amounts, labelled, link, links, shortLink, view)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -41,9 +41,47 @@ view rows =
         (List.map (\row -> Html.li [] [ row ]) rows)
 
 
-amounts : List ( String, String ) -> Html msg
-amounts =
-    List.map (\( amount, name ) -> { label = Html.text amount, content = [ Html.text name ] }) >> labelled
+{-| Every amount is as wide as the widest, so that the names line up.
+-}
+amounts : List { amount : String, name : String, detail : String } -> Html msg
+amounts rows =
+    Html.ul [ Attr.class "amount-rows gap-y-2" ]
+        (List.map (\{ amount, name, detail } -> Html.li [ Attr.class "amount-row items-center" ] [ viewAmount amount, viewName name detail ]) rows)
+
+
+amountLinks : List { amount : String, name : String, detail : String, href : String } -> Html msg
+amountLinks rows =
+    Html.ul [ Attr.class "amount-rows separated material-card rounded-card" ]
+        (List.map
+            (\{ amount, name, detail, href } ->
+                Html.li [ Attr.class "amount-row" ]
+                    [ Html.a [ Attr.href href, Attr.class "amount-row min-h-12 items-center px-2 py-1.5" ]
+                        [ viewAmount amount
+                        , viewName name detail
+                        , Html.span [ Attr.class "text-ink-soft" ] [ Icon.forward ]
+                        ]
+                    ]
+            )
+            rows
+        )
+
+
+viewAmount : String -> Html msg
+viewAmount amount =
+    Html.span [ Attr.class "flex min-h-8 min-w-12 items-center justify-center rounded-badge bg-accent-soft px-2 text-center text-amount text-accent" ]
+        [ Html.text amount ]
+
+
+viewName : String -> String -> Html msg
+viewName name detail =
+    Html.span [ Attr.class "flex min-w-0 flex-col" ]
+        [ Html.span [ Attr.class "font-strong" ] [ Html.text name ]
+        , if detail == "" then
+            Html.text ""
+
+          else
+            Html.span [ Attr.class "text-detail text-ink-soft" ] [ Html.text detail ]
+        ]
 
 
 labelled : List { label : Html msg, content : List (Html msg) } -> Html msg

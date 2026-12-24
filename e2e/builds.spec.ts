@@ -232,6 +232,12 @@ test("offers a new APK when the native code changed", async ({ page }) => {
     "href",
     /main-latest\/coach\.apk$/,
   );
+
+  await page.getByRole("link", { name: "Start workout" }).click();
+  await expect(
+    page.getByRole("button", { name: "Start the clock" }),
+  ).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText("There is a new version of Coach")).toBeVisible();
   await page.getByRole("button", { name: "Not now" }).click();
   await expect(page.getByText("There is a new version of Coach")).toBeHidden();
 });

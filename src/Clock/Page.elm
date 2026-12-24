@@ -18,6 +18,7 @@ import Workouts.Block as Block
 import Workouts.BlockResult as BlockResult exposing (BlockResult)
 import Workouts.Prescription as Prescription
 import Workouts.Score as Score exposing (Measure(..), Score(..))
+import Workouts.Set as Set
 
 
 type alias Model =
@@ -384,8 +385,8 @@ viewCurrentOrNextRound model =
 
         Blocks { current } ->
             Prescription.roundRows (roundsDone model + 1) (Attempt.prescriptionWithChanges current)
-                |> List.map (\{ amount, name } -> ( amount, name ))
-                |> RowList.amounts
+                |> List.map (\row -> { label = Html.text (Prescription.amountWithLoad row), content = [ Html.text (Set.name row) ] })
+                |> RowList.labelled
 
 
 viewOver : Links Route -> Model -> Html Msg

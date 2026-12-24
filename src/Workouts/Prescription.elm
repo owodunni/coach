@@ -1,9 +1,9 @@
-module Workouts.Prescription exposing (Overview(..), Prescription, Round, Row, allSets, mapSets, overview, roundRows, startsOver)
+module Workouts.Prescription exposing (Overview(..), Prescription, Round, Row, allSets, amountWithLoad, describeRow, mapSets, overview, roundRows, rowDetail, startsOver)
 
 import Exercises.Exercise exposing (Exercise)
 import NonEmpty exposing (NonEmpty)
 import Timer.Format as Format exposing (Format)
-import Workouts.Set as Set exposing (Set)
+import Workouts.Set as Set exposing (Load(..), Set)
 
 
 type alias Prescription =
@@ -18,7 +18,8 @@ type alias Round =
 
 type alias Row =
     { amount : String
-    , name : String
+    , load : Maybe Load
+    , note : Maybe String
     , exercise : Exercise
     }
 
@@ -38,6 +39,8 @@ mapSets change prescription =
     { prescription | rounds = NonEmpty.map (NonEmpty.map change) prescription.rounds }
 
 
+{-| Rounds that differ only in their repetitions, a rep scheme, are written as one: 21-15-9.
+-}
 type Overview
     = EveryRound (List Row)
     | RoundByRound (NonEmpty (List Row))
@@ -49,7 +52,7 @@ overview { rounds } =
         ( first, others ) =
             NonEmpty.map NonEmpty.toList rounds
     in
-    if List.all (sameButForAmounts first) others then
+    if List.all (sameButForReps first) others then
         first
             |> List.indexedMap (\index set -> row set (List.filterMap (List.drop index >> List.head) (first :: others)))
             |> EveryRound
@@ -58,10 +61,10 @@ overview { rounds } =
         RoundByRound (NonEmpty.map (List.map (\set -> row set [ set ])) ( first, others ))
 
 
-sameButForAmounts : List Set -> List Set -> Bool
-sameButForAmounts one other =
+sameButForReps : List Set -> List Set -> Bool
+sameButForReps one other =
     (List.length one == List.length other)
-        && List.all identity (List.map2 Set.differOnlyInAmount one other)
+        && List.all identity (List.map2 Set.differOnlyInReps one other)
 
 
 startsOver : Prescription -> Bool
@@ -75,5 +78,42 @@ startsOver { format, rounds } =
 
 
 row : Set -> List Set -> Row
-row set inEachRound =
-    { amount = Set.amountInEachRound inEachRound, name = Set.name set, exercise = set.exercise }
+row { load, note, exercise } inEachRound =
+    { amount = inEachRound |> List.map (.target >> Set.targetName) |> inTurn, load = load, note = note, exercise = exercise }
+
+
+inTurn : List String -> String
+inTurn amounts =
+    case amounts of
+        first :: others ->
+            if List.all ((==) first) others then
+                first
+
+            else
+                String.join "-" amounts
+
+        [] ->
+            ""
+
+
+amountWithLoad : Row -> String
+amountWithLoad { amount, load } =
+    case load of
+        Nothing ->
+            amount
+
+        Just Heavy ->
+            amount ++ " " ++ Set.loadName Heavy
+
+        Just kilograms ->
+            amount ++ " at " ++ Set.loadName kilograms
+
+
+rowDetail : Row -> String
+rowDetail { load, note } =
+    List.filterMap identity [ Maybe.map Set.loadName load, note ] |> String.join ", "
+
+
+describeRow : Row -> String
+describeRow given =
+    amountWithLoad given ++ " " ++ Set.name given

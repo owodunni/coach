@@ -1,4 +1,4 @@
-module Workouts.Set exposing (Load(..), Set, Target(..), amountInEachRound, differOnlyInAmount, doing, isWeighed, lifting, name, reps, targetName, weight, withNote)
+module Workouts.Set exposing (Load(..), Set, Target(..), differOnlyInReps, doing, isWeighed, lifting, loadName, name, reps, targetName, weight, withNote)
 
 import Exercises.Exercise exposing (Exercise)
 
@@ -44,9 +44,9 @@ withNote note set =
     { set | note = Just note }
 
 
-name : Set -> String
-name set =
-    set.exercise.name :: List.filterMap identity [ set.note ] |> String.join ", "
+name : { any | exercise : Exercise, note : Maybe String } -> String
+name { exercise, note } =
+    exercise.name :: List.filterMap identity [ note ] |> String.join ", "
 
 
 isWeighed : Set -> Bool
@@ -59,33 +59,22 @@ isWeighed { load } =
             False
 
 
-differOnlyInAmount : Set -> Set -> Bool
-differOnlyInAmount one other =
-    (name one == name other)
-        && (one.load == other.load || (isWeighed one && isWeighed other))
+differOnlyInReps : Set -> Set -> Bool
+differOnlyInReps one other =
+    (one.exercise.id == other.exercise.id)
+        && (one.load == other.load)
+        && (one.note == other.note)
+        && (one.target == other.target || (isReps one.target && isReps other.target))
 
 
-amountInEachRound : List Set -> String
-amountInEachRound sets =
-    [ sets |> List.map (.target >> targetName) |> inTurn
-    , sets |> List.filterMap .load |> loadsName
-    ]
-        |> List.filter ((/=) "")
-        |> String.join " "
+isReps : Target -> Bool
+isReps target =
+    case target of
+        Reps _ ->
+            True
 
-
-inTurn : List String -> String
-inTurn texts =
-    case texts of
-        first :: others ->
-            if List.all ((==) first) others then
-                first
-
-            else
-                String.join "-" texts
-
-        [] ->
-            ""
+        _ ->
+            False
 
 
 targetName : Target -> String
@@ -107,22 +96,9 @@ targetName target =
             "Max"
 
 
-loadsName : List Load -> String
-loadsName loads =
-    if List.isEmpty loads then
-        ""
-
-    else
-        let
-            weights : List String
-            weights =
-                List.filterMap weight loads
-        in
-        if List.isEmpty weights then
-            "heavy"
-
-        else
-            "at " ++ inTurn weights ++ " kg"
+loadName : Load -> String
+loadName load =
+    weight load |> Maybe.map (\kilograms -> kilograms ++ " kg") |> Maybe.withDefault "heavy"
 
 
 weight : Load -> Maybe String

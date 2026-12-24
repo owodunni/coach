@@ -75,7 +75,11 @@
     "vite-plugin-elm": "4.0.0"
   },
   "dependencies": {
+    "@hono/zod-validator": "0.9.2",
     "@tauri-apps/api": "2.13.0",
-    "@tauri-apps/plugin-deep-link": "2.6.3"
+    "@tauri-apps/plugin-deep-link": "2.6.3",
+    "drizzle-orm": "1.0.0-rc.6",
+    "hono": "5.0.5",
+    "zod": "4.6.7"
   }
 }

@@ -1,8 +1,16 @@
 import js from "@eslint/js";
 import playwright from "eslint-plugin-playwright";
 import { defineConfig, globalIgnores, includeIgnoreFile } from "eslint/config";
+import type { Linter } from "eslint";
 import { fileURLToPath } from "node:url";
 import tseslint from "typescript-eslint";
+
+function layer(files: string, group: string[]): Linter.Config {
+  return {
+    files: [files],
+    rules: { "no-restricted-imports": ["error", { patterns: [{ group }] }] },
+  };
+}
 
 export default defineConfig(
   includeIgnoreFile(fileURLToPath(new URL(".gitignore", import.meta.url))),
@@ -34,6 +42,10 @@ export default defineConfig(
       "@typescript-eslint/switch-exhaustiveness-check": "error",
     },
   },
+  // The server's layers: api asks logic, and logic asks repositories.
+  layer("server/api/**/*.ts", ["**/repositories/*", "drizzle-orm*"]),
+  layer("server/logic/**/*.ts", ["**/api/*", "hono*", "drizzle-orm*"]),
+  layer("server/repositories/**/*.ts", ["**/api/*", "**/logic/*", "hono*"]),
   {
     files: ["e2e/**/*.ts"],
     extends: [playwright.configs["flat/recommended"]],

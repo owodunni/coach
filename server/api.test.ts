@@ -7,15 +7,21 @@ import { join } from "node:path";
 import { after, before, beforeEach, test } from "node:test";
 import { Miniflare } from "miniflare";
 import type { Elm as ElmModules } from "../src/Library/Check.elm";
-import { handle, sha256 } from "./api.ts";
-import { type Check, checkWith } from "./check.ts";
-import type { Database, Item, Library, Publication } from "./ledger.ts";
-import { entriesPerDay } from "./publish.ts";
+import { drizzle } from "drizzle-orm/d1";
+import { getTableConfig } from "drizzle-orm/sqlite-core";
+import { api } from "./api/api.ts";
+import { type Check, checkWith } from "./logic/check.ts";
+import { sha256 } from "./logic/hash.ts";
+import { entriesPerDay } from "./logic/publishing.ts";
+import type { Item, Library } from "./repositories/items.ts";
+import type { Publication } from "./repositories/publications.ts";
+import { keys, publications, versions } from "./repositories/schema.ts";
+import { servicesWith } from "./services.ts";
 
 const key = "coach_test";
 
 let check: Check;
-let db: Database;
+let db: Awaited<ReturnType<typeof server.getD1Database>>;
 
 /** One for each test. Starting a server takes much longer than adding a database. */
 const names = Array.from(
@@ -97,14 +103,15 @@ async function addKey(name: string, secret: string): Promise<void> {
     .run();
 }
 
+async function send(path: string, request: RequestInit): Promise<Response> {
+  return api.request(path, request, servicesWith(drizzle(db), check));
+}
+
 async function get(
   path: string,
   headers: Record<string, string> = { Authorization: `Bearer ${key}` },
 ): Promise<Response> {
-  return handle(new Request(`https://coach.test${path}`, { headers }), {
-    db,
-    check,
-  });
+  return send(path, { headers });
 }
 
 async function post(
@@ -112,18 +119,16 @@ async function post(
   body: unknown,
   headers: Record<string, string> = {},
 ): Promise<Response> {
-  return handle(
-    new Request(`https://coach.test${path}`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${key}`,
-        "Idempotency-Key": crypto.randomUUID(),
-        ...headers,
-      },
-      body: JSON.stringify(body),
-    }),
-    { db, check },
-  );
+  return send(path, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${key}`,
+      "Content-Type": "application/json",
+      "Idempotency-Key": crypto.randomUUID(),
+      ...headers,
+    },
+    body: JSON.stringify(body),
+  });
 }
 
 async function publish(...entries: unknown[]): Promise<Response> {
@@ -488,13 +493,10 @@ void test("has no way to change or delete what is published", async () => {
       "/v1/publications/pub_first",
       "/v1/publications/pub_first/reversals",
     ]) {
-      const response = await handle(
-        new Request(`https://coach.test${path}`, {
-          method,
-          headers: { Authorization: `Bearer ${key}` },
-        }),
-        { db, check },
-      );
+      const response = await send(path, {
+        method,
+        headers: { Authorization: `Bearer ${key}` },
+      });
       await assertProblem(response, 405, "method-not-allowed");
     }
   }
@@ -529,4 +531,74 @@ void test("answers what it does not know with a problem", async () => {
     413,
     "too-long",
   );
+});
+
+void test("says what is wrong with a body that is no publication", async () => {
+  const bad = async (
+    body: string,
+    headers: Record<string, string>,
+  ): Promise<Response> =>
+    send("/v1/publications", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${key}`,
+        "Idempotency-Key": crypto.randomUUID(),
+        ...headers,
+      },
+      body,
+    });
+  const json = { "Content-Type": "application/json" };
+  await assertProblem(await bad("{", json), 400, "not-json");
+  await assertProblem(await bad("{}", {}), 415, "not-json", /Content-Type/);
+  await assertProblem(
+    await bad(JSON.stringify({ description: " ", entries: [] }), json),
+    422,
+    "invalid-publication",
+    /description[^]*entries/,
+  );
+  await assertProblem(
+    await publish({ ...row(), staus: "active" }),
+    422,
+    "invalid-publication",
+    /staus/,
+  );
+});
+
+void test("lets every website read the library, also when nothing changed", async () => {
+  const response = await get("/v1/library", {});
+  const again = await get("/v1/library", {
+    "If-None-Match": response.headers.get("ETag") ?? "",
+  });
+  assert.equal(again.status, 304);
+  for (const { headers } of [response, again]) {
+    assert.equal(headers.get("Access-Control-Allow-Origin"), "*");
+    assert.equal(headers.get("Cache-Control"), "public, no-cache");
+  }
+  const secret = await get("/v1/publications");
+  assert.equal(secret.headers.get("Access-Control-Allow-Origin"), null);
+  assert.equal(secret.headers.get("Cache-Control"), "no-store");
+});
+
+void test("describes the tables as the migrations make them", async () => {
+  for (const { name: table, columns } of [
+    getTableConfig(publications),
+    getTableConfig(versions),
+    getTableConfig(keys),
+  ]) {
+    const { results } = await db
+      .prepare(`PRAGMA table_info(${table})`)
+      .all<{ name: string; type: string; notnull: number; pk: number }>();
+    assert.deepEqual(
+      columns.map((column) => ({
+        name: column.name,
+        type: column.getSQLType().toUpperCase(),
+        required: column.notNull,
+      })),
+      results.map(({ name, type, notnull, pk }) => ({
+        name,
+        type,
+        required: notnull === 1 || pk === 1,
+      })),
+    );
+  }
 });

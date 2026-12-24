@@ -80,7 +80,8 @@ src/
   UI/               controls that know nothing about any feature
   style.css         the design system
 src-tauri/src/      the Android shell; builds.rs picks the web app to run
-server/             the Worker with the library, and the migrations of its database
+server/             the Worker with the library, in layers: api/ (the routes), logic/ (the
+                    rules), repositories/ (the queries); and the migrations of its database
 .cloudflare/        names previews, and signs the web build for the app
 tests/              mirrors src/: src/A/B.elm is tested by tests/A/BTest.elm;
                     UI/ is tested through the pages that use it
@@ -124,6 +125,10 @@ e2e/                what someone using the app sees, one spec per feature;
   published, and your own workouts are saved in it.
 - The server only adds. Never write code or a migration that changes or deletes what is
   published.
+- On the server, `api` asks `logic`, and `logic` asks `repositories`; a lint rule keeps it
+  so. Use what Hono comes with before you write middleware, Zod for what a request must
+  look like, and Drizzle for every query. When a migration changes a table, change
+  `repositories/schema.ts` too.
 - No check compares the two sides of a port. Change the Elm module, its `.ts` file
   and `elm.d.ts` together, and try it in the app.
 - Split a module when it holds a second concept, not when it gets long.

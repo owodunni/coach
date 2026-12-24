@@ -1,4 +1,4 @@
-import type { Elm as ElmModules } from "../src/Library/Check.elm";
+import type { Elm as ElmModules } from "../../src/Library/Check.elm";
 
 export interface Unreadable {
   readonly collection: string;

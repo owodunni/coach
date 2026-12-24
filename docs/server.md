@@ -2,7 +2,21 @@
 
 One Cloudflare Worker, `coach`, described in `cloudflare.config.ts`. It serves the
 web app at `coach.jardoole.xyz`, and the [library](#the-library) under `/v1`. The code
-is in `server/`.
+is in `server/`, with [Hono](https://hono.dev), [Zod](https://zod.dev) and
+[Drizzle](https://orm.drizzle.team), in layers that ask only the one below:
+
+| Folder                 | Does                                                              |
+| ---------------------- | ----------------------------------------------------------------- |
+| `server/api/`          | The routes: addresses, headers, what a request must look like     |
+| `server/logic/`        | The rules: what may be published, and when. Knows nothing of HTTP |
+| `server/repositories/` | The queries, and the tables they are about                        |
+| `server/migrations/`   | Makes the tables, and the triggers that keep what is published    |
+
+`server/services.ts` puts them together. The migrations are written by hand, because
+Drizzle cannot describe a trigger. A test compares them to `repositories/schema.ts`.
+
+The web app downloads the library with Hono's client, which gets the address from the
+type of the routes. What comes back is read by Elm, which cannot use TypeScript's types.
 
 ## Deploys
 
@@ -91,6 +105,7 @@ There is no `PUT`, `PATCH` or `DELETE`.
 ```http
 POST /v1/publications
 Authorization: Bearer coach_…
+Content-Type: application/json
 Idempotency-Key: 5f0c2f6e-3a52-4d0b-9f43-0b7a3c1f7a55
 
 {
@@ -140,13 +155,13 @@ bring back an earlier state, but not a deleted database.
 
 ### Set it up
 
-A deploy creates the two databases, `coach-library` for main and
-`coach-library-previews` for every preview, so that the code of a branch never
-touches the real one. The build token in Cloudflare needs permission to edit D1.
-Then, for each of them:
+There are two databases, `coach-library` for main and `coach-library-previews` for every
+preview, so that the code of a branch never touches the real one. Create both before the
+first deploy. A preview does not find its database by name, and goes out without one
+unless `cloudflare.config.ts` has the id. For each of them:
 
 ```sh
-pnpm exec cf d1 list                                                  # the ids
+pnpm exec cf d1 create --name <name>                                  # prints its id
 pnpm exec cf d1 migrations apply <database-id> --dir server/migrations
 pnpm run key:new claude-code                                          # and run what it prints
 ```
@@ -179,7 +194,7 @@ Your own ids start with `own-`, and the server refuses those.
 ### Limits
 
 Checked in December 2026. The free plan allows 100,000 requests a day, and 10 ms of CPU
-for each. Reading the library is cheap when nothing changed: the answer is a 304.
+for each. When nothing changed, the answer to a download is a 304 without the library.
 Publishing runs the Elm check on the whole library, and is the first to outgrow this.
 
 Workouts from a box are published to everyone. Ask the box first, and write them in our

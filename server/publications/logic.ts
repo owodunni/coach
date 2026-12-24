@@ -1,16 +1,19 @@
-import type { Item, ItemRepository, Library } from "../repositories/items.ts";
+import { sha256 } from "../hash.ts";
+import type { Check, Unreadable } from "../library/check.ts";
+import type {
+  Item,
+  Library,
+  LibraryRepository,
+} from "../library/repository.ts";
+import { Refusal } from "../refusal.ts";
+import { type Collection, collections } from "../tables.ts";
 import type {
   NewEntry,
   Publication,
   PublicationRepository,
-} from "../repositories/publications.ts";
-import { type Collection, collections } from "../repositories/schema.ts";
-import type { Check, Unreadable } from "./check.ts";
-import { sha256 } from "./hash.ts";
-import { Refusal } from "./refusal.ts";
+} from "./repository.ts";
 
-export { collections };
-
+const publicationsPerPage = 20;
 /** What one key may add in 24 hours, so that a leaked one cannot fill the database. */
 export const entriesPerDay = 200;
 const day = 24 * 60 * 60 * 1000;
@@ -19,6 +22,12 @@ const day = 24 * 60 * 60 * 1000;
 export interface Order {
   readonly publishedBy: string;
   readonly idempotencyKey: string;
+}
+
+export interface Page {
+  readonly publications: readonly Publication[];
+  /** Null on the last page. */
+  readonly nextBefore: string | null;
 }
 
 export interface Receipt {
@@ -46,19 +55,40 @@ type Unpublished = Pick<Publication, "description" | "reverses"> & {
 };
 
 /** Adds to the ledger, when the app can read and run what comes out of it. */
-export class Publishing {
-  readonly #items: ItemRepository;
-  readonly #publications: PublicationRepository;
+export class PublicationLogic {
+  readonly #repository: PublicationRepository;
+  readonly #library: LibraryRepository;
   readonly #check: Check;
 
   constructor(
-    items: ItemRepository,
-    publications: PublicationRepository,
+    repository: PublicationRepository,
+    library: LibraryRepository,
     check: Check,
   ) {
-    this.#items = items;
-    this.#publications = publications;
+    this.#repository = repository;
+    this.#library = library;
     this.#check = check;
+  }
+
+  async find(id: string): Promise<Publication> {
+    const publication = await this.#repository.find(id);
+    if (publication === null) {
+      throw new Refusal("not-found", `There is no publication ${id}.`);
+    }
+    return publication;
+  }
+
+  /** Newest first. */
+  async page(before: string | null): Promise<Page> {
+    const found = await this.#repository.list(publicationsPerPage + 1, before);
+    const publications = found.slice(0, publicationsPerPage);
+    return {
+      publications,
+      nextBefore:
+        found.length > publicationsPerPage
+          ? (publications.at(-1)?.id ?? null)
+          : null,
+    };
   }
 
   async publish(order: Order, draft: Draft): Promise<Receipt> {
@@ -72,10 +102,7 @@ export class Publishing {
   /** Puts back what the publication replaced, as a publication of its own. */
   async reverse(order: Order, id: string): Promise<Receipt> {
     return this.#once(order, { reverse: id }, async () => {
-      const reversed = await this.#publications.find(id);
-      if (reversed === null) {
-        throw new Refusal("not-found", `There is no publication ${id}.`);
-      }
+      const reversed = await this.find(id);
       if (reversed.reversedBy !== null) {
         throw new Refusal(
           "already-reversed",
@@ -87,7 +114,7 @@ export class Publishing {
         reverses: id,
         entries: await Promise.all(
           reversed.entries.map(async (entry): Promise<NewEntry> => {
-            const versions = await this.#items.versions(
+            const versions = await this.#library.versions(
               entry.collection,
               entry.id,
             );
@@ -122,7 +149,7 @@ export class Publishing {
       return before;
     }
     try {
-      const library = await this.#items.library();
+      const library = await this.#library.library();
       return {
         publication: await this.#add(
           order,
@@ -146,7 +173,7 @@ export class Publishing {
     { publishedBy, idempotencyKey }: Order,
     fingerprint: string,
   ): Promise<Receipt | null> {
-    const found = await this.#publications.findByIdempotencyKey(
+    const found = await this.#repository.findByIdempotencyKey(
       publishedBy,
       idempotencyKey,
     );
@@ -159,7 +186,7 @@ export class Publishing {
         "This Idempotency-Key belongs to another request. Use a new one.",
       );
     }
-    const publication = await this.#publications.find(found.id);
+    const publication = await this.#repository.find(found.id);
     return publication === null ? null : { publication, replayed: true };
   }
 
@@ -171,7 +198,7 @@ export class Publishing {
   ): Promise<Publication> {
     const now = new Date();
     const since = new Date(now.getTime() - day).toISOString();
-    const used = await this.#publications.countEntriesSince(
+    const used = await this.#repository.countEntriesSince(
       order.publishedBy,
       since,
     );
@@ -191,7 +218,7 @@ export class Publishing {
       description,
       reverses,
     };
-    const added = await this.#publications.add({
+    const added = await this.#repository.add({
       ...publication,
       idempotencyKey: order.idempotencyKey,
       fingerprint,

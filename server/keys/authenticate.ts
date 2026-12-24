@@ -1,7 +1,7 @@
 import type { Context } from "hono";
 import { bearerAuth } from "hono/bearer-auth";
-import type { Environment } from "./environment.ts";
-import { problem } from "./problem.ts";
+import type { Environment } from "../environment.ts";
+import { problem } from "../problem.ts";
 
 const unauthorized = {
   message: (c: Context): Response =>
@@ -15,7 +15,7 @@ const unauthorized = {
 
 export const authenticate = bearerAuth<Environment>({
   verifyToken: async (key, c) => {
-    const name = await c.env.authentication.nameOf(key);
+    const name = await c.env.keys.nameOf(key);
     if (name === null) {
       return false;
     }

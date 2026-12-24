@@ -1,9 +1,9 @@
 import { Hono } from "hono";
 import { methodNotAllowed } from "hono/method-not-allowed";
 import type { Environment } from "./environment.ts";
-import { itemRoutes } from "./items.ts";
+import { libraryRoutes } from "./library/routes.ts";
 import { problem, problemFrom } from "./problem.ts";
-import { publicationRoutes } from "./publications.ts";
+import { publicationRoutes } from "./publications/routes.ts";
 
 const app = new Hono<Environment>();
 
@@ -34,7 +34,9 @@ app.notFound((c) =>
 app.onError(problemFrom);
 
 /** `docs/server.md` describes the endpoints. */
-export const api = app.route("/v1", itemRoutes).route("/v1", publicationRoutes);
+export const api = app
+  .route("/v1", libraryRoutes)
+  .route("/v1", publicationRoutes);
 
 /** For a client in TypeScript: `hc<Api>(address)`. */
 export type Api = typeof api;

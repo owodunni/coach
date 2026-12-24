@@ -1,25 +1,28 @@
 import type { DrizzleD1Database } from "drizzle-orm/d1";
-import { Authentication } from "./logic/authentication.ts";
-import type { Check } from "./logic/check.ts";
-import { Publishing } from "./logic/publishing.ts";
-import { Reading } from "./logic/reading.ts";
-import { ItemRepository } from "./repositories/items.ts";
-import { KeyRepository } from "./repositories/keys.ts";
-import { PublicationRepository } from "./repositories/publications.ts";
+import { KeyLogic } from "./keys/logic.ts";
+import { KeyRepository } from "./keys/repository.ts";
+import type { Check } from "./library/check.ts";
+import { LibraryLogic } from "./library/logic.ts";
+import { LibraryRepository } from "./library/repository.ts";
+import { PublicationLogic } from "./publications/logic.ts";
+import { PublicationRepository } from "./publications/repository.ts";
 
 /** What the routes can ask for. */
 export interface Services {
-  readonly authentication: Authentication;
-  readonly reading: Reading;
-  readonly publishing: Publishing;
+  readonly keys: KeyLogic;
+  readonly library: LibraryLogic;
+  readonly publications: PublicationLogic;
 }
 
 export function servicesWith(db: DrizzleD1Database, check: Check): Services {
-  const items = new ItemRepository(db);
-  const publications = new PublicationRepository(db);
+  const library = new LibraryRepository(db);
   return {
-    authentication: new Authentication(new KeyRepository(db)),
-    reading: new Reading(items, publications),
-    publishing: new Publishing(items, publications, check),
+    keys: new KeyLogic(new KeyRepository(db)),
+    library: new LibraryLogic(library),
+    publications: new PublicationLogic(
+      new PublicationRepository(db),
+      library,
+      check,
+    ),
   };
 }

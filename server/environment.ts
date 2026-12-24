@@ -1,4 +1,4 @@
-import type { Services } from "../services.ts";
+import type { Services } from "./services.ts";
 
 /** What Hono gives every route, as `c.env` and `c.var`. */
 export interface Environment {

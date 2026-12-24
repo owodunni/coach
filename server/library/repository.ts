@@ -5,7 +5,7 @@ import {
   publications,
   type Status,
   versions,
-} from "./schema.ts";
+} from "../tables.ts";
 
 export interface Item {
   readonly id: string;
@@ -28,11 +28,22 @@ const itemColumns = {
 };
 
 /** Reads the exercises, blocks and workouts. Only a publication adds them. */
-export class ItemRepository {
+export class LibraryRepository {
   readonly #db: DrizzleD1Database;
 
   constructor(db: DrizzleD1Database) {
     this.#db = db;
+  }
+
+  /** Its id names the state of the library. Null before the first. */
+  async newestPublication(): Promise<string | null> {
+    const newest = await this.#db
+      .select({ id: publications.id })
+      .from(publications)
+      .orderBy(desc(publications.position))
+      .limit(1)
+      .get();
+    return newest?.id ?? null;
   }
 
   /** In the order they were first published, which the workout of the day follows. */

@@ -1,7 +1,7 @@
 import { drizzle } from "drizzle-orm/d1";
 import { Elm } from "../src/Library/Check.elm";
-import { api } from "./api/api.ts";
-import { checkWith } from "./logic/check.ts";
+import { api } from "./api.ts";
+import { checkWith } from "./library/check.ts";
 import { servicesWith } from "./services.ts";
 
 const check = checkWith(Elm);

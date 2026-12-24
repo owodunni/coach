@@ -1,4 +1,4 @@
-module Workouts.FilterSheet exposing (Model, Msg(..), close, init, update, viewButton, viewSheet)
+module Workouts.FilterSheet exposing (Effect(..), Model, Msg(..), init, update, viewButton, viewSheet)
 
 import Exercises.Equipment as Equipment exposing (Equipment)
 import Html exposing (Html)
@@ -19,9 +19,7 @@ import Workouts.Workout as Workout exposing (Company(..))
 nothing special, which still leaves out the workouts that need equipment.
 -}
 type alias Model =
-    { filter : Maybe Filter
-    , isOpen : Bool
-    }
+    { filter : Maybe Filter }
 
 
 type Msg
@@ -33,22 +31,28 @@ type Msg
     | CompanyChosen Company
 
 
+type Effect
+    = NoEffect
+    | OpenSheet
+    | CloseSheet
+
+
 init : Model
 init =
-    { filter = Nothing, isOpen = False }
+    { filter = Nothing }
 
 
-update : Msg -> Model -> Model
+update : Msg -> Model -> ( Model, Effect )
 update msg model =
     case msg of
         Opened ->
-            { model | isOpen = True }
+            ( model, OpenSheet )
 
         Closed ->
-            close model
+            ( model, CloseSheet )
 
         Cleared ->
-            { model | filter = Nothing }
+            ( { model | filter = Nothing }, NoEffect )
 
         TimeChosen time ->
             choose (\filter -> { filter | time = time }) model
@@ -60,14 +64,9 @@ update msg model =
             choose (\filter -> { filter | company = company }) model
 
 
-close : Model -> Model
-close model =
-    { model | isOpen = False }
-
-
-choose : (Filter -> Filter) -> Model -> Model
+choose : (Filter -> Filter) -> Model -> ( Model, Effect )
 choose change model =
-    { model | filter = model.filter |> Maybe.withDefault Filter.init |> change |> Just }
+    ( { model | filter = model.filter |> Maybe.withDefault Filter.init |> change |> Just }, NoEffect )
 
 
 viewButton : Model -> Html Msg
@@ -80,39 +79,35 @@ viewButton { filter } =
         }
 
 
-{-| The sheet, when it is open. The screen says which filter it goes by when none is set, if any, and
+{-| The screen says which filter it goes by when none is set, if any, and
 how many workouts it finds.
 -}
 viewSheet : Links Route -> { whenNotSet : Maybe Filter, found : Int } -> Model -> Html Msg
 viewSheet links { whenNotSet, found } model =
-    if model.isOpen then
-        Sheet.view
-            { title = "Filters"
-            , corner =
-                if model.filter == Nothing then
-                    Html.text ""
+    Sheet.view
+        { title = "Filters"
+        , corner =
+            if model.filter == Nothing then
+                Html.text ""
 
-                else
-                    Button.quiet { label = "Clear", onPress = Cleared }
-            , onClose = Closed
-            }
-            (viewChoices links
-                (if model.filter == Nothing then
-                    whenNotSet
+            else
+                Button.quiet { label = "Clear", onPress = Cleared }
+        , onClose = Closed
+        }
+        (viewChoices links
+            (if model.filter == Nothing then
+                whenNotSet
+
+             else
+                model.filter
+            )
+            ++ [ if found == 0 then
+                    Button.disabled "No workout fits"
 
                  else
-                    model.filter
-                )
-                ++ [ if found == 0 then
-                        Button.disabled "No workout fits"
-
-                     else
-                        Button.primary { label = "Show " ++ Workout.countName found, onPress = Closed }
-                   ]
-            )
-
-    else
-        Html.text ""
+                    Button.primary { label = "Show " ++ Workout.countName found, onPress = Closed }
+               ]
+        )
 
 
 viewChoices : Links Route -> Maybe Filter -> List (Html Msg)

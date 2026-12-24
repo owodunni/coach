@@ -1,4 +1,4 @@
-module Route exposing (Route(..), fromUrl, toHref)
+module Route exposing (Route(..), fromUrl, hasSheet, toHref, toSheetHref)
 
 import Url exposing (Url)
 
@@ -52,6 +52,24 @@ toHref route =
 
         Settings ->
             "/settings"
+
+
+{-| The screen with its sheet open. It has an address of its own, so that Android's back button closes
+the sheet and not the screen.
+-}
+toSheetHref : Route -> String
+toSheetHref route =
+    toHref route ++ "#" ++ sheet
+
+
+hasSheet : Url -> Bool
+hasSheet url =
+    url.fragment == Just sheet
+
+
+sheet : String
+sheet =
+    "sheet"
 
 
 fromUrl : Url -> Route

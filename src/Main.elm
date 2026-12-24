@@ -1,4 +1,4 @@
-module Main exposing (Flags, Model, Msg, main)
+module Main exposing (Flags, Model, Msg, Sheet, main)
 
 import Browser
 import Browser.Navigation as Nav
@@ -47,6 +47,7 @@ import Workouts.Workout exposing (Workout)
 type alias Model =
     { key : Nav.Key
     , route : Route
+    , sheet : Sheet
     , date : Maybe Date
     , today : Today.Model
     , filterSheet : FilterSheet.Model
@@ -59,6 +60,15 @@ type alias Model =
     , running : Maybe Running
     , look : Look
     }
+
+
+{-| The address says whether a sheet is open. Closing it goes back to the address without it, and until
+the browser is there, the sheet stays so that nothing can be tapped too early.
+-}
+type Sheet
+    = NoSheet
+    | SheetOpen
+    | SheetClosing
 
 
 type alias Flags =
@@ -110,6 +120,7 @@ init flags url key =
             show (Route.fromUrl url)
                 { key = key
                 , route = Route.Today
+                , sheet = NoSheet
                 , date = Nothing
                 , today = Today.init
                 , filterSheet = FilterSheet.init
@@ -123,7 +134,17 @@ init flags url key =
                 , look = Look.fromIds flags
                 }
     in
-    ( model, Cmd.batch [ showRoute, readDate ] )
+    ( model
+    , Cmd.batch
+        [ if Route.hasSheet url then
+            -- There may be nothing to go back to when it closes.
+            Nav.replaceUrl key (Route.toHref (Route.fromUrl url))
+
+          else
+            showRoute
+        , readDate
+        ]
+    )
 
 
 readDate : Cmd Msg
@@ -150,13 +171,33 @@ update : Msg -> Model -> ( Model, Cmd Msg )
 update msg model =
     case msg of
         LinkClicked (Browser.Internal url) ->
-            ( model, Nav.pushUrl model.key (Url.toString url) )
+            ( model
+            , if model.sheet == NoSheet then
+                Nav.pushUrl model.key (Url.toString url)
+
+              else
+                -- Going back leads to the screen, not to its sheet.
+                Nav.replaceUrl model.key (Url.toString url)
+            )
 
         LinkClicked (Browser.External href) ->
             ( model, Nav.load href )
 
         UrlChanged url ->
-            show (Route.fromUrl url) { model | workouts = Workouts.leave model.workouts }
+            show (Route.fromUrl url)
+                { model
+                    | sheet =
+                        case ( Route.hasSheet url, model.sheet ) of
+                            ( False, _ ) ->
+                                NoSheet
+
+                            -- Nav.back also tells the old address, before the browser has left it.
+                            ( True, SheetClosing ) ->
+                                SheetClosing
+
+                            ( True, _ ) ->
+                                SheetOpen
+                }
 
         DateMayHaveChanged ->
             ( model, readDate )
@@ -171,7 +212,7 @@ update msg model =
             )
 
         FilterMsg filterMsg ->
-            ( updateFilter filterMsg model, Cmd.none )
+            updateFilter filterMsg model
 
         WorkoutListMsg listMsg ->
             let
@@ -241,34 +282,29 @@ update msg model =
 
 {-| Another filter starts from the day's own workout again.
 -}
-updateFilter : FilterSheet.Msg -> Model -> Model
+updateFilter : FilterSheet.Msg -> Model -> ( Model, Cmd Msg )
 updateFilter msg model =
     let
-        filterSheet : FilterSheet.Model
-        filterSheet =
+        ( filterSheet, effect ) =
             FilterSheet.update msg model.filterSheet
     in
-    { model
-        | filterSheet = filterSheet
-        , today =
-            if filterSheet.filter == model.filterSheet.filter then
-                model.today
+    performFilter effect
+        { model
+            | filterSheet = filterSheet
+            , today =
+                if filterSheet.filter == model.filterSheet.filter then
+                    model.today
 
-            else
-                Today.init
-    }
+                else
+                    Today.init
+        }
 
 
 {-| The clock's address means nothing without a clock, as after a reload. One that is over stays, so
 that you can read about your score in the wiki and come back to it.
 -}
 show : Route -> Model -> ( Model, Cmd Msg )
-show route shownBefore =
-    let
-        model : Model
-        model =
-            { shownBefore | filterSheet = FilterSheet.close shownBefore.filterSheet }
-    in
+show route model =
     if route /= Route.Clock then
         ( { model
             | route = route
@@ -294,6 +330,35 @@ startClock clock model =
     ( { model | clock = Just clock }, Nav.pushUrl model.key (Route.toHref Route.Clock) )
 
 
+openSheet : Model -> ( Model, Cmd Msg )
+openSheet model =
+    ( model, Nav.pushUrl model.key (Route.toSheetHref model.route) )
+
+
+{-| A swipe says so several times, and must go back only once.
+-}
+closeSheet : Model -> ( Model, Cmd Msg )
+closeSheet model =
+    if model.sheet == SheetOpen then
+        ( { model | sheet = SheetClosing }, Nav.back model.key 1 )
+
+    else
+        ( model, Cmd.none )
+
+
+performFilter : FilterSheet.Effect -> Model -> ( Model, Cmd Msg )
+performFilter effect model =
+    case effect of
+        FilterSheet.NoEffect ->
+            ( model, Cmd.none )
+
+        FilterSheet.OpenSheet ->
+            openSheet model
+
+        FilterSheet.CloseSheet ->
+            closeSheet model
+
+
 performWorkoutList : WorkoutList.Effect -> Model -> ( Model, Cmd Msg )
 performWorkoutList effect model =
     case effect of
@@ -304,7 +369,7 @@ performWorkoutList effect model =
             ( model, Random.generate WorkoutPicked (Random.uniform first others) )
 
         WorkoutList.ClearFilter ->
-            ( updateFilter FilterSheet.Cleared model, Cmd.none )
+            updateFilter FilterSheet.Cleared model
 
 
 performWorkouts : Workouts.Effect -> Model -> ( Model, Cmd Msg )
@@ -312,6 +377,12 @@ performWorkouts effect model =
     case effect of
         Workouts.NoEffect ->
             ( model, Cmd.none )
+
+        Workouts.OpenSheet ->
+            openSheet model
+
+        Workouts.CloseSheet ->
+            closeSheet model
 
         Workouts.StartClock attempts ->
             startClock (Clock.runBlocks attempts) model
@@ -348,7 +419,11 @@ view model =
         [ Keyed.node "div"
             [ Attr.class "min-h-0 flex-1 overflow-y-auto" ]
             [ ( Route.toHref model.route, Html.div [ Attr.class "h-full" ] [ viewCorners model, viewScreen model ] ) ]
-        , viewFilterSheet model
+        , if model.sheet == NoSheet then
+            Html.text ""
+
+          else
+            viewSheet model
         , if model.route == Route.Clock then
             Html.text ""
 
@@ -361,10 +436,10 @@ view model =
     }
 
 
-{-| Lies over the screens that go through the workouts. They share one filter.
+{-| Lies over the screen. The two that go through the workouts share one filter.
 -}
-viewFilterSheet : Model -> Html Msg
-viewFilterSheet model =
+viewSheet : Model -> Html Msg
+viewSheet model =
     case model.route of
         Route.Today ->
             FilterSheet.viewSheet wikiLinks
@@ -381,6 +456,11 @@ viewFilterSheet model =
                 }
                 model.filterSheet
                 |> Html.map FilterMsg
+
+        Route.Workout id ->
+            Workouts.Library.find id
+                |> Maybe.map (\workout -> Workouts.viewSheet wikiLinks workout model.workouts |> Html.map WorkoutsMsg)
+                |> Maybe.withDefault (Html.text "")
 
         _ ->
             Html.text ""

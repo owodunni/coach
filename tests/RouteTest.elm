@@ -18,6 +18,12 @@ suite =
                 Url.fromString ("http://localhost" ++ Route.toHref route)
                     |> Maybe.map Route.fromUrl
                     |> Expect.equal (Just route)
+        , Test.fuzz (Fuzz.oneOfValues [ Today, Workouts, Workout "fran" ]) "a screen with its sheet open is still that screen" <|
+            \route ->
+                [ Route.toHref route, Route.toSheetHref route ]
+                    |> List.filterMap (\href -> Url.fromString ("http://localhost" ++ href))
+                    |> List.map (\url -> ( Route.fromUrl url, Route.hasSheet url ))
+                    |> Expect.equal [ ( route, False ), ( route, True ) ]
         , Test.test "the address the exercises had before leads to the library" <|
             \() ->
                 Url.fromString "http://localhost/exercises"

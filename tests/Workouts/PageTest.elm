@@ -44,30 +44,15 @@ suite =
                         |> press "Start the clock" workout
                         |> Tuple.second
                         |> Expect.equal (press "Start the clock" workout Page.init |> Tuple.second)
-        , Test.test "leaving closes the sheet and keeps your changes" <|
-            \() ->
-                Page.init
-                    |> pressAll [ "Change", "On your knees" ] cindy
-                    |> Page.leave
-                    |> view cindy
-                    |> Expect.all
-                        [ Query.hasNot [ dialog ]
-                        , Query.has [ Selector.text " with your changes" ]
-                        ]
-        , Test.test "Done and tapping beside the sheet both close it" <|
+        , Test.test "Change asks for the sheet, and Done and tapping beside it to close it" <|
             \() ->
                 Expect.all
-                    [ \_ -> Page.init |> pressAll [ "Change" ] cindy |> view cindy |> Query.has [ dialog ]
-                    , \_ -> Page.init |> pressAll [ "Change", "Done" ] cindy |> Expect.equal Page.init
-                    , \_ -> Page.init |> pressAll [ "Change" ] cindy |> pressButton cindy [ Selector.attribute (Attr.attribute "aria-label" "Close") ] |> Tuple.first |> Expect.equal Page.init
+                    [ \_ -> Page.init |> press "Change" cindy |> Expect.equal ( Page.init, OpenSheet )
+                    , \_ -> Page.init |> pressInSheet cindy (labelled "Done") |> Expect.equal ( Page.init, CloseSheet )
+                    , \_ -> Page.init |> pressInSheet cindy (Selector.attribute (Attr.attribute "aria-label" "Close")) |> Expect.equal ( Page.init, CloseSheet )
                     ]
                     ()
         ]
-
-
-dialog : Selector
-dialog =
-    Selector.attribute (Attr.attribute "role" "dialog")
 
 
 cindy : Workout
@@ -82,27 +67,32 @@ heavyFives =
 
 withPushUpsOnYourKnees : Workout -> Model
 withPushUpsOnYourKnees workout =
-    pressAll [ "Change", "On your knees", "Done" ] workout Page.init
-
-
-pressAll : List String -> Workout -> Model -> Model
-pressAll labels workout model =
-    List.foldl (\label -> press label workout >> Tuple.first) model labels
+    pressInSheet workout (labelled "On your knees") Page.init |> Tuple.first
 
 
 press : String -> Workout -> Model -> ( Model, Effect )
-press label workout =
-    pressButton workout [ Selector.containing [ Selector.exactText label ] ]
+press label workout model =
+    pressIn (view workout model) (labelled label) model
 
 
-pressButton : Workout -> List Selector -> Model -> ( Model, Effect )
-pressButton workout which model =
-    view workout model
-        |> Query.find (Selector.tag "button" :: which)
+pressInSheet : Workout -> Selector -> Model -> ( Model, Effect )
+pressInSheet workout which model =
+    pressIn (Page.viewSheet (Links.fromNames []) workout model |> Query.fromHtml) which model
+
+
+pressIn : Query.Single Msg -> Selector -> Model -> ( Model, Effect )
+pressIn shown which model =
+    shown
+        |> Query.find [ Selector.tag "button", which ]
         |> Event.simulate Event.click
         |> Event.toResult
         |> Result.map (\msg -> Page.update msg model)
         |> Result.withDefault ( model, NoEffect )
+
+
+labelled : String -> Selector
+labelled label =
+    Selector.containing [ Selector.exactText label ]
 
 
 view : Workout -> Model -> Query.Single Msg

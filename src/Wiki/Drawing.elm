@@ -423,7 +423,7 @@ viewResult links { attempt, score } =
             ]
         , viewLines links
             (Format.describe attempt.block.prescription.format
-                :: (case Prescription.overview (Attempt.prescriptionWithChanges attempt) of
+                :: (case Prescription.overview (Attempt.prescriptionToDo attempt) of
                         EveryRound rows ->
                             List.map Prescription.describeRow rows
 

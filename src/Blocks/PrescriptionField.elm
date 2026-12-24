@@ -107,30 +107,29 @@ viewSet exercises { title, onChange, onRemove } set =
         ]
 
 
-{-| After the last there is a place for one more.
--}
 viewOptions : List Exercise -> (NonEmpty Exercise -> msg) -> NonEmpty Exercise -> Html msg
 viewOptions exercises onChange (( first, others ) as options) =
     let
-        choices : Maybe Exercise -> (Exercise -> NonEmpty Exercise) -> List { label : String, chosen : Bool, onPress : msg }
+        choices : List Exercise -> (Exercise -> NonEmpty Exercise) -> List { label : String, chosen : Bool, onPress : msg }
         choices current toOptions =
-            (Maybe.map List.singleton current |> Maybe.withDefault [])
+            current
                 ++ List.filter (\{ id } -> NonEmpty.toList options |> List.all (\option -> option.id /= id)) exercises
                 |> List.sortBy .name
-                |> List.map (\exercise -> { label = exercise.name, chosen = Just exercise == current, onPress = onChange (toOptions exercise) })
+                |> List.map (\exercise -> { label = exercise.name, chosen = List.member exercise current, onPress = onChange (toOptions exercise) })
 
-        viewOther : Int -> Maybe Exercise -> Html msg
-        viewOther index current =
+        viewOther : Int -> List Exercise -> (Exercise -> NonEmpty Exercise) -> Html msg
+        viewOther index current toOptions =
             Select.view
-                { label = "Option " ++ String.fromInt (index + 2)
+                { label = "Option " ++ String.fromInt (index + 1)
                 , options =
-                    { label = "No other option", chosen = current == Nothing, onPress = onChange ( first, List.take index others ++ List.drop (index + 1) others ) }
-                        :: choices current (\exercise -> ( first, List.take index others ++ exercise :: List.drop (index + 1) others ))
+                    { label = "No other option", chosen = List.isEmpty current, onPress = NonEmpty.removeAt index options |> Maybe.withDefault options |> onChange }
+                        :: choices current toOptions
                 }
     in
     Html.div [ Attr.class "flex flex-col gap-4" ]
-        (Select.view { label = "Exercise", options = choices (Just first) (\exercise -> ( exercise, others )) }
-            :: List.indexedMap viewOther (List.map Just others ++ [ Nothing ])
+        (Select.view { label = "Exercise", options = choices [ first ] (\exercise -> NonEmpty.updateAt 0 exercise options) }
+            :: List.indexedMap (\index option -> viewOther (index + 1) [ option ] (\exercise -> NonEmpty.updateAt (index + 1) exercise options)) others
+            ++ [ viewOther (NonEmpty.length options) [] (\exercise -> NonEmpty.add exercise options) ]
         )
 
 
@@ -143,7 +142,7 @@ viewTarget onChange target =
 
         amounts : (Amounts -> Target) -> List Int -> Amounts -> List (Html msg)
         amounts toTarget choices current =
-            [ viewNumber "Men" String.fromInt choices (menWith current >> toTarget >> onChange) current.men
+            [ viewNumber "Men" String.fromInt choices (withMen current >> toTarget >> onChange) current.men
             , viewNumber "Women" String.fromInt choices ((\women -> { current | women = women }) >> toTarget >> onChange) current.women
             ]
     in
@@ -180,16 +179,13 @@ viewTarget onChange target =
 
 {-| Women follow until they have an amount of their own.
 -}
-menWith : Amounts -> Int -> Amounts
-menWith { men, women } changed =
-    { men = changed
-    , women =
-        if women == men then
-            changed
+withMen : Amounts -> Int -> Amounts
+withMen amounts men =
+    if amounts.women == amounts.men then
+        Set.forEveryone men
 
-        else
-            women
-    }
+    else
+        { amounts | men = men }
 
 
 isSameKind : Target -> Target -> Bool

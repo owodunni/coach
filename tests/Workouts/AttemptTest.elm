@@ -22,7 +22,7 @@ suite =
                 Attempt.start { option = \_ -> Nothing, change = \_ -> Nothing } block
                     |> Expect.all
                         [ Attempt.rating >> Expect.equal Rx
-                        , Attempt.prescriptionWithChanges >> Expect.equal block.prescription
+                        , Attempt.prescriptionToDo >> Expect.equal block.prescription
                         ]
         , Test.test "a substitute makes it scaled, and leaves the load behind" <|
             \() ->
@@ -105,7 +105,7 @@ choose exercise change candidate =
 
 sets : Attempt -> List Set
 sets attempt =
-    Prescription.allSets (Attempt.prescriptionWithChanges attempt)
+    Prescription.allSets (Attempt.prescriptionToDo attempt)
 
 
 block21 : Block

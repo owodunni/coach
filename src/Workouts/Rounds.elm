@@ -42,6 +42,6 @@ viewRound viewRows =
             , detail = Prescription.rowDetail row
             , href = Route.toHref (Route.Exercise first.id)
             }
-                :: List.map (\option -> { amount = "or", name = option.name, detail = "", href = Route.toHref (Route.Exercise option.id) }) others
+                :: List.map (\option -> { amount = "or", name = option.name, detail = Prescription.rowDetail row, href = Route.toHref (Route.Exercise option.id) }) others
         )
         >> viewRows

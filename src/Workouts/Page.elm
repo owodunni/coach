@@ -172,7 +172,7 @@ viewBlock links workout attempt =
 
         withChanges : Block
         withChanges =
-            { block | prescription = Attempt.prescriptionWithChanges attempt }
+            { block | prescription = Attempt.prescriptionToDo attempt }
     in
     if block.name == workout.name then
         BlockView.view links withChanges
@@ -186,7 +186,7 @@ viewRatingBar links attempts =
     Html.div [ Attr.class "-mt-2 -mr-2 flex min-h-11 items-center justify-between gap-2" ]
         [ Html.p [ Attr.class "text-ink-soft" ] (NonEmpty.map Attempt.rating attempts |> viewRatings links)
         , if NonEmpty.toList attempts |> List.any canPick then
-            Button.quiet { label = "Choose or change", onPress = ChangePressed }
+            Button.quiet { label = "Pick or change", onPress = ChangePressed }
 
           else if NonEmpty.toList attempts |> List.any canChange then
             Button.quiet { label = "Change", onPress = ChangePressed }
@@ -198,7 +198,7 @@ viewRatingBar links attempts =
 
 canPick : Attempt -> Bool
 canPick { block } =
-    not (List.isEmpty (Attempt.toPickFrom block))
+    not (List.isEmpty (Attempt.pickableOptions block))
 
 
 canChange : Attempt -> Bool
@@ -261,7 +261,7 @@ viewSheet links workout model =
     Sheet.view
         { title =
             if NonEmpty.toList planned |> List.any (.attempt >> canPick) then
-                "Choose or change an exercise"
+                "Pick or change an exercise"
 
             else
                 "Change an exercise"
@@ -304,41 +304,31 @@ viewChoicesOfBlock links ({ attempt } as planned) =
 
 viewChoices : Planned -> List (Html Msg)
 viewChoices { attempt, toPlace } =
-    (Attempt.toPickFrom attempt.block |> List.map (\options -> viewOptions (toPlace options) options attempt.picks))
-        ++ (Attempt.changeableExercises attempt |> List.map (\( exercise, offered ) -> viewChanges (toPlace ( exercise, [] )) exercise offered attempt.changes))
+    (Attempt.pickableOptions attempt.block
+        |> List.map
+            (\options ->
+                viewChoice (Set.optionsName options)
+                    ( "Decide later", List.map (\option -> ( option.name, option )) (NonEmpty.toList options) )
+                    (Attempt.chosenFor options attempt.picks)
+                    (OptionPicked (toPlace options))
+            )
+    )
+        ++ (Attempt.changeableExercises attempt
+                |> List.map
+                    (\( exercise, offered ) ->
+                        viewChoice exercise.name
+                            ( "As prescribed", List.map (\change -> ( Attempt.changeName change, change )) offered )
+                            (Attempt.chosenFor exercise attempt.changes)
+                            (ChangeChosen (toPlace ( exercise, [] )))
+                    )
+           )
 
 
-viewOptions : Place -> NonEmpty Exercise -> List ( NonEmpty Exercise, Exercise ) -> Html Msg
-viewOptions place options picks =
-    let
-        picked : Maybe Exercise
-        picked =
-            chosenFor options picks
-    in
+viewChoice : String -> ( String, List ( String, choice ) ) -> Maybe choice -> (Maybe choice -> Msg) -> Html Msg
+viewChoice title ( unchosen, offered ) chosen onChoose =
     Choice.view
-        { title = Html.text (Set.optionsName options)
+        { title = Html.text title
         , options =
-            ( "Decide later", Nothing )
-                :: (NonEmpty.toList options |> List.map (\option -> ( option.name, Just option )))
-                |> List.map (\( label, option ) -> { label = label, chosen = picked == option, onPress = OptionPicked place option })
+            (( unchosen, Nothing ) :: List.map (Tuple.mapSecond Just) offered)
+                |> List.map (\( label, choice ) -> { label = label, chosen = chosen == choice, onPress = onChoose choice })
         }
-
-
-viewChanges : Place -> Exercise -> List Change -> List ( Exercise, Change ) -> Html Msg
-viewChanges place exercise offered changes =
-    let
-        chosen : Maybe Change
-        chosen =
-            chosenFor exercise changes
-    in
-    Choice.view
-        { title = Html.text exercise.name
-        , options =
-            (( "As prescribed", Nothing ) :: List.map (\change -> ( Attempt.changeName change, Just change )) offered)
-                |> List.map (\( label, change ) -> { label = label, chosen = chosen == change, onPress = ChangeChosen place change })
-        }
-
-
-chosenFor : what -> List ( what, choice ) -> Maybe choice
-chosenFor what =
-    List.filter (Tuple.first >> (==) what) >> List.head >> Maybe.map Tuple.second

@@ -1,4 +1,4 @@
-module Workouts.Attempt exposing (Attempt, Change(..), Rating(..), changeName, changeableExercises, prescriptionWithChanges, rating, ratingName, start, toPickFrom)
+module Workouts.Attempt exposing (Attempt, Change(..), Rating(..), changeName, changeableExercises, chosenFor, pickableOptions, prescriptionToDo, rating, ratingName, start)
 
 import Distinct
 import Exercises.Exercise as Exercise exposing (Exercise)
@@ -31,85 +31,60 @@ type Rating
 start : { option : NonEmpty Exercise -> Maybe Exercise, change : Exercise -> Maybe Change } -> Block -> Attempt
 start chosen block =
     let
+        picks : List ( NonEmpty Exercise, Exercise )
+        picks =
+            pickableOptions block
+                |> List.map (\options -> ( options, NonEmpty.toList options ))
+                |> keepOffered chosen.option
+
         withPicks : Attempt
         withPicks =
-            { block = block
-            , picks =
-                toPickFrom block
-                    |> List.filterMap
-                        (\options ->
-                            chosen.option options
-                                |> Maybe.andThen (\{ id } -> NonEmpty.toList options |> List.filter (\option -> option.id == id) |> List.head)
-                                |> Maybe.map (Tuple.pair options)
-                        )
-            , changes = []
-            }
+            { block = block, picks = picks, changes = [] }
     in
-    { withPicks
-        | changes =
-            changeableExercises withPicks
-                |> List.filterMap
-                    (\( exercise, offered ) ->
-                        case chosen.change exercise of
-                            Just change ->
-                                if List.member change offered then
-                                    Just ( exercise, change )
-
-                                else
-                                    Nothing
-
-                            Nothing ->
-                                Nothing
-                    )
-    }
+    { withPicks | changes = changeableExercises withPicks |> keepOffered chosen.change }
 
 
-{-| The options of each set that has more than one, once.
--}
-toPickFrom : Block -> List (NonEmpty Exercise)
-toPickFrom { prescription } =
+keepOffered : (what -> Maybe choice) -> List ( what, List choice ) -> List ( what, choice )
+keepOffered chosen =
+    List.filterMap
+        (\( what, offered ) ->
+            offered
+                |> List.filter (\choice -> chosen what == Just choice)
+                |> List.head
+                |> Maybe.map (Tuple.pair what)
+        )
+
+
+chosenFor : what -> List ( what, choice ) -> Maybe choice
+chosenFor what =
+    List.filter (Tuple.first >> (==) what) >> List.head >> Maybe.map Tuple.second
+
+
+pickableOptions : Block -> List (NonEmpty Exercise)
+pickableOptions { prescription } =
     Prescription.allSets prescription
+        |> List.filter (Set.onlyExercise >> (==) Nothing)
         |> List.map .options
-        |> List.filter (Tuple.second >> List.isEmpty >> not)
-        |> List.foldr (\options others -> options :: List.filter (areSame options >> not) others) []
-
-
-areSame : NonEmpty Exercise -> NonEmpty Exercise -> Bool
-areSame one other =
-    NonEmpty.map .id one == NonEmpty.map .id other
+        |> Distinct.by (NonEmpty.map .id)
 
 
 prescriptionWithPicks : Attempt -> Prescription
 prescriptionWithPicks { block, picks } =
-    let
-        pick : Set -> Set
-        pick set =
-            picks
-                |> List.filter (Tuple.first >> areSame set.options)
-                |> List.head
-                |> Maybe.map (\( _, picked ) -> { set | options = ( picked, [] ) })
+    Prescription.mapSets
+        (\set -> { set | options = chosenFor set.options picks |> Maybe.map (\picked -> ( picked, [] )) |> Maybe.withDefault set.options })
+        block.prescription
+
+
+prescriptionToDo : Attempt -> Prescription
+prescriptionToDo attempt =
+    Prescription.mapSets
+        (\set ->
+            Set.onlyExercise set
+                |> Maybe.andThen (\exercise -> chosenFor exercise attempt.changes)
+                |> Maybe.map (\change -> apply change set)
                 |> Maybe.withDefault set
-    in
-    Prescription.mapSets pick block.prescription
-
-
-prescriptionWithChanges : Attempt -> Prescription
-prescriptionWithChanges attempt =
-    let
-        changeSet : Set -> Set
-        changeSet set =
-            case set.options of
-                ( only, [] ) ->
-                    attempt.changes
-                        |> List.filter (\( exercise, _ ) -> exercise.id == only.id)
-                        |> List.head
-                        |> Maybe.map (\( _, change ) -> apply change set)
-                        |> Maybe.withDefault set
-
-                _ ->
-                    set
-    in
-    Prescription.mapSets changeSet (prescriptionWithPicks attempt)
+        )
+        (prescriptionWithPicks attempt)
 
 
 apply : Change -> Set -> Set
@@ -130,40 +105,33 @@ changeableExercises attempt =
     let
         sets : List Set
         sets =
-            Prescription.allSets (prescriptionWithPicks attempt) |> List.filter (.options >> Tuple.second >> List.isEmpty)
+            Prescription.allSets (prescriptionWithPicks attempt)
     in
     sets
-        |> List.map (.options >> Tuple.first)
+        |> List.filterMap Set.onlyExercise
         |> Distinct.byId
-        |> List.map (\exercise -> ( exercise, changesFor exercise sets |> List.filter (isOption attempt.block exercise >> not) ))
+        |> List.map (\exercise -> ( exercise, changesFor exercise sets attempt.block ))
         |> List.filter (\( _, changes ) -> not (List.isEmpty changes))
 
 
-changesFor : Exercise -> List Set -> List Change
-changesFor exercise sets =
+changesFor : Exercise -> List Set -> Block -> List Change
+changesFor exercise sets block =
     List.concat
-        [ if List.any (\set -> Set.hasOption exercise.id set && Set.isWeighed set) sets then
+        [ if List.any (\set -> Set.onlyExercise set == Just exercise && Set.isWeighed set) sets then
             [ Scale "lighter" ]
 
           else
             []
         , List.map Scale exercise.scalings
-        , List.map SubstituteWith (Exercise.substitutes exercise)
+        , Exercise.substitutes exercise |> List.filter (isOptionBeside exercise block >> not) |> List.map SubstituteWith
         ]
 
 
-{-| Taking what every set with the exercise offers beside it is no change.
--}
-isOption : Block -> Exercise -> Change -> Bool
-isOption { prescription } exercise change =
-    case change of
-        Scale _ ->
-            False
-
-        SubstituteWith { id } ->
-            Prescription.allSets prescription
-                |> List.filter (Set.hasOption exercise.id)
-                |> List.all (Set.hasOption id)
+isOptionBeside : Exercise -> Block -> Exercise -> Bool
+isOptionBeside exercise { prescription } { id } =
+    Prescription.allSets prescription
+        |> List.filter (Set.hasOption exercise.id)
+        |> List.all (Set.hasOption id)
 
 
 changeName : Change -> String

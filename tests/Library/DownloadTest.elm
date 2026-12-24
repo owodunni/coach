@@ -11,9 +11,11 @@ import Json.Decode as Decode
 import Json.Encode as Encode exposing (Value)
 import Library.Collection as Collection exposing (Collection, Items)
 import Library.Download as Download exposing (Read)
+import NonEmpty
 import Test exposing (Test)
 import Workouts.Json
 import Workouts.Library
+import Workouts.Prescription as Prescription
 
 
 suite : Test
@@ -90,12 +92,8 @@ suite =
                     |> Expect.equal (Ok ( [ "yoke" ], [ "yoke-carry" ], [ "odd", "odd-carry" ] ))
         , Test.test "refuses a number that would keep the clock busy forever" <|
             \() ->
-                Encode.encode 0 (sent { equipment = Equipment.all, exercises = Exercises.Library.all, blocks = Workouts.Library.blocks, workouts = Workouts.Library.all })
-                    |> String.replace "\"seconds\":1200" "\"seconds\":1200000000"
-                    |> Decode.decodeString Decode.value
-                    |> Result.andThen read
-                    |> Result.map (.problems >> List.map .id >> List.member "cindy")
-                    |> Expect.equal (Ok True)
+                canReadAfter "\"seconds\":1200" "\"seconds\":1200000000" "cindy"
+                    |> Expect.equal False
         , Test.test "reads a load in whole and half kilos, and nothing between or beyond" <|
             \() ->
                 [ "22.5", "43", "1", "500", "22.3", "0.5", "500.5" ]
@@ -106,6 +104,11 @@ suite =
                 [ "\"count\":400", "\"count\":400,\"women\":350", "\"count\":400,\"women\":0", "\"count\":400,\"women\":\"350\"" ]
                     |> List.map (\distance -> canReadAfter "\"count\":400" distance "helen")
                     |> Expect.equal [ True, True, False, False ]
+        , Test.test "reads an option once, however often it is there" <|
+            \() ->
+                readAfter "\"exercise\":\"run\"" "\"exercise\":\"run\",\"otherOptions\":[\"burpee\",\"run\",\"burpee\"]"
+                    |> Result.map (.collection >> .blocks >> List.concatMap (.prescription >> Prescription.allSets) >> List.map (.options >> NonEmpty.map .id) >> List.filter (Tuple.first >> (==) "run") >> List.all ((==) ( "run", [ "burpee" ] )))
+                    |> Expect.equal (Ok True)
         ]
 
 
@@ -116,12 +119,17 @@ canReadFranAt kilograms =
 
 canReadAfter : String -> String -> String -> Bool
 canReadAfter before after id =
+    readAfter before after
+        |> Result.map (.problems >> List.map .id >> List.member id >> not)
+        |> Result.withDefault False
+
+
+readAfter : String -> String -> Result Decode.Error Read
+readAfter before after =
     Encode.encode 0 (sent { equipment = Equipment.all, exercises = Exercises.Library.all, blocks = Workouts.Library.blocks, workouts = Workouts.Library.all })
         |> String.replace before after
         |> Decode.decodeString Decode.value
         |> Result.andThen read
-        |> Result.map (.problems >> List.map .id >> List.member id >> not)
-        |> Result.withDefault False
 
 
 read : Value -> Result Decode.Error Read

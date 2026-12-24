@@ -1,4 +1,4 @@
-module Workouts.Block exposing (Block, Company(..), Kind(..), MainKind(..), arePaired, companyName, describe, describeWithNeeds, equipmentNames, isMain, kindName, needs, unnamed)
+module Workouts.Block exposing (Block, Company(..), Kind(..), MainKind(..), arePaired, companyName, describe, describeWithNeeds, equipmentNames, isMain, kindName, needs, unnamed, uses)
 
 import Distinct
 import Exercises.Equipment exposing (Equipment)
@@ -68,33 +68,26 @@ equipmentNames sets =
     let
         always : List Equipment
         always =
-            sets
-                |> List.filter (.options >> Tuple.second >> List.isEmpty)
-                |> List.concatMap (.options >> Tuple.first >> .equipment)
-                |> Distinct.byId
-
-        alwaysIds : List String
-        alwaysIds =
-            List.map .id always
+            sets |> List.filterMap Set.onlyExercise |> List.concatMap .equipment |> Distinct.byId
 
         besides : Exercise -> String
         besides { equipment } =
             equipment
-                |> List.filter (\{ id } -> not (List.member id alwaysIds))
+                |> List.filter (\item -> not (List.member item always))
                 |> List.map .name
                 |> String.join " and "
     in
     List.map .name always
         ++ (sets
-                |> List.filter (Set.canBeDoneWith alwaysIds >> not)
-                |> List.map (.options >> NonEmpty.toList >> List.map besides >> withoutRepeats >> String.join " or ")
-                |> withoutRepeats
+                |> List.filter (Set.canBeDoneWith (List.map .id always) >> not)
+                |> List.map (.options >> NonEmpty.toList >> List.map besides >> Distinct.by identity >> String.join " or ")
+                |> Distinct.by identity
            )
 
 
-withoutRepeats : List String -> List String
-withoutRepeats =
-    List.foldr (\name others -> name :: List.filter ((/=) name) others) []
+uses : String -> Block -> Bool
+uses exerciseId { prescription } =
+    Prescription.allSets prescription |> List.any (Set.hasOption exerciseId)
 
 
 companyName : Company -> String

@@ -1,5 +1,6 @@
 module Workouts.Attempt exposing (Attempt, Change(..), Rating(..), changeName, changeableExercises, prescriptionWithChanges, rating, ratingName, start)
 
+import Distinct
 import Exercises.Exercise as Exercise exposing (Exercise)
 import Sentence
 import Workouts.Block exposing (Block)
@@ -61,15 +62,7 @@ exercises : Block -> List Exercise
 exercises { prescription } =
     Prescription.allSets prescription
         |> List.map .exercise
-        |> List.foldl
-            (\exercise found ->
-                if List.any (\{ id } -> id == exercise.id) found then
-                    found
-
-                else
-                    found ++ [ exercise ]
-            )
-            []
+        |> Distinct.byId
 
 
 changeableExercises : Block -> List ( Exercise, List Change )

@@ -1,4 +1,4 @@
-module UI.Choice exposing (pressed, view, viewUntitled)
+module UI.Choice exposing (pressed, view, viewTitled, viewUntitled)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -7,10 +7,13 @@ import Html.Events as Events
 
 view : { title : Html msg, options : List { label : String, chosen : Bool, onPress : msg } } -> Html msg
 view { title, options } =
+    viewTitled title (viewOptions [] options)
+
+
+viewTitled : Html msg -> Html msg -> Html msg
+viewTitled title choices =
     Html.fieldset []
-        [ Html.legend [ Attr.class "mb-2 font-label" ] [ title ]
-        , viewOptions [] options
-        ]
+        [ Html.legend [ Attr.class "mb-2 font-label" ] [ title ], choices ]
 
 
 {-| For choices that speak for themselves. The label is for screen readers.

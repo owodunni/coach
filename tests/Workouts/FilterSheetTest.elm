@@ -22,7 +22,7 @@ suite =
     Test.describe "Workouts.FilterSheet"
         [ Test.fuzz2 (Fuzz.oneOfValues [ Minutes 10, Minutes 30, AnyTime ]) (Fuzz.oneOfValues Equipment.all) "what you choose ends up in the filter" <|
             \time item ->
-                after [ TimeChosen time, EquipmentChecked [ item ] True, CompanyChosen WithPartner ]
+                after [ TimeChosen time, EquipmentChosen [ item ] True, CompanyChosen WithPartner ]
                     |> .filter
                     |> Expect.equal (Just { time = time, equipment = [ item.id ], company = WithPartner })
         , Test.test "choosing what is already so sets the filter, and clearing it does not" <|
@@ -41,7 +41,7 @@ suite =
                     [ \() -> view Nothing 3 [] |> Query.findAll chosen |> Query.count (Expect.equal 0)
                     , \() -> view (Just Filter.init) 3 [] |> Query.findAll chosen |> Query.count (Expect.equal 2)
                     , \() ->
-                        view (Just Filter.init) 3 [ TimeChosen (Minutes 10), GroupToggled Machines, EquipmentChecked [ Equipment.jumpRope ] True ]
+                        view (Just Filter.init) 3 [ TimeChosen (Minutes 10), GroupToggled Machines, EquipmentChosen [ Equipment.jumpRope ] True ]
                             |> Expect.all
                                 [ Query.findAll chosen >> Query.count (Expect.equal 2)
                                 , Query.find [ checkbox "true" ] >> Query.has [ Selector.text "Jump rope" ]
@@ -63,7 +63,7 @@ suite =
             \item ->
                 Expect.all
                     [ \() -> after [ FavouriteToggled item ] |> stateOf item.id |> Expect.equal ( True, True )
-                    , \() -> after [ FavouriteToggled item, EquipmentChecked [ item ] False ] |> stateOf item.id |> Expect.equal ( False, True )
+                    , \() -> after [ FavouriteToggled item, EquipmentChosen [ item ] False ] |> stateOf item.id |> Expect.equal ( False, True )
                     , \() -> after [ FavouriteToggled item, FavouriteToggled item ] |> stateOf item.id |> Expect.equal ( True, False )
                     , \() -> after [ FavouriteToggled item, Cleared ] |> stateOf item.id |> Expect.equal ( False, True )
                     ]
@@ -90,8 +90,8 @@ suite =
                     ()
         , Test.test "every choice is saved, but not what is unfolded" <|
             \() ->
-                [ TimeChosen AnyTime, EquipmentChecked [ Equipment.barbell ] True, FavouriteToggled Equipment.barbell, Cleared, GroupToggled Machines ]
-                    |> List.map (\msg -> FilterSheet.update msg (FilterSheet.init Nothing) |> Tuple.second |> isSave)
+                [ TimeChosen AnyTime, EquipmentChosen [ Equipment.barbell ] True, FavouriteToggled Equipment.barbell, Cleared, GroupToggled Machines ]
+                    |> List.map (\msg -> FilterSheet.update msg (FilterSheet.init Nothing) |> Tuple.second |> (/=) NoEffect)
                     |> Expect.equal [ True, True, True, True, False ]
         , Test.test "counts your choices on the button" <|
             \() ->
@@ -146,16 +146,6 @@ checkbox state =
 stateOf : String -> FilterSheet.Model -> ( Bool, Bool )
 stateOf id { filter, favourites } =
     ( filter |> Maybe.map (.equipment >> List.member id) |> Maybe.withDefault False, Favourites.has id favourites )
-
-
-isSave : FilterSheet.Effect -> Bool
-isSave effect =
-    case effect of
-        Save _ ->
-            True
-
-        _ ->
-            False
 
 
 view : Maybe Filter -> Int -> List Msg -> Query.Single Msg

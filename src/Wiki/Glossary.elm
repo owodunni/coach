@@ -192,7 +192,7 @@ equipment =
     Word.define
         { title = "Equipment"
         , summary = "What an exercise needs, such as a barbell."
-        , details = [ "A workout needs the equipment of all its blocks. Say what you have in the filter, and star your favourites." ]
+        , details = [ "A workout needs the equipment of all its blocks. Say what you have in the filter, which lists it in groups such as free weights, and star your favourites." ]
         }
 
 
@@ -201,7 +201,7 @@ favourite =
     Word.define
         { title = "Favourite"
         , summary = "Equipment that you like to use."
-        , details = [ "Star it in the filter. A workout of the day that needs it comes up twice as often, and a composed workout with it comes first. The star stays when you do not have the equipment with you." ]
+        , details = [ "Star it in the filter, and it counts as equipment you have. A workout of the day that needs it comes up twice as often, when there are enough others to go between, and a composed workout with it comes first. The star stays when you do not have the equipment with you." ]
         }
 
 
@@ -461,7 +461,7 @@ library : Word Never
 library =
     Word.define
         { title = "Library"
-        , summary = "All that everyone gets: workouts, blocks, exercises and words."
+        , summary = "All that everyone gets: workouts, blocks, exercises, equipment and words."
         , details = [ "The app comes with a copy, and gets what is new by itself. The Library screen lists the exercises and the words, so that you can look one up. The workouts have a screen of their own, and the workout of the day is picked from them and from your own. The wiki explains the words." ]
         }
 

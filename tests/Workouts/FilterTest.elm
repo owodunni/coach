@@ -50,7 +50,7 @@ suite =
             \() ->
                 Filter.setEquipment (List.map .id Equipment.all) True init
                     |> Filter.describe Equipment.all
-                    |> Expect.equal ("Any time · " ++ String.fromInt (List.length Equipment.all) ++ " kinds of equipment · Just me")
+                    |> Expect.equal ("Any time · " ++ String.fromInt (List.length Equipment.all) ++ " pieces of equipment · Just me")
         , Test.test "starts out without a choice" <|
             \() ->
                 ( Filter.choiceCount Equipment.all init, Filter.describe Equipment.all init )

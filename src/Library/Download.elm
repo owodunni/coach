@@ -35,31 +35,15 @@ type alias Item =
 
 {-| Before the library had equipment, the exercises used what the app itself knew.
 -}
-read : { knownBefore : List Equipment } -> Value -> Result Decode.Error Read
-read { knownBefore } =
+read : List Equipment -> Value -> Result Decode.Error Read
+read builtInEquipment =
     Decode.decodeValue
-        (Decode.map4 (readItems knownBefore)
-            (optionalField "equipment" (Decode.list itemDecoder))
+        (Decode.map4 (readItems builtInEquipment)
+            (Decode.maybe (Decode.field "equipment" (Decode.list itemDecoder)))
             (Decode.field "exercises" (Decode.list itemDecoder))
             (Decode.field "blocks" (Decode.list itemDecoder))
             (Decode.field "workouts" (Decode.list itemDecoder))
         )
-
-
-{-| Missing is fine, but unreadable is not.
--}
-optionalField : String -> Decoder a -> Decoder (Maybe a)
-optionalField name decoder =
-    Decode.maybe (Decode.field name Decode.value)
-        |> Decode.andThen
-            (\found ->
-                case found of
-                    Nothing ->
-                        Decode.succeed Nothing
-
-                    Just _ ->
-                        Decode.map Just (Decode.field name decoder)
-            )
 
 
 itemDecoder : Decoder Item
@@ -71,12 +55,12 @@ itemDecoder =
 
 
 readItems : List Equipment -> Maybe (List Item) -> List Item -> List Item -> List Item -> Read
-readItems knownBefore equipmentItems exerciseItems blockItems workoutItems =
+readItems builtInEquipment equipmentItems exerciseItems blockItems workoutItems =
     let
         ( equipment, unreadableEquipment ) =
             equipmentItems
                 |> Maybe.map (readEach "equipment" Exercises.Json.equipmentDecoder)
-                |> Maybe.withDefault ( knownBefore, [] )
+                |> Maybe.withDefault ( builtInEquipment, [] )
 
         ( unlinked, unreadableExercises ) =
             readEach "exercises" (Exercises.Json.decoder equipment) exerciseItems

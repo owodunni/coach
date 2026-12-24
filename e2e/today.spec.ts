@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { testAccessibility } from "./accessibility.ts";
-import { openFilters, unfoldEquipment } from "./actions.ts";
+import { openFilters, unfoldGroup } from "./actions.ts";
 
 test("the filter decides which workout you get", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-01-01T12:00:00"));
@@ -61,7 +61,7 @@ test("remembers your equipment and favourites, which come first", async ({
 }) => {
   await page.goto("/");
   await openFilters(page);
-  await unfoldEquipment(page, "Free weights");
+  await unfoldGroup(page, "Free weights");
   await page.getByRole("checkbox", { name: "Dumbbells" }).click();
   await page.getByRole("button", { name: "Favourite: Kettlebell" }).click();
   await page.goto("/");
@@ -72,7 +72,7 @@ test("remembers your equipment and favourites, which come first", async ({
   ).not.toHaveCount(0);
 
   await openFilters(page);
-  await unfoldEquipment(page, "Free weights");
+  await unfoldGroup(page, "Free weights");
   for (const name of ["Dumbbells", "Kettlebell"])
     await expect(page.getByRole("checkbox", { name })).toBeChecked();
   await expect(
@@ -155,7 +155,7 @@ testAccessibility("today", async (page) => {
 testAccessibility("choosing a filter", async (page) => {
   await page.goto("/");
   await openFilters(page);
-  await unfoldEquipment(page, "Free weights");
+  await unfoldGroup(page, "Free weights");
   await page.getByRole("checkbox", { name: "Barbell" }).click();
 });
 

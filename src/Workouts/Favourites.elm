@@ -1,13 +1,8 @@
 module Workouts.Favourites exposing (Favourites, first, fromIds, has, ids, moreOften, none, toggle)
 
-{-| The equipment you like most. Whether you have it now is for the filter.
--}
-
 import Workouts.Workout as Workout exposing (Workout)
 
 
-{-| The ids of equipment.
--}
 type Favourites
     = Favourites (List String)
 
@@ -41,8 +36,8 @@ toggle id (Favourites favourites) =
         Favourites (favourites ++ [ id ])
 
 
-split : Favourites -> List Workout -> ( List Workout, List Workout )
-split favourites =
+partition : Favourites -> List Workout -> ( List Workout, List Workout )
+partition favourites =
     List.partition (Workout.equipment >> List.any (\{ id } -> has id favourites))
 
 
@@ -51,25 +46,25 @@ comes right after itself, so with fewer than two others there is no room for a s
 -}
 moreOften : Favourites -> List Workout -> List Workout
 moreOften favourites workouts =
-    case split favourites workouts of
-        ( [], _ ) ->
-            workouts
+    let
+        ( withFavourite, others ) =
+            partition favourites workouts
 
-        ( liked, others ) ->
-            case List.length others // 2 of
-                0 ->
-                    liked ++ others
+        half : Int
+        half =
+            List.length others // 2
+    in
+    if half == 0 then
+        withFavourite ++ others
 
-                half ->
-                    List.concat [ liked, List.take half others, liked, List.drop half others ]
+    else
+        List.concat [ withFavourite, List.take half others, withFavourite, List.drop half others ]
 
 
-{-| What needs a favourite comes before the others.
--}
 first : Favourites -> List Workout -> List Workout
 first favourites workouts =
     let
-        ( liked, others ) =
-            split favourites workouts
+        ( withFavourite, others ) =
+            partition favourites workouts
     in
-    liked ++ others
+    withFavourite ++ others

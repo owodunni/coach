@@ -1,6 +1,7 @@
 module Workouts.Workout exposing (Workout, arrange, company, countName, describe, describeWithNeeds, equipment, exercises, insert, totalSeconds, uses)
 
-import Exercises.Equipment as Equipment exposing (Equipment)
+import Distinct
+import Exercises.Equipment exposing (Equipment)
 import Exercises.Exercise exposing (Exercise)
 import NonEmpty exposing (NonEmpty)
 import Timer.Format as Format
@@ -92,7 +93,7 @@ uses { id } workout =
 
 equipment : Workout -> List Equipment
 equipment =
-    exercises >> List.concatMap .equipment >> Equipment.distinct
+    exercises >> List.concatMap .equipment >> Distinct.byId
 
 
 {-| One block for partners is enough to need one.

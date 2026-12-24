@@ -52,7 +52,7 @@ the app's wiki explains the words used here. Remove a task when it is done.
 - **More workouts.** With no equipment and little time, the same ones soon come
   back, partner workouts most of all.
 - **Exercises for the equipment that has none**: rower and bike (which can count calories),
-  rings, wall ball, sandbag, sled and more. Only six kinds of equipment are used now. Running
+  rings, wall ball, sandbag, sled and more. Only six pieces of equipment are used now. Running
   should perhaps need "Space to run", but then it is gone until you say that you have it.
 - **A chosen video for each exercise**, instead of a YouTube search.
 

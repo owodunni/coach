@@ -22,10 +22,8 @@ type Check
     | Checked
 
 
-{-| A card that unfolds to rows you can check and star. Its own box checks them all.
--}
-view : { title : String, isOpen : Bool, onToggle : msg, onCheckAll : Bool -> msg } -> List (Row msg) -> Html msg
-view { title, isOpen, onToggle, onCheckAll } rows =
+view : { title : String, isUnfolded : Bool, onToggle : msg, onCheckAll : Bool -> msg } -> List (Row msg) -> Html msg
+view { title, isUnfolded, onToggle, onCheckAll } rows =
     let
         checked : List (Row msg)
         checked =
@@ -49,7 +47,7 @@ view { title, isOpen, onToggle, onCheckAll } rows =
                 []
             , Html.button
                 [ Attr.type_ "button"
-                , Attr.attribute "aria-expanded" (boolean isOpen)
+                , Attr.attribute "aria-expanded" (boolean isUnfolded)
                 , Attr.class "flex min-h-14 min-w-0 flex-1 cursor-pointer items-center gap-2 py-2 pr-4 text-left"
                 , Events.onClick onToggle
                 ]
@@ -58,7 +56,7 @@ view { title, isOpen, onToggle, onCheckAll } rows =
                     , Html.span [ Attr.class "truncate text-detail text-ink-soft" ] [ Html.text (summary check checked) ]
                     ]
                 , Html.span [ Attr.class "text-ink-soft" ]
-                    [ if isOpen then
+                    [ if isUnfolded then
                         Icon.fold
 
                       else
@@ -66,7 +64,7 @@ view { title, isOpen, onToggle, onCheckAll } rows =
                     ]
                 ]
             ]
-            :: (if isOpen then
+            :: (if isUnfolded then
                     List.map viewRow rows
 
                 else
@@ -144,11 +142,11 @@ viewCheck attributes { check, onCheck } label =
             :: Events.onClick (onCheck (check /= Checked))
             :: attributes
         )
-        (viewBox check :: label)
+        (viewMark check :: label)
 
 
-viewBox : Check -> Html msg
-viewBox check =
+viewMark : Check -> Html msg
+viewMark check =
     Html.span
         [ Attr.class "flex size-6 shrink-0 items-center justify-center rounded-check"
         , Attr.class

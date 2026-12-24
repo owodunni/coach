@@ -1,4 +1,4 @@
-module Exercises.Equipment exposing (Equipment, Group(..), distinct, groupName, groups)
+module Exercises.Equipment exposing (Equipment, Group(..), groupName, groups)
 
 
 type alias Equipment =
@@ -34,19 +34,3 @@ groupName group =
 
         OddObjects ->
             "Sandbags and odd objects"
-
-
-{-| Each once, in the order they are first needed.
--}
-distinct : List Equipment -> List Equipment
-distinct =
-    List.foldl
-        (\item found ->
-            if List.any (\{ id } -> id == item.id) found then
-                found
-
-            else
-                item :: found
-        )
-        []
-        >> List.reverse

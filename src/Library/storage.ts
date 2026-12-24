@@ -40,7 +40,7 @@ export function connectStorage(ports: Ports): void {
     saving = saving
       .then(() => save(name, JSON.stringify(content)))
       .catch(() => {
-        // The library, today's choices and the filter can be had again.
+        // Everything else can be downloaded or chosen again.
         if (name === "own") {
           ports.saveFailures.send(null);
         }

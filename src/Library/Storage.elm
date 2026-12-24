@@ -33,9 +33,9 @@ port libraryDownloads : (Value -> msg) -> Sub msg
 port saveFailures : (() -> msg) -> Sub msg
 
 
-decodeSaved : { knownBefore : List Equipment } -> Value -> Saved
-decodeSaved before saved =
-    { library = field "library" Decode.value saved |> Maybe.andThen (readDownload before)
+decodeSaved : List Equipment -> Value -> Saved
+decodeSaved builtInEquipment saved =
+    { library = field "library" Decode.value saved |> Maybe.andThen (readDownload builtInEquipment)
     , own = field "own" Own.decoder saved
     , choices = field "choices" Choices.decoder saved
     , filter = field "filter" SavedFilter.decoder saved
@@ -49,10 +49,10 @@ field name decoder =
 
 {-| Nothing for a library without any workout that this app can read: the one it has is better.
 -}
-readDownload : { knownBefore : List Equipment } -> Value -> Maybe Collection
-readDownload before download =
+readDownload : List Equipment -> Value -> Maybe Collection
+readDownload builtInEquipment download =
     field "library" Decode.value download
-        |> Maybe.andThen (Download.read before >> Result.toMaybe)
+        |> Maybe.andThen (Download.read builtInEquipment >> Result.toMaybe)
         |> Maybe.map .collection
         |> Maybe.andThen
             (\collection ->

@@ -26,10 +26,8 @@ init =
     { time = AnyTime, equipment = [], company = Solo }
 
 
-{-| Whether you have these, whatever else you have.
--}
 setEquipment : List String -> Bool -> Filter -> Filter
-setEquipment ids isHad filter =
+setEquipment ids isChosen filter =
     let
         others : List String
         others =
@@ -37,7 +35,7 @@ setEquipment ids isHad filter =
     in
     { filter
         | equipment =
-            if isHad then
+            if isChosen then
                 others ++ ids
 
             else
@@ -103,7 +101,7 @@ describe offered filter =
                     chosen |> List.map .name |> String.join ", "
 
                 else
-                    String.fromInt (List.length chosen) ++ " kinds of equipment"
+                    String.fromInt (List.length chosen) ++ " pieces of equipment"
         , Block.companyName filter.company
         ]
 

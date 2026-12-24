@@ -1,4 +1,4 @@
-module Workouts.Json exposing (blockDecoder, decoder, encode, encodeBlock)
+module Workouts.Json exposing (blockDecoder, companyDecoder, companyId, decoder, encode, encodeBlock)
 
 {-| Blocks and workouts as they are saved and sent. A block names its exercises by their id, and a
 workout its blocks.
@@ -31,17 +31,20 @@ encodeBlock block =
         [ ( "id", Encode.string block.id )
         , ( "name", Encode.string block.name )
         , ( "kind", Encode.string (kindId block.kind) )
-        , ( "company"
-          , case block.company of
-                Solo ->
-                    Encode.string "solo"
-
-                WithPartner ->
-                    Encode.string "withPartner"
-          )
+        , ( "company", Encode.string (companyId block.company) )
         , ( "prescription", encodePrescription block.prescription )
         , ( "pairings", Encode.list Encode.string block.pairings )
         ]
+
+
+companyId : Company -> String
+companyId company =
+    case company of
+        Solo ->
+            "solo"
+
+        WithPartner ->
+            "withPartner"
 
 
 kindId : Kind -> String
@@ -146,7 +149,7 @@ decoder blocks =
     Decode.map3 Workout
         (Decode.field "id" Decode.string)
         (Decode.field "name" Exercises.Json.nameDecoder)
-        (Decode.field "blocks" (Decode.list (knownDecoder "block" blocks) |> Decode.andThen arrangedDecoder))
+        (Decode.field "blocks" (Decode.list (Exercises.Json.oneOf "block" .id blocks) |> Decode.andThen arrangedDecoder))
 
 
 arrangedDecoder : List Block -> Decoder (NonEmpty Block)
@@ -172,31 +175,12 @@ blockDecoder exercises =
 
 companyDecoder : Decoder Company
 companyDecoder =
-    named "company"
-        Decode.string
-        (\company ->
-            case company of
-                "solo" ->
-                    Just (Decode.succeed Solo)
-
-                "withPartner" ->
-                    Just (Decode.succeed WithPartner)
-
-                _ ->
-                    Nothing
-        )
+    Exercises.Json.oneOf "company" companyId [ Solo, WithPartner ]
 
 
 kindDecoder : Decoder Kind
 kindDecoder =
-    named "kind"
-        Decode.string
-        (\id ->
-            [ WarmUp, SkillBlock, Main Strength, Main Metcon ]
-                |> List.filter (\kind -> kindId kind == id)
-                |> List.head
-                |> Maybe.map Decode.succeed
-        )
+    Exercises.Json.oneOf "kind" kindId [ WarmUp, SkillBlock, Main Strength, Main Metcon ]
 
 
 prescriptionDecoder : List Exercise -> Decoder Prescription
@@ -237,15 +221,8 @@ setDecoder exercises =
     Decode.map4 Set
         (Decode.field "target" targetDecoder)
         (Decode.field "load" (Decode.nullable loadDecoder))
-        (Decode.field "exercise" (knownDecoder "exercise" exercises))
+        (Decode.field "exercise" (Exercises.Json.oneOf "exercise" .id exercises))
         (Decode.field "note" (Decode.nullable Decode.string))
-
-
-knownDecoder : String -> List { a | id : String } -> Decoder { a | id : String }
-knownDecoder what items =
-    named what
-        Decode.string
-        (\id -> items |> List.filter (\item -> item.id == id) |> List.head |> Maybe.map Decode.succeed)
 
 
 targetDecoder : Decoder Target

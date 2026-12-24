@@ -18,10 +18,9 @@ import Wiki.Word as Word
 import Wiki.WordFor as WordFor
 import Workouts.Block as Block exposing (Block)
 import Workouts.Composer as Composer
-import Workouts.Favourites as Favourites
-import Workouts.Filter as Filter
+import Workouts.Favourites as Favourites exposing (Favourites)
+import Workouts.Filter as Filter exposing (Filter)
 import Workouts.Rounds as Rounds
-import Workouts.SavedFilter exposing (SavedFilter)
 import Workouts.Workout as Workout exposing (Workout)
 
 
@@ -55,7 +54,7 @@ update msg model =
             { model | composed = Nothing }
 
 
-view : Links Route -> Date -> SavedFilter -> { workouts : List Workout, blocks : List Block } -> Model -> Html Msg
+view : Links Route -> Date -> { sheet | filter : Maybe Filter, favourites : Favourites } -> { workouts : List Workout, blocks : List Block } -> Model -> Html Msg
 view links date { filter, favourites } { workouts, blocks } model =
     let
         composed : List Workout

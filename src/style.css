@@ -436,7 +436,6 @@
   border: var(--empty-border);
 }
 
-/* The empty box of what you can check. */
 @utility material-unchecked {
   border: var(--unchecked-border);
 }

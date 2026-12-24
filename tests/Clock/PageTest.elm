@@ -187,6 +187,28 @@ suite =
                             >> Expect.equal (Just (Notification.Paused { title = "Paused", detail = "Work · 1:05 · 3 rounds left" }))
                         , press (tickAt 9999) >> Page.notification Nothing >> Expect.equal Nothing
                         ]
+        , Test.test "the bar and the phone say what to do in this round, and after a rest" <|
+            \() ->
+                let
+                    working : Model
+                    working =
+                        Page.runBlocks ( twentyOneFifteenNine, [] ) |> press (tickAt 0) |> press (tickAt 30) |> press RoundDone
+
+                    resting : Model
+                    resting =
+                        Page.runBlocks ( strengthWithRest (Set.reps 5 Exercises.pullUp), [] ) |> press (tickAt 0) |> press (tickAt 30) |> press RoundDone
+                in
+                Expect.all
+                    [ \() -> working |> barShows [ "Work", "15 Thrusters" ]
+                    , \() -> resting |> barShows [ "Rest", "Next: 5 Pull-ups" ]
+                    , \() -> after 30 fran |> press PausePressed |> barShows [ "Work", "0:20" ]
+                    , \() ->
+                        working
+                            |> press PausePressed
+                            |> Page.notification Nothing
+                            |> Expect.equal (Just (Notification.Paused { title = "Paused", detail = "Work · 0:20 · 15 Thrusters · 2 rounds left" }))
+                    ]
+                    ()
         , Test.test "the phone keeps what it shows until the first tick" <|
             \() ->
                 let
@@ -296,6 +318,11 @@ press msg =
 tickAt : Int -> Msg
 tickAt second =
     Ticked (Time.millisToPosix (second * 1000))
+
+
+barShows : List String -> Model -> Expect.Expectation
+barShows texts model =
+    Page.viewBar model |> Query.fromHtml |> Query.has (List.map Selector.text texts)
 
 
 shows : List String -> Model -> Expect.Expectation

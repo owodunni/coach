@@ -128,10 +128,13 @@ class ClockService : Service() {
       )
     }
     val reading = shownReading
+    val detail = reading?.detail ?: shown?.detail
     val builder = NotificationCompat.Builder(this, CHANNEL)
       .setSmallIcon(R.drawable.ic_clock)
       .setContentTitle(reading?.title ?: shown?.title)
-      .setContentText(reading?.detail ?: shown?.detail)
+      .setContentText(detail)
+      // Unfolds to all the sets of a long round.
+      .setStyle(NotificationCompat.BigTextStyle().bigText(detail))
       .setContentIntent(openApp())
       .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
       .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)

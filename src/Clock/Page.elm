@@ -373,7 +373,7 @@ notification before model =
                     (\segment ->
                         Notification.Paused
                             { title = "Paused"
-                            , detail = String.join " · " [ phaseName segment.phase, Format.clockTime (secondsShown segment model), roundsText model ]
+                            , detail = String.join " · " (phaseName segment.phase :: Format.clockTime (secondsShown segment model) :: setsAndRounds segment model)
                             }
                     )
 
@@ -385,7 +385,7 @@ reading : (Int -> Time.Posix) -> Model -> Segment -> Reading
 reading moment model segment =
     { from = moment segment.startMillis
     , title = phaseName segment.phase
-    , detail = roundsText { model | elapsedMillis = segment.startMillis }
+    , detail = setsAndRounds segment { model | elapsedMillis = segment.startMillis } |> String.join " · "
     , count =
         case count segment model of
             UpFrom millis ->
@@ -396,31 +396,59 @@ reading moment model segment =
     }
 
 
+setsAndRounds : Segment -> Model -> List String
+setsAndRounds segment model =
+    List.filterMap identity [ setsText segment model, Just (roundsText model) ]
+
+
+{-| The sets of the round you are in, or of the one that comes after this rest.
+-}
+setsText : Segment -> Model -> Maybe String
+setsText segment model =
+    case currentOrNextRound model of
+        [] ->
+            Nothing
+
+        rows ->
+            Just
+                ((if segment.phase == Rest then
+                    "Next: "
+
+                  else
+                    ""
+                 )
+                    ++ (rows |> List.map Prescription.describeRow |> String.join ", ")
+                )
+
+
 {-| Lies above the tabs on every other screen, so that you can look around while the clock runs.
 -}
 viewBar : Model -> Html Msg
 viewBar model =
     let
-        bar : { colours : Html.Attribute Msg, title : String, seconds : Int } -> Html Msg -> Html Msg
-        bar { colours, title, seconds } control =
+        bar : { colours : Html.Attribute Msg, title : String, sets : Maybe String, seconds : Int } -> Html Msg -> Html Msg
+        bar { colours, title, sets, seconds } control =
             Html.div [ Attr.class "flex items-center gap-2 pr-2", colours, Attr.attribute "role" "region", Attr.attribute "aria-label" "Clock" ]
-                [ Html.a [ Attr.href (Route.toHref Route.Clock), Attr.class "flex min-h-tab flex-1 items-center justify-between gap-4 pl-4 text-button" ]
-                    [ Html.span [] [ Html.text title ]
-                    , Html.span [ Attr.class "tabular-nums", Attr.attribute "role" "timer" ] [ Html.text (Format.clockTime seconds) ]
+                [ Html.a [ Attr.href (Route.toHref Route.Clock), Attr.class "flex min-h-tab flex-1 items-center justify-between gap-4 py-2 pl-4" ]
+                    [ Html.span [ Attr.class "flex flex-col" ]
+                        [ Html.span [ Attr.class "text-button" ] [ Html.text title ]
+                        , sets |> Maybe.map (\text -> Html.span [ Attr.class "text-detail" ] [ Html.text text ]) |> Maybe.withDefault (Html.text "")
+                        ]
+                    , Html.span [ Attr.class "text-button tabular-nums", Attr.attribute "role" "timer" ] [ Html.text (Format.clockTime seconds) ]
                     ]
                 , control
                 ]
     in
     case ( model.state, currentSegment model ) of
         ( Over, _ ) ->
-            bar { colours = overColours, title = overTitle model, seconds = secondsSinceStart model } (Html.text "")
+            bar { colours = overColours, title = overTitle model, sets = Nothing, seconds = secondsSinceStart model } (Html.text "")
 
         ( _, Nothing ) ->
-            bar { colours = overColours, title = overTitle model, seconds = secondsSinceStart model } (Html.text "")
+            bar { colours = overColours, title = overTitle model, sets = Nothing, seconds = secondsSinceStart model } (Html.text "")
 
         ( _, Just segment ) ->
             bar
-                { colours = phaseColours segment.phase, title = phaseName segment.phase, seconds = secondsShown segment model }
+                { colours = phaseColours segment.phase, title = phaseName segment.phase, sets = setsText segment model, seconds = secondsShown segment model }
                 (if model.state == Paused then
                     Button.icon { label = "Resume", icon = Icon.play, onPress = ResumePressed }
 
@@ -481,14 +509,24 @@ viewSegment segment model =
 
 viewCurrentOrNextRound : Model -> Html msg
 viewCurrentOrNextRound model =
+    case currentOrNextRound model of
+        [] ->
+            Html.text ""
+
+        rows ->
+            rows
+                |> List.map (\row -> { label = Html.text (Prescription.amountWithLoad row), content = [ Html.text (Set.name row) ] })
+                |> RowList.labelled
+
+
+currentOrNextRound : Model -> List Prescription.Row
+currentOrNextRound model =
     case model.subject of
         SetByHand _ ->
-            Html.text ""
+            []
 
         Blocks { current } ->
             Prescription.roundRows (roundsDone model + 1) (Attempt.prescriptionToDo current)
-                |> List.map (\row -> { label = Html.text (Prescription.amountWithLoad row), content = [ Html.text (Set.name row) ] })
-                |> RowList.labelled
 
 
 viewOver : Links Route -> Model -> Html Msg

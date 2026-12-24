@@ -41,6 +41,7 @@ the second which words to avoid and what we left out.
 - Run `pnpm run check` before every commit; it must pass. CI runs the parts a
   change can affect, and fails if they change or create files. `pnpm run format`
   fixes formatting.
+- Keep the history linear: rebase a branch on `main`, never merge `main` into it.
 - CI picks scripts by name: `lint:rust-*` and `test:rust` need Rust, and every other
   `lint:*` and `test:*` runs without it.
 - `pnpm run setup` installs the dependencies and the test browser. `README.md`

@@ -101,8 +101,7 @@ The screen is there but switched off.
   `data-platform` on the page, and give the roles their iOS values.
 - **Let screens scroll behind the tabs.** The tabs now sit below the screen, so a
   see-through bar would have nothing behind it.
-- **Give what folds open its own arrow.** The filters and the changes to an exercise
-  show the browser's.
+- **Give what folds open its own arrow.** The filters show the browser's.
 
 ## Look back
 

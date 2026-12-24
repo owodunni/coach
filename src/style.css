@@ -106,6 +106,8 @@
   --radius-choice: 1.5rem;
   --radius-stepper: calc(infinity * 1px);
   --radius-tab: calc(infinity * 1px);
+  --radius-badge: 0.5rem;
+  --radius-pill: calc(infinity * 1px);
   --radius-drawing: 0.25rem;
 
   /* Roles: size. Nothing you tap may be smaller than min-h-11. */
@@ -139,6 +141,9 @@
   --text-button: 0.9375rem;
   --text-button--line-height: calc(1.25 / 0.9375);
   --text-button--font-weight: 600;
+  --text-amount: 0.9375rem;
+  --text-amount--line-height: calc(1.25 / 0.9375);
+  --text-amount--font-weight: 600;
   --text-value: 1.25rem;
   --text-value--line-height: calc(1.75 / 1.25);
   --text-value--font-weight: 700;
@@ -321,6 +326,21 @@
   & > :not(:last-child) {
     border-bottom: var(--separator);
   }
+}
+
+/* A list of amounts and what they are of. The first column is as wide as its widest
+   amount, but leaves at least half for the rest. */
+@utility amount-rows {
+  display: grid;
+  grid-template-columns: fit-content(50%) minmax(0, 1fr) max-content;
+  column-gap: 0.75rem;
+}
+
+/* A row of that list, or what fills one, on the same columns. */
+@utility amount-row {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
 }
 
 /* Starts a new part, below a line. */

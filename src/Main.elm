@@ -128,7 +128,7 @@ update msg model =
             ( model, Nav.load href )
 
         UrlChanged url ->
-            show (Route.fromUrl url) model
+            show (Route.fromUrl url) { model | workouts = Workouts.leave model.workouts }
 
         DateMayHaveChanged ->
             ( model, readDate )
@@ -263,7 +263,11 @@ view model =
           else
             Html.div []
                 [ Banner.view { onClose = NoticeClosed, onUpdate = UpdateAccepted } model.notice
-                , viewTabs model.route
+                , if hasTabs model.route then
+                    viewTabs model.route
+
+                  else
+                    Html.text ""
                 ]
         ]
     }
@@ -383,6 +387,18 @@ wiki =
 viewNotFound : Html msg
 viewNotFound =
     Screen.view (Html.text "Not found") [ Screen.message [ Html.text "This is not in the app any more." ] ]
+
+
+{-| The way to the clock takes their place in a briefing.
+-}
+hasTabs : Route -> Bool
+hasTabs route =
+    case route of
+        Route.Workout id ->
+            Workouts.Library.find id == Nothing
+
+        _ ->
+            True
 
 
 viewTabs : Route -> Html msg

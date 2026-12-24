@@ -62,7 +62,7 @@ suite =
         , Test.fuzz Fuzzers.attempt "shows what to do in the first round" <|
             \attempt ->
                 Page.runBlocks ( attempt, [] )
-                    |> shows (Prescription.roundRows 1 (Attempt.prescriptionWithChanges attempt) |> List.concatMap (\{ amount, name } -> [ amount, name ]))
+                    |> shows (Prescription.roundRows 1 (Attempt.prescriptionWithChanges attempt) |> List.concatMap (\row -> [ Prescription.amountWithLoad row, Set.name row ]))
         , Test.test "shows only the reps of the round you are in" <|
             \() ->
                 Page.runBlocks ( twentyOneFifteenNine, [] )

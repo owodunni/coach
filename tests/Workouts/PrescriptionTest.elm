@@ -2,6 +2,8 @@ module Workouts.PrescriptionTest exposing (suite)
 
 import Exercises.Library as Exercises
 import Expect
+import Fuzz exposing (Fuzzer)
+import Fuzzers
 import NonEmpty exposing (NonEmpty)
 import Test exposing (Test)
 import Timer.Format exposing (Format(..))
@@ -16,22 +18,22 @@ suite =
             \() ->
                 NonEmpty.map (\reps -> ( Set.reps reps Exercises.thruster |> Set.lifting (Kilograms { men = 43, women = 30 }), [] )) ( 21, [ 15, 9 ] )
                     |> amounts
-                    |> Expect.equal [ [ ( "21-15-9 at 43/30 kg", "Thrusters" ) ] ]
+                    |> Expect.equal [ [ ( "21-15-9", "Thrusters", "43/30 kg" ) ] ]
         , Test.test "keeps rounds with other exercises apart" <|
             \() ->
                 ( ( Set.doing (Seconds 40) Exercises.plank, [] ), [ ( Set.doing (Seconds 40) Exercises.mountainClimber, [] ) ] )
                     |> amounts
-                    |> Expect.equal [ [ ( "40 s", "Plank" ) ], [ ( "40 s", "Mountain climbers" ) ] ]
-        , Test.test "writes a climbing load once" <|
+                    |> Expect.equal [ [ ( "40 s", "Plank", "" ) ], [ ( "40 s", "Mountain climbers", "" ) ] ]
+        , Test.test "keeps rounds with a climbing load apart" <|
             \() ->
                 ( ( fiveDeadliftsAt 60 40, [] ), [ ( fiveDeadliftsAt 70 50, [] ) ] )
                     |> amounts
-                    |> Expect.equal [ [ ( "5 at 60/40-70/50 kg", "Deadlifts" ) ] ]
+                    |> Expect.equal [ [ ( "5", "Deadlifts", "60/40 kg" ) ], [ ( "5", "Deadlifts", "70/50 kg" ) ] ]
         , Test.test "keeps rounds apart when only some have a load" <|
             \() ->
                 ( ( Set.reps 5 Exercises.deadlift, [] ), [ ( Set.reps 3 Exercises.deadlift |> Set.lifting Heavy, [] ) ] )
                     |> amounts
-                    |> Expect.equal [ [ ( "5", "Deadlifts" ) ], [ ( "3 heavy", "Deadlifts" ) ] ]
+                    |> Expect.equal [ [ ( "5", "Deadlifts", "" ) ], [ ( "3", "Deadlifts", "heavy" ) ] ]
         , Test.test "starts over when the format has more rounds than are written down" <|
             \() ->
                 [ 2, 6 ]
@@ -41,7 +43,12 @@ suite =
             \() ->
                 ( ( Set.reps 5 Exercises.pullUp |> Set.withNote "slow", [] ), [] )
                     |> amounts
-                    |> Expect.equal [ [ ( "5", "Pull-ups, slow" ) ] ]
+                    |> Expect.equal [ [ ( "5", "Pull-ups", "slow" ) ] ]
+        , Test.fuzz roundsMuchAlike "loses nothing of any round" <|
+            \rounds ->
+                List.range 0 (List.length (NonEmpty.toList rounds) - 1)
+                    |> List.map (roundIn (overviewOf rounds))
+                    |> Expect.equal (NonEmpty.toList rounds |> List.map (NonEmpty.toList >> List.map written))
         ]
 
 
@@ -50,15 +57,77 @@ fiveDeadliftsAt men women =
     Set.reps 5 Exercises.deadlift |> Set.lifting (Kilograms { men = men, women = women })
 
 
-amounts : NonEmpty Round -> List (List ( String, String ))
+amounts : NonEmpty Round -> List (List ( String, String, String ))
 amounts rounds =
-    Prescription.overview { format = Amrap { seconds = 60 }, rounds = rounds }
-        |> (\overview ->
-                case overview of
-                    EveryRound rows ->
-                        [ rows ]
+    (case overviewOf rounds of
+        EveryRound rows ->
+            [ rows ]
 
-                    RoundByRound rounded ->
-                        NonEmpty.toList rounded
-           )
-        |> List.map (List.map (\{ amount, name } -> ( amount, name )))
+        RoundByRound rounded ->
+            NonEmpty.toList rounded
+    )
+        |> List.map (List.map (\row -> ( row.amount, row.exercise.name, Prescription.rowDetail row )))
+
+
+overviewOf : NonEmpty Round -> Overview
+overviewOf rounds =
+    Prescription.overview { format = Amrap { seconds = 60 }, rounds = rounds }
+
+
+type alias Written =
+    { amount : String, name : String, load : Maybe Load }
+
+
+written : Set -> Written
+written set =
+    { amount = Set.targetName set.target, name = Set.name set, load = set.load }
+
+
+{-| What an athlete who reads the overview does in a round.
+-}
+roundIn : Overview -> Int -> List Written
+roundIn overview index =
+    case overview of
+        EveryRound rows ->
+            List.map
+                (\row ->
+                    { amount = String.split "-" row.amount |> List.drop index |> List.head |> Maybe.withDefault row.amount
+                    , name = Set.name row
+                    , load = row.load
+                    }
+                )
+                rows
+
+        RoundByRound rounds ->
+            NonEmpty.toList rounds
+                |> List.drop index
+                |> List.head
+                |> Maybe.withDefault []
+                |> List.map (\row -> { amount = row.amount, name = Set.name row, load = row.load })
+
+
+{-| Rounds that are all the same but for one thing are the ones an overview can get wrong.
+-}
+roundsMuchAlike : Fuzzer (NonEmpty Round)
+roundsMuchAlike =
+    Fuzz.map2
+        (\{ rounds } changes ->
+            let
+                first : Round
+                first =
+                    Tuple.first rounds
+            in
+            ( first, List.map (\change -> NonEmpty.map change first) changes )
+        )
+        Fuzzers.prescription
+        (Fuzz.listOfLengthBetween 0
+            4
+            (Fuzz.oneOf
+                [ Fuzz.map (\count set -> { set | target = Reps count }) (Fuzz.intRange 1 50)
+                , Fuzz.constant identity
+                , Fuzz.constant (Set.lifting (Kilograms { men = 61, women = 43 }))
+                , Fuzz.constant (Set.withNote "fast")
+                , Fuzz.constant (\set -> { set | exercise = Exercises.burpee })
+                ]
+            )
+        )

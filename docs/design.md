@@ -7,11 +7,12 @@ place, and later give iOS its own look. Views say what a thing is, not how it lo
 
 1. **Use a function from `UI/`** if one fits:
    - `Button`: `primary` for the one thing to do next, `secondary` for the rest, `close`,
-     `icon`, `disabled`, and `link` or `externalLink` for a link that looks like a button
+     `icon`, `disabled`, `text` for something small beside a text, and `link` or `externalLink` for a link that looks like a button
    - `Screen`: `view` for a page with its title,
      `viewWithActions` for one that ends in a wide button, which stays at the bottom, `card`, `message`. `Main` puts the way back
      and the gear beside the title.
-   - `RowList`: rows that link somewhere, together in one card, or amounts
+   - `RowList`: rows that link somewhere, together in one card. `amounts` and
+     `amountLinks` put the amount of each in a badge, all as wide as the widest
    - `Sheet`: what comes up from the bottom, over the screen
    - `Choice`, `Stepper` and `NumberField` for input
    - `Icon`, and `Link`: `icon` for an icon to tap, `external` for another site
@@ -61,7 +62,8 @@ Fills tell things apart, not borders: a card is raised from the surface, and a c
 its card. Lines only go between the rows of a card, with `separated`.
 
 Lines and links work the same way: `separated`, `separated-above`, `link-word`,
-`link-title`, `link-action` and `tab-chosen`.
+`link-title`, `link-action` and `tab-chosen`. `amount-rows` and `amount-row` line up the
+columns of a list of amounts.
 
 Each has its own values, such as `--card-border` and `--bar-fill`. They give no class.
 They start out from the roles: `--color-raised` changes cards, bars and controls
@@ -81,7 +83,7 @@ The app comes with its own font, Inter, so that it looks the same on every phone
 | no class                                              | ordinary text                               |
 | `text-detail`                                         | what you can skip                           |
 | `text-value`, `text-score`                            | a value you set, a result                   |
-| `text-button`, `text-drawing`                         | labels on those                             |
+| `text-button`, `text-amount`, `text-drawing`          | labels on those                             |
 | `text-icon`, `text-icon-large`                        | the size of an icon                         |
 | `text-clock`, `text-clock-phase`, `text-clock-rounds` | the clock, read from the floor              |
 

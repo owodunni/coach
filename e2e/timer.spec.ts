@@ -40,9 +40,10 @@ test("what you do next is at the bottom of the screen", async ({ page }) => {
     const spaceBelow = await start.evaluate(
       (button) =>
         (document.querySelector("nav")?.getBoundingClientRect().top ??
-          Infinity) - button.getBoundingClientRect().bottom,
+          window.innerHeight) - button.getBoundingClientRect().bottom,
     );
     expect(spaceBelow).toBeLessThan(20);
+    expect(spaceBelow).toBeGreaterThanOrEqual(0);
   }
 });
 

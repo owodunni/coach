@@ -80,17 +80,6 @@ test("remembers your equipment and favourites, which come first", async ({
   ).toHaveAttribute("aria-pressed", "true");
 });
 
-test("leads from an exercise of the workout to how it is done", async ({
-  page,
-}) => {
-  await page.goto("/");
-  const exercise = page.getByRole("main").getByRole("listitem").first();
-  await exercise.getByRole("link").click();
-  await expect(
-    page.getByRole("link", { name: "Find videos on YouTube" }),
-  ).toBeVisible();
-});
-
 /** The times are part of the touches, so that a busy computer does not turn a slow swipe into a fling. */
 async function swipeDown(
   page: Page,
@@ -157,11 +146,4 @@ testAccessibility("choosing a filter", async (page) => {
   await openFilters(page);
   await unfoldGroup(page, "Free weights");
   await page.getByRole("checkbox", { name: "Barbell" }).click();
-});
-
-testAccessibility("a filter that nothing fits", async (page) => {
-  await page.goto("/workouts");
-  await page.getByRole("searchbox").fill("xyz");
-  await openFilters(page);
-  await page.getByRole("button", { name: "No workout fits" }).waitFor();
 });

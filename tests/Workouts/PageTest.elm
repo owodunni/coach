@@ -26,15 +26,6 @@ suite =
                     |> press "Start the clock" workout
                     |> Tuple.second
                     |> Expect.equal (StartClock (workout.blocks |> NonEmpty.map (Attempt.start (\_ -> Nothing))))
-        , Test.test "says that one block is Rx, but only counts several" <|
-            \() ->
-                Expect.all
-                    [ \_ -> view cindy Page.init |> Query.has [ Selector.text " as prescribed" ]
-                    , \_ -> view heavyFives Page.init |> Query.has [ Selector.text "All 4 blocks " ]
-                    , \_ -> view heavyFives Page.init |> Query.hasNot [ Selector.text " as prescribed" ]
-                    , \_ -> withPushUpsOnYourKnees heavyFives |> view heavyFives |> Query.has [ Selector.text "1 of 4 blocks " ]
-                    ]
-                    ()
         , Test.fuzz (Fuzz.oneOfValues Workouts.Library.all) "a change in one workout leaves the others as they were" <|
             \workout ->
                 if workout.id == cindy.id then

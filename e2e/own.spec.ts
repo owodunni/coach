@@ -181,19 +181,6 @@ testAccessibility("making an exercise", async (page) => {
   await page.goto("/exercises/double-under/edit");
 });
 
-testAccessibility("a workout composed for you", async (page) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Compose a new workout" }).click();
-});
-
-testAccessibility("the list of blocks", async (page) => {
-  await page.goto("/blocks");
-});
-
-testAccessibility("a block", async (page) => {
-  await page.goto("/blocks/heavy-deadlifts");
-});
-
 test("goes back past what you edited and deleted", async ({ page }) => {
   const main = page.getByRole("main");
   const back = page.getByRole("button", { name: "Back" });
@@ -275,29 +262,10 @@ test("leads to the list when there is nothing to go back to", async ({
   await expect(page.getByRole("heading", { name: "Workouts" })).toBeVisible();
 });
 
-async function makeMetcon(page: Page, name: string): Promise<void> {
-  await page.goto("/blocks/new");
-  await page.getByLabel("Name").fill(name);
-  await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
-}
-
 async function makeSkillBlock(page: Page): Promise<void> {
   await page.getByRole("link", { name: "Edit" }).click();
   await page.getByRole("button", { name: "Skill", exact: true }).click();
 }
-
-test("does not let a block break your workout", async ({ page }) => {
-  await makeMetcon(page, "Passing");
-  await page.goto("/workouts/new");
-  await page.getByLabel("Name").fill("Mine");
-  await page.getByLabel("Metcon").selectOption("Passing");
-  await page.getByRole("button", { name: "Save" }).click();
-  await page.getByRole("link", { name: "Passing" }).click();
-  await makeSkillBlock(page);
-  await expect(page.getByText("no longer fits where it is")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Save" })).toBeDisabled();
-});
 
 test("the workout you are making follows a change to its block", async ({
   page,

@@ -1,4 +1,4 @@
-module Workouts.EditPage exposing (Effect(..), Model, Msg(..), blank, init, update, view)
+module Workouts.EditPage exposing (Effect(..), Model, Msg, blank, init, update, view)
 
 import Html exposing (Html)
 import Html.Attributes as Attr

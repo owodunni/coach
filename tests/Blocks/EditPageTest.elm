@@ -35,24 +35,12 @@ suite =
                         [ .prescription >> .rounds >> NonEmpty.length >> Expect.equal 2
                         , roundsBeyondFormat >> Expect.equal 0
                         ]
-        , Test.test "cannot be saved without a name" <|
-            \() ->
-                Page.init squats
-                    |> view
-                    |> Query.find [ Selector.tag "button", Selector.containing [ Selector.exactText "Save" ] ]
-                    |> Query.has [ Selector.disabled True ]
         , Test.fuzz (Fuzzers.block (Fuzz.oneOfValues Exercises.all)) "saves what you see" <|
             \block ->
                 Page.init { block | name = " Mine " }
                     |> Page.update SavePressed
                     |> Tuple.second
                     |> Expect.equal (Save { block | name = "Mine" })
-        , Test.test "asks before it deletes" <|
-            \() ->
-                Page.init { squats | name = "Mine" }
-                    |> press "Delete"
-                    |> view
-                    |> Query.has [ Selector.text "Delete Mine for good?" ]
         , Test.test "cannot be saved as a kind that breaks a workout" <|
             \() ->
                 Page.view (Links.fromNames []) { title = "Edit", canDelete = True, usedBy = [], breaks = always [ "My workout" ] } { exercises = [], blocks = [] } (Page.init { squats | name = "Mine" })

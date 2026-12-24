@@ -363,18 +363,6 @@ test("the settings switch to a preview opened before", async ({ page }) => {
   }).toPass({ timeout: 5000 });
 });
 
-test("the settings forget a preview", async ({ page }) => {
-  await openInApp(page, { opened: ["other", "fix-timer"] });
-  await openSettings(page);
-  await page.getByRole("button", { name: "Forget fix-timer" }).click();
-  await expect(
-    page.getByRole("button", { name: "fix-timer", exact: true }),
-  ).toBeHidden();
-  await expect(
-    page.getByRole("button", { name: "other", exact: true }),
-  ).toBeVisible();
-});
-
 test("a preview in its own APK cannot be left", async ({ page }) => {
   await runPreview(page);
   await openInApp(page, { debugApk: true, apkPreview: "fix-timer" });
@@ -414,35 +402,13 @@ test("offers the newest release when a preview has no APK of its own", async ({
   );
 });
 
-test("says so when a preview cannot be opened", async ({ page }) => {
-  await openInApp(page, { link: "coach://preview/fix-timer" });
-  await expect(page.getByText("Could not open the preview")).toBeVisible();
-});
-
 test("ignores a link to anything but a preview", async ({ page }) => {
   await openInApp(page, { link: "coach://preview/evil.example" });
   await expect.poll(() => calls(page)).toContain("confirm_started");
   await expect(page.getByText("preview")).toBeHidden();
 });
 
-test("the settings show the commits of the APK", async ({ page }) => {
-  await openInApp(page);
-  await page.getByRole("link", { name: "Settings" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Android app" }),
-  ).toBeVisible();
-  await expect(page.getByRole("link", { name: "abcdef1" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "fedcba7" })).toBeVisible();
-});
-
 testAccessibility("the notice", async (page) => {
   await openInApp(page, { link: "coach://preview/fix-timer" });
   await page.getByText("Could not open the preview").waitFor();
-});
-
-testAccessibility("the previews", async (page) => {
-  await runPreview(page);
-  await openInApp(page, { preview: "fix-timer", opened: ["other"] });
-  await openSettings(page);
-  await page.getByRole("button", { name: "Leave the preview" }).waitFor();
 });

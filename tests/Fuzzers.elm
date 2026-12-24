@@ -116,12 +116,10 @@ set someExercise =
             ]
         )
         (Fuzz.maybe (Fuzz.oneOfValues [ Heavy, Kilograms { men = 43, women = 30 }, Kilograms { men = 22.5, women = 15 } ]))
-        (Fuzz.map2 Tuple.pair someExercise (Fuzz.oneOf [ Fuzz.constant [], Fuzz.map List.singleton someExercise ]))
+        (Fuzz.map2 (\first others -> ( first, List.filter ((/=) first) others )) someExercise (Fuzz.listOfLengthBetween 0 1 someExercise))
         (Fuzz.maybe (Fuzz.oneOfValues [ "slow", "shared" ]))
 
 
-{-| Often the same for everyone.
--}
 amounts : Int -> Fuzzer Amounts
 amounts highest =
     Fuzz.oneOf

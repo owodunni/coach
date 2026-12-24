@@ -384,7 +384,7 @@ viewCurrentOrNextRound model =
             Html.text ""
 
         Blocks { current } ->
-            Prescription.roundRows (roundsDone model + 1) (Attempt.prescriptionWithChanges current)
+            Prescription.roundRows (roundsDone model + 1) (Attempt.prescriptionToDo current)
                 |> List.map (\row -> { label = Html.text (Prescription.amountWithLoad row), content = [ Html.text (Set.name row) ] })
                 |> RowList.labelled
 

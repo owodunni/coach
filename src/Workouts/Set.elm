@@ -1,4 +1,4 @@
-module Workouts.Set exposing (Amounts, Load(..), Set, Target(..), canBeDoneWith, differOnlyInReps, doing, forEveryone, hasOption, isWeighed, lifting, loadName, name, optionsName, reps, targetName, withNote, withOption)
+module Workouts.Set exposing (Amounts, Load(..), Set, Target(..), canBeDoneWith, differOnlyInReps, doing, forEveryone, hasOption, isWeighed, lifting, loadName, name, onlyExercise, optionsName, reps, targetName, withNote, withOption)
 
 import Exercises.Exercise exposing (Exercise)
 import NonEmpty exposing (NonEmpty)
@@ -67,6 +67,18 @@ name { options, note } =
 optionsName : NonEmpty Exercise -> String
 optionsName =
     NonEmpty.toList >> List.map .name >> String.join " or "
+
+
+{-| Nothing while there is still an option to pick.
+-}
+onlyExercise : Set -> Maybe Exercise
+onlyExercise { options } =
+    case options of
+        ( exercise, [] ) ->
+            Just exercise
+
+        _ ->
+            Nothing
 
 
 hasOption : String -> Set -> Bool

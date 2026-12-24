@@ -4,6 +4,7 @@ module Workouts.Json exposing (blockDecoder, companyDecoder, companyId, decoder,
 workout its blocks.
 -}
 
+import Distinct
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Json
 import Json.Decode as Decode exposing (Decoder)
@@ -244,12 +245,17 @@ formatDecoder =
 
 setDecoder : List Exercise -> Decoder Set
 setDecoder exercises =
+    let
+        option : Decoder Exercise
+        option =
+            Exercises.Json.oneOf "exercise" .id exercises
+    in
     Decode.map4 Set
         (Decode.field "target" targetDecoder)
         (Decode.field "load" (Decode.nullable loadDecoder))
-        (Decode.map2 (\first others -> ( first, Maybe.withDefault [] others ))
-            (Decode.field "exercise" (Exercises.Json.oneOf "exercise" .id exercises))
-            (optionalField "otherOptions" (Decode.field "otherOptions" (Decode.list (Exercises.Json.oneOf "exercise" .id exercises))))
+        (Decode.map2 (\first others -> ( first, List.filter ((/=) first) others |> Distinct.byId ))
+            (Decode.field "exercise" option)
+            (fieldOr [] "otherOptions" (Decode.list option))
         )
         (Decode.field "note" (Decode.nullable Decode.string))
 
@@ -306,34 +312,20 @@ named what nameDecoder toDecoder =
 
 amount : Decoder Int
 amount =
-    amountIn "count"
+    Decode.field "count" (from1To 10000)
 
 
 amounts : Decoder Amounts
 amounts =
-    Decode.map2 (\men women -> { men = men, women = Maybe.withDefault men women })
-        amount
-        (optionalField "women" (amountIn "women"))
+    amount |> Decode.andThen (\men -> Decode.map (Amounts men) (fieldOr men "women" (from1To 10000)))
 
 
-amountIn : String -> Decoder Int
-amountIn field =
-    Decode.field field (from1To 10000)
-
-
-{-| Not there is fine, but there and wrong is not.
+{-| Fails when the field is there but wrong, unlike `Decode.maybe`.
 -}
-optionalField : String -> Decoder a -> Decoder (Maybe a)
-optionalField field decodeField =
+fieldOr : a -> String -> Decoder a -> Decoder a
+fieldOr missing field decoderOfField =
     Decode.maybe (Decode.field field Decode.value)
-        |> Decode.andThen
-            (\found ->
-                if found == Nothing then
-                    Decode.succeed Nothing
-
-                else
-                    Decode.map Just decodeField
-            )
+        |> Decode.andThen (Maybe.map (\_ -> Decode.field field decoderOfField) >> Maybe.withDefault (Decode.succeed missing))
 
 
 roundCount : Decoder Int

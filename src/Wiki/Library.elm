@@ -122,7 +122,7 @@ thePlan =
         (record Set
             |> field .target (one Glossary.target)
             |> field .load (optional (one Glossary.load))
-            |> field .options (oneOrMore (one Glossary.exercise))
+            |> field .options (both (one Glossary.exercise) (anyNumber (one Glossary.option)))
             |> field .note (optional (one Glossary.note))
             |> endRecord
         )

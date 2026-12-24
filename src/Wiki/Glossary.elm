@@ -128,8 +128,8 @@ option : Word Exercise
 option =
     Word.define
         { title = "Option"
-        , summary = "One of the exercises that a set lets you choose between."
-        , details = [ "“200 m rowing or ski” has two. Whichever you take, it is Rx. You can pick one in the briefing, or decide when you get there. An exercise that the set does not offer is a substitute." ]
+        , summary = "One of the exercises that a set lets you pick from."
+        , details = [ "“200 m rowing or ski” has two. Whichever you pick, it is Rx. Pick one in the briefing, or decide when you get there. An exercise that the set does not offer is a substitute." ]
         }
 
 
@@ -138,7 +138,7 @@ target =
     Word.define
         { title = "Target"
         , summary = "How much to do in a set."
-        , details = [ "Repetitions, a distance, calories, a time, or as many as you can. A distance and calories can differ, as a load does: 15/12 cal means 15 for men and 12 for women." ]
+        , details = [ "Repetitions, a distance, calories, a time, or as many as you can. A distance or calories can differ for men and women: 15/12 cal means 15 for men and 12 for women." ]
         }
 
 
@@ -201,7 +201,7 @@ equipment =
     Word.define
         { title = "Equipment"
         , summary = "What an exercise needs, such as a barbell."
-        , details = [ "A workout needs the equipment of all its blocks. Where a set has options, one of them is enough. Say what you have in the filter, which lists it in groups such as free weights, and star your favourites." ]
+        , details = [ "A workout needs the equipment of all its blocks. Where a set has options, you need the equipment of only one. Say what you have in the filter, which lists it in groups such as free weights, and star your favourites." ]
         }
 
 
@@ -516,7 +516,7 @@ briefing =
     Word.define
         { title = "Briefing"
         , summary = "The screen that explains a workout before the clock starts."
-        , details = [ "It shows every block, and lets you choose your changes." ]
+        , details = [ "It shows every block, and lets you pick options and choose your changes." ]
         }
 
 

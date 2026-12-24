@@ -46,7 +46,7 @@ disabled : String -> Html msg
 disabled label =
     Html.button
         [ Attr.type_ "button"
-        , Attr.class "material-primary min-h-control rounded-button px-5 text-button opacity-disabled"
+        , Attr.class "material-disabled min-h-control rounded-button px-5 text-button"
         , Attr.disabled True
         ]
         [ Html.text label ]

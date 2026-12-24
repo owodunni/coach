@@ -8,7 +8,8 @@ place, and later give iOS its own look. Views say what a thing is, not how it lo
 1. **Use a function from `UI/`** if one fits:
    - `Button`: `primary` for the one thing to do next, `secondary` for the rest, `close`,
      `icon`, `disabled`, and `link` or `externalLink` for a link that looks like a button
-   - `Screen`: `view` for a page with its title, `card`, `message`. `Main` puts the way back
+   - `Screen`: `view` for a page with its title,
+     `viewWithActions` for one that ends in a wide button, which stays at the bottom, `card`, `message`. `Main` puts the way back
      and the gear beside the title.
    - `RowList`: rows that link somewhere, together in one card, or amounts
    - `Sheet`: what comes up from the bottom, over the screen
@@ -44,16 +45,17 @@ reads the style sheet, so it knows a new role at once.
 **Materials**: what a thing is made of, all but its shape: a card and a row are the same
 stuff, rounded differently.
 
-| Material           | For                                                       |
-| ------------------ | --------------------------------------------------------- |
-| `material-card`    | cards, rows and what folds open                           |
-| `material-outline` | a group with only a line around it                        |
-| `material-empty`   | where something could have been                           |
-| `material-bar`     | the tabs and notices along the bottom                     |
-| `material-sheet`   | what comes up from the bottom                             |
-| `material-control` | secondary buttons, choices, steppers and what you type in |
-| `material-chosen`  | a choice that is switched on                              |
-| `material-primary` | the one thing to do next                                  |
+| Material            | For                                                       |
+| ------------------- | --------------------------------------------------------- |
+| `material-card`     | cards, rows and what folds open                           |
+| `material-outline`  | a group with only a line around it                        |
+| `material-empty`    | where something could have been                           |
+| `material-bar`      | the tabs and notices along the bottom                     |
+| `material-sheet`    | what comes up from the bottom                             |
+| `material-control`  | secondary buttons, choices, steppers and what you type in |
+| `material-chosen`   | a choice that is switched on                              |
+| `material-primary`  | the one thing to do next                                  |
+| `material-disabled` | a button that does nothing yet                            |
 
 Fills tell things apart, not borders: a card is raised from the surface, and a control from
 its card. Lines only go between the rows of a card, with `separated`.
@@ -94,7 +96,8 @@ A role that only repeats another is worth adding if a platform might tell them a
 
 - **A colour**: put new values in the palette, then add the role to `@theme` and to the
   dark block. If text goes on it, add its `on-` partner to both, such as `--color-work` and
-  `--color-on-work`. The accessibility tests in `e2e/` check the contrast. Do not borrow a
+  `--color-on-work`. The accessibility tests in `e2e/` check the contrast. The
+  label on a button needs more than they ask: at least 6 to 1. Do not borrow a
   colour that means something else: `set` is red because it is a set, not a warning.
 - **An icon**: draw it in `UI/Icon.elm` with `view`, on a 24 by 24 grid of lines, and add it
   to that module's `exposing`. The lines take the colour of the text. An icon that is a

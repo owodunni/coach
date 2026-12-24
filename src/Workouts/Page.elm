@@ -99,14 +99,14 @@ needs workout =
 
 viewBriefing : Links Route -> Workout -> Model -> Html Msg
 viewBriefing links workout model =
-    Screen.view (Html.text workout.name)
+    Screen.viewWithActions [ Button.primary { label = "Start the clock", onPress = StartPressed workout } ]
+        (Html.text workout.name)
         [ Html.p [ Attr.class "font-strong" ] (Html.text (Workout.describe workout) :: viewNeeds links workout)
         , Html.div [ Attr.class "flex flex-col gap-5" ]
             (numberedBlocks workout
                 |> NonEmpty.toList
                 |> List.map (\( number, block ) -> viewBlock links (placeOf workout number) (startAttempt workout number block model) model)
             )
-        , Button.primary { label = "Start the clock", onPress = StartPressed workout }
         ]
 
 

@@ -140,8 +140,79 @@ test("says which exercise belongs to which round", async ({ page }) => {
   await expect(page.getByText("Then start over.")).toBeVisible();
 });
 
+test("searches the workouts, and keeps the search when you come back", async ({
+  page,
+}) => {
+  await page.goto("/workouts");
+  const list = page.getByRole("main").getByRole("listitem");
+  const search = page.getByRole("searchbox", {
+    name: "Search workouts and exercises",
+  });
+  await search.fill(" double-UNDER ");
+  await expect(list.first()).toContainText("Annie");
+  await expect(page.getByText("2 workouts")).toBeVisible();
+  await page.getByRole("link", { name: "Annie" }).click();
+  await page.getByRole("button", { name: "Back" }).click();
+  await expect(search).toHaveValue(" double-UNDER ");
+  await expect(list).toHaveCount(2);
+  await search.fill("xyz");
+  await expect(page.getByRole("status")).toContainText("No workout matches");
+});
+
+test("picks one of the workouts it shows", async ({ page }) => {
+  await page.goto("/workouts");
+  await page.getByRole("searchbox").fill("Fran");
+  await page.getByRole("button", { name: "Pick one for me" }).click();
+  await expect(page.getByRole("heading", { name: "Fran" })).toBeVisible();
+});
+
+test("the filter button never hides the end of the list", async ({ page }) => {
+  await page.goto("/workouts");
+  const last = page.getByRole("main").getByRole("listitem").last();
+  await last.scrollIntoViewIfNeeded();
+  await page
+    .getByRole("main")
+    .evaluate((main) => main.closest(".overflow-y-auto")?.scrollTo(0, 99_999));
+  const end = await last.boundingBox();
+  const button = await page
+    .getByRole("button", { name: "Filters" })
+    .boundingBox();
+  expect((end?.y ?? 0) + (end?.height ?? 0)).toBeLessThanOrEqual(
+    button?.y ?? 0,
+  );
+});
+
+test("importing and the filters stay at the bottom, clear of each other", async ({
+  page,
+}) => {
+  await page.goto("/workouts");
+  const importing = page.getByRole("link", { name: "Import a workout" });
+  await expect(importing).toBeInViewport({ ratio: 1 });
+  const filters = await page
+    .getByRole("button", { name: "Filters" })
+    .boundingBox();
+  const below = await importing.boundingBox();
+  expect((filters?.y ?? 0) + (filters?.height ?? 0)).toBeLessThan(
+    below?.y ?? 0,
+  );
+});
+
 testAccessibility("the list of workouts", async (page) => {
   await page.goto("/workouts");
+});
+
+testAccessibility("the list of workouts with a filter", async (page) => {
+  await page.goto("/workouts");
+  await page.getByRole("button", { name: "Filters" }).click();
+  await page.getByRole("button", { name: "Kettlebell" }).click();
+  await page.getByRole("button", { name: /^Show \d+ workouts$/ }).click();
+  await page.getByRole("button", { name: "Show all" }).waitFor();
+});
+
+testAccessibility("a search that finds nothing", async (page) => {
+  await page.goto("/workouts");
+  await page.getByRole("searchbox").fill("xyz");
+  await page.getByRole("status").waitFor();
 });
 
 testAccessibility("a workout", async (page) => {

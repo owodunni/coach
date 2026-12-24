@@ -1,4 +1,4 @@
-module Workouts.Page exposing (Changes, Effect(..), Model, Msg, Place, init, leave, update, viewBriefing, viewList)
+module Workouts.Page exposing (Changes, Effect(..), Model, Msg, Place, init, leave, update, viewBriefing)
 
 import Dict exposing (Dict)
 import Exercises.Equipment as Equipment
@@ -102,28 +102,6 @@ startAttempts workout changes =
 placeOf : Workout -> Int -> Exercise -> Place
 placeOf workout blockNumber exercise =
     ( workout.id, blockNumber, exercise.id )
-
-
-viewList : Links Route -> List Workout -> Html msg
-viewList links workouts =
-    Screen.viewWithActions [ Button.link { label = "Import a workout", href = Route.toHref Route.Import } ]
-        (LinkedText.viewWord links (Word.definition Glossary.workout) "Workouts")
-        [ workouts
-            |> List.map (\workout -> { title = workout.name, detail = String.join " · " (Workout.describe workout :: needs workout), href = Route.toHref (Route.Workout workout.id) })
-            |> RowList.links
-        ]
-
-
-needs : Workout -> List String
-needs workout =
-    List.map Equipment.name (Workout.equipment workout)
-        ++ (case workout.company of
-                Solo ->
-                    []
-
-                WithPartner ->
-                    [ "With a partner" ]
-           )
 
 
 viewBriefing : Links Route -> Workout -> Model -> Html Msg
@@ -247,7 +225,7 @@ viewRatingBar links attempts =
     Html.div [ Attr.class "-mt-2 -mr-2 flex min-h-11 items-center justify-between gap-2" ]
         [ Html.p [ Attr.class "text-ink-soft" ] (NonEmpty.map Attempt.rating attempts |> viewRatings links)
         , if NonEmpty.toList attempts |> List.any canChange then
-            Button.text { label = "Change", onPress = ChangePressed }
+            Button.quiet { label = "Change", onPress = ChangePressed }
 
           else
             Html.text ""

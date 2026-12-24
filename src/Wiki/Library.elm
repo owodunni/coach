@@ -5,7 +5,6 @@ import Exercises.Equipment as Equipment exposing (Equipment(..))
 import Exercises.Exercise exposing (Exercise, Skill(..), Substitute(..))
 import Exercises.Library as Exercises
 import Timer.Format exposing (Format(..))
-import Today.Filter exposing (Filter, TimeLimit(..))
 import Wiki.Article as Article exposing (Article, Section)
 import Wiki.Examples as Examples
 import Wiki.Glossary as Glossary
@@ -14,6 +13,7 @@ import Wiki.Picture exposing (Picture(..))
 import Workouts.Attempt exposing (Attempt, Change(..), Rating(..))
 import Workouts.Block exposing (Block, Kind(..), MainBlock, MainKind(..))
 import Workouts.BlockResult exposing (BlockResult)
+import Workouts.Filter exposing (Filter, TimeLimit(..))
 import Workouts.Library
 import Workouts.Prescription exposing (Prescription)
 import Workouts.Score exposing (Measure(..), Score(..))

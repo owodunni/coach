@@ -1,4 +1,4 @@
-module UI.Screen exposing (card, message, view, viewTitle, viewWithActions)
+module UI.Screen exposing (card, message, roomForFloating, view, viewTitle, viewWithActions)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -18,6 +18,13 @@ viewWithActions actions title content =
             :: content
             ++ [ Html.div [ Attr.class "sticky bottom-0 -mx-4 mt-auto flex flex-col gap-2 bg-surface px-4 py-3" ] actions ]
         )
+
+
+{-| Goes last in what scrolls, so that a floating button never hides the end of it.
+-}
+roomForFloating : Html msg
+roomForFloating =
+    Html.div [ Attr.class "min-h-floating" ] []
 
 
 {-| Leaves room on both sides for the icons that Main puts there.

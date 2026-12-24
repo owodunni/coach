@@ -96,7 +96,7 @@ viewScalings =
 
 viewWorkouts : List Workout -> Html msg
 viewWorkouts =
-    List.map (\workout -> { title = workout.name, detail = Workout.describe workout, href = Route.toHref (Route.Workout workout.id) })
+    List.map (\workout -> { title = workout.name, detail = Workout.describeWithNeeds workout, href = Route.toHref (Route.Workout workout.id) })
         >> RowList.links
 
 

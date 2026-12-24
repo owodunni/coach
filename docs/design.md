@@ -6,10 +6,11 @@ place, and later give iOS its own look. Views say what a thing is, not how it lo
 ## Before you style something
 
 1. **Use a function from `UI/`** if one fits:
-   - `Button`: `primary` for the one thing to do next, `secondary` for the rest, `close`,
-     `icon`, `disabled`, `text` for something small beside a text, and `link` or `externalLink` for a link that looks like a button
+   - `Button`: `primary` for the one thing to do next, `secondary` for the rest,
+     `secondaryIcon` for one beside a button or a field, `quiet` for a small one beside a
+     title or a text, `floating` for one over the screen, `close`, `icon`, `disabled`, and `link` or `externalLink` for a link that looks like a button
    - `Screen`: `view` for a page with its title,
-     `viewWithActions` for one that ends in a wide button, which stays at the bottom, `card`, `message`. `Main` puts the way back
+     `viewWithActions` for one that ends in a wide button, which stays at the bottom, `card`, `message`, and `roomForFloating`, last in a screen below a floating button. `Main` puts the way back
      and the gear beside the title.
    - `RowList`: rows that link somewhere, together in one card. `shortLink` is for a long
      list: one line for each text, and a tag at the end. `amounts` and `amountLinks` put the
@@ -62,6 +63,8 @@ stuff, rounded differently.
 | `material-control`  | secondary buttons, choices, steppers and what you type in |
 | `material-chosen`   | a choice that is switched on                              |
 | `material-primary`  | the one thing to do next                                  |
+| `material-floating` | a button that lies over the screen                        |
+| `material-count`    | a count on the corner of a button                         |
 | `material-disabled` | a button that does nothing yet                            |
 
 Fills tell things apart, not borders: a card is raised from the surface, and a control from
@@ -98,19 +101,19 @@ that the tests check its contrast.
 
 The app comes with its own font, Inter, so that it looks the same on every phone.
 
-| Role                                                  | For                                         |
-| ----------------------------------------------------- | ------------------------------------------- |
-| `text-title`                                          | the title of the screen                     |
-| `text-heading`                                        | the name of a workout, a band of the wiki   |
-| `text-section`, `text-subsection`                     | the parts of a screen, and their parts      |
-| `text-card-title`                                     | the title of a card in the settings         |
-| `text-lead`                                           | text that matters more than the text around |
-| no class                                              | ordinary text                               |
-| `text-detail`                                         | what you can skip                           |
-| `text-value`, `text-score`                            | a value you set, a result                   |
-| `text-button`, `text-amount`, `text-drawing`          | labels on those                             |
-| `text-icon`, `text-icon-large`                        | the size of an icon                         |
-| `text-clock`, `text-clock-phase`, `text-clock-rounds` | the clock, read from the floor              |
+| Role                                                       | For                                         |
+| ---------------------------------------------------------- | ------------------------------------------- |
+| `text-title`                                               | the title of the screen                     |
+| `text-heading`                                             | the name of a workout, a band of the wiki   |
+| `text-section`, `text-subsection`                          | the parts of a screen, and their parts      |
+| `text-card-title`                                          | the title of a card in the settings         |
+| `text-lead`                                                | text that matters more than the text around |
+| no class                                                   | ordinary text                               |
+| `text-detail`                                              | what you can skip                           |
+| `text-value`, `text-score`                                 | a value you set, a result                   |
+| `text-button`, `text-amount`, `text-count`, `text-drawing` | labels on those                             |
+| `text-icon`, `text-icon-large`                             | the size of an icon                         |
+| `text-clock`, `text-clock-phase`, `text-clock-rounds`      | the clock, read from the floor              |
 
 `font-label` is for what names an input or a round, `font-strong` for what stands out in a
 text. Leave both out where a text role already has a weight. Use `text-ink-soft` for text

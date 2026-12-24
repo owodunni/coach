@@ -16,9 +16,13 @@
   },
   "include": [
     "../cloudflare.config.ts",
-    "../server/*.ts",
+    "../server/**/*.ts",
     "../src/elm.d.ts",
     "types"
   ],
-  "exclude": ["../server/*.test.ts", "../server/new-key.ts"]
+  "exclude": [
+    "../server/*.test.ts",
+    "../server/new-key.ts",
+    "../server/types/outside-worker.d.ts"
+  ]
 }

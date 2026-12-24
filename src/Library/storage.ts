@@ -1,4 +1,6 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
+import { hc } from "hono/client";
+import type { Api } from "../../server/api/api.ts";
 import { serverAddress } from "../Builds/updates.ts";
 import type { Ports, Saved } from "../Main.elm";
 
@@ -52,7 +54,10 @@ async function downloadLibrary(ports: Ports): Promise<void> {
       return;
     }
     // The browser sends the ETag, and answers from its cache when nothing changed.
-    const response = await fetch(`${from}/v1/library`, { cache: "no-cache" });
+    const response: Response = await hc<Api>(from).v1.library.$get(
+      {},
+      { init: { cache: "no-cache" } },
+    );
     if (response.ok) {
       const library = (await response.json()) as unknown;
       ports.libraryDownloads.send({ from, library } satisfies Download);

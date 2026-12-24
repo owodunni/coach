@@ -31,7 +31,8 @@ the chat, and never write it in a file or a command.
 
    ```sh
    curl -s -X POST https://coach.jardoole.xyz/v1/publications \
-     -H "Idempotency-Key: $uuid" --data-binary @publication.json
+     -H "Idempotency-Key: $uuid" -H "Content-Type: application/json" \
+     --data-binary @publication.json
    ```
 
 5. Tell the user the id of the publication. It undoes everything in it:

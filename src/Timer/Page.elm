@@ -51,7 +51,8 @@ amrap =
 
 view : Links Route -> Model -> Html Msg
 view links model =
-    Screen.view (LinkedText.viewWord links (Word.definition Glossary.timer) "Timer")
+    Screen.viewWithActions [ Button.primary { label = "Start the clock", onPress = StartPressed } ]
+        (LinkedText.viewWord links (Word.definition Glossary.timer) "Timer")
         [ Choice.view
             { title = LinkedText.viewWord links (Word.definition Glossary.format) "Format"
             , options =
@@ -68,7 +69,6 @@ view links model =
             (viewSettings links model
                 ++ [ Html.p [ Attr.class "flex min-h-11 items-center text-ink-soft" ] [ Html.text ("Total " ++ Format.clockTime (Format.totalSeconds model)) ] ]
             )
-        , Button.primary { label = "Start the clock", onPress = StartPressed }
         ]
 
 

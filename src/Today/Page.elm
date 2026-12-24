@@ -52,16 +52,22 @@ update msg model =
 
 view : Links Route -> Date -> List Workout -> Model -> Html Msg
 view links date workouts model =
-    Screen.view
-        (LinkedText.viewWord links (Word.definition Glossary.workoutOfTheDay) "Workout of the day")
-        [ viewFilter links model
-        , case Filter.workoutOfTheDay date model workouts of
-            Just workout ->
-                viewWorkout links workout
+    let
+        title : Html Msg
+        title =
+            LinkedText.viewWord links (Word.definition Glossary.workoutOfTheDay) "Workout of the day"
+    in
+    case Filter.workoutOfTheDay date model workouts of
+        Just workout ->
+            Screen.viewWithActions [ Button.link { label = "Start workout", href = Route.toHref (Route.Workout workout.id) } ]
+                title
+                [ viewFilter links model, viewWorkout links workout ]
 
-            Nothing ->
-                Screen.message (LinkedText.view links "No workout fits. Allow more time or add equipment.")
-        ]
+        Nothing ->
+            Screen.view title
+                [ viewFilter links model
+                , Screen.message (LinkedText.view links "No workout fits. Allow more time or add equipment.")
+                ]
 
 
 viewWorkout : Links Route -> Workout -> Html msg
@@ -70,7 +76,6 @@ viewWorkout links workout =
         [ Html.h2 [ Attr.class "text-heading" ] [ Html.text workout.name ]
         , Html.p [ Attr.class "text-ink-soft" ] [ viewDescription links workout ]
         , Html.div [ Attr.class "flex flex-col gap-3" ] (Workout.blocks workout |> NonEmpty.toList |> List.map (viewBlock links))
-        , Button.link { label = "Start workout", href = Route.toHref (Route.Workout workout.id) }
         ]
 
 

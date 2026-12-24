@@ -152,8 +152,9 @@ e2e/                what only a browser can show, one spec per feature;
 - Keep a test only if it guards tricky code against regressions: the clock, what is
   saved or sent and read back, updates, going back, gestures, layout behind the phone's
   bars, rules over many inputs, and bugs we had. Tests you write to check your work while
-  you build are welcome, but delete them before you commit. Do not keep a test that only
-  repeats a label, a link or what the compiler already checks.
+  you build are welcome, but delete them before you commit. A simple test may stay
+  when it is quick and nothing else would notice the break, such as which tab is
+  highlighted. Do not keep one that repeats another test or what the compiler checks.
 - Test each rule once, at the lowest level that can catch it: `tests/` (elm-test) for
   logic and views, a `tests` module beside the code for Rust, `*.test.ts` beside it in
   `server/`, and `review/tests/` for our own lint rules. `e2e/` (Playwright) is the

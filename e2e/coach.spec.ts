@@ -19,6 +19,22 @@ test("goes from the workout of the day to the clock and back", async ({
   ).toBeVisible();
 });
 
+test("the tabs show where you are", async ({ page }) => {
+  await page.goto("/exercises/thruster");
+  const tabs = page.getByRole("navigation");
+  const current = tabs.locator("[aria-current=page]");
+  await expect(current).toHaveAccessibleName("Library");
+  await tabs.getByRole("link", { name: "Timer" }).click();
+  await expect(current).toHaveAccessibleName("Timer");
+  for (const address of ["/library", "/wiki", "/wiki/round"]) {
+    await page.goto(address);
+    await expect(current).toHaveAccessibleName("Library");
+  }
+  await page.goto("/settings");
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+  await expect(current).toHaveCount(0);
+});
+
 test("the tabs fill the screen behind the bars of the phone, and stay clear of them", async ({
   page,
 }) => {
@@ -109,6 +125,73 @@ for (const { address, next } of [
     );
     expect(spaceBelow).toBeLessThan(20);
     expect(spaceBelow).toBeGreaterThanOrEqual(0);
+  });
+}
+
+for (const { address, links } of [
+  {
+    address: "/",
+    links: { "Workout of the day": "workout-of-the-day" },
+  },
+  { address: "/workouts", links: { Workouts: "workout" } },
+  {
+    address: "/workouts/heavy-fives",
+    links: {
+      "AMRAP 5:00": "amrap",
+      "Warm-up": "warm-up",
+      Skill: "skill-block",
+      Strength: "strength",
+      Metcon: "metcon",
+      Barbell: "equipment",
+      Rx: "rx",
+    },
+  },
+  {
+    address: "/workouts/core-forty",
+    links: { "10 × 0:40 work, 0:20 rest": "intervals", rest: "rest" },
+  },
+  { address: "/workouts/cindy", links: { Rx: "rx", rounds: "round" } },
+  { address: "/workouts/quick-pair", links: { "With a partner": "company" } },
+  { address: "/library", links: { Library: "library" } },
+  {
+    address: "/exercises/double-under",
+    links: {
+      Equipment: "equipment",
+      "Skills to practise first": "skill",
+      "Make it easier": "scaling",
+      "Without the equipment": "substitute",
+      "Workouts with it": "workout",
+    },
+  },
+  {
+    address: "/timer",
+    links: { Timer: "timer", Format: "format", AMRAP: "amrap" },
+  },
+  { address: "/settings", links: { workouts: "workout" } },
+]) {
+  test(`${address} links its words to the wiki`, async ({ page }) => {
+    await page.goto(address);
+    for (const [name, article] of Object.entries(links))
+      await expect(
+        page.getByRole("main").getByRole("link", { name, exact: true }).first(),
+      ).toHaveAttribute("href", `/wiki/${article}`);
+  });
+}
+
+for (const address of ["/", "/workouts"]) {
+  test(`the filters on ${address} link their words to the wiki`, async ({
+    page,
+  }) => {
+    await page.goto(address);
+    await openFilters(page);
+    for (const [name, article] of Object.entries({
+      "Time you have": "filter",
+      "Equipment you have": "equipment",
+      "Who is training": "company",
+    }))
+      await expect(
+        page.getByRole("dialog").getByRole("link", { name, exact: true }),
+      ).toHaveAttribute("href", `/wiki/${article}`);
   });
 }
 

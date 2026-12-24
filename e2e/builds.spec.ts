@@ -363,6 +363,18 @@ test("the settings switch to a preview opened before", async ({ page }) => {
   }).toPass({ timeout: 5000 });
 });
 
+test("the settings forget a preview", async ({ page }) => {
+  await openInApp(page, { opened: ["other", "fix-timer"] });
+  await openSettings(page);
+  await page.getByRole("button", { name: "Forget fix-timer" }).click();
+  await expect(
+    page.getByRole("button", { name: "fix-timer", exact: true }),
+  ).toBeHidden();
+  await expect(
+    page.getByRole("button", { name: "other", exact: true }),
+  ).toBeVisible();
+});
+
 test("a preview in its own APK cannot be left", async ({ page }) => {
   await runPreview(page);
   await openInApp(page, { debugApk: true, apkPreview: "fix-timer" });

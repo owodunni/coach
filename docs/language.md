@@ -5,7 +5,7 @@ the app. Following Domain-Driven Design, and using the correct language as the b
 that we model our software on, allows us to build software that matches the real world
 that it models.
 
-**The app's wiki is the glossary.** Read it in the app, under Wiki, or in the code:
+**The app's wiki is the glossary.** Read it in the app, under Library, or in the code:
 
 - [Glossary.elm](../src/Wiki/Glossary.elm) says what every word means.
 - [Library.elm](../src/Wiki/Library.elm) says what it is made of. That is checked

@@ -103,6 +103,7 @@
   --radius-choice: 1.5rem;
   --radius-stepper: calc(infinity * 1px);
   --radius-tab: calc(infinity * 1px);
+  --radius-number: calc(infinity * 1px);
   --radius-drawing: 0.25rem;
 
   /* Roles: size. Nothing you tap may be smaller than min-h-11. */

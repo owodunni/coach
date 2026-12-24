@@ -8,6 +8,7 @@ import NonEmpty exposing (NonEmpty)
 import Test exposing (Test)
 import Timer.Format exposing (Format(..))
 import Workouts.Block exposing (Block, Kind(..), MainBlock, MainKind(..))
+import Workouts.Prescription as Prescription
 import Workouts.Set as Set
 import Workouts.Workout as Workout exposing (Company(..), Workout)
 
@@ -22,6 +23,16 @@ suite =
                         [ Workout.totalSeconds >> Expect.equal (20 * 60)
                         , Workout.equipment >> Expect.equal [ JumpRope, Barbell ]
                         ]
+        , Test.fuzz Fuzzers.workout "uses the exercises of all its blocks, and no others" <|
+            \found ->
+                let
+                    ids : List String
+                    ids =
+                        Workout.blocks found |> NonEmpty.toList |> List.concatMap (.prescription >> Prescription.allSets) |> List.map (.exercise >> .id)
+                in
+                Exercises.all
+                    |> List.filter (\exercise -> Workout.uses exercise found)
+                    |> Expect.equal (List.filter (\{ id } -> List.member id ids) Exercises.all)
         , Test.test "is described by its blocks and their total time" <|
             \() ->
                 Workout.describe (workout ( strength, [ metcon ] ))

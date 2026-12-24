@@ -13,7 +13,7 @@ import Wiki.Article as Article exposing (Article, Section)
 import Wiki.Contents as Contents exposing (Contents)
 import Wiki.Drawing as Drawing
 import Wiki.Glossary as Glossary
-import Wiki.Introduction exposing (Introduction)
+import Wiki.Introduction as Introduction exposing (Introduction)
 import Wiki.LinkedText as LinkedText
 import Wiki.Links as Links exposing (Links)
 import Wiki.Parts exposing (Name(..), Part, Quantity(..))
@@ -49,14 +49,9 @@ viewIntroduction contents =
         ]
 
 
-titleOfIntroduction : String
-titleOfIntroduction =
-    "The language of CrossFit"
-
-
 viewZoomedIn : Links Route -> Workout -> Html msg
 viewZoomedIn links workout =
-    viewHero titleOfIntroduction
+    viewHero Introduction.title
         [ paragraph links "These are the words this app is built on. Each one here is a closer look at the one before."
         , Drawing.viewZoom links workout
         , Html.p [ Attr.class "text-detail" ]
@@ -296,7 +291,7 @@ viewArticle contents { definition, parts, picture } =
                    , viewUnlessEmpty "One of these" (viewParts links) alternatives
                    , viewUnlessEmpty "Where it is used" viewLinks (List.filter (Article.mentions definition) (Contents.articles contents))
                    , RowList.links
-                        [ { title = titleOfIntroduction
+                        [ { title = Introduction.title
                           , detail = "How the words connect, and a list of them all"
                           , href = Route.toHref Route.Wiki
                           }
@@ -313,8 +308,9 @@ viewScreens { withEveryKind } definition =
     , ( Word.definition Glossary.workout, "See all workouts", Route.Workouts )
     , ( Word.definition Glossary.library, "See all workouts", Route.Workouts )
     , ( Word.definition Glossary.briefing, "Open the briefing of " ++ withEveryKind.name, Route.Workout withEveryKind.id )
-    , ( Word.definition Glossary.exercise, "See all exercises", Route.Exercises )
-    , ( Word.definition Glossary.library, "See all exercises", Route.Exercises )
+    , ( Word.definition Glossary.exercise, "See all exercises and words", Route.Library )
+    , ( Word.definition Glossary.library, "See all exercises and words", Route.Library )
+    , ( Word.definition Glossary.wiki, "See all exercises and words", Route.Library )
     , ( Word.definition Glossary.timer, "Open the timer", Route.Timer )
     ]
         |> List.filter (\( shownOn, _, _ ) -> shownOn == definition)

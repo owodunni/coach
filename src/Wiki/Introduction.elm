@@ -1,4 +1,4 @@
-module Wiki.Introduction exposing (Introduction)
+module Wiki.Introduction exposing (Introduction, title)
 
 import Exercises.Exercise exposing (Exercise)
 import Timer.Format exposing (Format)
@@ -19,3 +19,8 @@ type alias Introduction =
     , formats : List ( Definition, Format )
     , exercise : Exercise
     }
+
+
+title : String
+title =
+    "The language of CrossFit"

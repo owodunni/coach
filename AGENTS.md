@@ -69,6 +69,7 @@ src/
     Page.elm        its Model, Msg, update and view
     <Concept>.elm   its rules, free of Html, Cmd and JSON
     Library.elm     the workouts, exercises or wiki articles the app comes with
+  Library/          the Library tab: lists and searches the exercises and words
   Clock/Sound.elm   a port, played by Clock/sound.ts
   Builds/           updates and previews; Shell.elm is the port to updates.ts
   Settings/         which commits are running

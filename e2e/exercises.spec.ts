@@ -2,9 +2,11 @@ import { expect, test } from "@playwright/test";
 import { testAccessibility } from "./accessibility.ts";
 
 test("explains an exercise and links to videos", async ({ page }) => {
-  await page.goto("/exercises");
-  await page.getByRole("link", { name: "Thrusters" }).click();
-  await expect(page.getByText("Equipment: Barbell")).toBeVisible();
+  await page.goto("/library");
+  await page.getByRole("link", { name: /^Thrusters/ }).click();
+  await expect(
+    page.getByRole("listitem").filter({ hasText: /^Equipment/ }),
+  ).toContainText("Barbell");
   await expect(page.getByRole("link", { name: "Find videos" })).toHaveAttribute(
     "href",
     /youtube\.com.*Thrusters/,
@@ -23,8 +25,14 @@ test("offers skills, scalings and substitutes for an exercise", async ({
   ).toBeVisible();
 });
 
-testAccessibility("the list of exercises", async (page) => {
-  await page.goto("/exercises");
+test("leads from an exercise to the workouts that use it", async ({ page }) => {
+  await page.goto("/exercises/pull-up");
+  const workouts = page.locator("section", { hasText: "Workouts with it" });
+  await expect(workouts.getByRole("link", { name: "Annie" })).toHaveCount(0);
+  await workouts.getByRole("link", { name: "Cindy" }).click();
+  await expect(
+    page.getByRole("button", { name: "Start the clock" }),
+  ).toBeVisible();
 });
 
 testAccessibility("an exercise", async (page) => {

@@ -8,7 +8,7 @@ type Route
     | Workouts
     | Workout String
     | Import
-    | Exercises
+    | Library
     | Exercise String
     | Timer
     | Wiki
@@ -32,8 +32,8 @@ toHref route =
         Import ->
             "/import"
 
-        Exercises ->
-            "/exercises"
+        Library ->
+            "/library"
 
         Exercise id ->
             "/exercises/" ++ id
@@ -66,8 +66,11 @@ fromUrl url =
         [ "", "import" ] ->
             Import
 
+        [ "", "library" ] ->
+            Library
+
         [ "", "exercises" ] ->
-            Exercises
+            Library
 
         [ "", "exercises", id ] ->
             Exercise id

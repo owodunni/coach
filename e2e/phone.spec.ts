@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { ShownClock } from "../src/Main.elm";
-import { startClock } from "./actions.ts";
+import { startWorkout } from "./actions.ts";
 import { skip } from "./clockTime.ts";
 
 interface Phone {
@@ -60,7 +60,7 @@ test("tells the phone all that is to come, and when the clock stops", async ({
   page,
 }) => {
   const phone = await openOnPhone(page, "/workouts/squat-tabata");
-  await startClock(page);
+  await startWorkout(page);
   await skip(page, 1_000);
   const shown = await phone.shown();
   expect(shown?.readings).toHaveLength(16);
@@ -76,7 +76,7 @@ test("tells the phone all that is to come, and when the clock stops", async ({
 
 test("follows a press on the notification", async ({ page }) => {
   const phone = await openOnPhone(page, "/workouts/cindy");
-  await startClock(page);
+  await startWorkout(page);
   await skip(page, 70_000);
   await phone.press("pause");
   await expect(page.getByRole("button", { name: "Resume" })).toBeVisible();
@@ -93,7 +93,7 @@ test("asks the phone for the cue of a round that the athlete ends", async ({
   page,
 }) => {
   const phone = await openOnPhone(page, "/workouts/fran");
-  await startClock(page);
+  await startWorkout(page);
   await skip(page, 70_000);
   const roundDone = page.getByRole("button", { name: "Round done" });
   await roundDone.click();

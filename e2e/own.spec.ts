@@ -23,7 +23,7 @@ test("makes a workout from blocks, with what goes well with them", async ({
   await expect(page.getByRole("link", { name: "Burpee engine" })).toBeVisible();
   await page.reload();
   await expect(
-    page.getByRole("button", { name: "Start the clock" }),
+    page.getByRole("button", { name: "Start workout" }),
   ).toBeVisible();
 
   await page.getByRole("link", { name: "Edit" }).click();
@@ -61,6 +61,7 @@ test("makes an exercise, and a block with it", async ({ page }) => {
   await page.goto("/library");
   await page.getByRole("link", { name: "Ring rows" }).click();
   await page.getByRole("link", { name: "Edit" }).click();
+  await page.getByRole("button", { name: "Delete" }).click();
   await expect(page.getByText("while it is used by Rows")).toBeVisible();
 });
 
@@ -71,19 +72,15 @@ test("composes a workout for the filter, to keep as your own", async ({
   await openFilters(page);
   await unfoldGroup(page, "Free weights");
   await page.getByRole("checkbox", { name: "Barbell" }).click();
-  await page.getByRole("button", { name: /^Show \d+ workouts?$/ }).click();
-  await page.getByRole("button", { name: "Compose a new workout" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Composed for you" }),
-  ).toBeVisible();
-  const name = page.getByRole("heading", { level: 2 });
-  const first = await name.textContent();
+  await page.getByRole("button", { name: /^Show/ }).click();
+  await page.getByRole("link", { name: "Workouts" }).click();
+  await page.getByRole("link", { name: "New workout" }).click();
+  await page.getByRole("button", { name: "Compose for me" }).click();
+  const name = page.getByLabel("Name");
+  const first = await name.inputValue();
   await page.getByRole("button", { name: "Compose another" }).click();
-  await expect(name).not.toHaveText(first ?? "");
-  await page.getByRole("link", { name: "Start workout" }).click();
-  await page.reload();
-  await page.getByRole("link", { name: "Make my own version" }).click();
-  await page.getByLabel("Name").fill("Kept");
+  await expect(name).not.toHaveValue(first);
+  await name.fill("Kept");
   await page.getByRole("button", { name: "Save" }).click();
   await page.goto("/workouts");
   await expect(page.getByRole("link", { name: /^Kept/ })).toContainText(
@@ -96,7 +93,7 @@ test("keeps what you typed while you look at something else", async ({
 }) => {
   await page.goto("/workouts/cindy/edit");
   await page.getByLabel("Name").fill("My Cindy");
-  await page.getByRole("link", { name: "Make a new block" }).click();
+  await page.getByRole("link", { name: "New block" }).click();
   await page.goBack();
   await expect(page.getByLabel("Name")).toHaveValue("My Cindy");
 });
@@ -199,7 +196,7 @@ test("goes back past what you edited and deleted", async ({ page }) => {
   await page.getByLabel("Metcon").selectOption("Fran");
   await page.getByRole("button", { name: "Save" }).click();
 
-  await main.getByRole("link", { name: "Edit" }).click();
+  await page.getByRole("link", { name: "Edit" }).click();
   await page.getByLabel("Name").fill("Changed");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("heading", { name: "Changed" })).toBeVisible();
@@ -209,7 +206,7 @@ test("goes back past what you edited and deleted", async ({ page }) => {
   await main.getByRole("link", { name: "Changed" }).click();
   await main.getByRole("link", { name: "Fran", exact: true }).click();
   await page.goBack();
-  await main.getByRole("link", { name: "Edit" }).click();
+  await page.getByRole("link", { name: "Edit" }).click();
   await expect(page.getByLabel("Name")).toHaveValue("Changed");
   await page.getByRole("button", { name: "Delete" }).click();
   await page.getByRole("button", { name: "Yes, delete it" }).click();
@@ -217,6 +214,19 @@ test("goes back past what you edited and deleted", async ({ page }) => {
   await expect(main.getByRole("link", { name: "Changed" })).toHaveCount(0);
   await page.goBack();
   await expect(page.getByRole("heading", { name: "Timer" })).toBeVisible();
+});
+
+test("forgets the question about deleting when you leave", async ({ page }) => {
+  await page.goto("/workouts/new");
+  await page.getByLabel("Name").fill("Mine");
+  await page.getByLabel("Metcon").selectOption("Fran");
+  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("link", { name: "Edit" }).click();
+  await page.getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("link", { name: "Settings" }).click();
+  await page.goBack();
+  await expect(page.getByRole("button", { name: "Save" })).toBeVisible();
+  await expect(page.getByText("for good?")).toBeHidden();
 });
 
 test("skips the page of what you deleted after a reload", async ({ page }) => {
@@ -240,7 +250,7 @@ test("takes a deleted block out of the workout you are making", async ({
   await page.goto("/workouts/new");
   await page.getByLabel("Name").fill("Mine");
   await page.getByLabel("Metcon").selectOption("Fran");
-  await page.getByRole("link", { name: "Make a new block" }).click();
+  await page.getByRole("link", { name: "New block" }).click();
   await expect(page.getByRole("heading", { name: "New block" })).toBeVisible();
   await page.getByLabel("Name").fill("Passing");
   await page.getByRole("button", { name: "Save" }).click();
@@ -280,7 +290,7 @@ test("the workout you are making follows a change to its block", async ({
 }) => {
   await page.goto("/workouts/new");
   await page.getByLabel("Name").fill("Mine");
-  await page.getByRole("link", { name: "Make a new block" }).click();
+  await page.getByRole("link", { name: "New block" }).click();
   await expect(page.getByRole("heading", { name: "New block" })).toBeVisible();
   await page.getByLabel("Name").fill("Passing");
   await page.getByRole("button", { name: "Save" }).click();

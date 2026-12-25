@@ -526,7 +526,7 @@ viewOver links model =
 
                 Just _ ->
                     [ viewNextBlock Button.primary model
-                    , Button.secondary { label = "Stop", onPress = StopPressed }
+                    , Html.div [ Attr.class "text-center" ] [ Button.quiet { label = "End workout", onPress = StopPressed } ]
                     ]
             )
         ]

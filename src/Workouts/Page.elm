@@ -4,7 +4,6 @@ import Dict exposing (Dict)
 import Exercises.Exercise exposing (Exercise)
 import Html exposing (Html)
 import Html.Attributes as Attr
-import Library.EditLink as EditLink
 import NonEmpty exposing (NonEmpty)
 import Route exposing (Route)
 import Timer.Format as Format
@@ -114,12 +113,11 @@ viewBriefing links workout model =
     in
     Screen.viewWithActions
         [ viewRatingBar links (NonEmpty.map .attempt planned)
-        , Button.primary { label = "Start the clock", onPress = StartPressed workout }
+        , Button.primary { label = "Start workout", onPress = StartPressed workout }
         ]
-        (Html.text workout.name)
+        (Screen.titleBesideAction workout.name)
         [ viewTotalAndNeeds links workout
         , Html.div [ Attr.class "flex flex-col gap-5" ] (NonEmpty.toList planned |> List.map (.attempt >> viewBlock links workout))
-        , EditLink.view workout Route.EditWorkout
         ]
 
 

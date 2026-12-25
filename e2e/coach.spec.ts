@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openFilters, startClock } from "./actions.ts";
+import { openFilters, startWorkout } from "./actions.ts";
 import { skip } from "./clockTime.ts";
 
 test("goes from the workout of the day to the clock and back", async ({
@@ -10,12 +10,12 @@ test("goes from the workout of the day to the clock and back", async ({
     page.getByRole("heading", { name: "Workout of the day" }),
   ).toBeVisible();
   await page.getByRole("link", { name: "Start workout" }).click();
-  await startClock(page);
+  await startWorkout(page);
   await expect(page.getByRole("heading", { name: "Get ready" })).toBeVisible();
   await expect(page.getByRole("navigation")).toBeHidden();
   await page.getByRole("button", { name: "Stop" }).click();
   await expect(
-    page.getByRole("button", { name: "Start the clock" }),
+    page.getByRole("button", { name: "Start workout" }),
   ).toBeVisible();
 });
 
@@ -24,7 +24,7 @@ test("the clock goes on while you look around, and waits in a bar above the tabs
 }) => {
   await page.clock.install();
   await page.goto("/workouts/cindy");
-  await startClock(page);
+  await startWorkout(page);
   await skip(page, 70_000);
   await page.getByRole("button", { name: "Round done" }).click();
   await page.getByRole("button", { name: "Back" }).click();
@@ -140,7 +140,7 @@ test("a sheet does not open by itself after a reload", async ({ page }) => {
 
 for (const { address, next } of [
   { address: "/", next: "Start workout" },
-  { address: "/workouts/heavy-fives", next: "Start the clock" },
+  { address: "/workouts/heavy-fives", next: "Start workout" },
   { address: "/timer", next: "Start the clock" },
 ]) {
   test(`${address} has “${next}” at the bottom of the screen`, async ({
@@ -231,7 +231,7 @@ test("keeps your score while you read about it in the wiki", async ({
 }) => {
   await page.clock.install();
   await page.goto("/workouts/cindy");
-  await startClock(page);
+  await startWorkout(page);
   await skip(page, 60_000);
   await expect(page.getByRole("link")).toHaveCount(0);
   await page.getByRole("button", { name: "Round done" }).click();

@@ -1,4 +1,4 @@
-module UI.Button exposing (close, disabled, externalLink, icon, iconWithCount, link, primary, quiet, secondary, secondaryIcon, secondaryLink)
+module UI.Button exposing (close, disabled, externalLink, icon, iconWithCount, link, primary, quiet, quietLink, secondary, secondaryIcon, secondaryIconLink)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -28,11 +28,28 @@ quiet { label, onPress } =
         [ Html.text label ]
 
 
-{-| Beside a button or a field.
--}
+quietLink : { label : String, href : String } -> Html msg
+quietLink { label, href } =
+    Html.a
+        [ Attr.href href
+        , Attr.class "flex min-h-11 shrink-0 items-center rounded-button px-2 text-button text-accent"
+        ]
+        [ Html.text label ]
+
+
 secondaryIcon : { label : String, icon : Html msg, onPress : msg } -> Html msg
 secondaryIcon options =
     iconButton (Attr.class "size-control material-control") options.label options.onPress [ options.icon ]
+
+
+secondaryIconLink : { label : String, icon : Html msg, href : String } -> Html msg
+secondaryIconLink options =
+    Html.a
+        [ Attr.href options.href
+        , Attr.attribute "aria-label" options.label
+        , Attr.class "flex size-control shrink-0 items-center justify-center material-control rounded-button"
+        ]
+        [ options.icon ]
 
 
 close : { label : String, onPress : msg } -> Html msg
@@ -62,8 +79,6 @@ iconWithCount options =
             ]
 
 
-{-| The label is for screen readers.
--}
 iconButton : Html.Attribute msg -> String -> msg -> List (Html msg) -> Html msg
 iconButton look label onPress =
     Html.button
@@ -87,27 +102,21 @@ disabled label =
 
 link : { label : String, href : String } -> Html msg
 link =
-    anchor (Attr.class "material-primary") []
-
-
-secondaryLink : { label : String, href : String } -> Html msg
-secondaryLink =
-    anchor (Attr.class "material-control") []
+    anchor []
 
 
 {-| Opens in the browser instead of the app.
 -}
 externalLink : { label : String, href : String } -> Html msg
 externalLink =
-    anchor (Attr.class "material-primary") [ Attr.target "_blank", Attr.rel "noreferrer" ]
+    anchor [ Attr.target "_blank", Attr.rel "noreferrer" ]
 
 
-anchor : Html.Attribute msg -> List (Html.Attribute msg) -> { label : String, href : String } -> Html msg
-anchor material attributes { label, href } =
+anchor : List (Html.Attribute msg) -> { label : String, href : String } -> Html msg
+anchor attributes { label, href } =
     Html.a
         (Attr.href href
-            :: Attr.class "flex min-h-control items-center justify-center rounded-button px-5 text-center text-button"
-            :: material
+            :: Attr.class "flex min-h-control items-center justify-center material-primary rounded-button px-5 text-center text-button"
             :: attributes
         )
         [ Html.text label ]

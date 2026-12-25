@@ -4,7 +4,7 @@ import Exercises.Equipment exposing (Equipment)
 import Exercises.Exercise as Exercise exposing (Exercise, Skill(..), Substitute(..))
 import Html exposing (Html)
 import Route exposing (Route)
-import UI.DeleteButton as DeleteButton
+import UI.DeleteQuestion as DeleteQuestion
 import UI.Picker as Picker
 import UI.SaveButton as SaveButton
 import UI.Screen as Screen
@@ -38,7 +38,7 @@ type Msg
 type Effect
     = NoEffect
     | Save Exercise
-    | Delete Exercise
+    | Delete String
 
 
 init : Exercise -> Model
@@ -87,7 +87,7 @@ update msg ({ exercise } as model) =
             ( { model | isAskingToDelete = False }, NoEffect )
 
         DeleteConfirmed ->
-            ( model, Delete exercise )
+            ( model, Delete exercise.id )
 
 
 lines : String -> List String
@@ -95,8 +95,8 @@ lines =
     String.lines >> List.map String.trim >> List.filter ((/=) "")
 
 
-view : Links Route -> { title : String, canDelete : Bool, usedBy : List String } -> { equipment : List Equipment, offered : List Exercise, known : List Exercise } -> Model -> Html Msg
-view links { title, canDelete, usedBy } { equipment, offered, known } { exercise, steps, scalings, isAskingToDelete } =
+view : Links Route -> { title : String, usedBy : List String } -> { equipment : List Equipment, offered : List Exercise, known : List Exercise } -> Model -> Html Msg
+view links { title, usedBy } { equipment, offered, known } { exercise, steps, scalings, isAskingToDelete } =
     let
         toChooseFrom : List Exercise
         toChooseFrom =
@@ -115,13 +115,17 @@ view links { title, canDelete, usedBy } { equipment, offered, known } { exercise
             List.filter (\{ id } -> List.member id ids) known
     in
     Screen.viewWithActions
-        (SaveButton.view
-            (if String.length (String.trim exercise.name) < 2 then
-                Err [ Html.text "Give it a name to save it." ]
+        (if isAskingToDelete then
+            DeleteQuestion.view { name = exercise.name, usedBy = usedBy, onConfirm = DeleteConfirmed, onCancel = DeleteCancelled }
 
-             else
-                Ok SavePressed
-            )
+         else
+            SaveButton.view
+                (if String.length (String.trim exercise.name) < 2 then
+                    Err [ Html.text "Give it a name to save it." ]
+
+                 else
+                    Ok SavePressed
+                )
         )
         (Html.text title)
         [ TextField.view { label = "Name", value = exercise.name, onInput = \name -> Changed { exercise | name = name } }
@@ -146,21 +150,6 @@ view links { title, canDelete, usedBy } { equipment, offered, known } { exercise
             , onChange = \chosen -> Changed { exercise | substitutes = withIds chosen |> List.map Substitute }
             }
             { chosen = List.map .id (Exercise.substitutes exercise), options = List.map toOption (including (Exercise.substitutes exercise) toChooseFrom) }
-        , case ( canDelete, usedBy ) of
-            ( False, _ ) ->
-                Html.text ""
-
-            ( True, [] ) ->
-                DeleteButton.view
-                    { name = exercise.name
-                    , isAsking = isAskingToDelete
-                    , onPress = DeletePressed
-                    , onConfirm = DeleteConfirmed
-                    , onCancel = DeleteCancelled
-                    }
-
-            ( True, users ) ->
-                Screen.message [ Html.text ("You cannot delete it while it is used by " ++ String.join ", " users ++ ".") ]
         ]
 
 

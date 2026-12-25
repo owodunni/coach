@@ -94,12 +94,13 @@ suite =
         , Test.test "asks before it deletes" <|
             \() ->
                 Page.init { squats | name = "Mine" }
-                    |> press "Delete"
+                    |> Page.update DeletePressed
+                    |> Tuple.first
                     |> view
                     |> Query.has [ Selector.text "Delete Mine for good?" ]
         , Test.test "cannot be saved as a kind that breaks a workout" <|
             \() ->
-                Page.view (Links.fromNames []) { title = "Edit", canDelete = True, usedBy = [], breaks = always [ "My workout" ] } { exercises = [], blocks = [] } (Page.init { squats | name = "Mine" })
+                Page.view (Links.fromNames []) { title = "Edit", usedBy = [], breaks = always [ "My workout" ] } { exercises = [], blocks = [] } (Page.init { squats | name = "Mine" })
                     |> Query.fromHtml
                     |> Query.has [ Selector.text "no longer fits where it is in My workout" ]
         , Test.test "offers no more rounds than the clock can run" <|
@@ -120,11 +121,11 @@ suite =
                     ()
         , Test.test "cannot be deleted while a workout uses it" <|
             \() ->
-                Page.view (Links.fromNames []) { title = "Edit", canDelete = True, usedBy = [ "My workout" ], breaks = always [] } { exercises = [], blocks = [] } (Page.init squats)
+                Page.view (Links.fromNames []) { title = "Edit", usedBy = [ "My workout" ], breaks = always [] } { exercises = [], blocks = [] } (Page.init squats |> Page.update DeletePressed |> Tuple.first)
                     |> Query.fromHtml
                     |> Expect.all
                         [ Query.has [ Selector.text "used by My workout" ]
-                        , Query.hasNot [ Selector.exactText "Delete" ]
+                        , Query.hasNot [ Selector.text "Yes, delete it" ]
                         ]
         ]
 
@@ -180,7 +181,7 @@ chosen value =
 
 view : Page.Model -> Query.Single Msg
 view model =
-    Page.view (Links.fromNames []) { title = "Edit", canDelete = True, usedBy = [], breaks = always [] } { exercises = Exercises.all, blocks = [] } model
+    Page.view (Links.fromNames []) { title = "Edit", usedBy = [], breaks = always [] } { exercises = Exercises.all, blocks = [] } model
         |> Query.fromHtml
 
 

@@ -15,7 +15,7 @@ import Clock.Sound as Sound
 import Date exposing (Date)
 import Exercises.EditPage as ExerciseEditor
 import Exercises.EquipmentLibrary
-import Exercises.Exercise as Exercise exposing (Exercise)
+import Exercises.Exercise as Exercise
 import Exercises.Library
 import Exercises.Page as Exercises
 import Html exposing (Html)
@@ -49,12 +49,13 @@ import Wiki.Page as Wiki
 import Workouts.Block as Block exposing (Block)
 import Workouts.Composer as Composer
 import Workouts.EditPage as WorkoutEditor
+import Workouts.Favourites as Favourites
 import Workouts.Filter as Filter
 import Workouts.FilterSheet as FilterSheet
 import Workouts.Library
 import Workouts.ListPage as WorkoutList
 import Workouts.Page as Briefing
-import Workouts.Workout exposing (Workout)
+import Workouts.Workout as Workout exposing (Workout)
 
 
 type alias Model =
@@ -511,10 +512,10 @@ isDeleted route { own, collection } =
 openEditor : Route -> Model -> Model
 openEditor route model =
     let
-        reopen : (a -> editor) -> Maybe ( Route, editor ) -> Maybe a -> Maybe ( Route, editor )
+        reopen : (a -> { editor | isAskingToDelete : Bool }) -> Maybe ( Route, { editor | isAskingToDelete : Bool } ) -> Maybe a -> Maybe ( Route, { editor | isAskingToDelete : Bool } )
         reopen toEditor open item =
             if Maybe.map Tuple.first open == Just route then
-                open
+                open |> Maybe.map (Tuple.mapSecond (\editor -> { editor | isAskingToDelete = False }))
 
             else
                 item |> Maybe.map (\found -> ( route, toEditor found ))
@@ -524,7 +525,7 @@ openEditor route model =
             { model | workoutEditor = Just WorkoutEditor.blank |> reopen identity model.workoutEditor }
 
         Route.EditWorkout id ->
-            { model | workoutEditor = findWorkout id model.collection |> reopen WorkoutEditor.init model.workoutEditor }
+            { model | workoutEditor = Collection.findWorkout id model.collection |> reopen WorkoutEditor.init model.workoutEditor }
 
         Route.NewBlock ->
             { model | blockEditor = List.head model.collection.exercises |> reopen (BlockEditor.blank >> BlockEditor.init) model.blockEditor }
@@ -551,18 +552,6 @@ withAllPairings { blocks } block =
 
     else
         { block | pairings = block.pairings ++ (blocks |> List.filter (\other -> List.member block.id other.pairings && not (List.member other.id block.pairings)) |> List.map .id) }
-
-
-{-| A composed workout is in no library, but its id says which blocks it has.
--}
-findWorkout : String -> Collection -> Maybe Workout
-findWorkout id collection =
-    case Collection.findWorkout id collection of
-        Just workout ->
-            Just workout
-
-        Nothing ->
-            Composer.find id (Collection.known collection).blocks
 
 
 {-| Another filter, or another favourite, starts from the day's own workout again.
@@ -678,19 +667,10 @@ performWorkoutEditor effect model =
             ( model, Cmd.none )
 
         WorkoutEditor.Save workout ->
-            changeOwn
-                (\own ->
-                    let
-                        saved : Workout
-                        saved =
-                            withOwnId own workout
-                    in
-                    ( Own.saveWorkout saved own, SavedAs (Route.Workout saved.id) )
-                )
-                model
+            saveOwn Own.saveWorkout Route.Workout workout model
 
-        WorkoutEditor.Delete { id } ->
-            changeOwn (\own -> ( Own.removeWorkout id own, Deleted { page = Route.Workout id, list = Route.Workouts } )) model
+        WorkoutEditor.Delete id ->
+            deleteOwn Own.removeWorkout Route.Workout Route.Workouts id model
 
 
 performBlockEditor : BlockEditor.Effect -> Model -> ( Model, Cmd Msg )
@@ -700,19 +680,10 @@ performBlockEditor effect model =
             ( model, Cmd.none )
 
         BlockEditor.Save block ->
-            changeOwn
-                (\own ->
-                    let
-                        saved : Block
-                        saved =
-                            withOwnId own block
-                    in
-                    ( Own.saveBlock saved own, SavedAs (Route.Block saved.id) )
-                )
-                model
+            saveOwn Own.saveBlock Route.Block block model
 
-        BlockEditor.Delete { id } ->
-            changeOwn (\own -> ( Own.removeBlock id own, Deleted { page = Route.Block id, list = Route.Blocks } )) model
+        BlockEditor.Delete id ->
+            deleteOwn Own.removeBlock Route.Block Route.Blocks id model
 
 
 performExerciseEditor : ExerciseEditor.Effect -> Model -> ( Model, Cmd Msg )
@@ -722,35 +693,39 @@ performExerciseEditor effect model =
             ( model, Cmd.none )
 
         ExerciseEditor.Save exercise ->
-            changeOwn
-                (\own ->
-                    let
-                        saved : Exercise
-                        saved =
-                            withOwnId own exercise
-                    in
-                    ( Own.saveExercise saved own, SavedAs (Route.Exercise saved.id) )
-                )
-                model
+            saveOwn Own.saveExercise Route.Exercise exercise model
 
-        ExerciseEditor.Delete { id } ->
-            changeOwn (\own -> ( Own.removeExercise id own, Deleted { page = Route.Exercise id, list = Route.Library } )) (withoutExercise id model)
+        ExerciseEditor.Delete id ->
+            deleteOwn Own.removeExercise Route.Exercise Route.Library id (withoutExercise id model)
 
 
-withOwnId : Own -> { a | id : String } -> { a | id : String }
-withOwnId own item =
-    if Own.isOwn item.id then
-        item
+saveOwn : ({ a | id : String } -> Own -> Own) -> (String -> Route) -> { a | id : String } -> Model -> ( Model, Cmd Msg )
+saveOwn save toPage item =
+    changeOwn
+        (\own ->
+            let
+                id : String
+                id =
+                    if Own.isOwn item.id then
+                        item.id
 
-    else
-        { item | id = Own.newId own }
+                    else
+                        Own.newId own
+            in
+            ( save { item | id = id } own, SavedAs (toPage id) )
+        )
+
+
+deleteOwn : (String -> Own -> Own) -> (String -> Route) -> Route -> String -> Model -> ( Model, Cmd Msg )
+deleteOwn remove toPage list id =
+    changeOwn (\own -> ( remove id own, Deleted { page = toPage id, list = list } ))
 
 
 {-| What is not saved yet follows the blocks as they are now. An old copy could make a workout that cannot be
 read once it is saved.
 -}
 withCollection : Collection -> Model -> Model
-withCollection collection ({ today } as model) =
+withCollection collection model =
     let
         findBlock : Block -> Maybe Block
         findBlock { id } =
@@ -758,7 +733,6 @@ withCollection collection ({ today } as model) =
     in
     { model
         | collection = collection
-        , today = { today | composed = today.composed |> Maybe.andThen (\{ id } -> findWorkout id collection) }
         , workoutEditor = model.workoutEditor |> Maybe.map (Tuple.mapSecond (\editor -> { editor | blocks = List.filterMap findBlock editor.blocks }))
     }
 
@@ -919,6 +893,13 @@ viewSheet model =
                 { whenNotSet = Just Filter.init
                 , equipment = model.collection.equipment
                 , found = List.length (WorkoutOfTheDay.fitting model.filterSheet.filter (workoutsForToday model))
+                , show =
+                    \count ->
+                        if count == 1 then
+                            "Show " ++ Workout.countName count
+
+                        else
+                            "Show one of " ++ Workout.countName count
                 }
                 model.filterSheet
                 |> Html.map FilterMsg
@@ -928,12 +909,13 @@ viewSheet model =
                 { whenNotSet = Nothing
                 , equipment = model.collection.equipment
                 , found = List.length (WorkoutList.found model.filterSheet.filter model.collection.workouts model.workoutList)
+                , show = \count -> "Show " ++ Workout.countName count
                 }
                 model.filterSheet
                 |> Html.map FilterMsg
 
         Route.Workout id ->
-            findWorkout id model.collection
+            Collection.findWorkout id model.collection
                 |> Maybe.map (\workout -> Briefing.viewSheet model.links workout model.briefing |> Html.map BriefingMsg)
                 |> Maybe.withDefault (Html.text "")
 
@@ -942,7 +924,7 @@ viewSheet model =
 
 
 viewCorners : Model -> Html Msg
-viewCorners { route, filterSheet, collection } =
+viewCorners ({ route, filterSheet, collection } as model) =
     if route == Route.Clock then
         Html.text ""
 
@@ -967,14 +949,58 @@ viewCorners { route, filterSheet, collection } =
                   else
                     Button.icon { label = "Back", icon = Icon.back, onPress = BackPressed }
                 ]
-            , Html.div [ Attr.class "absolute top-1 right-1" ]
-                [ if route == Route.Settings then
+            , Html.div [ Attr.class "absolute top-1 right-1 flex" ]
+                [ viewScreenAction model
+                , if route == Route.Settings then
                     Html.text ""
 
                   else
                     Link.icon { label = "Settings", icon = Icon.gear, href = Route.toHref Route.Settings }
                 ]
             ]
+
+
+viewScreenAction : Model -> Html Msg
+viewScreenAction { route, collection, own } =
+    let
+        viewEdit : (String -> Collection -> Maybe a) -> (String -> Route) -> String -> Html Msg
+        viewEdit find toEditor id =
+            find id collection
+                |> Maybe.map (\_ -> Link.icon { label = editLabel id, icon = Icon.edit, href = Route.toHref (toEditor id) })
+                |> Maybe.withDefault (Html.text "")
+
+        viewDelete : Msg -> String -> Html Msg
+        viewDelete onPress id =
+            if own /= Nothing && Own.isOwn id then
+                Button.icon { label = "Delete", icon = Icon.delete, onPress = onPress }
+
+            else
+                Html.text ""
+    in
+    case route of
+        Route.Workout id ->
+            viewEdit Collection.findWorkout Route.EditWorkout id
+
+        Route.Block id ->
+            viewEdit Collection.findBlock Route.EditBlock id
+
+        Route.Exercise id ->
+            viewEdit Collection.findExercise Route.EditExercise id
+
+        Route.EditWorkout id ->
+            viewDelete (WorkoutEditorMsg WorkoutEditor.DeletePressed) id
+
+        Route.EditBlock id ->
+            viewDelete (BlockEditorMsg BlockEditor.DeletePressed) id
+
+        Route.EditExercise id ->
+            viewDelete (ExerciseEditorMsg ExerciseEditor.DeletePressed) id
+
+        Route.Blocks ->
+            Link.icon { label = "New block", icon = Icon.plus, href = Route.toHref Route.NewBlock }
+
+        _ ->
+            Html.text ""
 
 
 {-| Stays when the screen scrolls, so that no text runs through the time and the icons of the phone.
@@ -1012,22 +1038,22 @@ viewScreen model =
     case model.route of
         Route.Today ->
             model.date
-                |> Maybe.map (\date -> Today.view model.links date model.filterSheet { workouts = workoutsForToday model, blocks = model.collection.blocks } model.today |> Html.map TodayMsg)
+                |> Maybe.map (\date -> Today.view model.links date model.filterSheet (workoutsForToday model) model.today |> Html.map TodayMsg)
                 |> Maybe.withDefault (Html.text "")
 
         Route.Workouts ->
             WorkoutList.view model.links model.collection.equipment model.filterSheet.filter model.collection.workouts model.workoutList |> Html.map WorkoutListMsg
 
         Route.Workout id ->
-            findWorkout id model.collection
+            Collection.findWorkout id model.collection
                 |> Maybe.map (\workout -> Briefing.viewBriefing model.links workout model.briefing |> Html.map BriefingMsg)
                 |> Maybe.withDefault viewNotFound
 
         Route.NewWorkout ->
-            viewWorkoutEditor { title = "New workout", canDelete = False } model
+            viewWorkoutEditor { title = "New workout", composed = composedWorkouts model } model
 
         Route.EditWorkout id ->
-            viewWorkoutEditor { title = editorTitle id, canDelete = Own.isOwn id } model
+            viewWorkoutEditor { title = editorTitle "workout" id, composed = [] } model
 
         Route.Blocks ->
             Blocks.viewList model.links model.collection.blocks
@@ -1038,16 +1064,16 @@ viewScreen model =
                 |> Maybe.withDefault viewNotFound
 
         Route.NewBlock ->
-            viewBlockEditor { title = "New block", canDelete = False, usedBy = [], breaks = always [] } model
+            viewBlockEditor { title = "New block", usedBy = [], breaks = always [] } model
 
         Route.EditBlock id ->
-            viewBlockEditor { title = editorTitle id, canDelete = Own.isOwn id, usedBy = Collection.blockUsers id model.collection |> List.map .name, breaks = brokenByOwn id model.collection } model
+            viewBlockEditor { title = editorTitle "block" id, usedBy = Collection.blockUsers id model.collection |> List.map .name, breaks = brokenByOwn id model.collection } model
 
         Route.NewExercise ->
-            viewExerciseEditor { title = "New exercise", canDelete = False, usedBy = [] } model
+            viewExerciseEditor { title = "New exercise", usedBy = [] } model
 
         Route.EditExercise id ->
-            viewExerciseEditor { title = editorTitle id, canDelete = Own.isOwn id, usedBy = Collection.exerciseUsers id model.collection } model
+            viewExerciseEditor { title = editorTitle "exercise" id, usedBy = Collection.exerciseUsers id model.collection } model
 
         Route.Library ->
             Library.view (wiki model.downloaded) model.collection.exercises model.library |> Html.map LibraryMsg
@@ -1091,16 +1117,38 @@ workoutsForToday { choices, collection } =
     choices |> Maybe.map (Choices.among (Collection.known collection).workouts) |> Maybe.withDefault []
 
 
-editorTitle : String -> String
-editorTitle id =
+composedWorkouts : Model -> List Workout
+composedWorkouts { date, filterSheet, collection } =
+    case date of
+        Just day ->
+            Composer.compose (Date.toRataDie day) (Maybe.withDefault Filter.init filterSheet.filter) collection.blocks
+                |> Favourites.first filterSheet.favourites
+
+        Nothing ->
+            []
+
+
+editorTitle : String -> String -> String
+editorTitle thing id =
     if Own.isOwn id then
-        "Edit"
+        "Edit " ++ thing
 
     else
         "Your own version"
 
 
-viewWorkoutEditor : { title : String, canDelete : Bool } -> Model -> Html Msg
+{-| What is in the library stays as it is: you change a copy.
+-}
+editLabel : String -> String
+editLabel id =
+    if Own.isOwn id then
+        "Edit"
+
+    else
+        "Make my own version"
+
+
+viewWorkoutEditor : { title : String, composed : List Workout } -> Model -> Html Msg
 viewWorkoutEditor options model =
     viewEditor model
         (model.workoutEditor
@@ -1128,7 +1176,7 @@ brokenByOwn id collection block =
         []
 
 
-viewBlockEditor : { title : String, canDelete : Bool, usedBy : List String, breaks : Block -> List String } -> Model -> Html Msg
+viewBlockEditor : { title : String, usedBy : List String, breaks : Block -> List String } -> Model -> Html Msg
 viewBlockEditor options model =
     viewEditor model
         (model.blockEditor
@@ -1140,7 +1188,7 @@ viewBlockEditor options model =
         )
 
 
-viewExerciseEditor : { title : String, canDelete : Bool, usedBy : List String } -> Model -> Html Msg
+viewExerciseEditor : { title : String, usedBy : List String } -> Model -> Html Msg
 viewExerciseEditor options model =
     viewEditor model
         (model.exerciseEditor

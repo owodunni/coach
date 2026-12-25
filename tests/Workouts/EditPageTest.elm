@@ -1,6 +1,6 @@
 module Workouts.EditPageTest exposing (suite)
 
-import Expect
+import Expect exposing (Expectation)
 import Fuzzers
 import Html.Attributes
 import NonEmpty exposing (NonEmpty)
@@ -11,6 +11,7 @@ import Test.Html.Selector as Selector exposing (Selector)
 import Wiki.Links as Links
 import Workouts.EditPage as Page exposing (Effect(..), Msg)
 import Workouts.Library as Library
+import Workouts.Workout exposing (Workout)
 
 
 suite : Test
@@ -38,7 +39,54 @@ suite =
                     |> .blocks
                     |> List.map .id
                     |> Expect.equal [ "hinge-practice", "heavy-deadlifts", "burpee-engine" ]
+        , Test.test "composes one workout after another, and keeps the name you typed" <|
+            \() ->
+                Expect.all
+                    [ \() -> blank |> pressAll [ "Compose for me" ] |> shows Library.heavyFives.name Library.heavyFives
+                    , \() -> blank |> pressAll [ "Compose for me", "Compose another" ] |> shows justWarmUp.name justWarmUp
+                    , \() -> { blank | name = "Mine" } |> pressAll [ "Compose for me", "Compose another" ] |> shows "Mine" justWarmUp
+                    ]
+                    ()
+        , Test.test "takes another name after the composed blocks are gone" <|
+            \() ->
+                blank
+                    |> pressAll [ "Compose for me", "Compose another" ]
+                    |> Page.update (Page.BlocksChanged [])
+                    |> Tuple.first
+                    |> pressAll [ "Compose for me" ]
+                    |> shows Library.heavyFives.name Library.heavyFives
+        , Test.test "does not compose over blocks you chose" <|
+            \() ->
+                Page.blank
+                    |> withBlocksOf Library.heavyFives 2
+                    |> view
+                    |> Query.hasNot [ Selector.text "Compose" ]
         ]
+
+
+composed : List Workout
+composed =
+    [ Library.heavyFives, justWarmUp ]
+
+
+justWarmUp : Workout
+justWarmUp =
+    { id = "warm-up", name = "Just the warm-up", blocks = ( Tuple.first Library.heavyFives.blocks, [] ) }
+
+
+blank : Page.Model
+blank =
+    Page.blank
+
+
+pressAll : List String -> Page.Model -> Page.Model
+pressAll labels model =
+    List.foldl (\label -> press label >> Tuple.first) model labels
+
+
+shows : String -> Workout -> Page.Model -> Expectation
+shows name { blocks } model =
+    ( model.name, model.blocks ) |> Expect.equal ( name, NonEmpty.toList blocks )
 
 
 {-| The last blocks of a workout.
@@ -65,5 +113,5 @@ pressOn which model =
 
 view : Page.Model -> Query.Single Msg
 view model =
-    Page.view (Links.fromNames []) { title = "Edit", canDelete = True } Library.blocks model
+    Page.view (Links.fromNames []) { title = "New workout", composed = composed } Library.blocks model
         |> Query.fromHtml

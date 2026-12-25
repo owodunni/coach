@@ -1,4 +1,4 @@
-module Workouts.Block exposing (Block, Company(..), Kind(..), MainKind(..), arePaired, companyName, describe, describeWithNeeds, equipmentNames, isMain, kindName, needs, unnamed, uses)
+module Workouts.Block exposing (Block, Company(..), Kind(..), MainKind(..), arePaired, companyName, describe, describeWithNeeds, describeWork, equipmentNames, isMain, kindName, kinds, needs, unnamed, uses)
 
 import Distinct
 import Exercises.Equipment exposing (Equipment)
@@ -116,7 +116,12 @@ needs needed =
 
 describeWithNeeds : Block -> String
 describeWithNeeds block =
-    describe block
+    kindName block.kind ++ " · " ++ describeWork block
+
+
+describeWork : Block -> String
+describeWork block =
+    Format.describe block.prescription.format
         :: needs { sets = Prescription.allSets block.prescription, company = block.company }
         |> String.join " · "
 
@@ -124,6 +129,11 @@ describeWithNeeds block =
 describe : Block -> String
 describe { kind, prescription } =
     kindName kind ++ " · " ++ Format.describe prescription.format
+
+
+kinds : List Kind
+kinds =
+    [ WarmUp, SkillBlock, Main Strength, Main Metcon ]
 
 
 kindName : Kind -> String

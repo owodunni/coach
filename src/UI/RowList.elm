@@ -12,11 +12,7 @@ links =
 
 link : { title : String, detail : String, href : String } -> Html msg
 link { title, detail, href } =
-    viewLinkRow href
-        [ Html.span [ Attr.class "font-strong" ] [ Html.text title ]
-        , Html.span [ Attr.class "text-detail text-ink-soft" ] [ Html.text detail ]
-        ]
-        []
+    viewLinkRow href [ viewName title detail ] []
 
 
 {-| Keeps to one line for each text, for a long list.

@@ -112,5 +112,5 @@ view whenNotSet found =
 
 viewModel : Maybe Filter -> Int -> FilterSheet.Model -> Query.Single Msg
 viewModel whenNotSet found model =
-    FilterSheet.viewSheet (Links.fromNames []) { whenNotSet = whenNotSet, equipment = Equipment.all, found = found } model
+    FilterSheet.viewSheet (Links.fromNames []) { whenNotSet = whenNotSet, equipment = Equipment.all, found = found, show = \count -> "Show " ++ String.fromInt count } model
         |> Query.fromHtml

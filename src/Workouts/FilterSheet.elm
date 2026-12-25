@@ -17,7 +17,6 @@ import Workouts.Block as Block exposing (Company(..))
 import Workouts.Favourites as Favourites exposing (Favourites)
 import Workouts.Filter as Filter exposing (Filter, TimeLimit(..))
 import Workouts.SavedFilter exposing (SavedFilter)
-import Workouts.Workout as Workout
 
 
 {-| There is no filter until the athlete chooses something. That differs from a filter that asks for
@@ -126,8 +125,8 @@ viewButton equipment { filter } =
 {-| `whenNotSet` is the filter the screen goes by until the athlete sets one. The list of workouts has
 none: it shows everything.
 -}
-viewSheet : Links Route -> { whenNotSet : Maybe Filter, equipment : List Equipment, found : Int } -> Model -> Html Msg
-viewSheet links { whenNotSet, equipment, found } model =
+viewSheet : Links Route -> { whenNotSet : Maybe Filter, equipment : List Equipment, found : Int, show : Int -> String } -> Model -> Html Msg
+viewSheet links { whenNotSet, equipment, found, show } model =
     Sheet.view
         { title = "Filters"
         , corner =
@@ -141,7 +140,7 @@ viewSheet links { whenNotSet, equipment, found } model =
                 Button.disabled "No workout fits"
 
             else
-                Button.primary { label = "Show " ++ Workout.countName found, onPress = Closed }
+                Button.primary { label = show found, onPress = Closed }
         , onClose = Closed
         }
         (viewChoices links

@@ -57,10 +57,10 @@ suite =
                     |> Expect.equal (Ok True)
         , Test.test "cannot be deleted while something uses it" <|
             \() ->
-                view [ "Mine" ] (Page.init Exercises.airSquat)
+                view [ "Mine" ] (Page.init Exercises.airSquat |> Page.update DeletePressed |> Tuple.first)
                     |> Expect.all
                         [ Query.has [ Selector.text "used by Mine" ]
-                        , Query.hasNot [ Selector.exactText "Delete" ]
+                        , Query.hasNot [ Selector.text "Yes, delete it" ]
                         ]
         ]
 
@@ -72,5 +72,5 @@ withSteps steps exercise =
 
 view : List String -> Page.Model -> Query.Single Msg
 view usedBy model =
-    Page.view (Links.fromNames []) { title = "Edit", canDelete = True, usedBy = usedBy } { equipment = Equipment.all, offered = List.filter (.id >> (/=) Exercises.singleUnder.id) Exercises.all, known = Exercises.all } model
+    Page.view (Links.fromNames []) { title = "Edit", usedBy = usedBy } { equipment = Equipment.all, offered = List.filter (.id >> (/=) Exercises.singleUnder.id) Exercises.all, known = Exercises.all } model
         |> Query.fromHtml

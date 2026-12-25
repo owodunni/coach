@@ -28,30 +28,12 @@ suite =
                 List.range 0 3
                     |> List.map (\count -> List.repeat count () |> List.foldl (\_ -> pressAnother) Page.init |> shownOf [ "A", "B", "C" ])
                     |> Expect.equal [ Just "B", Just "C", Just "A", Just "B" ]
-        , Test.test "composes a workout from the blocks, then another, and goes back" <|
-            \() ->
-                let
-                    composed : Page.Model
-                    composed =
-                        Page.init |> press (labelled "Compose a new workout")
-                in
-                Expect.all
-                    [ \() -> view Nothing [] composed |> Query.has [ Selector.text "First" ]
-                    , \() -> composed |> press [ ariaLabel "Compose another" ] |> view Nothing [] |> Query.has [ Selector.text "Second" ]
-                    , \() -> composed |> press (labelled "Back to the workout of the day") |> Expect.equal Page.init
-                    ]
-                    ()
         ]
 
 
 pressAnother : Page.Model -> Page.Model
 pressAnother =
     pressIn [ named "A" ( airSquats, [] ), named "B" ( airSquats, [] ) ] another
-
-
-press : List Selector -> Page.Model -> Page.Model
-press =
-    pressIn []
 
 
 pressIn : List Workout -> List Selector -> Page.Model -> Page.Model
@@ -62,11 +44,6 @@ pressIn workouts which model =
         |> Event.toResult
         |> Result.map (\msg -> Page.update msg model)
         |> Result.withDefault model
-
-
-labelled : String -> List Selector
-labelled label =
-    [ Selector.containing [ Selector.exactText label ] ]
 
 
 ariaLabel : String -> Selector
@@ -103,5 +80,5 @@ airSquats =
 
 view : Maybe Filter -> List Workout -> Page.Model -> Query.Single Page.Msg
 view filter workouts model =
-    Page.view (Links.fromNames []) (Date.fromRataDie 1) { filter = filter, favourites = Favourites.none } { workouts = workouts, blocks = [ { airSquats | id = "1", name = "First" }, { airSquats | id = "2", name = "Second" } ] } model
+    Page.view (Links.fromNames []) (Date.fromRataDie 1) { filter = filter, favourites = Favourites.none } workouts model
         |> Query.fromHtml

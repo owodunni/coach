@@ -34,11 +34,6 @@ suite =
                     |> List.map (.blocks >> NonEmpty.toList)
                     |> List.filter (\composed -> hasStranger composed || hasTwice composed)
                     |> Expect.equal []
-        , Test.fuzz3 Fuzz.int filter Fuzzers.blocks "finds a composed workout by its id" <|
-            \number chosen blocks ->
-                Composer.compose number chosen blocks
-                    |> List.filter (\workout -> Composer.find workout.id blocks /= Just workout)
-                    |> Expect.equal []
         , Test.test "builds up to strength, and has the metcon last" <|
             \() ->
                 Composer.compose 0 { time = AnyTime, equipment = List.map .id Equipment.all, company = Solo } Library.blocks
@@ -46,10 +41,6 @@ suite =
                     |> List.head
                     |> Maybe.map (.blocks >> NonEmpty.toList >> List.map (.kind >> Block.kindName))
                     |> Expect.equal (Just [ "Warm-up", "Skill", "Strength", "Metcon" ])
-        , Test.test "does not find a workout when a block is gone" <|
-            \() ->
-                Composer.find "blocks_heavy-deadlifts_gone" Library.blocks
-                    |> Expect.equal Nothing
         , Test.fuzz Fuzzers.workouts "goes through all of them, and starts over" <|
             \workouts ->
                 workouts

@@ -11,7 +11,7 @@ import Json.Decode as Decode exposing (Decoder)
 import Json.Encode as Encode exposing (Value)
 import NonEmpty exposing (NonEmpty)
 import Timer.Format as Format exposing (Format(..))
-import Workouts.Block exposing (Block, Company(..), Kind(..), MainKind(..))
+import Workouts.Block as Block exposing (Block, Company(..), Kind(..), MainKind(..))
 import Workouts.Prescription exposing (Prescription)
 import Workouts.Set exposing (Amounts, Load(..), Set, Target(..))
 import Workouts.Workout as Workout exposing (Workout)
@@ -207,7 +207,7 @@ companyDecoder =
 
 kindDecoder : Decoder Kind
 kindDecoder =
-    Exercises.Json.oneOf "kind" kindId [ WarmUp, SkillBlock, Main Strength, Main Metcon ]
+    Exercises.Json.oneOf "kind" kindId Block.kinds
 
 
 prescriptionDecoder : List Exercise -> Decoder Prescription

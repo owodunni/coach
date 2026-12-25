@@ -12,8 +12,8 @@ export async function openChanges(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Change", exact: true }).click();
 }
 
-export async function startClock(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "Start the clock" }).click();
+export async function startWorkout(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Start workout" }).click();
 }
 
 export async function expectNoSidewaysScroll(part: Locator): Promise<void> {

@@ -1,5 +1,7 @@
+import { keepForOffline } from "./Builds/offline.ts";
 import { keepUpToDate, tellRunningBuilds } from "./Builds/updates.ts";
 import { connectPhone, isOnPhone } from "./Clock/phone.ts";
+import { keepScreenOn } from "./Clock/screen.ts";
 import { connectSound } from "./Clock/sound.ts";
 import { connectStorage, loadSaved } from "./Library/storage.ts";
 import { Elm } from "./Main.elm";
@@ -15,10 +17,12 @@ async function start(): Promise<void> {
     connectPhone(app.ports);
   } else {
     connectSound(app.ports);
+    keepScreenOn(app.ports);
   }
   connectLook(app.ports);
   connectStorage(app.ports);
   keepUpToDate(app.ports);
+  keepForOffline();
   await tellRunningBuilds(app.ports);
 }
 

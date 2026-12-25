@@ -38,9 +38,10 @@ The clock has no tabs.
   through the last five seconds of every phase. You tap when a round is done if the clock cannot
   know. Ends with your score, asking only for what the clock cannot know, and goes on to
   the next block. Pause to skip a block. It goes on while you look around in the app, in a
-  bar above the tabs with the sets of this round, until you stop it. The screen stays on while it runs. In another app
-  or with the phone locked, a notification shows it, with a button to pause. Your music
-  gets quieter for the beeps, and pauses with the clock.
+  bar above the tabs with the sets of this round, until you stop it. The screen stays on while it runs. In the
+  Android app, a notification shows it in another app or with the phone locked, with a button
+  to pause. Your music gets quieter for the beeps, and pauses with the clock. The web app
+  is silent while you are in another app, and shows the right time when you come back.
 - **Workouts**: every workout in the library and your own, or those that fit your filter.
   Search them by name, format or exercise, or let the app pick one of those shown. Make
   one by putting blocks together: the app suggests what goes well with those you have, or
@@ -78,6 +79,9 @@ Anyone, without an account. You get the shared library, and what you save
 yourself stays on your phone. Admins publish to the shared library. Reading
 messy boards with a language model costs money for every import, so it is for
 admins and paying users.
+
+It is an app for Android, and a web app for everyone else. On the home screen of an iPhone
+the web app looks like any other, and starts without a network.
 
 ## Not goals, for now
 

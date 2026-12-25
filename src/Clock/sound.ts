@@ -13,15 +13,35 @@ export const tones: Readonly<Record<Cue, Tone>> = {
 };
 
 export function connectSound(ports: Ports): void {
-  // Created at the first cue: browsers keep audio silent until a tap.
   let context: AudioContext | undefined;
 
-  const play = (cue: Cue): void => {
-    context ??= new AudioContext();
-    // A browser may suspend audio when it goes to the background.
-    void context.resume();
-    beep(context, tones[cue]);
+  const wake = (): void => {
+    // Refused until a tap, or while the phone is in a call.
+    context?.resume().catch(() => undefined);
   };
+  const play = (cue: Cue): void => {
+    // A tone that waits for the audio to wake would come too late, with others on top.
+    if (context?.state === "running") {
+      beep(context, tones[cue]);
+    } else {
+      wake();
+    }
+  };
+  // An iPhone only lets a tap start audio, and cues come from the time. At every tap,
+  // because a call or another app may have stopped it.
+  document.addEventListener(
+    "click",
+    () => {
+      context ??= new AudioContext();
+      wake();
+    },
+    { capture: true },
+  );
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      wake();
+    }
+  });
   ports.playCue.subscribe(play);
   ports.reachCue.subscribe(play);
 }

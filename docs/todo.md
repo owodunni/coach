@@ -99,6 +99,10 @@ There is no screen for it yet.
 
 ## iOS
 
+- **Try the web app on an iPhone**, from the home screen: the beeps, also after a call and
+  with music on, the screen that stays on, and a start without a network.
+- **Beep with the iPhone on silent.** `navigator.audioSession.type = "playback"` should do
+  it, but probably stops the music. Try both before choosing.
 - **Give iOS its own look**, as [design.md](design.md) describes: set
   `data-platform` on the page, and give the roles their iOS values.
 - **Let screens scroll behind the tabs.** The tabs now sit below the screen, so a

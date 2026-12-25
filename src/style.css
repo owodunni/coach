@@ -390,6 +390,10 @@
 @utility material-sheet {
   padding-bottom: calc(1rem + env(safe-area-inset-bottom));
   background: var(--sheet-fill);
+}
+
+/* For what scrolls around the sheet, never the sheet itself: see UI/Sheet.elm. */
+@utility sheet-entrance {
   animation: var(--sheet-entrance);
 }
 
@@ -409,10 +413,16 @@
 
 /* Snaps only once a quarter of the way has been scrolled. Until then it snaps back, however fast the
    swipe: browsers let any swipe that still moves when you let go snap onwards. WebViews that do not
-   know scroll timelines always snap, as with snap-start. */
+   know scroll timelines always snap, as with snap-start. So does Safari, which alone knows this font: it
+   measures the way from the wrong end when the scrolling starts at the bottom, and the sheet would
+   jump between open and closed. */
 @utility snap-start-from-a-quarter {
-  animation: snap-start-from-a-quarter steps(1, end) both;
-  animation-timeline: scroll(nearest);
+  scroll-snap-align: start;
+
+  @supports not (font: -apple-system-body) {
+    animation: snap-start-from-a-quarter steps(1, end) both;
+    animation-timeline: scroll(nearest);
+  }
 }
 
 @keyframes snap-start-from-a-quarter {

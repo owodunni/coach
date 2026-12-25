@@ -12,39 +12,45 @@ bottom. Both stay in sight when the content is long and scrolls between them.
 
 A swipe is ordinary scrolling: the sheet lies below an empty button as high as the screen, and snaps
 either open or out of sight. It comes back unless you pull it down a quarter of the way
-(`snap-start-from-a-quarter`). `flex-col-reverse` makes the scrolling start at the bottom, where the
+(`snap-start-from-a-quarter`), in Safari half of it. `flex-col-reverse` makes the scrolling start at the bottom, where the
 sheet is. Long content scrolls by itself. The browser keeps a swipe with what it scrolled first, so one
 that scrolls the content back to its top does not close the sheet, and one that starts there does. The
 sheet closes at nine tenths of the way, because the scrolling can stop just short of the end.
+
+All that scrolls comes up together (`sheet-entrance`). Were only the sheet to move, Safari would make
+room for it below, and scroll there and back while it comes up.
 
 -}
 view : { title : String, corner : Html msg, action : Html msg, onClose : msg } -> List (Html msg) -> Html msg
 view { title, corner, action, onClose } content =
     Html.div
-        [ Attr.class "fixed inset-0 z-20 flex snap-y snap-mandatory flex-col-reverse overflow-y-auto overscroll-contain bg-backdrop"
-        , Events.on "scroll" (whenNearlyOutOfSight onClose)
-        ]
-        [ Html.section
-            [ Attr.attribute "role" "dialog"
-            , Attr.attribute "aria-modal" "true"
-            , Attr.attribute "aria-label" title
-            , Attr.class "mx-auto flex max-h-11/12 w-full max-w-page shrink-0 snap-end flex-col gap-4 material-sheet rounded-t-sheet px-4 pt-2"
+        [ Attr.class "fixed inset-0 z-20 overflow-hidden bg-backdrop" ]
+        [ Html.div
+            [ Attr.class "flex h-full snap-y snap-mandatory flex-col-reverse overflow-y-auto overscroll-none sheet-entrance"
+            , Events.on "scroll" (whenNearlyOutOfSight onClose)
             ]
-            [ Html.div [ Attr.class "flex flex-col" ]
-                [ Html.div [ Attr.class "mx-auto h-1 w-9 rounded-handle bg-handle" ] []
-                , Html.div [ Attr.class "-mr-2 flex min-h-11 items-center justify-between" ]
-                    [ Html.h2 [ Attr.class "text-card-title" ] [ Html.text title ], corner ]
+            [ Html.section
+                [ Attr.attribute "role" "dialog"
+                , Attr.attribute "aria-modal" "true"
+                , Attr.attribute "aria-label" title
+                , Attr.class "mx-auto flex max-h-11/12 w-full max-w-page shrink-0 snap-end flex-col gap-4 material-sheet rounded-t-sheet px-4 pt-2"
                 ]
-            , Html.div [ Attr.class "-mx-4 -my-2 flex min-h-0 flex-col gap-4 overflow-y-auto px-4 py-2" ] content
-            , action
+                [ Html.div [ Attr.class "flex flex-col" ]
+                    [ Html.div [ Attr.class "mx-auto h-1 w-9 rounded-handle bg-handle" ] []
+                    , Html.div [ Attr.class "-mr-2 flex min-h-11 items-center justify-between" ]
+                        [ Html.h2 [ Attr.class "text-card-title" ] [ Html.text title ], corner ]
+                    ]
+                , Html.div [ Attr.class "-mx-4 -my-2 flex min-h-0 flex-col gap-6 overflow-y-auto px-4 py-2" ] content
+                , action
+                ]
+            , Html.button
+                [ Attr.type_ "button"
+                , Attr.attribute "aria-label" "Close"
+                , Attr.class "h-full w-full shrink-0 cursor-pointer snap-start-from-a-quarter"
+                , Events.onClick onClose
+                ]
+                []
             ]
-        , Html.button
-            [ Attr.type_ "button"
-            , Attr.attribute "aria-label" "Close"
-            , Attr.class "h-full w-full shrink-0 cursor-pointer snap-start-from-a-quarter"
-            , Events.onClick onClose
-            ]
-            []
         ]
 
 

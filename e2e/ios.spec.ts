@@ -1,6 +1,6 @@
 import { devices, expect, test, type Page } from "@playwright/test";
 import { testAccessibility } from "./accessibility.ts";
-import { startWorkout } from "./actions.ts";
+import { openFilters, startWorkout } from "./actions.ts";
 
 const { userAgent, viewport } = devices["iPhone 15"];
 
@@ -32,6 +32,26 @@ test("the end of a screen stays clear of the tabs that float over it", async ({
       return (row?.y ?? Infinity) + (row?.height ?? 0);
     })
     .toBeLessThan(await topOfBar(page));
+});
+
+// Safari would scroll along with it.
+test("the sheet does not move in what scrolls around it while it comes up", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.addStyleTag({
+    content:
+      ":root { --sheet-entrance: sheet-comes-up 1s -0.5s paused !important }",
+  });
+  await openFilters(page);
+  const sheet = page.getByRole("dialog");
+  await expect(sheet).not.toBeInViewport({ ratio: 1 });
+  const below = await sheet.evaluate(
+    (element) =>
+      element.getBoundingClientRect().bottom -
+      (element.parentElement?.getBoundingClientRect().bottom ?? 0),
+  );
+  expect(below).toBeCloseTo(0, 0);
 });
 
 test("an icon of iOS takes the place of ours", async ({ page }) => {

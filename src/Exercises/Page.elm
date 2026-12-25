@@ -51,17 +51,17 @@ view links inWorkout { exercises, workouts } exercise =
         , Html.p [] [ Html.text exercise.summary ]
         , RowList.numbered (List.map Html.text exercise.steps)
         , RowList.view [ viewEquipment links exercise, viewVideos exercise ]
-        , Screen.sectionUnlessEmpty (LinkedText.viewWord links (Word.definition Glossary.skill) "Skills to practise first") viewLinks (Exercise.skills exercise)
-        , Screen.sectionUnlessEmpty (LinkedText.viewWord links (Word.definition Glossary.scaling) "Make it easier") viewChanges scalings
-        , Screen.sectionUnlessEmpty (LinkedText.viewWord links (Word.definition Glossary.substitute) "Do this instead") viewChanges substitutes
-        , Screen.sectionUnlessEmpty (LinkedText.viewWord links (Word.definition Glossary.workout) "Workouts with it") viewWorkouts (List.filter (Workout.uses exercise) workouts)
+        , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.skill) "Skills to practise first") viewLinks (Exercise.skills exercise)
+        , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.scaling) "Make it easier") viewChanges scalings
+        , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.substitute) "Do this instead") viewChanges substitutes
+        , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.workout) "Workouts with it") viewWorkouts (List.filter (Workout.uses exercise) workouts)
         ]
 
 
 viewEquipment : Links Route -> Exercise -> Html msg
 viewEquipment links { equipment } =
     RowList.fact
-        { name = LinkedText.viewWord links (Word.definition Glossary.equipment) "Equipment"
+        { name = LinkedText.viewTitle links (Word.definition Glossary.equipment) "Equipment"
         , value =
             Html.text
                 (case equipment of

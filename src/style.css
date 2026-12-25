@@ -362,7 +362,7 @@
     --actions-fill: var(--color-surface);
     --separator: 1px solid var(--color-line);
 
-    --link-word-line: underline 1px;
+    --link-word-style: italic;
     --link-action-line: underline;
     --tab-chosen-fill: var(--color-accent-soft);
 
@@ -547,8 +547,7 @@
 }
 
 @utility link-word {
-  text-decoration: var(--link-word-line);
-  text-underline-offset: 4px;
+  font-style: var(--link-word-style);
 }
 
 @utility link-action {

@@ -44,5 +44,5 @@ update msg model =
 view : Links Route -> Model -> Html Msg
 view links model =
     Screen.viewWithActions [ Button.primary { label = "Start the clock", onPress = StartPressed } ]
-        (LinkedText.viewWord links (Word.definition Glossary.timer) "Timer")
+        (LinkedText.viewTitle links (Word.definition Glossary.timer) "Timer")
         (FormatField.view links FormatSet model)

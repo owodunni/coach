@@ -6,6 +6,7 @@ import NonEmpty
 import Route exposing (Route)
 import Timer.Format as Format exposing (Format)
 import UI.Icon as Icon
+import UI.Link as Link
 import UI.RowList as RowList
 import UI.Screen as Screen
 import Wiki.Article as Article exposing (Article, Section)
@@ -88,8 +89,7 @@ positionIn path definition =
 viewConnections : Article -> Html msg
 viewConnections { definition, parts } =
     Html.div [ Attr.class "flex flex-col gap-1 rounded-card material-outline p-3" ]
-        [ Html.h3 []
-            [ Html.a [ Attr.href (hrefOf definition), Attr.class "flex min-h-11 items-center text-subsection link-word" ] [ Html.text definition.title ] ]
+        [ Html.h3 [ Attr.class "text-subsection" ] [ Link.name { name = definition.title, href = hrefOf definition } ]
         , parts |> List.filterMap connection |> viewChips
         ]
 
@@ -241,7 +241,7 @@ viewFromLibraryToResult links =
                 |> List.map
                     (\definition ->
                         Html.div []
-                            [ Html.h3 [ Attr.class "text-subsection" ] (LinkedText.view links definition.title)
+                            [ Html.h3 [ Attr.class "text-subsection" ] [ LinkedText.viewTitle links definition definition.title ]
                             , paragraph (Links.without (Article.route definition) links) definition.summary
                             ]
                     )

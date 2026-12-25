@@ -163,19 +163,19 @@ viewChoices links equipment filter model =
             filter |> Maybe.map has |> Maybe.withDefault False
     in
     [ Choice.view
-        { title = LinkedText.viewWord links (Word.definition Glossary.filter) "Time you have"
+        { title = LinkedText.viewTitle links (Word.definition Glossary.filter) "Time you have"
         , options =
             [ Minutes 10, Minutes 20, Minutes 30, MinutesOrMore 45 ]
                 |> List.map (\time -> { label = Filter.timeName time, chosen = isChosen (.time >> (==) (Just time)), onPress = TimeToggled time })
         }
-    , Choice.viewTitled (LinkedText.viewWord links (Word.definition Glossary.equipment) "Equipment you have")
+    , Choice.viewTitled (LinkedText.viewTitle links (Word.definition Glossary.equipment) "Equipment you have")
         (Html.div [ Attr.class "flex flex-col gap-2" ]
             (Html.p [ Attr.class "text-detail text-ink-soft" ] (LinkedText.view links "Star your favourites, and they come up more often.")
                 :: List.map (viewGroup equipment (\{ id } -> isChosen (.equipment >> List.member id)) model) Equipment.groups
             )
         )
     , Choice.view
-        { title = LinkedText.viewWord links (Word.definition Glossary.company) "Who is training"
+        { title = LinkedText.viewTitle links (Word.definition Glossary.company) "Who is training"
         , options =
             [ Solo, WithPartner ]
                 |> List.map (\company -> { label = Block.companyName company, chosen = isChosen (.company >> (==) company), onPress = CompanyChosen company })

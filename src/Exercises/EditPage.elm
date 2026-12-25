@@ -136,7 +136,7 @@ view links { title, usedBy } { equipment, offered, known } { exercise, steps, sc
         [ TextField.view { label = "Name", value = exercise.name, onInput = \name -> Changed { exercise | name = name } }
         , TextField.view { label = "What it is, in short", value = exercise.summary, onInput = \summary -> Changed { exercise | summary = summary } }
         , Picker.view
-            { title = LinkedText.viewWord links (Word.definition Glossary.equipment) "Equipment"
+            { title = LinkedText.viewTitle links (Word.definition Glossary.equipment) "Equipment"
             , label = "Add equipment"
             , onChange = \chosen -> Changed { exercise | equipment = List.filter (\{ id } -> List.member id chosen) equipmentToChooseFrom }
             }
@@ -144,13 +144,13 @@ view links { title, usedBy } { equipment, offered, known } { exercise, steps, sc
         , TextField.viewLines { label = "Steps", value = steps, onInput = StepsTyped }
         , TextField.viewLines { label = "Scalings", value = scalings, onInput = ScalingsTyped }
         , Picker.view
-            { title = LinkedText.viewWord links (Word.definition Glossary.skill) "Skills to practise first"
+            { title = LinkedText.viewTitle links (Word.definition Glossary.skill) "Skills to practise first"
             , label = "Add a skill"
             , onChange = \chosen -> Changed { exercise | skills = withIds chosen |> List.map Skill }
             }
             { chosen = List.map .id (Exercise.skills exercise), options = List.map toOption (including (Exercise.skills exercise) (List.filter (Exercise.needs exercise.id >> not) others)) }
         , Picker.viewWith (viewTimesAsMuch exercise)
-            { title = LinkedText.viewWord links (Word.definition Glossary.substitute) "Do this instead"
+            { title = LinkedText.viewTitle links (Word.definition Glossary.substitute) "Do this instead"
             , label = "Add a substitute"
             , onChange = \chosen -> Changed { exercise | substitutes = List.map (substituteIn exercise) chosen }
             }

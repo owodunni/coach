@@ -57,7 +57,7 @@ view links date sheet { workouts, history, findWorkout, viewBlocks, toMsg } mode
     let
         title : Html msg
         title =
-            LinkedText.viewWord links (Word.definition Glossary.workoutOfTheDay) "Workout of the day"
+            LinkedText.viewTitle links (Word.definition Glossary.workoutOfTheDay) "Workout of the day"
 
         daysBefore : List (Html msg)
         daysBefore =

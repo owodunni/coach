@@ -41,7 +41,6 @@
   --bar-fill: none;
   --actions-fill: linear-gradient(transparent, var(--color-surface) 0.75rem);
   --unchecked-border: 1.5px solid var(--color-handle);
-  --link-word-line: underline 1px var(--color-handle);
   --link-action-line: none;
   --tab-chosen-fill: var(--color-control);
 
@@ -85,10 +84,6 @@
     &:empty {
       display: none;
     }
-  }
-
-  .screen-title {
-    --link-word-line: none;
   }
 
   [data-screen="opened"] .screen-title {

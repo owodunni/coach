@@ -102,7 +102,8 @@ Fills tell things apart, not borders: a card is raised from the surface, and a c
 its card. Lines only go between the rows of a card, with `separated`.
 
 Lines and links work the same way: `separated`, `link-word`, `link-action` and
-`tab-chosen`. `amount-rows`, `amount-row` and `amount-row-link` line up the columns of a list of amounts.
+`tab-chosen`. A word that links to the wiki is only italic, so that it does not distract from the text,
+and a title that does looks like any other. `amount-rows`, `amount-row` and `amount-row-link` line up the columns of a list of amounts.
 
 Each has its own values, such as `--card-border` and `--bar-fill`. They give no class.
 They start out from the roles: `--color-raised` changes cards, bars and controls

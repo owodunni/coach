@@ -1,4 +1,4 @@
-module Workouts.Set exposing (Amounts, Load(..), Set, Target(..), canBeDoneWith, differOnlyInReps, doing, forEveryone, hasOption, isWeighed, lifting, loadName, name, onlyExercise, optionsName, reps, targetName, withNote, withOption, withSubstitute)
+module Workouts.Set exposing (Amounts, Load(..), Set, Target(..), canBeDoneWith, differOnlyInReps, doing, forEveryone, hasOption, highestAmount, isWeighed, lifting, loadName, name, onlyExercise, optionsName, reps, targetName, withNote, withOption, withSubstitute)
 
 import Exercises.Exercise exposing (Exercise)
 import NonEmpty exposing (NonEmpty)
@@ -128,14 +128,17 @@ withSubstitute times exercise set =
     { set | options = ( exercise, [] ), target = timesAsMuch times set.target, load = Nothing }
 
 
-{-| At least one. A time stays the same, and so does as many as you can.
--}
+highestAmount : Int
+highestAmount =
+    10000
+
+
 timesAsMuch : Float -> Target -> Target
 timesAsMuch times target =
     let
         multiply : Int -> Int
         multiply count =
-            round (toFloat count * times) |> max 1
+            round (toFloat count * times) |> clamp 1 highestAmount
 
         multiplyBoth : Amounts -> Amounts
         multiplyBoth { men, women } =

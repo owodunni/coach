@@ -86,19 +86,15 @@ saveWorkout workout (Own own) =
 
         changed :: _ ->
             let
-                kept : Block
-                kept =
-                    { changed | id = newId saved }
-
                 keep : Block -> Block
                 keep block =
                     if block.id == changed.id then
-                        kept
+                        { block | id = newId saved }
 
                     else
                         block
             in
-            saveWorkout { workout | blocks = NonEmpty.map keep workout.blocks } (saveBlock kept saved)
+            saveWorkout { workout | blocks = NonEmpty.map keep workout.blocks } (saveBlock (keep changed) saved)
 
 
 put : String -> Value -> List Saved -> List Saved

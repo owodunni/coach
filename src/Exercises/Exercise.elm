@@ -19,8 +19,7 @@ type Skill
     = Skill Exercise
 
 
-{-| How many times as much of it to do, and the id of the exercise. Only the id, so that two exercises
-can take the place of each other.
+{-| By its id, so that two exercises can be substitutes for each other.
 -}
 type Substitute
     = Substitute Float String
@@ -31,8 +30,6 @@ skills exercise =
     exercise.skills |> List.map (\(Skill skill) -> skill)
 
 
-{-| Those that are among the exercises, with how many times as much of it to do.
--}
 substitutes : List Exercise -> Exercise -> List ( Float, Exercise )
 substitutes exercises exercise =
     exercise.substitutes

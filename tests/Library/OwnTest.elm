@@ -11,9 +11,11 @@ import Json.Encode as Encode
 import Library.Collection as Collection exposing (Items)
 import Library.Own as Own exposing (Own)
 import NonEmpty
-import Set
+import Set as SetOf
 import Test exposing (Test)
+import Timer.Format exposing (Format(..))
 import Workouts.Block exposing (Block, Kind(..), MainKind(..))
+import Workouts.Set as Set
 import Workouts.Workout exposing (Workout)
 
 
@@ -51,6 +53,14 @@ suite =
                         [ .blocks >> List.map .name >> Expect.equal [ "jumping-jack", "single-under" ]
                         , .workouts >> List.map (.blocks >> NonEmpty.toList >> List.map .name) >> Expect.equal [ [ "single-under", "jumping-jack" ] ]
                         ]
+        , Test.fuzz (Fuzzers.block (Fuzz.oneOfValues Exercises.all)) "can still read a block with twice as much of the most there can be" <|
+            \block ->
+                Own.none
+                    |> Own.saveBlock { block | prescription = { format = Amrap { seconds = 60 }, rounds = ( ( Set.reps Set.highestAmount Exercises.doubleUnder |> Set.withSubstitute 2 Exercises.singleUnder, [] ), [] ) } }
+                    |> Own.read library
+                    |> .blocks
+                    |> List.length
+                    |> Expect.equal 1
         , Test.fuzz (Fuzz.list (Fuzz.intRange 0 5)) "an id is never given twice, also after deleting" <|
             \deletions ->
                 deletions
@@ -64,7 +74,7 @@ suite =
                         )
                         ( [], Own.none )
                     |> (\( ids, own ) -> Own.newId own :: ids)
-                    |> (\ids -> Set.size (Set.fromList ids) |> Expect.equal (List.length ids))
+                    |> (\ids -> SetOf.size (SetOf.fromList ids) |> Expect.equal (List.length ids))
         , Test.test "saving again replaces, and deleting removes" <|
             \() ->
                 Own.none

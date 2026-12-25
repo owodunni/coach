@@ -48,8 +48,7 @@ checkExercise : List Exercise -> Exercise -> List Problem
 checkExercise exercises { id, substitutes } =
     substitutes
         |> List.filter (\(Substitute _ substitute) -> substitute == id || not (List.any (\exercise -> exercise.id == substitute) exercises))
-        |> List.map (\(Substitute _ substitute) -> "There is no other exercise “" ++ substitute ++ "” to do instead.")
-        |> List.map (Problem "exercises" id)
+        |> List.map (\(Substitute _ substitute) -> Problem "exercises" id ("There is no other exercise “" ++ substitute ++ "” to do instead."))
 
 
 checkBlock : List Block -> Block -> List Problem

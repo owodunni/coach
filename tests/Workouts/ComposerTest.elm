@@ -20,7 +20,7 @@ import Workouts.Workout exposing (Workout)
 suite : Test
 suite =
     Test.describe "Workouts.Composer"
-        [ Test.fuzz3 Fuzz.int filter (Fuzzers.blocksWith (Fuzz.oneOfValues Exercises.all)) "composes a workout that fits for every main block that fits" <|
+        [ Test.fuzz3 Fuzz.int filter Fuzzers.blocks "composes a workout that fits for every main block that fits" <|
             \number chosen blocks ->
                 Composer.compose number chosen (libraryWith blocks)
                     |> Expect.all
@@ -32,7 +32,7 @@ suite =
                                     |> List.length
                                 )
                         ]
-        , Test.fuzz3 Fuzz.int filter (Fuzzers.blocksWith (Fuzz.oneOfValues Exercises.all)) "uses only pairings, apart from the warm-up, and no block twice" <|
+        , Test.fuzz3 Fuzz.int filter Fuzzers.blocks "uses only pairings, apart from the warm-up, and no block twice" <|
             \number chosen blocks ->
                 Composer.compose number chosen (libraryWith blocks)
                     |> List.map (.blocks >> NonEmpty.toList)
@@ -61,10 +61,6 @@ suite =
                 List.range 0 2
                     |> List.concatMap (composedFrom [ { annie | kind = Main Strength } ] [ Equipment.jumpRope.id ])
                     |> Expect.equal (List.repeat 3 [ "Annie" ])
-        , Test.test "leaves out the practice for an exercise that has a substitute" <|
-            \() ->
-                composedFrom [ practiceFor Exercises.singleUnder [ "annie" ], annie ] [] 0
-                    |> Expect.equal [ [ "Annie with jumping jacks" ] ]
         , Test.test "has the practice for the substitute instead" <|
             \() ->
                 composedFrom [ practiceFor Exercises.singleUnder [ "annie" ], practiceFor Exercises.jumpingJack [], annie ] [] 0

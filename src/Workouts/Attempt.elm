@@ -26,8 +26,7 @@ type Rating
     | Scaled
 
 
-{-| Only takes what the block offers: it may have changed since you chose. The substitutes are among the
-exercises.
+{-| Only takes what the block offers: it may have changed since you chose.
 -}
 start : List Exercise -> { option : NonEmpty Exercise -> Maybe Exercise, change : Exercise -> Maybe Change } -> Block -> Attempt
 start exercises chosen block =

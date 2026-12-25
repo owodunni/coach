@@ -147,6 +147,7 @@ type Msg
     | BackPressed
     | ClosePressed
     | SettingsPressed
+    | SidePanelFocused
     | LibraryDownloaded Value
     | SaveFailed
     | SaveFailureClosed
@@ -301,7 +302,7 @@ update msg model =
 
         Resized window ->
             -- Android's keyboard only takes height. The field you type in must not move to another layout.
-            ( if window.width == model.window.width then
+            ( if window.width == model.window.width && window.height < model.window.height then
                 model
 
               else
@@ -392,6 +393,9 @@ update msg model =
 
         ClosePressed ->
             closeWhatIsOpen model
+
+        SidePanelFocused ->
+            ( model, Cmd.none )
 
         SettingsPressed ->
             followLink Route.Settings model
@@ -532,6 +536,9 @@ changeAddress address model =
                 , if isDeleted address.screen shown || isDeleted (Address.front address) shown then
                     Nav.back model.key 1
 
+                  else if isWide shown && Address.beside address /= Nothing && Address.beside address /= Address.beside model.address then
+                    Cmd.batch [ cmd, Dom.focus sidePanelId |> Task.attempt (\_ -> SidePanelFocused) ]
+
                   else
                     cmd
                 )
@@ -546,21 +553,23 @@ type alias Panes a =
     { screen : a, panel : a }
 
 
-pagesIn : Model -> Panes (Maybe Route)
-pagesIn ({ address } as model) =
+screenOf : Model -> Route
+screenOf model =
     if isWide model then
-        { screen = Just address.screen
-        , panel =
-            case Address.beside address of
-                Just (Page route) ->
-                    Just route
-
-                _ ->
-                    Nothing
-        }
+        model.address.screen
 
     else
-        { screen = Just (Address.front address), panel = Nothing }
+        Address.front model.address
+
+
+pageBeside : Model -> Maybe Route
+pageBeside model =
+    case ( isWide model, Address.beside model.address ) of
+        ( True, Just (Page route) ) ->
+            Just route
+
+        _ ->
+            Nothing
 
 
 {-| Whatever is pushed puts the address it leaves on top, so only going back finds its own address there.
@@ -581,24 +590,23 @@ scrollBackFrom before ( model, cmd ) =
                 [] ->
                     ( Nothing, [] )
 
-        scroll : Pane -> (Panes (Maybe Route) -> Maybe Route) -> (Panes Float -> Float) -> ( Float, Cmd Msg )
-        scroll pane pageIn heightIn =
-            if pageIn (pagesIn before) == pageIn (pagesIn model) then
-                ( heightIn model.scrolledTo, Cmd.none )
+        scroll : Pane -> Bool -> Float -> Maybe Float -> ( Float, Cmd Msg )
+        scroll pane isSamePage scrolledTo left =
+            case ( isSamePage, left ) of
+                ( True, _ ) ->
+                    ( scrolledTo, Cmd.none )
 
-            else
-                case leftHere of
-                    Just left ->
-                        ( heightIn left, Dom.setViewportOf (paneId pane) 0 (heightIn left) |> Task.attempt (\_ -> ScrolledTo pane (heightIn left)) )
+                ( False, Just y ) ->
+                    ( y, Dom.setViewportOf (paneId pane) 0 y |> Task.attempt (\_ -> ScrolledTo pane y) )
 
-                    Nothing ->
-                        ( 0, Cmd.none )
+                ( False, Nothing ) ->
+                    ( 0, Cmd.none )
 
         ( screen, scrollScreen ) =
-            scroll ScreenPane .screen .screen
+            scroll ScreenPane (screenOf before == screenOf model) model.scrolledTo.screen (Maybe.map .screen leftHere)
 
         ( panel, scrollPanel ) =
-            scroll PanelPane .panel .panel
+            scroll PanelPane (pageBeside before == pageBeside model) model.scrolledTo.panel (Maybe.map .panel leftHere)
     in
     ( { model | leftAt = leftAt, scrolledTo = { screen = screen, panel = panel } }
     , Cmd.batch [ cmd, scrollScreen, scrollPanel ]
@@ -786,7 +794,7 @@ show address before =
 
 startClock : Clock.Model -> Model -> ( Model, Cmd Msg )
 startClock clock model =
-    ( { model | clock = Just clock }, Nav.pushUrl model.key (Route.toHref Route.Clock) )
+    move (Push (Address.only Route.Clock)) { model | clock = Just clock }
 
 
 followLink : Route -> Model -> ( Model, Cmd Msg )
@@ -1036,8 +1044,6 @@ leaveEditor change ({ startedAt, address } as model) =
                 replaceScreen list model
 
 
-{-| What is open beside it goes first.
--}
 replaceScreen : Route -> Model -> ( Model, Cmd Msg )
 replaceScreen next ({ address } as model) =
     let
@@ -1096,10 +1102,20 @@ performClock effect model =
             ( model, Sound.reach cue )
 
         Clock.GoBack ->
-            ( model, Nav.back model.key 1 )
+            leaveClock model
 
         Clock.Stop ->
-            ( { model | clock = Nothing, stoppedClock = model.clock }, Nav.back model.key 1 )
+            leaveClock { model | clock = Nothing, stoppedClock = model.clock }
+
+
+leaveClock : Model -> ( Model, Cmd Msg )
+leaveClock model =
+    move (GoBack (Address.stepsToScreen model.address + 1)) model
+
+
+shownClock : Model -> Maybe Clock.Model
+shownClock { clock, stoppedClock } =
+    [ clock, stoppedClock ] |> List.filterMap identity |> List.head
 
 
 view : Model -> Browser.Document Msg
@@ -1107,11 +1123,15 @@ view model =
     let
         screen : Route
         screen =
+            screenOf model
+
+        around : { rail : Html Msg, panel : Html Msg, sheet : Html Msg, tabs : Html Msg }
+        around =
             if isWide model then
-                model.address.screen
+                { rail = viewRail model.address, panel = viewSidePanel model, sheet = Html.text "", tabs = Html.text "" }
 
             else
-                Address.front model.address
+                { rail = Html.text "", panel = Html.text "", sheet = viewSheet Sheet.OverScreen model, tabs = viewTabs screen }
     in
     { title = "Coach"
     , body =
@@ -1121,48 +1141,49 @@ view model =
           else
             viewBehindStatusBar screen
         , Html.div
-            [ Attr.class "flex min-h-0 flex-1 safe-area-sides" ]
-            [ if isWide model && screen /= Route.Clock then
-                viewRail model.address
+            (Attr.class "flex min-h-0 flex-1 overflow-clip"
+                :: (if screen == Route.Clock then
+                        [ Attr.class "safe-area", shownClock model |> Maybe.map Clock.colours |> Maybe.withDefault (Attr.class "") ]
 
-              else
-                Html.text ""
+                    else
+                        [ Attr.class "safe-area-sides" ]
+                   )
+            )
+            [ around.rail
             , Html.div
                 [ Attr.class "flex min-w-0 flex-1 flex-col"
                 , Attr.class
-                    (if isWide model && hasPrimaryBeside model.address then
+                    (if hasPrimaryBeside model then
                         "primary-beside"
 
                      else
                         ""
                     )
                 ]
-                [ viewPage model ScreenPane (viewCorners model screen) Html.main_ screen ]
-            , if isWide model then
-                viewSidePanel model
-
-              else
-                Html.text ""
+                [ viewPage model ScreenPane screen ]
+            , around.panel
             ]
-        , if isWide model then
-            Html.text ""
-
-          else
-            viewSheet Sheet.OverScreen model |> Maybe.withDefault (Html.text "")
+        , around.sheet
         , if screen == Route.Clock then
             -- Stays in the page, because ios.ts measures it.
             Html.div [ Attr.id barId, Attr.hidden True ] []
 
           else
-            Html.div [ Attr.id barId, Attr.class "material-bar" ]
+            Html.div
+                [ Attr.id barId
+                , Attr.class "material-bar"
+                , Attr.class
+                    (if isWide model then
+                        "below-rail"
+
+                     else
+                        ""
+                    )
+                ]
                 [ viewSaveFailure model.couldNotSave
                 , Banner.view { onClose = NoticeClosed, onUpdate = UpdateAccepted } (noticeToShow model)
                 , model.clock |> Maybe.map (Clock.viewBar >> Html.map ClockMsg) |> Maybe.withDefault (Html.text "")
-                , if isWide model then
-                    Html.text ""
-
-                  else
-                    viewTabs screen
+                , around.tabs
                 ]
         ]
     }
@@ -1188,10 +1209,19 @@ barId =
 
 {-| Keyed around what scrolls, so that every new page starts at its top.
 -}
-viewPage : Model -> Pane -> Html Msg -> (List (Html.Attribute Msg) -> List (Html Msg) -> Html Msg) -> Route -> Html Msg
-viewPage model pane corners landmark route =
+viewPage : Model -> Pane -> Route -> Html Msg
+viewPage model pane route =
+    let
+        ( corners, landmark ) =
+            case pane of
+                ScreenPane ->
+                    ( viewCorners model route, Html.main_ )
+
+                PanelPane ->
+                    ( viewPanelCorners model route, Html.div )
+    in
     Keyed.node "div"
-        [ Attr.class "flex min-h-0 flex-1 flex-col" ]
+        [ Attr.class "flex min-h-0 flex-1 flex-col pane" ]
         [ ( Route.toHref route
           , Html.div
                 [ Attr.id (paneId pane)
@@ -1219,10 +1249,10 @@ viewPage model pane corners landmark route =
 
 {-| Two buttons that both say "Start workout" would look the same. The one you opened last counts.
 -}
-hasPrimaryBeside : Address -> Bool
-hasPrimaryBeside address =
-    case Address.beside address of
-        Just (Page (Route.Workout _)) ->
+hasPrimaryBeside : Model -> Bool
+hasPrimaryBeside model =
+    case pageBeside model of
+        Just (Route.Workout _) ->
             True
 
         _ ->
@@ -1234,33 +1264,37 @@ viewSidePanel model =
     let
         panel : List (Html Msg) -> Html Msg
         panel =
-            Html.aside [ Attr.attribute "aria-label" "Side panel", Attr.class "flex w-96 shrink-0 flex-col material-side-panel rounded-side-panel" ]
+            Html.aside [ Attr.id sidePanelId, Attr.tabindex -1, Attr.attribute "aria-label" "Side panel", Attr.class "flex w-96 shrink-0 flex-col material-side-panel rounded-side-panel" ]
     in
     case Address.beside model.address of
         Nothing ->
             Html.text ""
 
         Just (Page route) ->
-            panel [ viewPage model PanelPane (viewPanelCorners model route) Html.div route ]
+            panel [ viewPage model PanelPane route ]
 
         Just _ ->
-            panel [ viewSheet Sheet.InSidePanel model |> Maybe.withDefault (Html.text "") ]
+            panel [ viewSheet Sheet.InSidePanel model ]
 
 
-viewSheet : Sheet.Place -> Model -> Maybe (Html Msg)
+viewSheet : Sheet.Place -> Model -> Html Msg
 viewSheet place model =
-    case Address.beside model.address of
+    (case Address.beside model.address of
         Just (SheetOfScreen sheet) ->
             viewSheetOf sheet model.address.screen place model
 
         Just (SheetOfPage route sheet) ->
             viewSheetOf sheet route place model
 
-        Just (Page _) ->
+        _ ->
             Nothing
+    )
+        |> Maybe.withDefault (Html.text "")
 
-        Nothing ->
-            Nothing
+
+sidePanelId : String
+sidePanelId =
+    "side-panel"
 
 
 {-| Today and the list of workouts share one filter.
@@ -1321,30 +1355,33 @@ viewCorners model route =
         Html.text ""
 
     else
-        viewInCorners route
-            (if not (isWide model) && hasFilters route then
-                viewFilterButton model
-
-             else if isFirstOfTab route then
-                Html.text ""
-
-             else
-                viewBack
-            )
-            [ viewScreenAction model route
-            , if isWide model then
+        let
+            filters : Html Msg
+            filters =
                 if hasFilters route then
                     viewFilterButton model
 
                 else
                     Html.text ""
 
-              else if route == Route.Settings then
-                Html.text ""
+            ( left, right ) =
+                if isWide model then
+                    ( Html.text "", filters )
 
-              else
-                Link.icon { label = "Settings", icon = Icon.gear, href = Route.toHref Route.Settings }
-            ]
+                else if route == Route.Settings then
+                    ( Html.text "", Html.text "" )
+
+                else
+                    ( filters, Link.icon { label = "Settings", icon = Icon.gear, href = Route.toHref Route.Settings } )
+        in
+        viewInCorners route
+            (if isFirstOfTab route then
+                left
+
+             else
+                viewBack
+            )
+            [ viewScreenAction model route, right ]
 
 
 hasFilters : Route -> Bool
@@ -1583,9 +1620,7 @@ viewScreen model route =
                 |> Maybe.withDefault viewNotFound
 
         Route.Clock ->
-            [ model.clock, model.stoppedClock ]
-                |> List.filterMap identity
-                |> List.head
+            shownClock model
                 |> Maybe.map (Clock.view model.links >> Html.map ClockMsg)
                 |> Maybe.withDefault (Html.text "")
 
@@ -1733,8 +1768,8 @@ viewNotFound =
 -}
 viewRail : Address -> Html Msg
 viewRail address =
-    Html.nav [ Attr.class "flex w-20 shrink-0 flex-col items-center gap-3 overflow-y-auto py-3 material-rail rounded-floating" ]
-        [ Html.div [ Attr.class "flex flex-1 flex-col items-stretch gap-1 self-stretch" ] (List.map (viewRailTab address.screen) tabs)
+    Html.nav [ Attr.class "w-20 shrink-0 items-center gap-3 overflow-y-auto py-3 tab-rail material-floating rounded-floating" ]
+        [ Html.div [ Attr.class "flex flex-1 flex-col gap-1 self-stretch" ] (List.map (viewRailTab address.screen) tabs)
         , viewSettingsOpener address
         ]
 
@@ -1785,7 +1820,16 @@ lookOfTab current { route } =
         ( Attr.class "tab-chosen", [ Attr.attribute "aria-current" "page" ] )
 
     else
-        ( Attr.class "text-ink-soft", [] )
+        ( Attr.class
+            -- The colours of the clock have only one for what is on them.
+            (if current == Route.Clock then
+                ""
+
+             else
+                "text-ink-soft"
+            )
+        , []
+        )
 
 
 isFirstOfTab : Route -> Bool

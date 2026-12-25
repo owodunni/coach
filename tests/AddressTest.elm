@@ -36,13 +36,18 @@ suite =
                     |> visit (Address.follow { isWide = True } (Article "filter"))
                     |> NonEmpty.toList
                     |> List.map Address.toHref
-                    |> Expect.equal [ "/#2/wiki/filter", "/#1/exercises/burpee", "/" ]
+                    |> Expect.equal [ "/#2+/wiki/filter", "/#1+/exercises/burpee", "/" ]
+        , Test.fuzz2 Fuzz.bool history "a link to the screen itself closes what is open" <|
+            \isWide (( current, _ ) as visited) ->
+                visit (Address.follow { isWide = isWide } current.screen) visited
+                    |> Tuple.first
+                    |> Expect.equal (Address.only current.screen)
         , Test.test "a fragment that is no page opens nothing" <|
             \() ->
-                [ "/#sheet", "/#1", "/#x/wiki", "/#1filter", "/#1+sheet" ]
+                [ "/#filter", "/#1", "/#x+/wiki", "/#1++sheet" ]
                     |> List.filterMap (\href -> Url.fromString ("http://localhost" ++ href))
                     |> List.map (Address.fromUrl >> Address.beside)
-                    |> Expect.equal [ Nothing, Nothing, Nothing, Nothing, Nothing ]
+                    |> Expect.equal [ Nothing, Nothing, Nothing, Nothing ]
         ]
 
 

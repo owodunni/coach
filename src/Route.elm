@@ -25,8 +25,6 @@ type Route
     | Settings
 
 
-{-| What can come up over a screen. Today has both.
--}
 toHref : Route -> String
 toHref route =
     case route of

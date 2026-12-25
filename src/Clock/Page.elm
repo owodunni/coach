@@ -1,4 +1,4 @@
-module Clock.Page exposing (Effect(..), Model, Msg(..), State, Subject, finishedWorkout, isTicking, notification, roundsDone, runBlocks, runTimer, update, view, viewBar)
+module Clock.Page exposing (Effect(..), Model, Msg(..), State, Subject, colours, finishedWorkout, isTicking, notification, roundsDone, runBlocks, runTimer, update, view, viewBar)
 
 import Clock.Notification as Notification exposing (Notification, Reading)
 import Clock.Timeline as Timeline exposing (Cue(..), Phase(..), Segment, Timeline)
@@ -426,9 +426,9 @@ setsText segment model =
 viewBar : Model -> Html Msg
 viewBar model =
     let
-        bar : { colours : Html.Attribute Msg, title : String, sets : List String, seconds : Int } -> List (Html Msg) -> Html Msg
-        bar { colours, title, sets, seconds } controls =
-            Html.section [ Attr.class "flex items-center gap-2 material-floating rounded-floating pr-2", colours, Attr.attribute "aria-label" "Clock" ]
+        bar : { title : String, sets : List String, seconds : Int } -> List (Html Msg) -> Html Msg
+        bar { title, sets, seconds } controls =
+            Html.section [ Attr.class "flex items-center gap-2 material-floating rounded-floating pr-2", colours model, Attr.attribute "aria-label" "Clock" ]
                 (Html.a [ Attr.href (Route.toHref Route.Clock), Attr.class "flex min-h-tab flex-1 items-center justify-between gap-4 py-2 pl-4" ]
                     [ Html.span [ Attr.class "flex flex-col" ]
                         (Html.span [ Attr.class "text-button" ] [ Html.text title ]
@@ -441,11 +441,11 @@ viewBar model =
     in
     case currentSegment model of
         Nothing ->
-            bar { colours = overColours, title = overTitle model, sets = [], seconds = secondsSinceStart model } []
+            bar { title = overTitle model, sets = [], seconds = secondsSinceStart model } []
 
         Just segment ->
             bar
-                { colours = phaseColours segment.phase, title = phaseName segment.phase, sets = setsText segment model, seconds = secondsShown segment model }
+                { title = phaseName segment.phase, sets = setsText segment model, seconds = secondsShown segment model }
                 [ if model.state == Paused then
                     Button.icon { label = "Resume", icon = Icon.play, onPress = ResumePressed }
 
@@ -469,8 +469,7 @@ view links model =
 viewSegment : Segment -> Model -> Html Msg
 viewSegment segment model =
     screen model
-        { colours = phaseColours segment.phase
-        , title = phaseName segment.phase
+        { title = phaseName segment.phase
         , detail = roundText segment model
         , seconds = secondsShown segment model
         , cap = capText model
@@ -541,8 +540,7 @@ currentOrNextRound model =
 viewOver : Links Route -> Model -> Html Msg
 viewOver links model =
     screen model
-        { colours = overColours
-        , title = overTitle model
+        { title = overTitle model
         , detail = roundsOutOfTotal model
         , seconds = secondsSinceStart model
         , cap = []
@@ -638,33 +636,31 @@ viewNextBlock button model =
             Html.text ""
 
 
-screen : Model -> { colours : Html.Attribute Msg, progress : Html Msg, title : String, detail : List String, seconds : Int, cap : List String } -> List (Html Msg) -> Html Msg
-screen model { colours, progress, title, detail, seconds, cap } controls =
+screen : Model -> { progress : Html Msg, title : String, detail : List String, seconds : Int, cap : List String } -> List (Html Msg) -> Html Msg
+screen model { progress, title, detail, seconds, cap } controls =
     let
         viewLines : List String -> List (Html Msg)
         viewLines =
             List.map (\text -> Html.p [ Attr.class "text-center text-clock-rounds tabular-nums" ] [ Html.text text ])
     in
     Html.div
-        [ Attr.class "fixed inset-0 flex flex-col overflow-y-auto safe-area"
-        , colours
-        ]
+        [ Attr.class "flex flex-1 flex-col" ]
         [ Html.div [ Attr.class "relative flex min-h-12 shrink-0 items-center justify-center px-14" ]
             [ Html.div [ Attr.class "absolute top-0.5 left-1" ]
                 [ Button.icon { label = "Back", icon = Icon.back, onPress = BackPressed } ]
             , Html.p [ Attr.class "truncate text-title" ] [ Html.text (nameOf model) ]
             ]
         , progress
-        , Html.div [ Attr.class "flex flex-1 flex-col items-center justify-between gap-6 px-4 pt-4 pb-8 landscape:flex-row landscape:justify-evenly landscape:py-2" ]
-            [ Html.div [ Attr.class "flex grow flex-col items-center justify-evenly gap-4 landscape:grow-0" ]
+        , Html.div [ Attr.class "flex flex-1 flex-col items-center justify-between gap-6 px-4 pt-4 pb-8 lying:flex-row lying:justify-evenly lying:py-2" ]
+            [ Html.div [ Attr.class "flex grow flex-col items-center justify-evenly gap-4 lying:grow-0" ]
                 [ Html.div [ Attr.class "flex flex-col items-center gap-1", Attr.attribute "role" "status" ]
                     (Html.h1 [ Attr.class "text-clock-phase" ] [ Html.text title ] :: viewLines detail)
                 , Html.div [ Attr.class "flex flex-col items-center gap-2" ]
-                    (Html.p [ Attr.class "text-clock tabular-nums", Attr.attribute "role" "timer" ] [ Html.text (Format.clockTime seconds) ]
+                    (Html.p [ Attr.class "text-clock tabular-nums lying:text-clock-lying", Attr.attribute "role" "timer" ] [ Html.text (Format.clockTime seconds) ]
                         :: viewLines cap
                     )
                 ]
-            , Html.div [ Attr.class "flex w-full max-w-page flex-col items-center gap-6 landscape:max-w-clock-controls" ] controls
+            , Html.div [ Attr.class "flex w-full max-w-page flex-col items-center gap-6 lying:max-w-clock-controls" ] controls
             ]
         ]
 
@@ -680,22 +676,21 @@ viewProgress model =
         [ Html.div [ Attr.class "material-progress-done", Attr.style "flex-grow" (String.fromFloat partDone) ] [] ]
 
 
-phaseColours : Phase -> Html.Attribute msg
-phaseColours phase =
-    case phase of
-        GetReady ->
-            Attr.class "bg-surface text-ink"
+{-| Main paints all of the window with them, also behind the rail of a tablet.
+-}
+colours : Model -> Html.Attribute msg
+colours model =
+    Attr.class
+        (case currentSegment model |> Maybe.map .phase of
+            Just Work ->
+                "bg-work text-on-work"
 
-        Work ->
-            Attr.class "bg-work text-on-work"
+            Just Rest ->
+                "bg-rest text-on-rest"
 
-        Rest ->
-            Attr.class "bg-rest text-on-rest"
-
-
-overColours : Html.Attribute msg
-overColours =
-    Attr.class "bg-surface text-ink"
+            _ ->
+                "bg-surface text-ink"
+        )
 
 
 phaseName : Phase -> String

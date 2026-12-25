@@ -44,9 +44,6 @@
     0 0 0 0.5px var(--color-line),
     0 6px 24px light-dark(rgb(0 0 0 / 14%), rgb(0 0 0 / 50%));
   --side-panel-entrance: side-panel-comes-in 0.4s cubic-bezier(0.32, 0.72, 0, 1);
-  --rail-fill: var(--floating-fill);
-  --rail-shadow: var(--floating-shadow);
-  --rail-backdrop: var(--floating-backdrop);
   --bar-fill: none;
   --bar-overlap: var(--bar-height, 0px);
   --actions-fill: linear-gradient(transparent, var(--color-surface) 0.75rem);
@@ -126,14 +123,13 @@
   }
 
   /* A tablet: the tabs and the side panel float beside the screen. */
-  .material-rail {
-    position: relative;
-    z-index: 10;
-    margin: 0.75rem 0 0.75rem 0.75rem;
+  .tab-rail {
+    margin: 0.75rem;
+    color: var(--color-ink);
   }
 
   .material-side-panel {
-    margin: 0.75rem 0.75rem var(--bar-overlap) 0;
+    margin: 0.75rem 0.75rem max(0.75rem, var(--bar-overlap)) 0;
     overflow: hidden;
 
     > * {
@@ -142,7 +138,7 @@
   }
 
   .panel-title {
-    margin-right: -0.25rem;
+    margin-right: 0;
   }
 
   .segments {
@@ -180,6 +176,12 @@
 @keyframes sheet-comes-up {
   from {
     transform: translateY(100%);
+  }
+}
+
+@keyframes side-panel-comes-in {
+  from {
+    transform: translateX(100%);
   }
 }
 

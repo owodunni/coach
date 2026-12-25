@@ -52,7 +52,7 @@ quietLink { label, href } =
 
 secondaryIcon : { label : String, icon : Html msg, onPress : msg } -> Html msg
 secondaryIcon options =
-    iconButton (Attr.class "size-control material-control") options.label options.onPress [ options.icon ]
+    iconButton [ Attr.class "size-control material-control" ] options.label options.onPress [ options.icon ]
 
 
 secondaryIconLink : { label : String, icon : Html msg, href : String } -> Html msg
@@ -67,12 +67,12 @@ secondaryIconLink options =
 
 close : { label : String, onPress : msg } -> Html msg
 close { label, onPress } =
-    iconButton (Attr.class "size-11 text-icon text-ink-soft") label onPress [ Icon.close ]
+    iconButton [ Attr.class "size-11 text-icon text-ink-soft" ] label onPress [ Icon.close ]
 
 
 icon : { label : String, icon : Html msg, onPress : msg } -> Html msg
 icon options =
-    iconButton (Attr.class "size-11") options.label options.onPress [ options.icon ]
+    iconButton [ Attr.class "size-11" ] options.label options.onPress [ options.icon ]
 
 
 {-| Opens a sheet or a page beside the screen, and looks pressed while that is open. Pressing it again
@@ -91,38 +91,29 @@ opener options =
                     [ Html.text (String.fromInt options.count) ]
                 )
     in
-    Html.button
-        [ Attr.type_ "button"
-        , Attr.attribute "aria-label" label
-        , Attr.attribute "aria-expanded"
-            (if options.isOpen then
-                "true"
+    iconButton
+        (Attr.class "relative size-11"
+            :: (if options.isOpen then
+                    [ Attr.class "bg-accent-soft text-accent", Attr.attribute "aria-expanded" "true" ]
 
-             else
-                "false"
-            )
-        , Attr.class "relative flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-button"
-        , Attr.class
-            (if options.isOpen then
-                "bg-accent-soft text-accent"
-
-             else
-                ""
-            )
-        , Events.onClick options.onPress
-        ]
+                else
+                    [ Attr.attribute "aria-expanded" "false" ]
+               )
+        )
+        label
+        options.onPress
         [ options.icon, count ]
 
 
-iconButton : Html.Attribute msg -> String -> msg -> List (Html msg) -> Html msg
-iconButton look label onPress =
+iconButton : List (Html.Attribute msg) -> String -> msg -> List (Html msg) -> Html msg
+iconButton attributes label onPress =
     Html.button
-        [ Attr.type_ "button"
-        , Attr.attribute "aria-label" label
-        , Attr.class "flex shrink-0 cursor-pointer items-center justify-center rounded-button"
-        , look
-        , Events.onClick onPress
-        ]
+        (Attr.type_ "button"
+            :: Attr.attribute "aria-label" label
+            :: Attr.class "flex shrink-0 cursor-pointer items-center justify-center rounded-button"
+            :: Events.onClick onPress
+            :: attributes
+        )
 
 
 disabled : String -> Html msg

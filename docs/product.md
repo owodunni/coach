@@ -20,7 +20,7 @@ it.
 ## Screens
 
 Today, Workouts, Timer and Library are the tabs. The others open from inside a screen.
-The clock has no tabs.
+On a phone the clock has no tabs.
 
 On a tablet the tabs are in a rail at the left, with the settings below them. What you open from a screen
 comes in a side panel, and the screen stays as it was. So do the sheets: you see the workouts change while
@@ -40,7 +40,7 @@ their panel is open, and closes it when you press it again.
   changed says what it is done instead of, and has an icon to change it back; so does the
   page of the exercise that took its place. A rep scheme is written once, as 21-15-9. The
   bottom of the screen starts the workout.
-- **Clock**, full screen, one block at a time: ten seconds to get ready, then the
+- **Clock**, full screen but for the rail of a tablet, one block at a time: ten seconds to get ready, then the
   time, the round, its sets, and work or rest by colour, under the name of the workout and a
   bar that fills as the block's time passes. For time counts up, with the cap below. Rounds
   with rest count every round from zero, with the total and the cap below. Beeps through the
@@ -77,7 +77,7 @@ their panel is open, and closes it when you press it again.
   Every article leads to the introduction.
 - **Settings**: light, dark or as the phone has it, and a theme, both remembered on the
   phone. Below that, which commit the web app and the Android app are from. Opens from
-  the gear in the corner of every other screen but the clock. The clock's colours for work
+  the gear in the corner of every screen but the clock, or in the rail of a tablet. The clock's colours for work
   and rest are the same in every theme.
 
 The wiki explains the words used here. [language.md](language.md) says where to find it

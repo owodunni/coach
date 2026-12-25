@@ -4,6 +4,14 @@
 
 @source "./**/*.elm";
 
+/* When a pane is wider than it is high, as on a phone on its side. Not `landscape:`, because beside the side
+   panel of a tablet there may be less room than the window has. */
+@custom-variant lying {
+  @container pane (orientation: landscape) {
+    @slot;
+  }
+}
+
 /* Only Latin: other letters use the font of the phone. */
 @font-face {
   font-family: "Inter";
@@ -42,7 +50,6 @@
   --palette-white: #ffffff;
   --palette-black: #000000;
   --palette-black-55: #0000008c;
-  --palette-black-30: #0000004d;
   --palette-white-15: #ffffff26;
   --palette-white-20: #ffffff33;
   --palette-grey-50: #f7f7f7;
@@ -112,7 +119,6 @@
   --color-handle: var(--palette-grey-500);
   --color-line: var(--palette-grey-500-25);
   --color-backdrop: var(--palette-black-55);
-  --color-shadow: var(--palette-black-30);
   --color-accent: light-dark(var(--theme-light), var(--theme-dark));
   --color-on-accent: light-dark(var(--palette-white), var(--theme-on-dark));
   --color-accent-soft: light-dark(
@@ -222,9 +228,10 @@
   --text-icon--line-height: 1;
   --text-icon-large: 1.5rem;
   --text-icon-large--line-height: 1;
-  --text-clock: 30vw;
+  --text-clock: 30cqw;
   --text-clock--line-height: 1;
   --text-clock--font-weight: 700;
+  --text-clock-lying: min(20cqw, 55cqh);
   --text-clock-phase: 2.25rem;
   --text-clock-phase--line-height: calc(2.5 / 2.25);
   --text-clock-phase--font-weight: 700;
@@ -313,13 +320,6 @@
   );
 }
 
-/* On its side, a phone is too low for 30vw. */
-@media (orientation: landscape) {
-  :root {
-    --text-clock: min(20vw, 55vh);
-  }
-}
-
 /* A small phone, or any on its side, has to fit the buttons below the sets. */
 @media (max-height: 43.75rem) {
   :root {
@@ -345,10 +345,6 @@
     --bar-shadow: none;
     --bar-backdrop: none;
     --bar-overlap: 0px;
-
-    --rail-fill: var(--color-surface);
-    --rail-shadow: none;
-    --rail-backdrop: none;
 
     --sheet-fill: var(--color-raised);
     --sheet-entrance: none;
@@ -424,13 +420,6 @@
   background: var(--progress-done-fill);
 }
 
-/* The tabs of a tablet, beside the screen. */
-@utility material-rail {
-  background: var(--rail-fill);
-  box-shadow: var(--rail-shadow);
-  backdrop-filter: var(--rail-backdrop);
-}
-
 /* Comes up over the screen, down to the edge of the phone. */
 @utility material-sheet {
   padding-bottom: calc(1rem + env(safe-area-inset-bottom));
@@ -461,8 +450,8 @@
   backdrop-filter: var(--floating-backdrop);
 }
 
-/* Lies beside the screen on a tablet, as high as the screen. */
 @utility material-side-panel {
+  color: var(--color-ink);
   border-left: var(--side-panel-border);
   background: var(--side-panel-fill);
   box-shadow: var(--side-panel-shadow);
@@ -546,6 +535,11 @@
 @utility primary-beside {
   --primary-fill: var(--color-control);
   --primary-ink: var(--color-ink);
+}
+
+/* Around the bar of a tablet, which has no tabs and is often empty. */
+@utility below-rail {
+  --bar-fill: transparent;
 }
 
 /* Not faded, so that you can still read it. */
@@ -647,7 +641,7 @@
   @supports (animation-timeline: scroll()) {
     [data-screen="first"] & {
       /* Fits "Workout of the day" on one line of the narrowest phone. */
-      --text-title: min(2.125rem, 9.5vw);
+      --text-title: min(2.125rem, 9.5cqw);
       --text-title--line-height: calc(2.5625 / 2.125);
       --text-title--font-weight: 700;
       /* How far the middle of the title starts below that of the icons. */
@@ -700,6 +694,11 @@
   padding-inline: 1rem;
 }
 
+@utility tab-rail {
+  display: flex;
+  flex-direction: column;
+}
+
 @utility tab-bar {
   display: flex;
 }
@@ -726,6 +725,11 @@
 @utility tab-chosen {
   background: var(--tab-chosen-fill);
   color: var(--color-accent);
+}
+
+/* The screen or the side panel, for what depends on how much room that has. */
+@utility pane {
+  container: pane / size;
 }
 
 /* Stays clear of Android's status and navigation bars, but is painted behind them. */

@@ -37,7 +37,7 @@ viewInSidePanel { title, corner, onClose } content =
     Html.section
         [ Attr.attribute "role" "dialog"
         , Attr.attribute "aria-label" title
-        , Attr.class "mx-auto flex min-h-0 w-full max-w-page flex-1 flex-col gap-4 px-4 pt-1 pb-3"
+        , Attr.class "flex min-h-0 flex-1 flex-col gap-4 px-4 pt-1 pb-3"
         ]
         [ Html.div [ Attr.class "flex min-h-11 items-center gap-1 panel-title" ]
             [ Html.h2 [ Attr.class "flex-1 text-card-title" ] [ Html.text title ]

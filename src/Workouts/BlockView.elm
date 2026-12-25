@@ -64,7 +64,7 @@ viewUnder links nameAndTime explanation rounds { kind, prescription } =
     Html.div [ Attr.class "flex flex-col gap-1" ]
         [ Html.div [ Attr.class "flex flex-col" ]
             (nameAndTime
-                ++ Html.p []
+                ++ Html.p [ Attr.class "text-ink-soft" ]
                     [ LinkedText.viewWord links (WordFor.kind kind) (Block.kindName kind)
                     , Html.text " · "
                     , LinkedText.viewWord links (WordFor.format prescription.format) (Format.describeRounds prescription.format)

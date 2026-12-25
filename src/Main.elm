@@ -33,7 +33,6 @@ import Random
 import Route exposing (Route)
 import Settings.Look as Look exposing (Look)
 import Settings.Page as Settings
-import Settings.Platform as Platform exposing (Platform)
 import Settings.Wear as Wear
 import Task
 import Time
@@ -94,7 +93,6 @@ type alias Model =
     , notice : Maybe Notice
     , running : Maybe Running
     , look : Look
-    , platform : Platform
     }
 
 
@@ -108,8 +106,7 @@ type Sheet
 
 
 type alias Flags =
-    { look : { appearance : Maybe String, theme : Maybe String }
-    , platform : Maybe String
+    { look : { appearance : Maybe String, theme : Maybe String, platform : Maybe String }
     , saved : Value
     }
 
@@ -136,7 +133,6 @@ type Msg
     | PreviewForgotten String
     | UpdateAccepted
     | LookChosen Look
-    | PlatformChosen Platform
     | BackPressed
     | LibraryDownloaded Value
     | SaveFailed
@@ -208,7 +204,6 @@ init flags url key =
                 , notice = Nothing
                 , running = Nothing
                 , look = Look.fromIds flags.look
-                , platform = Platform.fromId flags.platform
                 }
     in
     ( model
@@ -367,9 +362,6 @@ update msg model =
 
         LookChosen look ->
             ( { model | look = look }, Wear.wear look )
-
-        PlatformChosen platform ->
-            ( { model | platform = platform }, Wear.wearPlatform platform )
 
         BackPressed ->
             ( model, Nav.back model.key 1 )
@@ -1257,13 +1249,11 @@ viewScreen model =
         Route.Settings ->
             Settings.view model.links
                 { onChooseLook = LookChosen
-                , onChoosePlatform = PlatformChosen
                 , onLeavePreview = PreviewLeft
                 , onOpenPreview = PreviewOpened
                 , onForgetPreview = PreviewForgotten
                 }
                 model.look
-                model.platform
                 model.running
 
 

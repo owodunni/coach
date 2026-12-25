@@ -38,6 +38,7 @@ declare module "*.elm" {
   export interface LookIds {
     readonly appearance: string | null;
     readonly theme: string | null;
+    readonly platform: string | null;
   }
 
   /** `Library/Storage.elm` reads them. */
@@ -100,11 +101,9 @@ declare module "*.elm" {
         callback: (look: {
           readonly appearance: string;
           readonly theme: string;
+          readonly platform: string;
         }) => void,
       ) => void;
-    };
-    readonly wearPlatformId: {
-      subscribe: (callback: (platform: string) => void) => void;
     };
     readonly save: {
       subscribe: (
@@ -125,12 +124,7 @@ declare module "*.elm" {
   export const Elm: {
     readonly Main: {
       init: (options: {
-        readonly flags: {
-          readonly look: LookIds;
-          /** Null when it is not one with a look of its own. */ readonly platform:
-            string | null;
-          readonly saved: Saved;
-        };
+        readonly flags: { readonly look: LookIds; readonly saved: Saved };
       }) => {
         readonly ports: Ports;
       };

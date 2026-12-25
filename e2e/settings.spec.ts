@@ -102,49 +102,24 @@ test("looks as it does the first time when what was saved is unknown", async ({
   await expectSurface(page, "light");
 });
 
-/** What `vite.config.ts` puts into the build of a branch. */
-async function runPreview(page: Page): Promise<void> {
+test("only a preview has the look of the platform you chose", async ({
+  page,
+}) => {
+  await saveLook(page, { platform: "ios" });
+  await page.goto("/settings");
+  const bar = page.locator("#bar");
+  await expect(bar).toHaveCSS("position", "static");
+
   await page.route("**/settings", async (route) => {
     const response = await route.fetch();
     const html = await response.text();
     await route.fulfill({
       response,
-      body: html.replace("<head>", '<head><meta name="preview" content="a">'),
+      body: html.replace("<head>", '<head><meta name="preview">'),
     });
   });
-  await page.route("**/build.json", (route) =>
-    route.fulfill({
-      json: {
-        commit: "1234567abcdef",
-        builtAt: 200,
-        nativeCommit: "fedcba7654321",
-        preview: "a",
-        branch: "a",
-      },
-    }),
-  );
-}
-
-test("only a preview has the look of the platform you chose", async ({
-  page,
-}) => {
-  await runPreview(page);
-  await page.goto("/settings");
-  const ios = page.getByRole("button", { name: "iOS" });
-  const android = page.getByRole("button", { name: "Android" });
-  const bar = page.locator("#bar");
-  await expect(android).toHaveAttribute("aria-pressed", "true");
-  await ios.click();
-  await expect(bar).toHaveCSS("position", "fixed");
   await page.reload();
-  await expect(ios).toHaveAttribute("aria-pressed", "true");
   await expect(bar).toHaveCSS("position", "fixed");
-
-  await page.unrouteAll();
-  await page.reload();
-  await expect(page.getByRole("heading", { name: "Web app" })).toBeVisible();
-  await expect(ios).toBeHidden();
-  await expect(bar).toHaveCSS("position", "static");
 });
 
 test("changes its look without storage too", async ({ page }) => {

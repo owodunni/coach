@@ -1,4 +1,4 @@
-/* How the app looks on an iPhone and an iPad. index.html decides where, and a preview lets you choose. docs/design.md
+/* How the app looks on an iPhone and an iPad. index.html decides where. docs/design.md
    explains how a platform changes the design system. */
 
 :root[data-platform="ios"] {
@@ -71,14 +71,6 @@
       0 0 1 / 0 0 1px;
   }
 
-  .toolbar {
-    position: fixed;
-    top: env(safe-area-inset-top);
-    right: env(safe-area-inset-right);
-    left: env(safe-area-inset-left);
-    width: auto;
-  }
-
   .toolbar-group {
     margin-inline: 0.75rem;
     color: var(--color-ink);
@@ -90,57 +82,6 @@
 
   [data-screen="opened"] .screen-title {
     padding-inline: 4.5rem;
-    background: linear-gradient(var(--title-fill) 75%, transparent);
-  }
-
-  [data-screen="first"] {
-    /* Fits "Workout of the day" on one line of the narrowest iPhone. */
-    --text-title: min(2.125rem, 9.5vw);
-    --text-title--line-height: calc(2.5625 / 2.125);
-    --text-title--font-weight: 700;
-
-    .screen-title {
-      position: static;
-      justify-content: start;
-      padding: 3.5rem 1rem 0;
-      text-align: start;
-    }
-
-    .toolbar::before {
-      position: absolute;
-      inset: 0 0 auto;
-      height: 3.5rem;
-      background: linear-gradient(var(--color-surface) 40%, transparent);
-      content: "";
-      pointer-events: none;
-    }
-
-    /* The large title shrinks into the bar while the screen scrolls. Older versions of Safari
-       let it scroll away. */
-    @supports (animation-timeline: scroll()) {
-      .screen-title {
-        /* How far the middle of the title starts below that of the icons. */
-        --title-way: calc(1.875rem + 0.603em);
-
-        position: sticky;
-        top: calc(-1 * var(--title-way));
-        container-type: inline-size;
-        background: linear-gradient(
-          var(--title-fill) calc(100% - 0.75rem),
-          transparent
-        );
-
-        > * {
-          animation: title-shrinks linear both;
-          animation-timeline: scroll(nearest);
-          animation-range: 0 var(--title-way);
-        }
-      }
-
-      .toolbar::before {
-        content: none;
-      }
-    }
   }
 
   .material-bar {
@@ -210,12 +151,6 @@
 @keyframes sheet-comes-up {
   from {
     transform: translateY(100%);
-  }
-}
-
-@keyframes title-shrinks {
-  to {
-    transform: translateX(calc(50cqi - 50%)) scale(0.5);
   }
 }
 

@@ -25,8 +25,8 @@ viewTitle =
     viewTitleOn (Attr.class "-mx-4")
 
 
-{-| Goes right inside the `main` of the page, not inside the hero: it only stays at the top for as long as what it is in.
-The hero starts behind it, because on iOS the title fades out at its end.
+{-| Goes beside the hero, not inside it: it only stays at the top for as long as what it is in. The hero starts
+behind it, where the title fades out.
 -}
 viewHeroTitle : Html msg -> Html msg
 viewHeroTitle =

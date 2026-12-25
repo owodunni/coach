@@ -77,6 +77,8 @@ test("composes a workout for the filter, to keep as your own", async ({
   await page.getByRole("link", { name: "New workout" }).click();
   await page.getByRole("button", { name: "Compose for me" }).click();
   const name = page.getByLabel("Name");
+  // The click returns before Elm has drawn the name.
+  await expect(name).not.toHaveValue("");
   const first = await name.inputValue();
   await page.getByRole("button", { name: "Compose another" }).click();
   await expect(name).not.toHaveValue(first);

@@ -61,6 +61,8 @@ async function openInApp(page: Page, shell: Shell = {}): Promise<void> {
         shown = null;
         sessionStorage.removeItem("started");
       },
+      // Someone who has been welcomed.
+      load_saved: () => JSON.stringify({ filter: null, favourites: [] }),
       "plugin:deep-link|get_current": () =>
         shell.link === undefined ? null : [shell.link],
     };

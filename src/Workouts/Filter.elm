@@ -1,4 +1,4 @@
-module Workouts.Filter exposing (Filter, TimeLimit(..), choiceCount, describe, fitsBlock, hasTimeFor, init, matches, nothingFits, setEquipment, timeName)
+module Workouts.Filter exposing (Filter, TimeLimit(..), choiceCount, describe, describeEquipment, fitsBlock, hasTimeFor, init, matches, nothingFits, setEquipment, timeName)
 
 import Exercises.Equipment exposing (Equipment)
 import NonEmpty
@@ -94,18 +94,23 @@ describe : List Equipment -> Filter -> String
 describe offered filter =
     String.join " · "
         [ timeName filter.time
-        , case chosenEquipment offered filter of
-            [] ->
-                "No equipment"
-
-            chosen ->
-                if List.length chosen <= 3 then
-                    chosen |> List.map .name |> String.join ", "
-
-                else
-                    String.fromInt (List.length chosen) ++ " pieces of equipment"
+        , describeEquipment offered filter
         , Block.companyName filter.company
         ]
+
+
+describeEquipment : List Equipment -> Filter -> String
+describeEquipment offered filter =
+    case chosenEquipment offered filter of
+        [] ->
+            "No equipment"
+
+        chosen ->
+            if List.length chosen <= 3 then
+                chosen |> List.map .name |> String.join ", "
+
+            else
+                String.fromInt (List.length chosen) ++ " pieces of equipment"
 
 
 timeName : TimeLimit -> String

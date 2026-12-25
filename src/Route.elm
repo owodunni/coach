@@ -22,6 +22,8 @@ type Route
     | Article String
     | Clock
     | Settings
+    | Equipment
+    | Welcome
 
 
 toHref : Route -> String
@@ -80,6 +82,12 @@ toHref route =
 
         Settings ->
             "/settings"
+
+        Equipment ->
+            "/equipment"
+
+        Welcome ->
+            "/welcome"
 
 
 {-| The screen with its sheet open. It has an address of its own, so that Android's back button closes
@@ -156,6 +164,12 @@ fromUrl url =
 
         [ "", "settings" ] ->
             Settings
+
+        [ "", "equipment" ] ->
+            Equipment
+
+        [ "", "welcome" ] ->
+            Welcome
 
         _ ->
             Today

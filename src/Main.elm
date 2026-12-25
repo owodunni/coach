@@ -43,6 +43,7 @@ import UI.Icon as Icon
 import UI.Link as Link
 import UI.Screen as Screen
 import Url exposing (Url)
+import Welcome.Page as Welcome
 import Wiki.Contents as Contents exposing (Contents)
 import Wiki.Library
 import Wiki.Links exposing (Links)
@@ -111,6 +112,7 @@ type Msg
     | UrlChanged Url
     | DateMayHaveChanged
     | DateRead Date
+    | Welcomed
     | FilterMsg FilterSheet.Msg
     | WorkoutListMsg WorkoutList.Msg
     | WorkoutPicked Workout
@@ -166,10 +168,22 @@ init flags url key =
                     , retired = { equipment = [], exercises = [], blocks = [], workouts = [] }
                     }
 
+        requested : Route
+        requested =
+            Route.fromUrl url
+
+        start : Route
+        start =
+            if saved.filter == Nothing && requested == Route.Today then
+                Route.Welcome
+
+            else
+                requested
+
         ( model, showRoute ) =
-            show (Route.fromUrl url)
+            show start
                 { key = key
-                , startedAt = Route.fromUrl url
+                , startedAt = start
                 , route = Route.Today
                 , isLeavingEditor = False
                 , sheet = NoSheet
@@ -200,9 +214,9 @@ init flags url key =
     in
     ( model
     , Cmd.batch
-        [ if Route.hasSheet url then
-            -- As after a reload. There may be nothing to go back to when the sheet closes, so it does not open.
-            Nav.replaceUrl key (Route.toHref (Route.fromUrl url))
+        [ if Route.hasSheet url || start /= requested then
+            -- A sheet is open after a reload. There may be nothing to go back to when it closes, so it does not open.
+            Nav.replaceUrl key (Route.toHref start)
 
           else
             showRoute
@@ -286,6 +300,15 @@ update msg model =
                     { model | date = Just date, today = Today.init }
                 )
                 |> recordToday
+
+        Welcomed ->
+            ( model
+            , Cmd.batch
+                [ -- Also when nothing is chosen: a saved filter means that the athlete has been welcomed.
+                  Storage.saveFilter { filter = model.filterSheet.filter, favourites = model.filterSheet.favourites }
+                , Nav.replaceUrl model.key (Route.toHref Route.Today)
+                ]
+            )
 
         FilterMsg filterMsg ->
             updateFilter filterMsg model
@@ -915,7 +938,11 @@ view model =
                 [ viewSaveFailure model.couldNotSave
                 , Banner.view { onClose = NoticeClosed, onUpdate = UpdateAccepted } model.notice
                 , model.clock |> Maybe.map (Clock.viewBar >> Html.map ClockMsg) |> Maybe.withDefault (Html.text "")
-                , viewTabs model.route
+                , if model.route == Route.Welcome then
+                    Html.text ""
+
+                  else
+                    viewTabs model.route
                 ]
         ]
     }
@@ -963,7 +990,7 @@ viewSheet model =
 
 viewCorners : Model -> Html Msg
 viewCorners ({ route, filterSheet, collection } as model) =
-    if route == Route.Clock then
+    if route == Route.Clock || route == Route.Welcome then
         Html.text ""
 
     else
@@ -1157,8 +1184,20 @@ viewScreen model =
                 , onOpenPreview = PreviewOpened
                 , onForgetPreview = PreviewForgotten
                 }
+                { equipment = Filter.describeEquipment model.collection.equipment (Maybe.withDefault Filter.init model.filterSheet.filter) }
                 model.look
                 model.running
+
+        Route.Equipment ->
+            Settings.viewEquipment model.links (viewEquipmentChoices model)
+
+        Route.Welcome ->
+            Welcome.view model.links { equipmentChoices = viewEquipmentChoices model, onDone = Welcomed }
+
+
+viewEquipmentChoices : Model -> Html Msg
+viewEquipmentChoices { links, collection, filterSheet } =
+    FilterSheet.viewEquipment links collection.equipment filterSheet |> Html.map FilterMsg
 
 
 workoutsForToday : Model -> List Workout
@@ -1377,6 +1416,12 @@ tabOf route =
             Just Route.Library
 
         Route.Settings ->
+            Nothing
+
+        Route.Equipment ->
+            Nothing
+
+        Route.Welcome ->
             Nothing
 
         Route.Clock ->

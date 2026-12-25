@@ -1,4 +1,4 @@
-module Settings.Page exposing (Actions, view)
+module Settings.Page exposing (Actions, view, viewEquipment)
 
 import Builds.Running as Running exposing (Build, Preview, Running)
 import Date
@@ -25,13 +25,27 @@ type alias Actions msg =
     }
 
 
-view : Links Route -> Actions msg -> Look -> Maybe Running -> Html msg
-view links actions look running =
+view : Links Route -> Actions msg -> { equipment : String } -> Look -> Maybe Running -> Html msg
+view links actions { equipment } look running =
     Screen.view (Html.text "Settings")
-        (viewAppearances actions look
+        (RowList.links [ { title = equipmentTitle, detail = equipment, href = Route.toHref Route.Equipment } ]
+            :: viewAppearances actions look
             :: viewThemes actions look
             :: viewRunning links actions running
         )
+
+
+viewEquipment : Links Route -> Html msg -> Html msg
+viewEquipment links choices =
+    Screen.view (Html.text equipmentTitle)
+        [ Html.p [] (LinkedText.view links "Check what you have, and you get workouts that you can do with it. The filter has the same list.")
+        , choices
+        ]
+
+
+equipmentTitle : String
+equipmentTitle =
+    "Your equipment"
 
 
 viewAppearances : Actions msg -> Look -> Html msg

@@ -1,7 +1,7 @@
 module Exercises.Json exposing (Unlinked, decoder, encode, encodeEquipment, equipmentDecoder, fieldOr, link, nameDecoder, oneOf)
 
-{-| An exercise as it is saved and sent. It names its equipment, skills and substitutes by
-their id, so it needs the known equipment, and is only whole again once the others are linked.
+{-| An exercise as it is saved and sent. It names its equipment and skills by
+their id, so it needs the known equipment, and is only whole again once the skills are linked.
 -}
 
 import Dict exposing (Dict)
@@ -19,7 +19,7 @@ type alias Unlinked =
     , steps : List String
     , skills : List String
     , scalings : List String
-    , substitutes : List ( Float, String )
+    , substitutes : List Substitute
     }
 
 
@@ -35,14 +35,14 @@ encode exercise =
          , ( "steps", Encode.list Encode.string exercise.steps )
          , ( "skills", Encode.list (.id >> Encode.string) (Exercise.skills exercise) )
          , ( "scalings", Encode.list Encode.string exercise.scalings )
-         , ( "substitutes", Encode.list (.id >> Encode.string) (Exercise.substitutes exercise) )
+         , ( "substitutes", Encode.list (\(Substitute _ id) -> Encode.string id) exercise.substitutes )
          ]
             ++ (case List.filter (\(Substitute timesAsMuch _) -> timesAsMuch /= 1) exercise.substitutes of
                     [] ->
                         []
 
                     different ->
-                        [ ( "timesAsMuch", Encode.object (List.map (\(Substitute timesAsMuch { id }) -> ( id, Encode.float timesAsMuch )) different) ) ]
+                        [ ( "timesAsMuch", Encode.object (List.map (\(Substitute timesAsMuch id) -> ( id, Encode.float timesAsMuch )) different) ) ]
                )
         )
 
@@ -60,7 +60,7 @@ decoder equipment =
         substitutesDecoder
 
 
-substitutesDecoder : Decoder (List ( Float, String ))
+substitutesDecoder : Decoder (List Substitute)
 substitutesDecoder =
     Decode.map2 Tuple.pair
         (Decode.field "substitutes" (Decode.list Decode.string))
@@ -70,7 +70,7 @@ substitutesDecoder =
                 case Dict.keys timesAsMuch |> List.filter (\id -> not (List.member id ids)) of
                     [] ->
                         ids
-                            |> List.map (\id -> ( Dict.get id timesAsMuch |> Maybe.withDefault 1, id ))
+                            |> List.map (\id -> Substitute (Dict.get id timesAsMuch |> Maybe.withDefault 1) id)
                             |> Decode.succeed
 
                     others ->
@@ -114,7 +114,7 @@ nameDecoder =
             )
 
 
-{-| Finds the skills and substitutes among the known exercises and the others in the list. Leaves
+{-| Finds the skills among the known exercises and the others in the list. Leaves
 out an exercise when one of them is missing, or needs the exercise itself.
 -}
 link : List Exercise -> List Unlinked -> List Exercise
@@ -141,22 +141,21 @@ linkMore known waiting linked =
 
 linkOne : Dict String Exercise -> Unlinked -> Maybe ( String, Exercise )
 linkOne known { id, name, equipment, summary, steps, skills, scalings, substitutes } =
-    Maybe.map2
-        (\foundSkills foundSubstitutes ->
-            ( id
-            , { id = id
-              , name = name
-              , equipment = equipment
-              , summary = summary
-              , steps = steps
-              , skills = List.map Skill foundSkills
-              , scalings = scalings
-              , substitutes = List.map2 (\( timesAsMuch, _ ) -> Substitute timesAsMuch) substitutes foundSubstitutes
-              }
+    findAll known skills
+        |> Maybe.map
+            (\foundSkills ->
+                ( id
+                , { id = id
+                  , name = name
+                  , equipment = equipment
+                  , summary = summary
+                  , steps = steps
+                  , skills = List.map Skill foundSkills
+                  , scalings = scalings
+                  , substitutes = substitutes
+                  }
+                )
             )
-        )
-        (findAll known skills)
-        (findAll known (List.map Tuple.second substitutes))
 
 
 findAll : Dict String Exercise -> List String -> Maybe (List Exercise)

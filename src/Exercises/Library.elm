@@ -217,7 +217,7 @@ toesToBar =
         ]
     , skills = [ Skill hangingKneeRaise ]
     , scalings = [ "only knees to chest" ]
-    , substitutes = [ Substitute 1 sitUp ]
+    , substitutes = [ Substitute 1 sitUp.id ]
     }
 
 
@@ -234,7 +234,7 @@ doubleUnder =
         ]
     , skills = [ Skill singleUnder ]
     , scalings = []
-    , substitutes = [ Substitute 2 singleUnder, Substitute 1 jumpingJack ]
+    , substitutes = [ Substitute 2 singleUnder.id, Substitute 1 jumpingJack.id ]
     }
 
 
@@ -251,7 +251,7 @@ boxJump =
         ]
     , skills = []
     , scalings = []
-    , substitutes = [ Substitute 1 boxStepUp ]
+    , substitutes = [ Substitute 1 boxStepUp.id ]
     }
 
 
@@ -285,7 +285,7 @@ gobletSquat =
         ]
     , skills = []
     , scalings = []
-    , substitutes = [ Substitute 1 airSquat ]
+    , substitutes = [ Substitute 1 airSquat.id ]
     }
 
 
@@ -319,7 +319,7 @@ devilsPress =
         ]
     , skills = []
     , scalings = []
-    , substitutes = [ Substitute 1 burpee ]
+    , substitutes = [ Substitute 1 burpee.id ]
     }
 
 
@@ -370,7 +370,7 @@ cleanAndJerk =
         ]
     , skills = [ Skill hipHinge ]
     , scalings = []
-    , substitutes = [ Substitute 1 dumbbellSnatch ]
+    , substitutes = [ Substitute 1 dumbbellSnatch.id ]
     }
 
 

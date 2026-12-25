@@ -1,7 +1,7 @@
 module Workouts.Attempt exposing (Attempt, Change(..), Rating(..), changeName, changeableExercises, chosenFor, pickableOptions, prescriptionToDo, rating, ratingName, start)
 
 import Distinct
-import Exercises.Exercise as Exercise exposing (Exercise, Substitute(..))
+import Exercises.Exercise as Exercise exposing (Exercise)
 import NonEmpty exposing (NonEmpty)
 import Sentence
 import Workouts.Block exposing (Block)
@@ -18,7 +18,7 @@ type alias Attempt =
 
 type Change
     = Scale String
-    | SubstituteWith Substitute
+    | SubstituteWith Float Exercise
 
 
 type Rating
@@ -26,10 +26,11 @@ type Rating
     | Scaled
 
 
-{-| Only takes what the block offers: it may have changed since you chose.
+{-| Only takes what the block offers: it may have changed since you chose. The substitutes are among the
+exercises.
 -}
-start : { option : NonEmpty Exercise -> Maybe Exercise, change : Exercise -> Maybe Change } -> Block -> Attempt
-start chosen block =
+start : List Exercise -> { option : NonEmpty Exercise -> Maybe Exercise, change : Exercise -> Maybe Change } -> Block -> Attempt
+start exercises chosen block =
     let
         picks : List ( NonEmpty Exercise, Exercise )
         picks =
@@ -41,7 +42,7 @@ start chosen block =
         withPicks =
             { block = block, picks = picks, changes = [] }
     in
-    { withPicks | changes = changeableExercises withPicks |> keepOffered chosen.change }
+    { withPicks | changes = changeableExercises exercises withPicks |> keepOffered chosen.change }
 
 
 keepOffered : (what -> Maybe choice) -> List ( what, List choice ) -> List ( what, choice )
@@ -93,15 +94,14 @@ apply change set =
         Scale how ->
             { set | note = [ set.note, Just how ] |> List.filterMap identity |> String.join ", " |> Just }
 
-        SubstituteWith (Substitute timesAsMuch exercise) ->
-            -- A load for one exercise says nothing about another.
-            { set | options = ( exercise, [] ), target = Set.timesAsMuch timesAsMuch set.target, load = Nothing }
+        SubstituteWith timesAsMuch exercise ->
+            Set.withSubstitute timesAsMuch exercise set
 
 
 {-| Not those that you still have to pick from.
 -}
-changeableExercises : Attempt -> List ( Exercise, List Change )
-changeableExercises attempt =
+changeableExercises : List Exercise -> Attempt -> List ( Exercise, List Change )
+changeableExercises exercises attempt =
     let
         sets : List Set
         sets =
@@ -110,12 +110,12 @@ changeableExercises attempt =
     sets
         |> List.filterMap Set.onlyExercise
         |> Distinct.byId
-        |> List.map (\exercise -> ( exercise, changesFor exercise sets attempt.block ))
+        |> List.map (\exercise -> ( exercise, changesFor exercises exercise sets attempt.block ))
         |> List.filter (\( _, changes ) -> not (List.isEmpty changes))
 
 
-changesFor : Exercise -> List Set -> Block -> List Change
-changesFor exercise sets block =
+changesFor : List Exercise -> Exercise -> List Set -> Block -> List Change
+changesFor exercises exercise sets block =
     List.concat
         [ if List.any (\set -> Set.onlyExercise set == Just exercise && Set.isWeighed set) sets then
             [ Scale "lighter" ]
@@ -123,7 +123,7 @@ changesFor exercise sets block =
           else
             []
         , List.map Scale exercise.scalings
-        , exercise.substitutes |> List.filter (\(Substitute _ substitute) -> not (isOptionBeside exercise block substitute)) |> List.map SubstituteWith
+        , Exercise.substitutes exercises exercise |> List.filter (Tuple.second >> isOptionBeside exercise block >> not) |> List.map (\( timesAsMuch, substitute ) -> SubstituteWith timesAsMuch substitute)
         ]
 
 
@@ -140,8 +140,8 @@ changeName change =
         Scale how ->
             Sentence.capitalized how
 
-        SubstituteWith substitute ->
-            Exercise.substituteName substitute
+        SubstituteWith timesAsMuch exercise ->
+            Exercise.substituteName ( timesAsMuch, exercise )
 
 
 rating : Attempt -> Rating

@@ -153,8 +153,8 @@ everything =
 
 
 hasSkills : Exercise -> Bool
-hasSkills { skills, substitutes } =
-    not (List.isEmpty skills && List.isEmpty substitutes)
+hasSkills { skills } =
+    not (List.isEmpty skills)
 
 
 library : List Value -> List Value -> Value

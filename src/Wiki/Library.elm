@@ -224,7 +224,7 @@ theExercise =
         inWords
         |> Article.withPicture (WaysToFit Exercises.toesToBar)
     , Article.about Glossary.substitute
-        (madeWith Substitute |> with (called "How many times as much of it to do") |> with (one Glossary.exercise))
+        (madeWith Substitute |> with (called "How many times as much of it to do") |> with exerciseById)
         |> Article.withPicture (WaysToFit Exercises.toesToBar)
     , Article.idea Glossary.level
     ]
@@ -246,7 +246,7 @@ whatYouDid =
                     Scale _ ->
                         scale
 
-                    SubstituteWith _ ->
+                    SubstituteWith _ _ ->
                         substituteWith
             )
             |> or (one Glossary.change |> knownAs Glossary.scaling)
@@ -512,6 +512,11 @@ equipmentGroup =
 
 {-| A filter and your favourites only know its id, but an athlete sees the equipment itself.
 -}
+exerciseById : Parts String
+exerciseById =
+    called "Exercise" |> knownAs Glossary.exercise
+
+
 equipmentById : Parts String
 equipmentById =
     called "Equipment" |> knownAs Glossary.equipment

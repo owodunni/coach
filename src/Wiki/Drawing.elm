@@ -22,8 +22,8 @@ import Workouts.Set as Set exposing (Set, Target(..))
 import Workouts.Workout as Workout exposing (Workout)
 
 
-view : Links Route -> Picture -> Html msg
-view links picture =
+view : Links Route -> List Exercise -> Picture -> Html msg
+view links exercises picture =
     case picture of
         Zoom workout ->
             onHero (viewZoom links workout)
@@ -50,7 +50,7 @@ view links picture =
             viewResult links result
 
         WaysToFit exercise ->
-            viewWaysToFit links exercise
+            viewWaysToFit links exercises exercise
 
         Scores blocks ->
             viewScores links blocks
@@ -486,12 +486,12 @@ scoredBy measure =
             "completed"
 
 
-viewWaysToFit : Links Route -> Exercise -> Html msg
-viewWaysToFit links exercise =
+viewWaysToFit : Links Route -> List Exercise -> Exercise -> Html msg
+viewWaysToFit links exercises exercise =
     Html.dl [ Attr.class "flex flex-col gap-2" ]
         [ viewWay links "To prepare: a skill" (Exercise.skills exercise |> List.map .name) "A small exercise you practise before the bigger one."
         , viewWay links "To make it easier: a scaling" (List.map Sentence.capitalized exercise.scalings) "An easier way to do it. A lighter load is a scaling too."
-        , viewWay links "In its place: a substitute" (List.map Exercise.substituteName exercise.substitutes) "Another exercise that does a similar job."
+        , viewWay links "In its place: a substitute" (List.map Exercise.substituteName (Exercise.substitutes exercises exercise)) "Another exercise that does a similar job."
         ]
 
 

@@ -954,7 +954,7 @@ viewSheet model =
 
         Route.Workout id ->
             Collection.findWorkout id model.collection
-                |> Maybe.map (\workout -> Briefing.viewSheet model.links workout model.briefing |> Html.map BriefingMsg)
+                |> Maybe.map (\workout -> Briefing.viewSheet model.links model.collection.exercises workout model.briefing |> Html.map BriefingMsg)
                 |> Maybe.withDefault (Html.text "")
 
         _ ->
@@ -1095,7 +1095,7 @@ viewScreen model =
 
         Route.Workout id ->
             Collection.findWorkout id model.collection
-                |> Maybe.map (\workout -> Briefing.viewBriefing model.links workout model.briefing |> Html.map BriefingMsg)
+                |> Maybe.map (\workout -> Briefing.viewBriefing model.links model.collection.exercises workout model.briefing |> Html.map BriefingMsg)
                 |> Maybe.withDefault viewNotFound
 
         Route.NewWorkout ->
@@ -1129,7 +1129,7 @@ viewScreen model =
 
         Route.Exercise id ->
             Collection.findExercise id model.collection
-                |> Maybe.map (Exercises.view model.links model.collection.workouts)
+                |> Maybe.map (Exercises.view model.links model.collection)
                 |> Maybe.withDefault viewNotFound
 
         Route.Timer ->

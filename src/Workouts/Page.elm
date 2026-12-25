@@ -45,7 +45,7 @@ type Msg
     | ChangeChosen Place (Maybe Change)
     | ChangePressed
     | ChangingDone
-    | StartPressed Workout
+    | StartPressed Workout (NonEmpty Attempt)
 
 
 type Effect
@@ -75,22 +75,22 @@ update msg model =
         ChangingDone ->
             ( model, CloseSheet )
 
-        StartPressed workout ->
-            ( model, StartClock workout (planBlocks workout model |> NonEmpty.map .attempt) )
+        StartPressed workout attempts ->
+            ( model, StartClock workout attempts )
 
 
-planBlocks : Workout -> Model -> NonEmpty Planned
-planBlocks workout { picks, changes } =
+planBlocks : List Exercise -> Workout -> Model -> NonEmpty Planned
+planBlocks exercises workout { picks, changes } =
     let
         plan : Int -> Block -> Planned
         plan number block =
             let
                 toPlace : NonEmpty Exercise -> Place
-                toPlace exercises =
-                    ( workout.id, number, NonEmpty.toList exercises |> List.map .id |> String.join " " )
+                toPlace options =
+                    ( workout.id, number, NonEmpty.toList options |> List.map .id |> String.join " " )
             in
             { attempt =
-                Attempt.start
+                Attempt.start exercises
                     { option = \options -> Dict.get (toPlace options) picks
                     , change = \exercise -> Dict.get (toPlace ( exercise, [] )) changes
                     }
@@ -104,16 +104,16 @@ planBlocks workout { picks, changes } =
     ( plan 0 first, List.indexedMap (\index -> plan (index + 1)) others )
 
 
-viewBriefing : Links Route -> Workout -> Model -> Html Msg
-viewBriefing links workout model =
+viewBriefing : Links Route -> List Exercise -> Workout -> Model -> Html Msg
+viewBriefing links exercises workout model =
     let
         planned : NonEmpty Planned
         planned =
-            planBlocks workout model
+            planBlocks exercises workout model
     in
     Screen.viewWithActions
-        [ viewRatingBar links (NonEmpty.map .attempt planned)
-        , Button.primary { label = "Start workout", onPress = StartPressed workout }
+        [ viewRatingBar links exercises (NonEmpty.map .attempt planned)
+        , Button.primary { label = "Start workout", onPress = StartPressed workout (NonEmpty.map .attempt planned) }
         ]
         (Screen.titleBesideAction workout.name)
         [ viewTotalAndNeeds links workout
@@ -179,14 +179,14 @@ viewBlock links workout attempt =
         BlockView.viewNamed links withChanges
 
 
-viewRatingBar : Links Route -> NonEmpty Attempt -> Html Msg
-viewRatingBar links attempts =
+viewRatingBar : Links Route -> List Exercise -> NonEmpty Attempt -> Html Msg
+viewRatingBar links exercises attempts =
     Html.div [ Attr.class "-mt-2 -mr-2 flex min-h-11 items-center justify-between gap-2" ]
         [ Html.p [ Attr.class "text-ink-soft" ] (NonEmpty.map Attempt.rating attempts |> viewRatings links)
         , if NonEmpty.toList attempts |> List.any canPick then
             Button.quiet { label = "Pick or change", onPress = ChangePressed }
 
-          else if NonEmpty.toList attempts |> List.any canChange then
+          else if NonEmpty.toList attempts |> List.any (canChange exercises) then
             Button.quiet { label = "Change", onPress = ChangePressed }
 
           else
@@ -199,9 +199,9 @@ canPick { block } =
     not (List.isEmpty (Attempt.pickableOptions block))
 
 
-canChange : Attempt -> Bool
-canChange attempt =
-    not (List.isEmpty (Attempt.changeableExercises attempt))
+canChange : List Exercise -> Attempt -> Bool
+canChange exercises attempt =
+    not (List.isEmpty (Attempt.changeableExercises exercises attempt))
 
 
 {-| A rating is said of a block, so several blocks are counted, not rated together.
@@ -249,12 +249,12 @@ definitionOf rating =
             Word.definition Glossary.scaled
 
 
-viewSheet : Links Route -> Workout -> Model -> Html Msg
-viewSheet links workout model =
+viewSheet : Links Route -> List Exercise -> Workout -> Model -> Html Msg
+viewSheet links exercises workout model =
     let
         planned : NonEmpty Planned
         planned =
-            planBlocks workout model
+            planBlocks exercises workout model
     in
     Sheet.view
         { title =
@@ -269,12 +269,12 @@ viewSheet links workout model =
         }
         (case planned of
             ( only, [] ) ->
-                explainRating links (Attempt.rating only.attempt) :: viewChoices only
+                explainRating links (Attempt.rating only.attempt) :: viewChoices exercises only
 
             several ->
                 NonEmpty.toList several
-                    |> List.filter (\{ attempt } -> canPick attempt || canChange attempt)
-                    |> List.map (viewChoicesOfBlock links)
+                    |> List.filter (\{ attempt } -> canPick attempt || canChange exercises attempt)
+                    |> List.map (viewChoicesOfBlock links exercises)
         )
 
 
@@ -287,20 +287,20 @@ explainRating links rating =
     Html.p [ Attr.class "text-ink-soft" ] (LinkedText.view links (title ++ ". " ++ summary))
 
 
-viewChoicesOfBlock : Links Route -> Planned -> Html Msg
-viewChoicesOfBlock links ({ attempt } as planned) =
+viewChoicesOfBlock : Links Route -> List Exercise -> Planned -> Html Msg
+viewChoicesOfBlock links exercises ({ attempt } as planned) =
     Html.section [ Attr.class "flex flex-col gap-3" ]
         (Html.div [ Attr.class "flex items-baseline justify-between gap-2" ]
             [ Html.h3 [ Attr.class "text-subsection" ]
                 [ Html.text (Block.kindName attempt.block.kind ++ " · " ++ Format.describe attempt.block.prescription.format) ]
             , viewRating links (Attempt.rating attempt)
             ]
-            :: viewChoices planned
+            :: viewChoices exercises planned
         )
 
 
-viewChoices : Planned -> List (Html Msg)
-viewChoices { attempt, toPlace } =
+viewChoices : List Exercise -> Planned -> List (Html Msg)
+viewChoices exercises { attempt, toPlace } =
     (Attempt.pickableOptions attempt.block
         |> List.map
             (\options ->
@@ -310,7 +310,7 @@ viewChoices { attempt, toPlace } =
                     (OptionPicked (toPlace options))
             )
     )
-        ++ (Attempt.changeableExercises attempt
+        ++ (Attempt.changeableExercises exercises attempt
                 |> List.map
                     (\( exercise, offered ) ->
                         viewChoice exercise.name

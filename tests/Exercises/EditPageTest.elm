@@ -31,12 +31,14 @@ suite =
                     |> Page.update SavePressed
                     |> Tuple.second
                     |> Expect.equal (Save (withSteps [ "Sit down.", "Stand up." ] Exercises.airSquat))
-        , Test.test "does not offer an exercise that needs this one" <|
+        , Test.test "offers an exercise that needs this one as a substitute, but not as a skill" <|
             \() ->
                 view [] (Page.init Exercises.hipHinge)
+                    |> Query.findAll [ Selector.tag "select" ]
                     |> Expect.all
-                        [ Query.hasNot [ Selector.tag "option", Selector.exactText Exercises.deadlift.name ]
-                        , Query.has [ Selector.tag "option", Selector.exactText Exercises.airSquat.name ]
+                        [ Query.index 1 >> Query.hasNot [ Selector.tag "option", Selector.exactText Exercises.deadlift.name ]
+                        , Query.index 1 >> Query.has [ Selector.tag "option", Selector.exactText Exercises.airSquat.name ]
+                        , Query.index 2 >> Query.has [ Selector.tag "option", Selector.exactText Exercises.deadlift.name ]
                         ]
         , Test.test "shows a skill that is no longer offered, and keeps it beside a new one" <|
             \() ->

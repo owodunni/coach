@@ -112,7 +112,7 @@ unlinkedProblem linked { id } =
         Just
             { collection = "exercises"
             , id = id
-            , detail = "One of its skills or substitutes is missing, or needs this exercise itself."
+            , detail = "One of its skills is missing, or needs this exercise itself."
             }
 
 

@@ -4,6 +4,7 @@ port module Library.Check exposing (main)
 `server/library/logic.ts` is the other side of its ports.
 -}
 
+import Exercises.Exercise exposing (Exercise, Substitute(..))
 import Json.Decode as Decode
 import Json.Encode as Encode exposing (Value)
 import Library.Collection as Collection
@@ -34,14 +35,21 @@ check library =
     case Download.read [] library of
         Ok found ->
             let
-                blocks : List Block
-                blocks =
-                    (Collection.known found.collection).blocks
+                { exercises, blocks } =
+                    Collection.known found.collection
             in
-            found.problems ++ List.concatMap (checkBlock blocks) blocks
+            found.problems ++ List.concatMap (checkExercise exercises) exercises ++ List.concatMap (checkBlock blocks) blocks
 
         Err error ->
             [ { collection = "", id = "", detail = Decode.errorToString error } ]
+
+
+checkExercise : List Exercise -> Exercise -> List Problem
+checkExercise exercises { id, substitutes } =
+    substitutes
+        |> List.filter (\(Substitute _ substitute) -> substitute == id || not (List.any (\exercise -> exercise.id == substitute) exercises))
+        |> List.map (\(Substitute _ substitute) -> "There is no other exercise “" ++ substitute ++ "” to do instead.")
+        |> List.map (Problem "exercises" id)
 
 
 checkBlock : List Block -> Block -> List Problem

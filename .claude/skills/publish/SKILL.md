@@ -52,8 +52,10 @@ mistake that nobody can have used yet, with a key that may: `DELETE` the same ad
 
 - A substitute does a similar job as the exercise. Say in `timesAsMuch` when it takes more
   or less of it, such as two single-unders for each double-under.
-- Exercises cannot name each other: an app leaves both out. Point from the harder one, or the
-  one that needs more equipment, to the other.
+- Two exercises can be substitutes for each other, such as rowing and ski. Say it on both, each
+  with its own amount, and only when both ways make sense: single-unders do not become double-unders.
+  Add the second exercise first without it, because each must be there before the other names it.
+- Skills cannot go around: an app leaves out exercises that need each other.
 
 ## Import a board
 

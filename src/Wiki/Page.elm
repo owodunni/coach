@@ -41,7 +41,7 @@ viewIntroduction contents =
         , viewBand Neutral
             "Three ways to make an exercise fit you"
             [ paragraph links ("Take " ++ String.toLower introduction.exercise.name ++ ". It needs equipment, and not everyone can do it yet.")
-            , Drawing.viewWaysToFit links introduction.exercise
+            , Drawing.viewWaysToFit links contents.exercises introduction.exercise
             ]
         , viewFromLibraryToResult links
         , viewEveryWord sections
@@ -282,7 +282,7 @@ viewArticle contents { definition, parts, picture } =
         , Html.div [ Attr.class "mx-auto flex max-w-page flex-col gap-4 px-4 py-5" ]
             (List.map (paragraph links) definition.details
                 ++ [ viewScreens contents.introduction definition
-                   , picture |> Maybe.map (Drawing.view links >> Screen.section (Html.text "For example")) |> Maybe.withDefault (Html.text "")
+                   , picture |> Maybe.map (Drawing.view links contents.exercises >> Screen.section (Html.text "For example")) |> Maybe.withDefault (Html.text "")
                    , Screen.sectionUnlessEmpty (Html.text "What it has") (viewParts links) others
                    , Screen.sectionUnlessEmpty (Html.text "One of these") (viewParts links) alternatives
                    , Screen.sectionUnlessEmpty (Html.text "Where it is used") viewLinks (List.filter (Article.mentions definition) (Contents.articles contents))

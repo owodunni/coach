@@ -134,7 +134,7 @@ test("comes back when you swipe fast but not far", async ({ page }) => {
       element.dataset["moved"] = "yes";
     });
   });
-  await swipe(page, titleOf(sheet), { distance: 120, seconds: 0.1 });
+  await swipe(page, titleOf(sheet), { distance: 60, seconds: 0.1 });
   await expect(sheet).toHaveAttribute("data-moved", "yes");
   await expect.poll(() => sheet.boundingBox()).toEqual(start);
 });

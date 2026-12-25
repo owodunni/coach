@@ -82,6 +82,7 @@ their panel is open, and closes it when you press it again.
   the gear in the corner of every screen but the clock, or in the rail of a tablet. The clock's colours for work
   and rest are the same in every theme.
 
+[features.md](features.md) says why each feature is there, and what it does on purpose.
 The wiki explains the words used here. [language.md](language.md) says where to find it
 in the code.
 

@@ -1,47 +1,54 @@
-module Workouts.Rounds exposing (ViewRows, view)
+module Workouts.Rounds exposing (ViewRows, toRows, view, viewWith)
 
+import Exercises.Exercise exposing (Exercise)
 import Html exposing (Html)
 import Html.Attributes as Attr
 import NonEmpty
-import Route
+import Route exposing (Route)
+import UI.RowList exposing (AmountLink)
 import Workouts.Prescription as Prescription exposing (Overview(..), Prescription, Row)
 
 
 type alias ViewRows msg =
-    List { amount : String, name : String, detail : String, href : String } -> Html msg
+    List (AmountLink msg) -> Html msg
 
 
 view : ViewRows msg -> Prescription -> Html msg
-view viewRows prescription =
-    case Prescription.overview prescription of
+view viewRows =
+    Prescription.overview >> viewWith (toRows (.id >> Route.Exercise)) viewRows
+
+
+viewWith : (Row -> List (AmountLink msg)) -> ViewRows msg -> Overview -> Html msg
+viewWith rowLinks viewRows overview =
+    case overview of
         EveryRound rows ->
-            viewRound viewRows rows
+            viewRows (List.concatMap rowLinks rows)
 
         RoundByRound rounds ->
-            Html.div [ Attr.class "flex flex-col gap-3" ] (NonEmpty.toList rounds |> List.indexedMap (viewNumberedRound viewRows))
+            Html.div [ Attr.class "flex flex-col gap-3" ] (NonEmpty.toList rounds |> List.indexedMap (\index rows -> viewNumberedRound index (viewRows (List.concatMap rowLinks rows))))
 
 
-viewNumberedRound : ViewRows msg -> Int -> List Row -> Html msg
-viewNumberedRound viewRows index rows =
+viewNumberedRound : Int -> Html msg -> Html msg
+viewNumberedRound index rows =
     Html.div [ Attr.class "flex flex-col gap-1" ]
         [ Html.h3 [ Attr.class "font-label" ] [ Html.text ("Round " ++ String.fromInt (index + 1)) ]
-        , viewRound viewRows rows
+        , rows
         ]
 
 
-viewRound : ViewRows msg -> List Row -> Html msg
-viewRound viewRows =
-    List.concatMap
-        (\row ->
-            let
-                ( first, others ) =
-                    row.options
-            in
-            { amount = row.amount
-            , name = first.name
+toRows : (Exercise -> Route) -> Row -> List (AmountLink msg)
+toRows toRoute row =
+    let
+        toLink : String -> Exercise -> AmountLink msg
+        toLink amount exercise =
+            { amount = amount
+            , name = exercise.name
             , detail = Prescription.rowDetail row
-            , href = Route.toHref (Route.Exercise first.id)
+            , href = Route.toHref (toRoute exercise)
+            , action = Nothing
             }
-                :: List.map (\option -> { amount = "or", name = option.name, detail = Prescription.rowDetail row, href = Route.toHref (Route.Exercise option.id) }) others
-        )
-        >> viewRows
+
+        ( first, others ) =
+            row.options
+    in
+    toLink row.amount first :: List.map (toLink "or") others

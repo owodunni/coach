@@ -1,4 +1,4 @@
-module UI.Icon exposing (another, back, book, calendar, check, clipboard, close, delete, down, edit, filter, fold, forward, gear, less, more, pause, play, plus, shuffle, star, starred, stopwatch, unfold, up)
+module UI.Icon exposing (another, back, book, calendar, check, clipboard, close, delete, down, edit, filter, fold, forward, gear, less, more, pause, play, plus, shuffle, star, starred, stopwatch, undo, unfold, up)
 
 import Html exposing (Html)
 import Html.Attributes as Attributes
@@ -139,6 +139,11 @@ more =
 down : Html msg
 down =
     character "down" (Attributes.class "icon-down")
+
+
+undo : Html msg
+undo =
+    view "undo" [ line "M9 14L4.5 9.5 9 5M4.5 9.5h9.5a5 5 0 0 1 0 10h-3.5" ]
 
 
 unfold : Html msg

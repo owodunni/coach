@@ -1,11 +1,11 @@
-module Workouts.Attempt exposing (Attempt, Change(..), Rating(..), changeName, changeableExercises, chosenFor, pickableOptions, prescriptionToDo, rating, ratingName, start)
+module Workouts.Attempt exposing (Attempt, Change(..), Choices, Rating(..), changeName, changeableExercises, chosenFor, overview, pickableOptions, prescriptionToDo, rating, ratingName, start)
 
 import Distinct
 import Exercises.Exercise as Exercise exposing (Exercise)
 import NonEmpty exposing (NonEmpty)
 import Sentence
 import Workouts.Block exposing (Block)
-import Workouts.Prescription as Prescription exposing (Prescription)
+import Workouts.Prescription as Prescription exposing (Overview, Prescription)
 import Workouts.Set as Set exposing (Set)
 
 
@@ -19,6 +19,16 @@ type alias Attempt =
 type Change
     = Scale String
     | SubstituteWith Float Exercise
+
+
+{-| What an athlete can do with an exercise of a block instead of what is prescribed.
+-}
+type alias Choices msg =
+    { exercise : Exercise
+    , offered : List Change
+    , chosen : Maybe Change
+    , choose : Maybe Change -> msg
+    }
 
 
 type Rating
@@ -77,14 +87,20 @@ prescriptionWithPicks { block, picks } =
 
 prescriptionToDo : Attempt -> Prescription
 prescriptionToDo attempt =
-    Prescription.mapSets
-        (\set ->
-            Set.onlyExercise set
-                |> Maybe.andThen (\exercise -> chosenFor exercise attempt.changes)
-                |> Maybe.map (\change -> apply change set)
-                |> Maybe.withDefault set
-        )
-        (prescriptionWithPicks attempt)
+    Prescription.mapSets (changeSet attempt) (prescriptionWithPicks attempt)
+
+
+overview : Attempt -> Overview
+overview attempt =
+    Prescription.overviewWith (changeSet attempt) (prescriptionWithPicks attempt)
+
+
+changeSet : Attempt -> Set -> Set
+changeSet { changes } set =
+    Set.onlyExercise set
+        |> Maybe.andThen (\exercise -> chosenFor exercise changes)
+        |> Maybe.map (\change -> apply change set)
+        |> Maybe.withDefault set
 
 
 apply : Change -> Set -> Set
@@ -115,14 +131,27 @@ changeableExercises exercises attempt =
 
 changesFor : List Exercise -> Exercise -> List Set -> Block -> List Change
 changesFor exercises exercise sets block =
+    let
+        itsSets : List Set
+        itsSets =
+            List.filter (Set.onlyExercise >> (==) (Just exercise)) sets
+
+        toChange : ( Float, Exercise ) -> Change
+        toChange ( timesAsMuch, substitute ) =
+            if List.all (\set -> (Set.withSubstitute timesAsMuch substitute set).target == set.target) itsSets then
+                SubstituteWith 1 substitute
+
+            else
+                SubstituteWith timesAsMuch substitute
+    in
     List.concat
-        [ if List.any (\set -> Set.onlyExercise set == Just exercise && Set.isWeighed set) sets then
+        [ if List.any Set.isWeighed itsSets then
             [ Scale "lighter" ]
 
           else
             []
         , List.map Scale exercise.scalings
-        , Exercise.substitutes exercises exercise |> List.filter (Tuple.second >> isOptionBeside exercise block >> not) |> List.map (\( timesAsMuch, substitute ) -> SubstituteWith timesAsMuch substitute)
+        , Exercise.substitutes exercises exercise |> List.filter (Tuple.second >> isOptionBeside exercise block >> not) |> List.map toChange
         ]
 
 

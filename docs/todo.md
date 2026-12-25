@@ -42,8 +42,6 @@ the app's wiki explains the words used here. Remove a task when it is done.
 - **More blocks and pairings.** Composed workouts are only as good as these: there are
   three skill blocks, two warm-ups and four strength blocks. Most metcons have no
   skill block, and partner metcons are not paired with anything.
-- **Say how much of a substitute to do** in the editor of an exercise. It keeps what the
-  library says, and a new one gets the same amount.
 - **More substitutes.** The more of them, the more a composed metcon can vary. Strength
   blocks stay as they are, as a substitute has no load.
 - **Choose what to compose around**: strength, a skill, or an exercise you want to do.

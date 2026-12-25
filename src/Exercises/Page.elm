@@ -1,11 +1,11 @@
-module Exercises.Page exposing (view)
+module Exercises.Page exposing (InWorkout, view)
 
 import Exercises.Exercise as Exercise exposing (Exercise)
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Library.Own as Own
 import Route exposing (Route)
-import Sentence
+import UI.Button as Button
 import UI.Link as Link
 import UI.RowList as RowList
 import UI.Screen as Screen
@@ -14,18 +14,46 @@ import Wiki.Glossary as Glossary
 import Wiki.LinkedText as LinkedText
 import Wiki.Links exposing (Links)
 import Wiki.Word as Word
+import Workouts.Attempt as Attempt exposing (Change(..), Choices)
 import Workouts.Workout as Workout exposing (Workout)
 
 
-view : Links Route -> { shown | exercises : List Exercise, workouts : List Workout } -> Exercise -> Html msg
-view links { exercises, workouts } exercise =
+type alias InWorkout msg =
+    { place : String
+    , choices : List (Choices msg)
+    , toRoute : Exercise -> Route
+    }
+
+
+view : Links Route -> Maybe (InWorkout msg) -> { shown | exercises : List Exercise, workouts : List Workout } -> Exercise -> Html msg
+view links inWorkout { exercises, workouts } exercise =
+    let
+        choices : Maybe (Choices msg)
+        choices =
+            inWorkout |> Maybe.andThen (.choices >> List.filter (.exercise >> .id >> (==) exercise.id) >> List.head)
+
+        ( scalings, substitutes ) =
+            choices
+                |> Maybe.map .offered
+                |> Maybe.withDefault (List.map Scale exercise.scalings ++ List.map (\( timesAsMuch, substitute ) -> SubstituteWith timesAsMuch substitute) (Exercise.substitutes exercises exercise))
+                |> List.partition (substituteIn >> (==) Nothing)
+
+        viewChanges : List Change -> Html msg
+        viewChanges =
+            List.map (\change -> viewChange toRoute change |> withChoice choices change) >> RowList.view
+
+        toRoute : Exercise -> Route
+        toRoute =
+            inWorkout |> Maybe.map .toRoute |> Maybe.withDefault (.id >> Route.Exercise)
+    in
     Screen.view (Screen.titleBesideAction exercise.name)
-        [ Html.p [] [ Html.text exercise.summary ]
+        [ inWorkout |> Maybe.map (viewInWorkout exercise) |> Maybe.withDefault (Html.text "")
+        , Html.p [] [ Html.text exercise.summary ]
         , RowList.numbered (List.map Html.text exercise.steps)
         , RowList.view [ viewEquipment links exercise, viewVideos exercise ]
         , Screen.sectionUnlessEmpty (LinkedText.viewWord links (Word.definition Glossary.skill) "Skills to practise first") viewLinks (Exercise.skills exercise)
-        , Screen.sectionUnlessEmpty (LinkedText.viewWord links (Word.definition Glossary.scaling) "Make it easier") viewScalings exercise.scalings
-        , Screen.sectionUnlessEmpty (LinkedText.viewWord links (Word.definition Glossary.substitute) "Do this instead") viewSubstitutes (Exercise.substitutes exercises exercise)
+        , Screen.sectionUnlessEmpty (LinkedText.viewWord links (Word.definition Glossary.scaling) "Make it easier") viewChanges scalings
+        , Screen.sectionUnlessEmpty (LinkedText.viewWord links (Word.definition Glossary.substitute) "Do this instead") viewChanges substitutes
         , Screen.sectionUnlessEmpty (LinkedText.viewWord links (Word.definition Glossary.workout) "Workouts with it") viewWorkouts (List.filter (Workout.uses exercise) workouts)
         ]
 
@@ -52,22 +80,67 @@ viewVideos exercise =
         [ Link.external { label = "Find videos on YouTube", href = videoSearch exercise } ]
 
 
+viewInWorkout : Exercise -> InWorkout msg -> Html msg
+viewInWorkout exercise { place, choices, toRoute } =
+    Html.div [ Attr.class "-mt-3 flex flex-col gap-3" ]
+        [ Html.p [ Attr.class "text-center text-detail text-ink-soft" ] [ Html.text ("In " ++ place) ]
+        , case List.concatMap (\found -> found.offered |> List.filter (substituteIn >> (==) (Just exercise)) |> List.map (viewInsteadOf toRoute found)) choices of
+            [] ->
+                Html.text ""
+
+            rows ->
+                RowList.view rows
+        ]
+
+
+viewInsteadOf : (Exercise -> Route) -> Choices msg -> Change -> Html msg
+viewInsteadOf toRoute found change =
+    RowList.link { title = "Instead of " ++ found.exercise.name, detail = Attempt.changeName change, href = Route.toHref (toRoute found.exercise) }
+        |> withChoice (Just found) change
+
+
 viewLinks : List Exercise -> Html msg
 viewLinks =
     List.map (\exercise -> { title = exercise.name, detail = exercise.summary, href = Route.toHref (Route.Exercise exercise.id) })
         >> RowList.links
 
 
-viewSubstitutes : List ( Float, Exercise ) -> Html msg
-viewSubstitutes =
-    List.map (\(( _, { id, summary } ) as substitute) -> { title = Exercise.substituteName substitute, detail = summary, href = Route.toHref (Route.Exercise id) })
-        >> RowList.links
+substituteIn : Change -> Maybe Exercise
+substituteIn change =
+    case change of
+        Scale _ ->
+            Nothing
+
+        SubstituteWith _ exercise ->
+            Just exercise
 
 
-viewScalings : List String -> Html msg
-viewScalings =
-    List.map (\scaling -> Html.p [ Attr.class "px-4 py-3" ] [ Html.text (Sentence.capitalized scaling) ])
-        >> RowList.view
+viewChange : (Exercise -> Route) -> Change -> Html msg
+viewChange toRoute change =
+    case change of
+        Scale _ ->
+            Html.p [ Attr.class "px-4 py-3" ] [ Html.text (Attempt.changeName change) ]
+
+        SubstituteWith _ exercise ->
+            RowList.link { title = Attempt.changeName change, detail = exercise.summary, href = Route.toHref (toRoute exercise) }
+
+
+withChoice : Maybe (Choices msg) -> Change -> Html msg -> Html msg
+withChoice choices change row =
+    case choices of
+        Nothing ->
+            row
+
+        Just { chosen, choose } ->
+            let
+                ( label, choice ) =
+                    if chosen == Just change then
+                        ( "Undo", Nothing )
+
+                    else
+                        ( "Choose", Just change )
+            in
+            row |> RowList.withButton (Button.quietFor { label = label, for = Attempt.changeName change, onPress = choose choice })
 
 
 viewWorkouts : List Workout -> Html msg

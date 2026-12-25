@@ -480,6 +480,13 @@
   grid-column: 1 / -1;
 }
 
+/* The link in a row that ends in a button: all the columns but the last. */
+@utility amount-row-link {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -2;
+}
+
 @utility link-word {
   text-decoration: var(--link-word-line);
   text-underline-offset: 4px;

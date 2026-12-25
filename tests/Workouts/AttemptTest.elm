@@ -10,7 +10,7 @@ import Test exposing (Test)
 import Timer.Format exposing (Format(..))
 import Workouts.Attempt as Attempt exposing (Attempt, Change(..), Rating(..))
 import Workouts.Block as Block exposing (Block, Kind(..), MainKind(..))
-import Workouts.Prescription as Prescription
+import Workouts.Prescription as Prescription exposing (Overview(..))
 import Workouts.Set as Set exposing (Load(..), Set, Target(..))
 
 
@@ -42,6 +42,27 @@ suite =
                     |> Attempt.start Exercises.all { option = \_ -> Nothing, change = choose Exercises.doubleUnder (SubstituteWith 2 Exercises.singleUnder) }
                     |> sets
                     |> Expect.equal [ Set.reps 60 Exercises.singleUnder, Set.doing (Seconds 40) Exercises.singleUnder ]
+        , Test.test "does not say twice as much of what is only done for a time" <|
+            \() ->
+                Block.unnamed (Main Metcon) { format = Amrap { seconds = 60 }, rounds = ( ( Set.doing (Seconds 30) Exercises.doubleUnder, [] ), [] ) }
+                    |> Attempt.start Exercises.all { option = \_ -> Nothing, change = \_ -> Nothing }
+                    |> Attempt.changeableExercises Exercises.all
+                    |> List.concatMap (Tuple.second >> List.map Attempt.changeName)
+                    |> Expect.equal [ "Single-unders", "Jumping jacks" ]
+        , Test.test "shows what a substitute is instead of, with more repetitions of a rep scheme" <|
+            \() ->
+                Block.unnamed (Main Metcon)
+                    { format = ForTime { rounds = 2, capSeconds = 600 }
+                    , rounds = ( ( Set.reps 50 Exercises.doubleUnder, [ Set.reps 50 Exercises.sitUp ] ), [ ( Set.reps 40 Exercises.doubleUnder, [ Set.reps 40 Exercises.sitUp ] ) ] )
+                    }
+                    |> Attempt.start Exercises.all { option = \_ -> Nothing, change = choose Exercises.doubleUnder (SubstituteWith 2 Exercises.singleUnder) }
+                    |> Attempt.overview
+                    |> Expect.equal
+                        (EveryRound
+                            [ { amount = "100-80", load = Nothing, note = Nothing, options = ( Exercises.singleUnder, [] ), insteadOf = Just Exercises.doubleUnder }
+                            , { amount = "50-40", load = Nothing, note = Nothing, options = ( Exercises.sitUp, [] ), insteadOf = Nothing }
+                            ]
+                        )
         , Test.test "a scaling is noted beside the exercise" <|
             \() ->
                 Attempt.start Exercises.all { option = \_ -> Nothing, change = choose Exercises.cleanAndJerk (Scale "lighter") } block21

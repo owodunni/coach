@@ -1,4 +1,4 @@
-module UI.Button exposing (close, disabled, externalLink, icon, iconWithCount, link, primary, quiet, quietLink, secondary, secondaryIcon, secondaryIconLink)
+module UI.Button exposing (close, disabled, externalLink, icon, iconWithCount, link, primary, quiet, quietFor, quietLink, secondary, secondaryIcon, secondaryIconLink)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -19,12 +19,25 @@ secondary =
 {-| A small one that stands back, beside a title or a text.
 -}
 quiet : { label : String, onPress : msg } -> Html msg
-quiet { label, onPress } =
+quiet =
+    quietWith []
+
+
+{-| One of several that say the same, so that a screen reader needs to hear what it is for.
+-}
+quietFor : { label : String, for : String, onPress : msg } -> Html msg
+quietFor { label, for, onPress } =
+    quietWith [ Attr.attribute "aria-label" (label ++ " " ++ for) ] { label = label, onPress = onPress }
+
+
+quietWith : List (Html.Attribute msg) -> { label : String, onPress : msg } -> Html msg
+quietWith attributes { label, onPress } =
     Html.button
-        [ Attr.type_ "button"
-        , Attr.class "min-h-11 min-w-11 shrink-0 cursor-pointer rounded-button px-2 text-button text-accent"
-        , Events.onClick onPress
-        ]
+        (Attr.type_ "button"
+            :: Attr.class "min-h-11 min-w-11 shrink-0 cursor-pointer rounded-button px-2 text-button text-accent"
+            :: Events.onClick onPress
+            :: attributes
+        )
         [ Html.text label ]
 
 

@@ -53,6 +53,27 @@ test("scales a block and ends with its score", async ({ page }) => {
   await expect(page.getByText("Completed, Scaled")).toBeVisible();
 });
 
+test("swaps an exercise on its page, and back on the page of the easier one", async ({
+  page,
+}) => {
+  await page.goto("/workouts/bar-and-rope");
+  const prescribed = page.getByRole("link", { name: "Double-unders" });
+  await prescribed.scrollIntoViewIfNeeded();
+  await prescribed.click();
+  await page.getByRole("button", { name: "Choose Single-unders (2×)" }).click();
+  await page.getByRole("button", { name: "Back" }).click();
+  const swapped = page.getByRole("link", { name: /Single-unders.*instead of/ });
+  await expect(swapped).toBeInViewport({ ratio: 1 });
+  await swapped.click();
+  await page.getByRole("button", { name: "Undo Single-unders (2×)" }).click();
+  await page.goBack();
+  await expect(prescribed).toBeInViewport({ ratio: 1 });
+  await page.getByRole("link", { name: "Today" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Workout of the day" }),
+  ).toBeInViewport({ ratio: 1 });
+});
+
 test("closes the changes when you leave the screen", async ({ page }) => {
   await page.goto("/workouts/cindy");
   await openChanges(page);

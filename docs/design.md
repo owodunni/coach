@@ -7,7 +7,7 @@ place, and later give iOS its own look. Views say what a thing is, not how it lo
 
 1. **Use a function from `UI/`** if one fits:
    - `Button`: `primary` for the one thing to do next, `secondary` for the running clock, notices and questions,
-     `secondaryIcon` for one beside a button or a field, `quiet` for a small one beside a
+     `secondaryIcon` for one beside a button or a field, `quiet` (or `quietFor`, one of several that say the same) for a small one beside a
      title or a text, `close`, `icon`, `iconWithCount`, `disabled`, and `link`,
      `secondaryIconLink`, `quietLink` or `externalLink` for a link that looks like a button.
      `DeleteQuestion` asks before something is deleted, and `SaveButton` says why something
@@ -17,10 +17,12 @@ place, and later give iOS its own look. Views say what a thing is, not how it lo
      itself, `section`, `sectionUnlessEmpty`, `card` and `message`. `Main` puts the way
      back or the filters, and the gear, beside the title. `sectionWithAction` has a small
      button beside the title of a section.
-   - `RowList`: rows that link somewhere, together in one card. `shortLink` is for a long
+   - `RowList`: rows that link somewhere, together in one card. `withButton` puts a button
+     beside a row. `shortLink` is for a long
      list: one line for each text, and a tag at the end. `amountLinks`, and
      `amountLinksInCard` below the title of a card, put the amount of each in a badge, all
-     as wide as the widest. `card` is a row that is a card of its own, highlighted when it is
+     as wide as the widest; each can end in an icon to tap instead of the arrow. `card` is a
+     row that is a card of its own, highlighted when it is
      done. `view` takes any rows, such as a `fact`: a name and its value.
      `numbered` is for steps, and `labelled` for lines that start with a label
    - `Sheet`: what comes up from the bottom, over the screen, and goes when you swipe it
@@ -98,7 +100,7 @@ Fills tell things apart, not borders: a card is raised from the surface, and a c
 its card. Lines only go between the rows of a card, with `separated`.
 
 Lines and links work the same way: `separated`, `link-word`, `link-action` and
-`tab-chosen`. `amount-rows` and `amount-row` line up the columns of a list of amounts.
+`tab-chosen`. `amount-rows`, `amount-row` and `amount-row-link` line up the columns of a list of amounts.
 
 Each has its own values, such as `--card-border` and `--bar-fill`. They give no class.
 They start out from the roles: `--color-raised` changes cards, bars and controls

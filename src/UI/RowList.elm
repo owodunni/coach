@@ -1,7 +1,8 @@
-module UI.RowList exposing (amountLinks, amountLinksInCard, card, doneTag, fact, labelled, link, links, numbered, shortLink, view)
+module UI.RowList exposing (AmountLink, amountLinks, amountLinksInCard, card, doneTag, fact, labelled, link, links, numbered, shortLink, view, withButton)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
+import UI.Button as Button
 import UI.Icon as Icon
 
 
@@ -93,32 +94,58 @@ view rows =
         (List.map (\row -> Html.li [] [ row ]) rows)
 
 
+withButton : Html msg -> Html msg -> Html msg
+withButton button row =
+    Html.div [ Attr.class "flex items-center gap-1 pr-2" ]
+        [ Html.div [ Attr.class "min-w-0 flex-1" ] [ row ], button ]
+
+
+{-| The action is an icon to tap, in the place of the arrow.
+-}
+type alias AmountLink msg =
+    { amount : String
+    , name : String
+    , detail : String
+    , href : String
+    , action : Maybe { label : String, icon : Html msg, onPress : msg }
+    }
+
+
 {-| Every amount is as wide as the widest, so that the names line up.
 -}
-amountLinks : List { amount : String, name : String, detail : String, href : String } -> Html msg
+amountLinks : List (AmountLink msg) -> Html msg
 amountLinks =
     viewAmountLinks (Attr.class "material-card rounded-card")
 
 
 {-| For inside a card: the amounts line up with its title.
 -}
-amountLinksInCard : List { amount : String, name : String, detail : String, href : String } -> Html msg
+amountLinksInCard : List (AmountLink msg) -> Html msg
 amountLinksInCard =
     viewAmountLinks (Attr.class "-mx-2")
 
 
-viewAmountLinks : Html.Attribute msg -> List { amount : String, name : String, detail : String, href : String } -> Html msg
+viewAmountLinks : Html.Attribute msg -> List (AmountLink msg) -> Html msg
 viewAmountLinks place rows =
     Html.ul [ Attr.class "amount-rows separated", place ]
         (List.map
-            (\{ amount, name, detail, href } ->
-                Html.li [ Attr.class "amount-row" ]
-                    [ Html.a [ Attr.href href, Attr.class "amount-row min-h-12 items-center px-2 py-1.5" ]
-                        [ viewAmount amount
-                        , viewName name detail
-                        , viewForward
-                        ]
-                    ]
+            (\{ amount, name, detail, href, action } ->
+                Html.li [ Attr.class "amount-row items-center" ]
+                    (case action of
+                        Just button ->
+                            [ Html.a [ Attr.href href, Attr.class "amount-row-link min-h-12 items-center py-1.5 pl-2" ]
+                                [ viewAmount amount, viewName name detail ]
+                            , Button.icon button
+                            ]
+
+                        Nothing ->
+                            [ Html.a [ Attr.href href, Attr.class "amount-row min-h-12 items-center px-2 py-1.5" ]
+                                [ viewAmount amount
+                                , viewName name detail
+                                , Html.span [ Attr.class "flex justify-end" ] [ viewForward ]
+                                ]
+                            ]
+                    )
             )
             rows
         )

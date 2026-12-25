@@ -27,7 +27,9 @@ The clock has no tabs.
   are done. Below it is the history: the workout of each day before, by date, with those you did
   highlighted. The filter does not change it. A day on which you did not open the app is not there.
 - **Workout**, the briefing: every block with its format, what that means, and its
-  sets, each linking to its exercise. A rep scheme is written once, as 21-15-9. The
+  sets, each linking to its exercise, where you can choose a change too. An exercise that you
+  changed says what it is done instead of, and has an icon to change it back; so does the
+  page of the exercise that took its place. A rep scheme is written once, as 21-15-9. The
   bottom of the screen says whether you do it Rx, opens a sheet to choose a scaling or
   a substitute, and starts the workout. With several blocks, it counts those you scaled.
 - **Clock**, full screen, one block at a time: ten seconds to get ready, then the

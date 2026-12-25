@@ -57,6 +57,12 @@ mistake that nobody can have used yet, with a key that may: `DELETE` the same ad
   Add the second exercise first without it, because each must be there before the other names it.
 - Skills cannot go around: an app leaves out exercises that need each other.
 
+## Videos
+
+- Give an exercise a `video` that shows that exercise, and not one like it. Look up its title and channel first:
+  `curl -s 'https://www.youtube.com/oembed?format=json&url=https://youtu.be/<id>'`. A 401 means that it cannot play in the app.
+- `PUT` replaces the whole exercise, so send the video it already has along with it.
+
 ## Import a board
 
 - Ask whether the box agrees that its workout is published. If not, stop: the user can

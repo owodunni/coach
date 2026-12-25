@@ -2,6 +2,7 @@ module Exercises.Library exposing (airSquat, all, boxJump, burpee, cleanAndJerk,
 
 import Exercises.EquipmentLibrary as Equipment
 import Exercises.Exercise exposing (Exercise, Skill(..), Substitute(..))
+import Exercises.Video as Video
 
 
 all : List Exercise
@@ -48,6 +49,7 @@ airSquat =
     , skills = []
     , scalings = []
     , substitutes = []
+    , video = Video.fromId "rMvwVtlqjTE"
     }
 
 
@@ -65,6 +67,7 @@ pushUp =
     , skills = []
     , scalings = [ "on your knees" ]
     , substitutes = []
+    , video = Video.fromId "0pkjOk0EiAk"
     }
 
 
@@ -82,6 +85,7 @@ burpee =
     , skills = []
     , scalings = []
     , substitutes = []
+    , video = Video.fromId "auBLPXO8Fww"
     }
 
 
@@ -99,6 +103,7 @@ sitUp =
     , skills = []
     , scalings = []
     , substitutes = []
+    , video = Video.fromId "VIZX2Ru9qU8"
     }
 
 
@@ -116,6 +121,7 @@ lunge =
     , skills = []
     , scalings = []
     , substitutes = []
+    , video = Video.fromId "DlhojghkaQ0"
     }
 
 
@@ -133,6 +139,7 @@ mountainClimber =
     , skills = []
     , scalings = []
     , substitutes = []
+    , video = Nothing
     }
 
 
@@ -150,6 +157,7 @@ plank =
     , skills = []
     , scalings = []
     , substitutes = []
+    , video = Nothing
     }
 
 
@@ -167,6 +175,7 @@ jumpingJack =
     , skills = []
     , scalings = []
     , substitutes = []
+    , video = Nothing
     }
 
 
@@ -184,6 +193,7 @@ run =
     , skills = []
     , scalings = []
     , substitutes = []
+    , video = Nothing
     }
 
 
@@ -201,6 +211,7 @@ pullUp =
     , skills = [ Skill scapPullUp ]
     , scalings = [ "with a band to stand in", "jumping up and lowering slowly" ]
     , substitutes = []
+    , video = Video.fromId "HRV5YKKaeVw"
     }
 
 
@@ -218,6 +229,7 @@ toesToBar =
     , skills = [ Skill hangingKneeRaise ]
     , scalings = [ "only knees to chest" ]
     , substitutes = [ Substitute 1 sitUp.id ]
+    , video = Video.fromId "xX9Hzi7Onnw"
     }
 
 
@@ -235,6 +247,7 @@ doubleUnder =
     , skills = [ Skill singleUnder ]
     , scalings = []
     , substitutes = [ Substitute 2 singleUnder.id, Substitute 1 jumpingJack.id ]
+    , video = Video.fromId "82jNjDS19lg"
     }
 
 
@@ -252,6 +265,7 @@ boxJump =
     , skills = []
     , scalings = []
     , substitutes = [ Substitute 1 boxStepUp.id ]
+    , video = Video.fromId "NBY9-kTuHEk"
     }
 
 
@@ -269,6 +283,7 @@ kettlebellSwing =
     , skills = [ Skill hipHinge ]
     , scalings = []
     , substitutes = []
+    , video = Nothing
     }
 
 
@@ -286,6 +301,7 @@ gobletSquat =
     , skills = []
     , scalings = []
     , substitutes = [ Substitute 1 airSquat.id ]
+    , video = Nothing
     }
 
 
@@ -303,6 +319,7 @@ dumbbellSnatch =
     , skills = []
     , scalings = []
     , substitutes = []
+    , video = Nothing
     }
 
 
@@ -320,6 +337,7 @@ devilsPress =
     , skills = []
     , scalings = []
     , substitutes = [ Substitute 1 burpee.id ]
+    , video = Nothing
     }
 
 
@@ -337,6 +355,7 @@ deadlift =
     , skills = [ Skill hipHinge ]
     , scalings = []
     , substitutes = []
+    , video = Video.fromId "1ZXobu7JvvE"
     }
 
 
@@ -354,6 +373,7 @@ thruster =
     , skills = [ Skill airSquat ]
     , scalings = []
     , substitutes = []
+    , video = Video.fromId "L219ltL15zk"
     }
 
 
@@ -371,6 +391,7 @@ cleanAndJerk =
     , skills = [ Skill hipHinge ]
     , scalings = []
     , substitutes = [ Substitute 1 dumbbellSnatch.id ]
+    , video = Video.fromId "PjY1rH4_MOA"
     }
 
 
@@ -388,6 +409,7 @@ hipHinge =
     , skills = []
     , scalings = []
     , substitutes = []
+    , video = Nothing
     }
 
 
@@ -405,6 +427,7 @@ scapPullUp =
     , skills = []
     , scalings = []
     , substitutes = []
+    , video = Nothing
     }
 
 
@@ -422,6 +445,7 @@ hangingKneeRaise =
     , skills = []
     , scalings = []
     , substitutes = []
+    , video = Nothing
     }
 
 
@@ -439,6 +463,7 @@ singleUnder =
     , skills = []
     , scalings = []
     , substitutes = []
+    , video = Video.fromId "hCuXYrTOMxI"
     }
 
 
@@ -456,4 +481,5 @@ boxStepUp =
     , skills = []
     , scalings = []
     , substitutes = []
+    , video = Video.fromId "5qjqDHOUh-A"
     }

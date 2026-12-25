@@ -55,7 +55,7 @@ init exercise =
 -}
 blank : Exercise
 blank =
-    { id = "new", name = "", equipment = [], summary = "", steps = [], skills = [], scalings = [], substitutes = [] }
+    { id = "new", name = "", equipment = [], summary = "", steps = [], skills = [], scalings = [], substitutes = [], video = Nothing }
 
 
 update : Msg -> Model -> ( Model, Effect )

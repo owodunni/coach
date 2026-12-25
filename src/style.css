@@ -671,6 +671,10 @@
   }
 }
 
+@utility video-player {
+  aspect-ratio: 16 / 9;
+}
+
 /* Stays at the bottom, and the screen scrolls behind it. */
 @utility screen-actions {
   position: sticky;

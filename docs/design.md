@@ -124,7 +124,7 @@ and beside the side panel.
 
 Lines and links work the same way: `separated`, `link-word`, `link-action` and
 `tab-chosen`. A word that links to the wiki is only italic, so that it does not distract from the text,
-and a title that does looks like any other. `amount-rows`, `amount-row` and `amount-row-link` line up the columns of a list of amounts.
+and a title that does looks like any other. `amount-rows`, `amount-row` and `amount-row-link` line up the columns of a list of amounts. `video-player` gives a video its shape.
 
 Each has its own values, such as `--card-border` and `--bar-fill`. They give no class.
 They start out from the roles: `--color-raised` changes cards, bars and controls

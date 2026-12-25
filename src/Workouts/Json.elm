@@ -101,9 +101,9 @@ encodeSet { target, load, options, note } =
     in
     Encode.object
         ([ ( "target", encodeTarget target )
-         , ( "load", encodeMaybe encodeLoad load )
+         , ( "load", Exercises.Json.encodeMaybe encodeLoad load )
          , ( "exercise", Encode.string first.id )
-         , ( "note", encodeMaybe Encode.string note )
+         , ( "note", Exercises.Json.encodeMaybe Encode.string note )
          ]
             ++ (if List.isEmpty others then
                     []
@@ -159,11 +159,6 @@ encodeLoad load =
 encodeVariant : String -> List ( String, Value ) -> Value
 encodeVariant variant fields =
     Encode.object (( "type", Encode.string variant ) :: fields)
-
-
-encodeMaybe : (a -> Value) -> Maybe a -> Value
-encodeMaybe encodeItem =
-    Maybe.map encodeItem >> Maybe.withDefault Encode.null
 
 
 encodeNonEmpty : (a -> Value) -> NonEmpty a -> Value

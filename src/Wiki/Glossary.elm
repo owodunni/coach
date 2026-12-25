@@ -192,7 +192,7 @@ exercise =
     Word.define
         { title = "Exercise"
         , summary = "Something you can learn to do, such as a thruster."
-        , details = [ "Its page shows how to do it, the skills that prepare for it, its scalings and substitutes, and the workouts with it." ]
+        , details = [ "Its page shows how to do it, with a video if there is one, the skills that prepare for it, its scalings and substitutes, and the workouts with it." ]
         }
 
 

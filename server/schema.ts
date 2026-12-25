@@ -46,6 +46,8 @@ export const exercises = sqliteTable("exercises", {
     .$type<Record<string, number>>()
     .notNull()
     .default({}),
+  /** The id of a video on YouTube. */
+  video: text("video"),
 });
 
 export const blocks = sqliteTable("blocks", {

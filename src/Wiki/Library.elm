@@ -207,6 +207,7 @@ theExercise =
             |> field .skills (anyNumber (one Glossary.skill))
             |> field .scalings (anyNumber (one Glossary.scaling))
             |> field .substitutes (anyNumber (one Glossary.substitute))
+            |> field .video (optional (called "Video"))
             |> endRecord
         )
     , Article.about Glossary.equipment

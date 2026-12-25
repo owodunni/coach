@@ -3,6 +3,7 @@ module Library.OwnTest exposing (suite)
 import Exercises.EquipmentLibrary as Equipment
 import Exercises.Exercise exposing (Exercise, Skill(..))
 import Exercises.Library as Exercises
+import Exercises.Video as Video
 import Expect
 import Fuzz
 import Fuzzers
@@ -131,4 +132,5 @@ ownExercise =
     , skills = [ Skill Exercises.airSquat ]
     , scalings = [ "not as low" ]
     , substitutes = []
+    , video = Video.fromId "MiwAOXgZ8Qs"
     }

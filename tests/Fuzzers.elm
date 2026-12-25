@@ -134,7 +134,7 @@ exercise =
     Fuzz.listOfLengthBetween 0 2 (Fuzz.oneOfValues Equipment.all)
         |> Fuzz.map
             (\equipment ->
-                { id = "test", name = "Tests", equipment = equipment, summary = "", steps = [], skills = [], scalings = [], substitutes = [] }
+                { id = "test", name = "Tests", equipment = equipment, summary = "", steps = [], skills = [], scalings = [], substitutes = [], video = Nothing }
             )
 
 

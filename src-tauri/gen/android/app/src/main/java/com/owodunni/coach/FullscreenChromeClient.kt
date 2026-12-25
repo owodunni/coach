@@ -55,7 +55,8 @@ class FullscreenChromeClient(
         ViewGroup.LayoutParams.MATCH_PARENT,
       ),
     )
-    activity.onBackPressedDispatcher.addCallback(onBack)
+    // With the activity, or Tauri's own callback comes first once you leave the app and return.
+    activity.onBackPressedDispatcher.addCallback(activity, onBack)
     systemBars.systemBarsBehavior =
       WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
     systemBars.hide(WindowInsetsCompat.Type.systemBars())

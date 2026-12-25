@@ -219,6 +219,35 @@ test("keeps the workouts of the days before, and highlights those you did", asyn
   await expect(before.getByRole("link", { name: first })).toBeVisible();
 });
 
+test("a composed workout is still there the day after, also after a reload", async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date("2026-01-01T12:00:00") });
+  await page.goto("/");
+  await openFilters(page);
+  await page.getByRole("button", { name: "45+ min" }).click();
+  await page.getByRole("button", { name: /^Show/ }).click();
+  const workout = page.getByRole("main").getByRole("heading", { level: 2 });
+  await expect(async () => {
+    await page.getByRole("button", { name: "Another workout" }).click();
+    await expect(workout).toHaveText("Slow push-ups and Out and back", {
+      timeout: 100,
+    });
+  }).toPass();
+
+  await page.clock.setSystemTime(new Date("2026-01-02T12:00:00"));
+  await page.goto("/");
+  await page
+    .locator("main > section")
+    .filter({ hasText: "Yesterday" })
+    .getByRole("link", { name: /^Slow push-ups and Out and back/ })
+    .click();
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "Slow push-ups and Out and back" }),
+  ).toBeVisible();
+});
+
 testAccessibility("today", async (page) => {
   await page.addInitScript(() => {
     localStorage.setItem(

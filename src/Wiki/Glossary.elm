@@ -471,7 +471,7 @@ library =
     Word.define
         { title = "Library"
         , summary = "All that everyone gets: workouts, blocks, exercises, equipment and words."
-        , details = [ "The app comes with a copy, and gets what is new by itself. The Library screen lists the exercises and the words, so that you can look one up. The workouts have a screen of their own, and the workout of the day is picked from them and from your own. The wiki explains the words." ]
+        , details = [ "The app comes with a copy, and gets what is new by itself. The Library screen lists the exercises and the words, so that you can look one up. The workouts have a screen of their own, and the workout of the day is picked from them, from your own and from composed ones. The wiki explains the words." ]
         }
 
 
@@ -489,7 +489,7 @@ composedWorkout =
     Word.define
         { title = "Composed workout"
         , summary = "A new workout that the app puts together from blocks."
-        , details = [ "Every block fits your filter. It starts from a main block, and adds a warm-up and the pairings that there is time for.", "For variety, or when you lack the equipment, a metcon can come with a substitute, as in “Annie with single-unders”. The substitute is then part of the prescription: do it as written, and it is Rx. A skill block for the exercise it replaces makes way for one that practises the substitute, if there is one.", "Save the workout as your own to keep it." ]
+        , details = [ "Every block fits your filter. It starts from a main block, and adds a warm-up and the pairings that there is time for.", "For variety, or when you lack the equipment, a metcon can come with a substitute, as in “Annie with single-unders”. The substitute is then part of the prescription: do it as written, and it is Rx. A skill block for the exercise it replaces makes way for one that practises the substitute, if there is one.", "The workout of the day can be one. You can also have one composed when you make a workout, and save it as your own to keep it." ]
         }
 
 
@@ -507,7 +507,7 @@ workoutOfTheDay =
     Word.define
         { title = "Workout of the day"
         , summary = "The one workout the app picks for today."
-        , details = [ "It comes from the library or is an own workout, and it fits your filter. The same filter and favourites give the same workout all day. Ask for another, and you get the next that fits. The history has those of the days before." ]
+        , details = [ "It comes from the library, is an own workout or is a composed workout, and it fits your filter. The same filter and favourites give the same workout all day. Ask for another, and you get the next that fits. The history has those of the days before." ]
         }
 
 

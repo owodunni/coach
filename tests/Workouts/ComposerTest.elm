@@ -1,5 +1,6 @@
 module Workouts.ComposerTest exposing (suite)
 
+import Distinct
 import Exercises.EquipmentLibrary as Equipment
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Library as Exercises
@@ -20,17 +21,16 @@ import Workouts.Workout exposing (Workout)
 suite : Test
 suite =
     Test.describe "Workouts.Composer"
-        [ Test.fuzz3 Fuzz.int filter Fuzzers.blocks "composes only workouts that fit, and one for every main block that fits by itself" <|
+        [ Test.fuzz3 Fuzz.int filter Fuzzers.blocks "composes only workouts that fit, and has every main block that fits by itself in one" <|
             \number chosen blocks ->
                 Composer.compose number chosen (libraryWith blocks)
                     |> Expect.all
                         [ List.filter (Filter.matches chosen >> not) >> Expect.equal []
-                        , List.length
-                            >> Expect.atLeast
-                                (blocks
-                                    |> List.filter (\block -> Block.isMain block && Filter.matches chosen { id = "", name = "", blocks = ( block, [] ) })
-                                    |> List.length
-                                )
+                        , \composed ->
+                            blocks
+                                |> List.filter (\block -> Block.isMain block && Filter.matches chosen { id = "", name = "", blocks = ( block, [] ) })
+                                |> List.filter (\block -> not (List.any (.id >> String.split "_" >> List.any (String.split "~" >> List.head >> (==) (Just block.id))) composed))
+                                |> Expect.equal []
                         ]
         , Test.fuzz3 Fuzz.int filter Fuzzers.blocks "uses only pairings, apart from the warm-up, and no block twice" <|
             \number chosen blocks ->
@@ -38,6 +38,18 @@ suite =
                     |> List.map (.blocks >> NonEmpty.toList)
                     |> List.filter (\composed -> hasStranger composed || hasTwice composed)
                     |> Expect.equal []
+        , Test.fuzz3 Fuzz.int filter Fuzzers.blocks "finds each by its id again, and no two have the same" <|
+            \number chosen blocks ->
+                let
+                    composed : List Workout
+                    composed =
+                        Composer.compose number chosen (libraryWith blocks)
+                in
+                Expect.all
+                    [ \() -> composed |> List.map (\{ id } -> Composer.find id (libraryWith blocks)) |> Expect.equal (List.map Just composed)
+                    , \() -> composed |> Distinct.byId |> Expect.equal composed
+                    ]
+                    ()
         , Test.test "builds up to strength, and has the metcon last" <|
             \() ->
                 Composer.compose 0 { time = Nothing, equipment = List.map .id Equipment.all, company = Solo } (libraryWith Library.blocks)

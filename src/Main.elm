@@ -59,7 +59,6 @@ import Workouts.FilterSheet as FilterSheet
 import Workouts.Library
 import Workouts.ListPage as WorkoutList
 import Workouts.Page as Briefing
-import Workouts.WithSubstitutes as WithSubstitutes
 import Workouts.Workout as Workout exposing (Workout)
 
 
@@ -444,7 +443,7 @@ startDay date model =
         let
             choices : Choices
             choices =
-                Choices.forDay date model.collection.workouts
+                Choices.forDay date model.collection
         in
         ( { model | choices = Just choices }, Storage.saveChoices choices )
 
@@ -821,18 +820,9 @@ read once it is saved.
 -}
 withCollection : Collection -> Model -> Model
 withCollection collection model =
-    let
-        asItIsNow : Block -> Maybe Block
-        asItIsNow block =
-            if WithSubstitutes.has block then
-                Just block
-
-            else
-                Collection.findBlock block.id collection
-    in
     { model
         | collection = collection
-        , workoutEditor = model.workoutEditor |> Maybe.map (Tuple.mapSecond (\editor -> { editor | blocks = List.filterMap asItIsNow editor.blocks }))
+        , workoutEditor = model.workoutEditor |> Maybe.map (Tuple.mapSecond (\editor -> { editor | blocks = List.filterMap (\{ id } -> Collection.findBlock id collection) editor.blocks }))
     }
 
 
@@ -1268,8 +1258,20 @@ viewScreen model =
 
 
 workoutsForToday : Model -> List Workout
-workoutsForToday { choices, collection } =
-    choices |> Maybe.map (Choices.among (Collection.known collection).workouts) |> Maybe.withDefault []
+workoutsForToday { date, choices, collection, filterSheet } =
+    case ( date, choices ) of
+        ( Just day, Just chosen ) ->
+            let
+                known : Collection.Items
+                known =
+                    Collection.known collection
+            in
+            chosen
+                |> Choices.among { known | exercises = collection.exercises }
+                |> WorkoutOfTheDay.withComposed day filterSheet.filter
+
+        _ ->
+            []
 
 
 composedWorkouts : Model -> List Workout

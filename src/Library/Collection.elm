@@ -4,6 +4,8 @@ import Exercises.Equipment exposing (Equipment)
 import Exercises.Exercise as Exercise exposing (Exercise)
 import NonEmpty
 import Workouts.Block as Block exposing (Block)
+import Workouts.Composer as Composer
+import Workouts.WithSubstitutes as WithSubstitutes
 import Workouts.Workout as Workout exposing (Workout)
 
 
@@ -54,12 +56,19 @@ findExercise id =
 
 findBlock : String -> Collection -> Maybe Block
 findBlock id =
-    known >> .blocks >> find id
+    known >> WithSubstitutes.find id
 
 
+{-| Also one that the app composed.
+-}
 findWorkout : String -> Collection -> Maybe Workout
-findWorkout id =
-    known >> .workouts >> find id
+findWorkout id collection =
+    case find id (known collection).workouts of
+        Just workout ->
+            Just workout
+
+        Nothing ->
+            Composer.find id (known collection)
 
 
 find : String -> List { a | id : String } -> Maybe { a | id : String }

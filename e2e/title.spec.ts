@@ -1,6 +1,20 @@
 import { devices, expect, test } from "@playwright/test";
 
+interface Box {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
 const { userAgent, viewport } = devices["iPhone 15"];
+
+function middleOf(box: Box | null): { x: number; y: number } {
+  if (box === null) {
+    throw new Error("It is not on the screen.");
+  }
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
 
 for (const { platform, use, screens } of [
   {
@@ -11,7 +25,7 @@ for (const { platform, use, screens } of [
   {
     platform: "iOS",
     use: { userAgent, viewport },
-    screens: ["/blocks", "/wiki"],
+    screens: ["/workouts", "/blocks", "/wiki"],
   },
 ]) {
   test.describe(platform, () => {
@@ -22,17 +36,22 @@ for (const { platform, use, screens } of [
         page,
       }) => {
         await page.goto(screen);
-        const title = page.getByRole("heading", { level: 1 });
+        const title = page.getByRole("heading", { level: 1 }).locator("> span");
         const settings = page.getByRole("link", { name: "Settings" });
         await expect(title).toBeVisible();
-        const before = await settings.boundingBox();
+        const icon = await settings.boundingBox();
         const scrolled = await page.locator("#screen").evaluate((element) => {
           element.scrollTo(0, element.scrollHeight);
           return element.scrollTop;
         });
         expect(scrolled).toBeGreaterThan(400);
-        expect((await title.boundingBox())?.y).toBe(0);
-        expect(await settings.boundingBox()).toEqual(before);
+        expect(await settings.boundingBox()).toEqual(icon);
+        await expect
+          .poll(async () => {
+            const { x, y } = middleOf(await title.boundingBox());
+            return [Math.round(x), Math.round(y - middleOf(icon).y)];
+          })
+          .toEqual([195, 0]);
       });
     }
   });

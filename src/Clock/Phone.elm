@@ -1,8 +1,5 @@
 port module Clock.Phone exposing (pauses, resumes, show)
 
-{-| `Phone.tla` models the order of what goes both ways: change it with this.
--}
-
 import Clock.Notification exposing (Notification(..), Reading)
 import Clock.Sound as Sound
 import Clock.Timeline exposing (Phase(..))

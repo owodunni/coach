@@ -345,8 +345,7 @@ roundsDone model =
                 Format.fixedRoundCount (formatOf model) |> Maybe.withDefault 0
 
 
-{-| What the phone shows while the clock runs. Until the first tick nobody knows when the timeline began, so it
-stays what it was.
+{-| Until the first tick nobody knows when the timeline began, so it stays what it was.
 -}
 notification : Maybe Notification -> Model -> Maybe Notification
 notification before model =
@@ -370,15 +369,8 @@ notification before model =
 
         Paused ->
             currentSegment model
-                |> Maybe.map
-                    (\segment ->
-                        let
-                            standing : Reading
-                            standing =
-                                reading Time.millisToPosix segment model
-                        in
-                        Notification.Paused { standing | title = "Paused · " ++ standing.title }
-                    )
+                |> Maybe.map (\segment -> reading Time.millisToPosix segment model)
+                |> Maybe.map (\standing -> Notification.Paused { standing | title = "Paused · " ++ standing.title })
 
         Over ->
             Nothing

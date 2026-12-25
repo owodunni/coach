@@ -50,20 +50,6 @@ test("the clock goes on while you look around, and waits in a bar above the tabs
   await expect(bar).toBeHidden();
 });
 
-test("the bar has your score until you are done with it", async ({ page }) => {
-  await page.clock.install();
-  await page.goto("/workouts/cindy");
-  await startClock(page);
-  await page.goBack();
-  await skip(page, 1_300_000);
-  const bar = page.getByRole("region", { name: "Clock" });
-  await bar.getByRole("link", { name: "Well done!" }).click();
-  await page.getByLabel("Extra reps").fill("12");
-  await page.getByRole("button", { name: "Done" }).click();
-  await expect(page.getByRole("heading", { name: "Cindy" })).toBeVisible();
-  await expect(bar).toBeHidden();
-});
-
 test("the tabs show where you are", async ({ page }) => {
   await page.goto("/exercises/thruster");
   const tabs = page.getByRole("navigation");
@@ -253,11 +239,11 @@ test("keeps your score while you read about it in the wiki", async ({
   await page.getByLabel("Extra reps").fill("12");
   await page.getByRole("link", { name: "Rx" }).click();
   await expect(page.getByRole("heading", { name: "Rx" })).toBeVisible();
-  await page.goBack();
+  const bar = page.getByRole("region", { name: "Clock" });
+  await bar.getByRole("link", { name: "Well done!" }).click();
   await expect(page.getByText("1 round + 12, Rx")).toBeVisible();
   await expect(page.getByLabel("Extra reps")).toHaveValue("12");
   await page.getByRole("button", { name: "Done" }).click();
-  await expect(
-    page.getByRole("button", { name: "Start the clock" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Rx" })).toBeVisible();
+  await expect(bar).toBeHidden();
 });

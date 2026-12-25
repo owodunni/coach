@@ -23,9 +23,8 @@ import app.tauri.plugin.JSObject
 import kotlin.math.abs
 
 /**
- * Android slows the web app down when it is not on the screen, but not a service with a
- * notification. It only follows: a press goes to the web app first, and comes back as the clock to
- * show.
+ * Goes on while Android slows down the web app in the background. A press goes to the web app
+ * first, and comes back as the clock to show.
  */
 class ClockService : Service() {
   private val handler = Handler(Looper.getMainLooper())
@@ -71,7 +70,6 @@ class ClockService : Service() {
     playCuesUntil(now)
     val next = clock ?: return finish()
     shown = next
-    shownReading = null
     val endsAt = next.endsAt
     if (endsAt == null) {
       wakeLock.release()
@@ -105,6 +103,7 @@ class ClockService : Service() {
   /** Without the service, Android could silence the last cue halfway. */
   private fun finish() {
     shown = null
+    shownReading = null
     speaker.resumeMusic()
     handler.postDelayed({
       running = null
@@ -138,7 +137,7 @@ class ClockService : Service() {
         showTime(reading, isTicking)
       }
     }
-    return     NotificationCompat.Builder(this, CHANNEL)
+    return NotificationCompat.Builder(this, CHANNEL)
       .setSmallIcon(R.drawable.ic_clock)
       .setContentTitle(reading.title)
       .setContentText(reading.detail)
@@ -150,7 +149,6 @@ class ClockService : Service() {
       .setContentIntent(openApp())
       .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
       .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-      .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
       .setOngoing(true)
       .setOnlyAlertOnce(true)
       .setShowWhen(false)
@@ -208,7 +206,7 @@ class ClockService : Service() {
     }
 
     fun showAgain() {
-      running?.run { shownReading?.takeIf { shown != null }?.let(::show) }
+      running?.run { shownReading?.let(::show) }
     }
   }
 }

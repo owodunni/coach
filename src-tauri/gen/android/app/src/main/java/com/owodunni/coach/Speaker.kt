@@ -42,18 +42,11 @@ class Speaker(private val audio: AudioManager) {
     handler.postDelayed(restoreMusic, millis + BETWEEN_CUES_MILLIS)
   }
 
-  fun pauseMusic() {
-    handler.removeCallbacks(restoreMusic)
-    ask(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
-  }
+  fun pauseMusic() = ask(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
 
-  fun resumeMusic() {
-    if (focus == AudioManager.AUDIOFOCUS_GAIN_TRANSIENT) giveBack()
-  }
+  fun resumeMusic() = giveBack(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
 
-  private val restoreMusic = Runnable {
-    if (focus == AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK) giveBack()
-  }
+  private val restoreMusic = Runnable { giveBack(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK) }
 
   private fun ask(wanted: Int) {
     if (focus == wanted) return
@@ -61,7 +54,8 @@ class Speaker(private val audio: AudioManager) {
     if (answer == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) focus = wanted
   }
 
-  private fun giveBack() {
+  private fun giveBack(held: Int) {
+    if (focus != held) return
     focus = AudioManager.AUDIOFOCUS_NONE
     audio.abandonAudioFocus(listener)
   }

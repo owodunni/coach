@@ -11,6 +11,10 @@ off the list in the same change.
 problem each feature solves, and what it does on purpose. Update it in the same change, with the
 reasons from your conversation; it says how. Do not guess a reason.
 
+**Every change to a feature needs a product decision.** "Product decisions" in `docs/product.md` says what you
+must know before you build. When the use case is vague or unclear, or conflicts with a goal, push back and help to
+refine it: ask before you write code.
+
 ## Language
 
 We share one language for training: the same words in conversation, code, docs,

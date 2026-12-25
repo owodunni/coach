@@ -8,13 +8,11 @@
 declare const build: {
   /** Higher for a later build. */
   readonly number: number;
-  /** The hash of what is at each path. */
   readonly files: Readonly<Record<string, string>>;
 };
 declare const self: ServiceWorkerGlobalScope;
 
-const prefix = "build-";
-const cacheName = `${prefix}${String(build.number)}`;
+const cacheName = String(build.number);
 
 self.addEventListener("install", (event) => {
   event.waitUntil(download());
@@ -47,11 +45,7 @@ async function deleteOlderBuilds(): Promise<void> {
   const names = await caches.keys();
   await Promise.all(
     names
-      .filter(
-        (name) =>
-          name.startsWith(prefix) &&
-          Number(name.slice(prefix.length)) < build.number,
-      )
+      .filter((name) => Number(name) < build.number)
       .map((name) => caches.delete(name)),
   );
 }
@@ -72,7 +66,6 @@ function keptPath(request: Request): string | undefined {
 }
 
 async function answer(path: string, request: Request): Promise<Response> {
-  const kept = await caches.match(path, { cacheName, ignoreVary: true });
   // The browser may have cleared it.
-  return kept ?? fetch(request);
+  return (await caches.match(path, { cacheName })) ?? fetch(request);
 }

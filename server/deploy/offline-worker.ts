@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { hash } from "node:crypto";
 import type { Plugin } from "vite";
 
 const fileName = "offline-worker.js";
@@ -20,17 +20,18 @@ export function offlineWorker(): Plugin {
     generateBundle: {
       order: "post",
       handler(_options, output): void {
-        const worker = output[fileName];
+        const { [fileName]: worker, ...kept } = output;
         if (worker?.type !== "chunk") {
           throw new Error(`The build has no ${fileName}.`);
         }
         const files = Object.fromEntries(
-          Object.values(output)
-            .filter((file) => file !== worker)
-            .map((file) => [
+          Object.values(kept).map((file) => {
+            const content = file.type === "chunk" ? file.code : file.source;
+            return [
               addressOf(file.fileName),
-              integrityOf(file.type === "chunk" ? file.code : file.source),
-            ]),
+              `sha256-${hash("sha256", content, "base64")}`,
+            ];
+          }),
         );
         const build = JSON.stringify({ number: Date.now(), files });
         worker.code = `const build = ${build};\n${worker.code}`;
@@ -42,8 +43,4 @@ export function offlineWorker(): Plugin {
 /** Cloudflare redirects from index.html, and a page may not start from a redirect. */
 function addressOf(file: string): string {
   return file === "index.html" ? "/" : `/${file}`;
-}
-
-function integrityOf(content: string | Uint8Array): string {
-  return `sha256-${createHash("sha256").update(content).digest("base64")}`;
 }

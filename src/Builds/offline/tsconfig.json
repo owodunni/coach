@@ -11,6 +11,5 @@
     "types": []
   },
   "include": ["*.ts"],
-  "exclude": [],
-  "references": []
+  "exclude": []
 }

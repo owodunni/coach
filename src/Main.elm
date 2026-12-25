@@ -1259,19 +1259,8 @@ viewScreen model =
 
 workoutsForToday : Model -> List Workout
 workoutsForToday { date, choices, collection, filterSheet } =
-    case ( date, choices ) of
-        ( Just day, Just chosen ) ->
-            let
-                known : Collection.Items
-                known =
-                    Collection.known collection
-            in
-            chosen
-                |> Choices.among { known | exercises = collection.exercises }
-                |> WorkoutOfTheDay.withComposed day filterSheet.filter
-
-        _ ->
-            []
+    Maybe.map2 (\day -> Choices.among collection >> WorkoutOfTheDay.withComposed day filterSheet.filter) date choices
+        |> Maybe.withDefault []
 
 
 composedWorkouts : Model -> List Workout

@@ -1,22 +1,22 @@
 module Today.Choices exposing (Choices, among, decoder, encode, forDay, isFor)
 
-{-| The workouts that today's is picked from, and the blocks to compose more from. They are chosen once a day,
-so that what you make or download does not change what today's is.
+{-| What today's workout is picked and composed from. It is chosen once a day, so that what you make
+or download does not change today's.
 -}
 
+import ById
 import Date exposing (Date)
 import Json.Decode as Decode exposing (Decoder)
 import Json.Encode as Encode exposing (Value)
+import Library.Collection as Collection exposing (Collection)
 import Today.DateJson as DateJson
-import Workouts.Block exposing (Block)
-import Workouts.Workout exposing (Workout)
 
 
 type Choices
     = Choices { date : Date, workouts : List String, blocks : List String }
 
 
-forDay : Date -> { library | workouts : List Workout, blocks : List Block } -> Choices
+forDay : Date -> Collection -> Choices
 forDay date { workouts, blocks } =
     Choices { date = date, workouts = List.map .id workouts, blocks = List.map .id blocks }
 
@@ -26,14 +26,14 @@ isFor day (Choices { date }) =
     date == day
 
 
-among : { library | workouts : List Workout, blocks : List Block } -> Choices -> { library | workouts : List Workout, blocks : List Block }
-among library (Choices { workouts, blocks }) =
-    { library | workouts = pick workouts library.workouts, blocks = pick blocks library.blocks }
-
-
-pick : List String -> List { a | id : String } -> List { a | id : String }
-pick ids items =
-    ids |> List.filterMap (\id -> items |> List.filter (\item -> item.id == id) |> List.head)
+{-| Also what was retired later in the day.
+-}
+among : Collection -> Choices -> Collection
+among collection (Choices { workouts, blocks }) =
+    { collection
+        | workouts = List.filterMap (\id -> ById.find id (Collection.known collection).workouts) workouts
+        , blocks = List.filterMap (\id -> ById.find id (Collection.known collection).blocks) blocks
+    }
 
 
 encode : Choices -> Value

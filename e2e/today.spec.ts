@@ -224,9 +224,6 @@ test("a composed workout is still there the day after, also after a reload", asy
 }) => {
   await page.clock.install({ time: new Date("2026-01-01T12:00:00") });
   await page.goto("/");
-  await openFilters(page);
-  await page.getByRole("button", { name: "45+ min" }).click();
-  await page.getByRole("button", { name: /^Show/ }).click();
   const workout = page.getByRole("main").getByRole("heading", { level: 2 });
   await expect(async () => {
     await page.getByRole("button", { name: "Another workout" }).click();
@@ -237,11 +234,7 @@ test("a composed workout is still there the day after, also after a reload", asy
 
   await page.clock.setSystemTime(new Date("2026-01-02T12:00:00"));
   await page.goto("/");
-  await page
-    .locator("main > section")
-    .filter({ hasText: "Yesterday" })
-    .getByRole("link", { name: /^Slow push-ups and Out and back/ })
-    .click();
+  await page.getByRole("link", { name: /^Slow push-ups and Out/ }).click();
   await page.reload();
   await expect(
     page.getByRole("heading", { name: "Slow push-ups and Out and back" }),

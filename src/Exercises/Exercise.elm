@@ -1,5 +1,6 @@
 module Exercises.Exercise exposing (Exercise, Skill(..), Substitute(..), needs, skills, substituteName, substitutes)
 
+import ById
 import Exercises.Equipment exposing (Equipment)
 
 
@@ -34,12 +35,7 @@ substitutes : List Exercise -> Exercise -> List ( Float, Exercise )
 substitutes exercises exercise =
     exercise.substitutes
         |> List.filterMap
-            (\(Substitute timesAsMuch id) ->
-                exercises
-                    |> List.filter (\other -> other.id == id)
-                    |> List.head
-                    |> Maybe.map (Tuple.pair timesAsMuch)
-            )
+            (\(Substitute timesAsMuch id) -> ById.find id exercises |> Maybe.map (Tuple.pair timesAsMuch))
 
 
 substituteName : ( Float, Exercise ) -> String

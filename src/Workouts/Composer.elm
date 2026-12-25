@@ -3,6 +3,7 @@ module Workouts.Composer exposing (after, compose, find)
 {-| Puts new workouts together from the blocks, for a filter.
 -}
 
+import ById
 import Distinct
 import Exercises.Exercise exposing (Exercise)
 import Workouts.Block as Block exposing (Block, Kind(..), MainKind(..))
@@ -11,8 +12,8 @@ import Workouts.WithSubstitutes as WithSubstitutes
 import Workouts.Workout as Workout exposing (Workout)
 
 
-{-| One workout for every main block that fits, unless it stays too short. The number, such as
-the day, changes what comes with it, and which substitutes a metcon has.
+{-| One workout for every main block that fits, unless it stays too short. The number, such as the day,
+changes what comes with it, and which substitutes a metcon has.
 -}
 compose : Int -> Filter -> { library | exercises : List Exercise, blocks : List Block } -> List Workout
 compose number filter library =
@@ -98,7 +99,8 @@ pick number items =
     items |> List.drop (modBy (max 1 (List.length items)) number) |> List.head
 
 
-{-| Its id says which blocks it has, so that `find` can put it together again. It gets one of its own when it is saved.
+{-| Its id is what `find` puts it together from again. It starts with the separator, so that a workout of
+a single block does not have the id of one in the library.
 -}
 fromBlocks : List Block -> Maybe Workout
 fromBlocks blocks =
@@ -113,25 +115,15 @@ fromBlocks blocks =
             )
 
 
-{-| It needs neither the filter nor the day that it was composed for.
--}
 find : String -> { library | exercises : List Exercise, blocks : List Block } -> Maybe Workout
 find id library =
     String.split separator id
         |> List.filterMap (\blockId -> WithSubstitutes.find blockId library)
         |> fromBlocks
-        |> Maybe.andThen
-            (\found ->
-                if found.id == id then
-                    Just found
-
-                else
-                    Nothing
-            )
+        |> Maybe.andThen (List.singleton >> ById.find id)
 
 
-{-| It also comes first, so that a composed workout never has the id of another. The server allows it in no id,
-and leaves it as it is in an address, unlike a plus.
+{-| The server allows it in no id, and leaves it as it is in an address, unlike a plus.
 -}
 separator : String
 separator =

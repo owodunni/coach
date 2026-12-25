@@ -39,9 +39,9 @@ the app's wiki explains the words used here. Remove a task when it is done.
   shown. The server cannot know, as your own workouts are only on your phone.
 - **Show in the editor of a block which others name it as a pairing.** Its page shows
   them, but you can only remove those it names itself.
-- **More blocks and pairings.** Composed workouts, also those on Today, are only as good as these: there are
-  three skill blocks and two warm-ups. Most metcons have no skill block, and most partner metcons
-  are not paired with anything.
+- **More blocks and pairings.** Composed workouts are only as good as these: there are
+  three skill blocks and two warm-ups. Most metcons have no skill block, and most partner
+  metcons are not paired with anything.
 - **More substitutes.** The more of them, the more a composed metcon can vary. Strength
   blocks stay as they are, as a substitute has no load.
 - **Choose what to compose around**: strength, a skill, or an exercise you want to do.

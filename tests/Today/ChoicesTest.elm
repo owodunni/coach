@@ -5,10 +5,9 @@ import Expect
 import Fuzz
 import Fuzzers
 import Json.Decode as Decode
-import NonEmpty
+import Library.Collection exposing (Collection)
 import Test exposing (Test)
 import Today.Choices as Choices
-import Workouts.Block exposing (Block)
 import Workouts.Workout exposing (Workout)
 
 
@@ -17,14 +16,9 @@ suite =
     Test.describe "Today.Choices"
         [ Test.fuzz3 (Fuzz.intRange 1 800000) Fuzzers.workouts Fuzzers.workout "a workout that comes later does not change today's" <|
             \day workouts new ->
-                let
-                    library : { workouts : List Workout, blocks : List Block }
-                    library =
-                        libraryWith workouts
-                in
-                Choices.forDay (Date.fromRataDie day) library
-                    |> Choices.among { workouts = { new | id = "new" } :: workouts, blocks = NonEmpty.toList (NonEmpty.map (\block -> { block | id = "new" }) new.blocks) ++ library.blocks }
-                    |> Expect.equal library
+                Choices.forDay (Date.fromRataDie day) (libraryWith workouts)
+                    |> Choices.among (libraryWith ({ new | id = "new" } :: workouts))
+                    |> Expect.equal (libraryWith workouts)
         , Test.fuzz2 (Fuzz.intRange 1 800000) Fuzzers.workouts "they are the same after a restart, until the day is over" <|
             \day workouts ->
                 Choices.forDay (Date.fromRataDie day) (libraryWith workouts)
@@ -38,6 +32,11 @@ suite =
         ]
 
 
-libraryWith : List Workout -> { workouts : List Workout, blocks : List Block }
+libraryWith : List Workout -> Collection
 libraryWith workouts =
-    { workouts = workouts, blocks = workouts |> List.concatMap (.blocks >> NonEmpty.toList) |> List.indexedMap (\index block -> { block | id = String.fromInt index }) }
+    { equipment = []
+    , exercises = []
+    , blocks = List.map (\{ id, blocks } -> blocks |> Tuple.first |> (\block -> { block | id = id })) workouts
+    , workouts = workouts
+    , retired = { equipment = [], exercises = [], blocks = [], workouts = [] }
+    }

@@ -1,4 +1,4 @@
-module Clock.Page exposing (Effect(..), Model, Msg(..), State, Subject, isTicking, notification, roundsDone, runBlocks, runTimer, update, view, viewBar)
+module Clock.Page exposing (Effect(..), Model, Msg(..), State, Subject, finishedWorkout, isTicking, notification, roundsDone, runBlocks, runTimer, update, view, viewBar)
 
 import Clock.Notification as Notification exposing (Notification, Reading)
 import Clock.Timeline as Timeline exposing (Cue(..), Phase(..), Segment, Timeline)
@@ -21,6 +21,7 @@ import Workouts.BlockResult as BlockResult exposing (BlockResult)
 import Workouts.Prescription as Prescription
 import Workouts.Score as Score exposing (Measure(..), Score(..))
 import Workouts.Set as Set
+import Workouts.Workout exposing (Workout)
 
 
 type alias Model =
@@ -35,7 +36,7 @@ type alias Model =
 
 type Subject
     = SetByHand Format
-    | Blocks { current : Attempt, later : List Attempt, results : List BlockResult }
+    | Blocks { workout : Workout, current : Attempt, later : List Attempt, results : List BlockResult }
 
 
 type State
@@ -71,14 +72,14 @@ runTimer format =
     init format (SetByHand format)
 
 
-runBlocks : NonEmpty Attempt -> Model
-runBlocks ( first, later ) =
-    runBlock first later []
+runBlocks : Workout -> NonEmpty Attempt -> Model
+runBlocks workout ( first, later ) =
+    runBlock workout first later []
 
 
-runBlock : Attempt -> List Attempt -> List BlockResult -> Model
-runBlock current later results =
-    init current.block.prescription.format (Blocks { current = current, later = later, results = results })
+runBlock : Workout -> Attempt -> List Attempt -> List BlockResult -> Model
+runBlock workout current later results =
+    init current.block.prescription.format (Blocks { workout = workout, current = current, later = later, results = results })
 
 
 init : Format -> Subject -> Model
@@ -116,6 +117,20 @@ isTicking model =
 
         Over ->
             False
+
+
+finishedWorkout : Model -> Maybe Workout
+finishedWorkout model =
+    case ( model.state, model.subject ) of
+        ( Over, Blocks { workout, later } ) ->
+            if List.isEmpty later then
+                Just workout
+
+            else
+                Nothing
+
+        _ ->
+            Nothing
 
 
 update : Msg -> Model -> ( Model, Effect )
@@ -186,10 +201,10 @@ pause model =
 nextBlock : Model -> Maybe { name : String, start : Model }
 nextBlock model =
     case ( isTicking model, model.subject ) of
-        ( False, Blocks { later } ) ->
+        ( False, Blocks { workout, later } ) ->
             case later of
                 next :: others ->
-                    Just { name = Block.kindName next.block.kind, start = runBlock next others (resultsSoFar model) }
+                    Just { name = Block.kindName next.block.kind, start = runBlock workout next others (resultsSoFar model) }
 
                 [] ->
                     Nothing

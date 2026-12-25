@@ -10,6 +10,7 @@ import Test.Html.Event as Event
 import Test.Html.Query as Query
 import Test.Html.Selector as Selector exposing (Selector)
 import Timer.Format exposing (Format(..))
+import Today.History as History
 import Today.Page as Page
 import Wiki.Links as Links
 import Workouts.Block exposing (Block, Company(..), Kind(..), MainKind(..))
@@ -80,5 +81,5 @@ airSquats =
 
 view : Maybe Filter -> List Workout -> Page.Model -> Query.Single Page.Msg
 view filter workouts model =
-    Page.view (Links.fromNames []) (Date.fromRataDie 1) { filter = filter, favourites = Favourites.none } workouts model
+    Page.view (Links.fromNames []) (Date.fromRataDie 1) { filter = filter, favourites = Favourites.none } { workouts = workouts, history = History.none, findWorkout = always Nothing } model
         |> Query.fromHtml

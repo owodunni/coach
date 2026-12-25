@@ -1,4 +1,4 @@
-module Wiki.Glossary exposing (amrap, athlete, attempt, block, box, briefing, cap, change, chipper, clock, company, composedWorkout, cue, emom, equipment, exercise, favourite, filter, forTime, format, intervals, kind, level, library, load, mainBlock, measure, metcon, note, option, ownWorkout, pairing, phase, prescription, rating, repScheme, rest, result, round, roundsWithRest, rx, scaled, scaling, score, set, skill, skillBlock, split, strength, substitute, target, timeline, timer, warmUp, wiki, workout, workoutOfTheDay)
+module Wiki.Glossary exposing (amrap, athlete, attempt, block, box, briefing, cap, change, chipper, clock, company, composedWorkout, cue, emom, equipment, exercise, favourite, filter, forTime, format, history, intervals, kind, level, library, load, mainBlock, measure, metcon, note, option, ownWorkout, pairing, phase, prescription, rating, repScheme, rest, result, round, roundsWithRest, rx, scaled, scaling, score, set, skill, skillBlock, split, strength, substitute, target, timeline, timer, warmUp, wiki, workout, workoutOfTheDay)
 
 import Clock.Timeline exposing (Cue, Phase, Timeline)
 import Exercises.Equipment exposing (Equipment)
@@ -507,7 +507,16 @@ workoutOfTheDay =
     Word.define
         { title = "Workout of the day"
         , summary = "The one workout the app picks for today."
-        , details = [ "It comes from the library or is an own workout, and it fits your filter. The same filter and favourites give the same workout all day. Ask for another, and you get the next that fits." ]
+        , details = [ "It comes from the library or is an own workout, and it fits your filter. The same filter and favourites give the same workout all day. Ask for another, and you get the next that fits. The history has those of the days before." ]
+        }
+
+
+history : Word Never
+history =
+    Word.define
+        { title = "History"
+        , summary = "The workout of the day on each day before, and the workouts you did."
+        , details = [ "It is below the workout of the day. Those you did stand out: a workout is done when the clock ends its last block. If you asked for another workout, the history has the last one you got. Changing your filter changes only today." ]
         }
 
 

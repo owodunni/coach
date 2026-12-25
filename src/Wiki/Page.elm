@@ -300,6 +300,7 @@ viewArticle contents { definition, parts, picture } =
 viewScreens : Introduction -> Definition -> Html msg
 viewScreens { withEveryKind } definition =
     [ ( Word.definition Glossary.workoutOfTheDay, "See today’s workout", Route.Today )
+    , ( Word.definition Glossary.history, "See your history", Route.Today )
     , ( Word.definition Glossary.filter, "Choose your filter", Route.Today )
     , ( Word.definition Glossary.workout, "See all workouts", Route.Workouts )
     , ( Word.definition Glossary.block, "See all blocks", Route.Blocks )

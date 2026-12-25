@@ -17,6 +17,7 @@ import Workouts.Attempt as Attempt exposing (Attempt, Change(..))
 import Workouts.Block as Block exposing (Kind(..), MainKind(..))
 import Workouts.Prescription as Prescription
 import Workouts.Set as Set exposing (Load(..), Set)
+import Workouts.Workout exposing (Workout)
 
 
 suite : Test
@@ -62,7 +63,7 @@ suite =
                         ]
         , Test.fuzz Fuzzers.attempt "shows what to do in the first round" <|
             \attempt ->
-                Page.runBlocks ( attempt, [] )
+                Page.runBlocks someWorkout ( attempt, [] )
                     |> shows (Prescription.roundRows 1 (Attempt.prescriptionToDo attempt) |> List.concatMap (\row -> [ Prescription.amountWithLoad row, Set.name row ]))
         , Test.test "shows only the reps of the round you are in" <|
             \() ->
@@ -73,7 +74,7 @@ suite =
                         ]
         , Test.fuzz2 Fuzzers.attempt (Fuzz.list Fuzzers.attempt) "goes on to the next block when one is over" <|
             \next later ->
-                Page.runBlocks ( twentyOneFifteenNine, next :: later )
+                Page.runBlocks someWorkout ( twentyOneFifteenNine, next :: later )
                     |> press (tickAt 0)
                     |> press (tickAt 9999)
                     |> Expect.all
@@ -82,18 +83,18 @@ suite =
                         ]
         , Test.fuzz Fuzzers.attempt "a block can be skipped, but only while paused" <|
             \next ->
-                Page.runBlocks ( twentyOneFifteenNine, [ next ] )
+                Page.runBlocks someWorkout ( twentyOneFifteenNine, [ next ] )
                     |> press (tickAt 0)
                     |> press (tickAt 20)
                     |> Expect.all
                         [ \running -> running |> press NextBlockPressed |> Expect.equal running
                         , press PausePressed
                             >> press NextBlockPressed
-                            >> Expect.equal (Page.runBlocks ( next, [] ))
+                            >> Expect.equal (Page.runBlocks someWorkout ( next, [] ))
                         ]
         , Test.test "ends with a score for every block, and whether it was Rx" <|
             \() ->
-                Page.runBlocks ( heavyDeadlifts, [ twentyOneFifteenNine ] )
+                Page.runBlocks someWorkout ( heavyDeadlifts, [ twentyOneFifteenNine ] )
                     |> press (tickAt 0)
                     |> press (tickAt 9999)
                     |> press (NumberTyped "102.5")
@@ -104,9 +105,19 @@ suite =
                     |> press (tickAt 9999)
                     |> press (NumberTyped "7")
                     |> shows [ "102.5 kg, Scaled", "Cap at 1 round + 7, Rx" ]
+        , Test.test "a workout is done when its last block is over, not before" <|
+            \() ->
+                Page.runBlocks someWorkout ( heavyDeadlifts, [ twentyOneFifteenNine ] )
+                    |> press (tickAt 0)
+                    |> press (tickAt 9999)
+                    |> Expect.all
+                        [ Page.finishedWorkout >> Expect.equal Nothing
+                        , press NextBlockPressed >> Page.finishedWorkout >> Expect.equal Nothing
+                        , press NextBlockPressed >> press (tickAt 0) >> press (tickAt 9999) >> Page.finishedWorkout >> Expect.equal (Just someWorkout)
+                        ]
         , Test.fuzz (Fuzz.oneOfValues [ Set.reps 5 Exercises.pullUp, Set.reps 5 Exercises.deadlift |> Set.lifting Heavy ]) "is not completed when the cap comes before the last round" <|
             \set ->
-                Page.runBlocks ( strengthWithRest set, [] )
+                Page.runBlocks someWorkout ( strengthWithRest set, [] )
                     |> press (tickAt 0)
                     |> press (tickAt 40)
                     |> press RoundDone
@@ -240,6 +251,11 @@ fran =
     ForTime { rounds = 3, capSeconds = 600 }
 
 
+someWorkout : Workout
+someWorkout =
+    { id = "test", name = "Test workout", blocks = ( twentyOneFifteenNine.block, [] ) }
+
+
 twentyOneFifteenNine : Attempt
 twentyOneFifteenNine =
     { block =
@@ -283,7 +299,7 @@ after seconds format =
 
 afterARound : Attempt -> Model
 afterARound attempt =
-    Page.runBlocks ( attempt, [] ) |> press (tickAt 0) |> press (tickAt 30) |> press RoundDone
+    Page.runBlocks someWorkout ( attempt, [] ) |> press (tickAt 0) |> press (tickAt 30) |> press RoundDone
 
 
 press : Msg -> Model -> Model

@@ -20,7 +20,8 @@ place, and later give iOS its own look. Views say what a thing is, not how it lo
    - `RowList`: rows that link somewhere, together in one card. `shortLink` is for a long
      list: one line for each text, and a tag at the end. `amountLinks`, and
      `amountLinksInCard` below the title of a card, put the amount of each in a badge, all
-     as wide as the widest. `view` takes any rows, such as a `fact`: a name and its value.
+     as wide as the widest. `card` is a row that is a card of its own, highlighted when it is
+     done. `view` takes any rows, such as a `fact`: a name and its value.
      `numbered` is for steps, and `labelled` for lines that start with a label
    - `Sheet`: what comes up from the bottom, over the screen, and goes when you swipe it
      down at least a quarter of its height. Long content scrolls between the title and the

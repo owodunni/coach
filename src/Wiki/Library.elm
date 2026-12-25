@@ -447,6 +447,7 @@ aroundTheWorkout =
             |> endRecord
         )
     , Article.idea Glossary.workoutOfTheDay
+    , Article.idea Glossary.history
     , Article.idea Glossary.composedWorkout
     , Article.idea Glossary.briefing
     , Article.idea Glossary.wiki

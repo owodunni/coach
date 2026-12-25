@@ -1,4 +1,4 @@
-module UI.RowList exposing (amountLinks, amountLinksInCard, fact, labelled, link, links, numbered, shortLink, view)
+module UI.RowList exposing (amountLinks, amountLinksInCard, card, doneTag, fact, labelled, link, links, numbered, shortLink, view)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -32,10 +32,44 @@ shortLink { title, detail, tag, href } =
         )
 
 
+card : { title : String, detail : String, isDone : Bool, href : Maybe String } -> Html msg
+card { title, detail, isDone, href } =
+    let
+        ( look, tag ) =
+            if isDone then
+                ( Attr.class "bg-accent-soft", [ doneTag ] )
+
+            else
+                ( Attr.class "material-card", [] )
+    in
+    Html.div [ Attr.class "rounded-card", look ]
+        [ case href of
+            Just address ->
+                viewLinkRow address [ viewName title detail ] tag
+
+            Nothing ->
+                Html.div [ rowPlace, Attr.class "pr-4" ] (viewTexts [ viewName title detail ] :: tag)
+        ]
+
+
+doneTag : Html msg
+doneTag =
+    Html.span [ Attr.class "flex shrink-0 items-center text-detail font-strong text-accent" ] [ Icon.check, Html.text "Done" ]
+
+
 viewLinkRow : String -> List (Html msg) -> List (Html msg) -> Html msg
 viewLinkRow href texts tag =
-    Html.a [ Attr.href href, Attr.class "flex min-h-14 items-center gap-2 py-2 pr-2 pl-4" ]
-        (Html.span [ Attr.class "flex min-w-0 flex-1 flex-col" ] texts :: tag ++ [ viewForward ])
+    Html.a [ Attr.href href, rowPlace, Attr.class "pr-2" ] (viewTexts texts :: tag ++ [ viewForward ])
+
+
+rowPlace : Html.Attribute msg
+rowPlace =
+    Attr.class "flex min-h-14 items-center gap-2 py-2 pl-4"
+
+
+viewTexts : List (Html msg) -> Html msg
+viewTexts =
+    Html.span [ Attr.class "flex min-w-0 flex-1 flex-col" ]
 
 
 viewForward : Html msg

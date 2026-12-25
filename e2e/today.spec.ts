@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { testAccessibility } from "./accessibility.ts";
-import { openFilters, unfoldGroup } from "./actions.ts";
+import { openFilters, startWorkout, unfoldGroup } from "./actions.ts";
+import { skip } from "./clockTime.ts";
 
 test("the filter decides which workout you get", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-01-01T12:00:00"));
@@ -179,7 +180,52 @@ test("closes when you swipe down on long content that is at its top, not when yo
   await expect(sheet).toBeHidden();
 });
 
+test("keeps the workouts of the days before, and highlights those you did", async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date("2026-01-01T12:00:00") });
+  await page.goto("/");
+  const workout = page.getByRole("main").getByRole("heading", { level: 2 });
+  const skipped = (await workout.textContent()) ?? "";
+  await page.getByRole("button", { name: "Another workout" }).click();
+  await expect(workout).not.toHaveText(skipped);
+  const first = (await workout.textContent()) ?? "";
+  await page.clock.setSystemTime(new Date("2026-01-02T12:00:00"));
+  await page.goto("/workouts/cindy");
+  await startWorkout(page);
+  await skip(page, 1_300_000);
+  await page.getByRole("button", { name: "Done" }).click();
+  await page.clock.setSystemTime(new Date("2026-01-03T12:00:00"));
+  await page.goto("/");
+
+  const days = page.locator("main > section");
+  const yesterday = days.filter({ hasText: "Yesterday" });
+  const before = days.filter({ hasText: "Thursday 1 January" });
+  await expect(
+    yesterday.getByRole("link", { name: /Cindy.*Done/ }),
+  ).toBeVisible();
+  await expect(before.getByRole("link", { name: first })).toBeVisible();
+  await expect(before).not.toContainText("Done");
+
+  await openFilters(page);
+  await page.getByRole("button", { name: "With a partner" }).click();
+  await page.getByRole("button", { name: /^Show/ }).click();
+  await expect(before.getByRole("link", { name: first })).toBeVisible();
+});
+
 testAccessibility("today", async (page) => {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "saved-history",
+      JSON.stringify([
+        {
+          date: "2025-12-31",
+          recommended: { id: "gone", name: "Gone" },
+          done: [{ id: "cindy", name: "Cindy" }],
+        },
+      ]),
+    );
+  });
   await page.goto("/");
 });
 

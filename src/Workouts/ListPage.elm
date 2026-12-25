@@ -69,7 +69,7 @@ view links equipment filter workouts model =
             found filter workouts model
     in
     Screen.view
-        (LinkedText.viewWord links (Word.definition Glossary.workout) "Workouts")
+        (LinkedText.viewTitle links (Word.definition Glossary.workout) "Workouts")
         [ Html.div [ Attr.class "flex gap-2" ]
             [ SearchField.view { label = "Search workouts and exercises", value = model.search, onInput = SearchTyped }
             , Button.secondaryIconLink { label = "New workout", icon = Icon.plus, href = Route.toHref Route.NewWorkout }

@@ -99,20 +99,20 @@ view links { title, usedBy, breaks } { exercises, blocks } { block, isAskingToDe
         (Html.text title)
         [ TextField.view { label = "Name", value = block.name, onInput = \name -> Changed { block | name = name } }
         , Choice.view
-            { title = LinkedText.viewWord links (Word.definition Glossary.kind) "Kind"
+            { title = LinkedText.viewTitle links (Word.definition Glossary.kind) "Kind"
             , options =
                 Block.kinds
                     |> List.map (\kind -> { label = Block.kindName kind, chosen = block.kind == kind, onPress = Changed { block | kind = kind } })
             }
         , Choice.view
-            { title = LinkedText.viewWord links (Word.definition Glossary.company) "Who it is for"
+            { title = LinkedText.viewTitle links (Word.definition Glossary.company) "Who it is for"
             , options =
                 [ ( "One person", Solo ), ( "Partners", WithPartner ) ]
                     |> List.map (\( label, company ) -> { label = label, chosen = block.company == company, onPress = Changed { block | company = company } })
             }
         , PrescriptionField.view links exercises (\prescription -> Changed { block | prescription = prescription }) block.prescription
         , Picker.view
-            { title = LinkedText.viewWord links (Word.definition Glossary.pairing) "Goes well with"
+            { title = LinkedText.viewTitle links (Word.definition Glossary.pairing) "Goes well with"
             , label = "Add a pairing"
             , onChange = \pairings -> Changed { block | pairings = pairings }
             }

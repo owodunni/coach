@@ -24,7 +24,7 @@ amrap =
 view : Links Route -> (Format -> msg) -> Format -> List (Html msg)
 view links onChange current =
     [ Choice.view
-        { title = LinkedText.viewWord links (Word.definition Glossary.format) "Format"
+        { title = LinkedText.viewTitle links (Word.definition Glossary.format) "Format"
         , options =
             [ amrap
             , ForTime { rounds = 1, capSeconds = 15 * 60 }
@@ -47,15 +47,15 @@ viewSettings links onChange format =
     let
         rounds : (Int -> msg) -> Int -> Html msg
         rounds =
-            stepper { label = "Rounds", shownLabel = LinkedText.viewWord links (Word.definition Glossary.round) "Rounds", step = 1, highest = 99, show = String.fromInt }
+            stepper { label = "Rounds", shownLabel = LinkedText.viewTitle links (Word.definition Glossary.round) "Rounds", step = 1, highest = 99, show = String.fromInt }
 
         rest : Int -> (Int -> msg) -> Int -> Html msg
         rest =
-            duration "Rest" (LinkedText.viewWord links (Word.definition Glossary.rest) "Rest")
+            duration "Rest" (LinkedText.viewTitle links (Word.definition Glossary.rest) "Rest")
 
         cap : (Int -> msg) -> Int -> Html msg
         cap =
-            duration "Time cap" (LinkedText.viewWord links (Word.definition Glossary.cap) "Time cap") 60
+            duration "Time cap" (LinkedText.viewTitle links (Word.definition Glossary.cap) "Time cap") 60
     in
     case format of
         ForTime settings ->

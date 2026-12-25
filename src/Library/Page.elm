@@ -46,7 +46,7 @@ update msg model =
 
 view : Contents -> List Exercises.Exercise -> Model -> Html Msg
 view contents exercises model =
-    Screen.view (LinkedText.viewWord (Contents.links contents) (Word.definition Glossary.library) "Library")
+    Screen.view (LinkedText.viewTitle (Contents.links contents) (Word.definition Glossary.library) "Library")
         [ Html.div [ Attr.class "flex gap-2" ]
             [ SearchField.view { label = "Search exercises and words", value = model.search, onInput = SearchTyped }
             , if model.onlyAbout == Just Word then

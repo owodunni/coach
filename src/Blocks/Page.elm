@@ -21,13 +21,13 @@ import Workouts.Workout as Workout exposing (Workout)
 
 viewList : Links Route -> List Block -> Html msg
 viewList links blocks =
-    Screen.view (LinkedText.viewWord links (Word.definition Glossary.block) "Blocks")
+    Screen.view (LinkedText.viewTitle links (Word.definition Glossary.block) "Blocks")
         (Block.kinds
             |> List.map
                 (\kind ->
                     blocks
                         |> List.filter (\block -> block.kind == kind)
-                        |> Screen.sectionUnlessEmpty (LinkedText.viewWord links (WordFor.kind kind) (Block.kindName kind)) (viewRows Block.describeWork)
+                        |> Screen.sectionUnlessEmpty (LinkedText.viewTitle links (WordFor.kind kind) (Block.kindName kind)) (viewRows Block.describeWork)
                 )
         )
 
@@ -48,8 +48,8 @@ viewBlock links { paired, workouts } block =
                 |> LinkedText.view links
             )
         , Screen.card [ BlockView.view links (Rounds.view (Rounds.toRows (.id >> Route.Exercise)) (Prescription.overview block.prescription)) block ]
-        , Screen.sectionUnlessEmpty (LinkedText.viewWord links (Word.definition Glossary.pairing) "Goes well with") (viewRows Block.describeWithNeeds) paired
-        , Screen.sectionUnlessEmpty (LinkedText.viewWord links (Word.definition Glossary.workout) "Workouts with this block") viewWorkouts workouts
+        , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.pairing) "Goes well with") (viewRows Block.describeWithNeeds) paired
+        , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.workout) "Workouts with this block") viewWorkouts workouts
         ]
 
 

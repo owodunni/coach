@@ -1,4 +1,4 @@
-module Wiki.LinkedText exposing (view, viewWord)
+module Wiki.LinkedText exposing (view, viewTitle, viewWord)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -17,20 +17,34 @@ view links text =
                         Html.text plain
 
                     Link mention route ->
-                        viewLink [] route mention
+                        viewLink [ Attr.class "link-word" ] route mention
             )
 
 
-{-| For a label that stands alone, whatever it says. The padding makes it easier to tap without
-moving anything.
+{-| For a word in a line of text, whatever it says.
 -}
 viewWord : Links Route -> Definition -> String -> Html msg
-viewWord links { title } shownAs =
+viewWord =
+    viewAlone [ Attr.class "link-word" ]
+
+
+{-| For the title of a screen or a section, or the label of a field. It looks like any other title, as
+the texts link the same words.
+-}
+viewTitle : Links Route -> Definition -> String -> Html msg
+viewTitle =
+    viewAlone []
+
+
+{-| The padding makes it easier to tap without moving anything.
+-}
+viewAlone : List (Html.Attribute msg) -> Links Route -> Definition -> String -> Html msg
+viewAlone attributes links { title } shownAs =
     Links.find title links
-        |> Maybe.map (\route -> viewLink [ Attr.class "py-3.5" ] route shownAs)
+        |> Maybe.map (\route -> viewLink (Attr.class "py-3.5" :: attributes) route shownAs)
         |> Maybe.withDefault (Html.text shownAs)
 
 
 viewLink : List (Html.Attribute msg) -> Route -> String -> Html msg
 viewLink attributes route text =
-    Html.a (Attr.href (Route.toHref route) :: Attr.class "link-word" :: attributes) [ Html.text text ]
+    Html.a (Attr.href (Route.toHref route) :: attributes) [ Html.text text ]

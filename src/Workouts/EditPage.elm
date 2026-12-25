@@ -148,7 +148,7 @@ view links { title, composed } allBlocks model =
         , viewBlocks links model (nextComposed composed model)
         , others
             |> List.filter (\other -> List.any (Block.arePaired other) model.blocks)
-            |> Screen.sectionUnlessEmpty (LinkedText.viewWord links (Word.definition Glossary.pairing) "Goes well with these")
+            |> Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.pairing) "Goes well with these")
                 (List.map (viewPairing model.blocks) >> RowList.view)
         , Screen.sectionWithAction (Html.text "Add a block")
             (Button.quietLink { label = "New block", href = Route.toHref Route.NewBlock })
@@ -178,7 +178,7 @@ viewBlocks links { blocks } next =
             else
                 ( "Compose another", List.indexedMap (viewBlock blocks) blocks |> RowList.view )
     in
-    Screen.sectionWithAction (LinkedText.viewWord links (Word.definition Glossary.block) "Blocks")
+    Screen.sectionWithAction (LinkedText.viewTitle links (Word.definition Glossary.block) "Blocks")
         (next |> Maybe.map (\workout -> Button.quiet { label = compose, onPress = Composed workout }) |> Maybe.withDefault (Html.text ""))
         content
 

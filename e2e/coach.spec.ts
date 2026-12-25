@@ -43,7 +43,7 @@ test("the clock goes on while you look around, and waits in a bar above the tabs
   await bar.getByRole("button", { name: "Resume" }).click();
 
   await bar.getByRole("link").click();
-  await expect(page.getByText("1 round done")).toBeVisible();
+  await expect(page.getByText("Round 2")).toBeVisible();
   await expect(bar).toBeHidden();
   await page.getByRole("button", { name: "Stop" }).click();
   await expect(page.getByRole("heading", { name: "Library" })).toBeVisible();

@@ -27,7 +27,7 @@ test("takes you through every block of a workout", async ({ page }) => {
   await page.getByRole("button", { name: "Next: Strength" }).click();
   await skip(page, 12_000);
   await expect(page.getByRole("heading", { name: "Work" })).toBeVisible();
-  await expect(page.getByText("5 rounds left")).toBeVisible();
+  await expect(page.getByText("Round 1 of 5")).toBeVisible();
 });
 
 test("scales a block and ends with its score", async ({ page }) => {

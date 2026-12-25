@@ -400,7 +400,7 @@ reading moment segment model =
     { from = moment model.elapsedMillis
     , phase = segment.phase
     , title = phaseName segment.phase
-    , detail = setsText segment model ++ [ roundsText model ] |> String.join " · "
+    , detail = setsText segment model ++ List.filterMap identity [ roundText segment model ] |> String.join " · "
     , zero = moment zero
     , countsDown = countsDown
     }
@@ -471,10 +471,13 @@ viewSegment segment model =
     screen
         { colours = phaseColours segment.phase
         , title = phaseName segment.phase
-        , detail = roundsText model
+        , detail = roundText segment model
         , seconds = secondsShown segment model
+        , cap = capText segment model
+        , name = nameOf model
+        , progress = Just (partOfTimePassed model)
         }
-        [ viewCurrentOrNextRound model
+        [ viewCurrentOrNextRound segment model
         , Html.div [ Attr.class "flex w-full flex-col gap-3" ]
             [ if canCountRound model then
                 Button.secondary
@@ -501,16 +504,29 @@ viewSegment segment model =
         ]
 
 
-viewCurrentOrNextRound : Model -> Html msg
-viewCurrentOrNextRound model =
+viewCurrentOrNextRound : Segment -> Model -> Html msg
+viewCurrentOrNextRound segment model =
     case currentOrNextRound model of
         [] ->
             Html.text ""
 
         rows ->
-            rows
-                |> List.map (\row -> { label = Html.text (Prescription.amountWithLoad row), content = [ Html.text (Set.name row) ] })
-                |> RowList.labelled
+            Html.div [ Attr.class "flex flex-col gap-1" ]
+                [ if segment.phase == Rest then
+                    Html.p [ Attr.class "text-lead" ] [ Html.text "Next" ]
+
+                  else
+                    Html.text ""
+                , rows
+                    |> List.map (\row -> { label = Html.text (Prescription.amountWithLoad row), content = [ Html.text (Set.name row) ] })
+                    |> RowList.labelled
+                        (if List.length rows < 5 then
+                            Attr.class "text-clock-sets"
+
+                         else
+                            Attr.class "text-clock-many-sets"
+                        )
+                ]
 
 
 currentOrNextRound : Model -> List Prescription.Row
@@ -530,6 +546,9 @@ viewOver links model =
         , title = overTitle model
         , detail = roundsOutOfTotal model
         , seconds = secondsSinceStart model
+        , cap = Nothing
+        , name = nameOf model
+        , progress = Nothing
         }
         [ viewMissingPartOfScore model
         , viewSplits links model.splits
@@ -608,7 +627,7 @@ viewResults links results =
                     , content = LinkedText.view links (BlockResult.describe result)
                     }
                 )
-            |> RowList.labelled
+            |> RowList.labelled (Attr.class "text-lead")
 
 
 viewNextBlock : ({ label : String, onPress : Msg } -> Html Msg) -> Model -> Html Msg
@@ -621,30 +640,61 @@ viewNextBlock button model =
             Html.text ""
 
 
-screen : { colours : Html.Attribute Msg, title : String, detail : String, seconds : Int } -> List (Html Msg) -> Html Msg
-screen { colours, title, detail, seconds } controls =
+type alias Screen =
+    { colours : Html.Attribute Msg
+    , name : String
+    , progress : Maybe Float
+    , title : String
+    , detail : Maybe String
+    , seconds : Int
+    , cap : Maybe String
+    }
+
+
+screen : Screen -> List (Html Msg) -> Html Msg
+screen { colours, name, progress, title, detail, seconds, cap } controls =
+    let
+        viewLine : Maybe String -> Html Msg
+        viewLine =
+            Maybe.map (\text -> Html.p [ Attr.class "text-center text-clock-rounds tabular-nums" ] [ Html.text text ]) >> Maybe.withDefault (Html.text "")
+    in
     Html.main_
-        [ Attr.class "fixed inset-0 overflow-y-auto safe-area"
+        [ Attr.class "fixed inset-0 flex flex-col overflow-y-auto safe-area"
         , colours
         ]
-        [ Html.div [ Attr.class "relative z-10 h-0" ]
-            [ Html.div [ Attr.class "absolute top-1 left-1" ]
+        [ Html.div [ Attr.class "relative flex min-h-12 shrink-0 items-center justify-center px-14" ]
+            [ Html.div [ Attr.class "absolute top-0.5 left-1" ]
                 [ Button.icon { label = "Back", icon = Icon.back, onPress = BackPressed } ]
+            , Html.p [ Attr.class "truncate text-title" ] [ Html.text name ]
             ]
-        , Html.div [ Attr.class "flex min-h-full flex-col items-center justify-between gap-6 px-4 py-8 landscape:flex-row landscape:justify-evenly landscape:py-4" ]
+        , progress |> Maybe.map viewProgress |> Maybe.withDefault (Html.text "")
+        , Html.div [ Attr.class "flex flex-1 flex-col items-center justify-between gap-6 px-4 pt-4 pb-8 landscape:flex-row landscape:justify-evenly landscape:py-2" ]
             [ Html.div [ Attr.class "flex grow flex-col items-center justify-evenly gap-4 landscape:grow-0" ]
                 [ Html.div [ Attr.class "flex flex-col items-center gap-1", Attr.attribute "role" "status" ]
                     [ Html.h1 [ Attr.class "text-clock-phase" ] [ Html.text title ]
-                    , Html.p [ Attr.class "text-clock-rounds" ] [ Html.text detail ]
+                    , viewLine detail
                     ]
-                , Html.p
-                    [ Attr.class "text-clock tabular-nums"
-                    , Attr.attribute "role" "timer"
+                , Html.div [ Attr.class "flex flex-col items-center gap-2" ]
+                    [ Html.p
+                        [ Attr.class "text-clock tabular-nums"
+                        , Attr.attribute "role" "timer"
+                        ]
+                        [ Html.text (Format.clockTime seconds) ]
+                    , viewLine cap
                     ]
-                    [ Html.text (Format.clockTime seconds) ]
                 ]
             , Html.div [ Attr.class "flex w-full max-w-page flex-col items-center gap-6 landscape:max-w-clock-controls" ] controls
             ]
+        ]
+
+
+{-| The time says the same to a screen reader.
+-}
+viewProgress : Float -> Html msg
+viewProgress done =
+    Html.div [ Attr.class "flex h-1.5 shrink-0 material-progress", Attr.attribute "aria-hidden" "true" ]
+        [ Html.div [ Attr.class "material-progress-done", Attr.style "flex-grow" (String.fromFloat done) ] []
+        , Html.div [ Attr.style "flex-grow" (String.fromFloat (1 - done)) ] []
         ]
 
 
@@ -679,17 +729,80 @@ phaseName phase =
             "Rest"
 
 
-roundsText : Model -> String
-roundsText model =
-    case roundsLeftIncludingCurrent model of
-        Just 1 ->
-            "Last round"
+nameOf : Model -> String
+nameOf model =
+    case model.subject of
+        SetByHand _ ->
+            "Timer"
 
-        Just left ->
-            String.fromInt left ++ " rounds left"
+        Blocks { workout } ->
+            workout.name
+
+
+{-| Nothing when there is only one round.
+-}
+roundText : Segment -> Model -> Maybe String
+roundText segment model =
+    let
+        round : String
+        round =
+            "Round " ++ String.fromInt (roundsDone model + 1)
+    in
+    case Format.fixedRoundCount (formatOf model) of
+        Just 1 ->
+            Nothing
+
+        Just rounds ->
+            Just
+                (round
+                    ++ " of "
+                    ++ String.fromInt rounds
+                    ++ (if segment.phase == Rest then
+                            " is next"
+
+                        else
+                            ""
+                       )
+                )
 
         Nothing ->
-            roundsDoneText model
+            Just round
+
+
+capText : Segment -> Model -> Maybe String
+capText segment model =
+    case formatOf model of
+        ForTime { capSeconds } ->
+            Just ("Cap " ++ Format.clockTime capSeconds)
+
+        RoundsWithRest { capSeconds } ->
+            Just
+                ((if segment.phase == Work then
+                    "Total " ++ Format.clockTime (secondsSinceStart model) ++ " · "
+
+                  else
+                    ""
+                 )
+                    ++ "Cap "
+                    ++ Format.clockTime capSeconds
+                )
+
+        Amrap _ ->
+            Nothing
+
+        Emom _ ->
+            Nothing
+
+        Intervals _ ->
+            Nothing
+
+
+{-| From 0 to 1, without the time to get ready.
+-}
+partOfTimePassed : Model -> Float
+partOfTimePassed model =
+    toFloat (max 0 (model.elapsedMillis - Timeline.getReadyMillis))
+        / toFloat (Timeline.durationMillis model.timeline - Timeline.getReadyMillis)
 
 
 roundsDoneText : Model -> String
@@ -721,7 +834,7 @@ count segment model =
             { zero = Timeline.getReadyMillis, countsDown = False }
 
         ( RoundsWithRest _, Work ) ->
-            { zero = Timeline.getReadyMillis, countsDown = False }
+            { zero = segment.startMillis, countsDown = False }
 
         _ ->
             { zero = segment.endMillis, countsDown = True }
@@ -741,11 +854,16 @@ overTitle model =
         "Well done!"
 
 
-roundsOutOfTotal : Model -> String
+{-| Nothing when there was only one round.
+-}
+roundsOutOfTotal : Model -> Maybe String
 roundsOutOfTotal model =
     case Format.fixedRoundCount (formatOf model) of
+        Just 1 ->
+            Nothing
+
         Just rounds ->
-            String.fromInt (roundsDone model) ++ " of " ++ String.fromInt rounds ++ " rounds"
+            Just (String.fromInt (roundsDone model) ++ " of " ++ String.fromInt rounds ++ " rounds")
 
         Nothing ->
-            roundsDoneText model
+            Just (roundsDoneText model)

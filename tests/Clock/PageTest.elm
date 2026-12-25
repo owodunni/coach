@@ -25,8 +25,8 @@ suite =
     Test.describe "Clock.Page"
         [ Test.test "counts down while getting ready" <|
             \() -> after 7 fran |> shows [ "Get ready", "0:03" ]
-        , Test.test "counts up for time, and rounds down as they are done" <|
-            \() -> after 75 fran |> press RoundDone |> shows [ "Work", "1:05", "2 rounds left" ]
+        , Test.test "counts up for time, under the cap, and says which round you are in" <|
+            \() -> after 75 fran |> press RoundDone |> shows [ "Work", "1:05", "Cap 10:00", "Round 2 of 3" ]
         , Test.test "the last round of a workout for time stops the clock" <|
             \() ->
                 after 75 fran
@@ -39,14 +39,16 @@ suite =
                         ]
         , Test.test "the cap ends a workout for time that is not done" <|
             \() -> after 9999 fran |> shows [ "Time cap", "10:00", "0 of 3 rounds" ]
+        , Test.test "does not count rounds when there is only one" <|
+            \() -> after 75 (ForTime { rounds = 1, capSeconds = 600 }) |> Page.view (Links.fromNames []) |> Query.fromHtml |> Query.hasNot [ Selector.text "Round 1" ]
         , Test.test "counts AMRAP rounds without limit" <|
             \() ->
                 after 10 (Amrap { seconds = 60 })
                     |> press RoundDone
                     |> press RoundDone
-                    |> shows [ "1:00", "2 rounds done" ]
-        , Test.test "shows rest and the rounds left after it" <|
-            \() -> after 32 Format.tabata |> shows [ "Rest", "0:08", "7 rounds left" ]
+                    |> shows [ "1:00", "Round 3" ]
+        , Test.test "shows rest and the round after it" <|
+            \() -> after 32 Format.tabata |> shows [ "Rest", "0:08", "Round 2 of 8 is next" ]
         , Test.test "counts a rest after each round, but not after the last" <|
             \() ->
                 let
@@ -56,9 +58,9 @@ suite =
                 in
                 resting
                     |> Expect.all
-                        [ shows [ "Rest", "1:00", "Last round" ]
+                        [ shows [ "Rest", "1:00", "Round 2 of 2 is next", "Cap 10:00" ]
                         , press RoundDone >> Expect.equal resting
-                        , press (tickAt 125) >> shows [ "Work", "1:55" ]
+                        , press (tickAt 125) >> shows [ "Work", "0:25", "Total 1:55 · Cap 10:00" ]
                         , press (tickAt 125) >> press RoundDone >> shows [ "Well done!", "2 of 2 rounds", "Splits: 0:30, 0:25" ]
                         ]
         , Test.fuzz Fuzzers.attempt "shows what to do in the first round" <|
@@ -189,7 +191,7 @@ suite =
                         afterARound twentyOneFifteenNine
                             |> press PausePressed
                             |> Page.notification Nothing
-                            |> pausedShows [ "Paused · Work", "15 Thrusters · 2 rounds left", "0:20" ]
+                            |> pausedShows [ "Paused · Work", "15 Thrusters · Round 2 of 3", "0:20" ]
                     ]
                     ()
         , Test.test "the phone keeps what it shows until the first tick" <|

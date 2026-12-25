@@ -176,9 +176,11 @@ numbered steps =
         )
 
 
-labelled : List { label : Html msg, content : List (Html msg) } -> Html msg
-labelled rows =
-    Html.ul [ Attr.class "flex flex-col gap-1 text-lead" ]
+{-| In a text size of your choice.
+-}
+labelled : Html.Attribute msg -> List { label : Html msg, content : List (Html msg) } -> Html msg
+labelled textSize rows =
+    Html.ul [ Attr.class "flex flex-col gap-1", textSize ]
         (List.map
             (\{ label, content } ->
                 Html.li [] (Html.strong [] [ label ] :: Html.text " " :: content)

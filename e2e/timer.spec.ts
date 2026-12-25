@@ -12,7 +12,7 @@ test("runs a timer you set yourself", async ({ page }) => {
     .click();
   await page.getByRole("button", { name: "Start the clock" }).click();
   await skip(page, 12_000);
-  await expect(page.getByText("11 rounds left")).toBeVisible();
+  await expect(page.getByText("Round 1 of 11")).toBeVisible();
 });
 
 testAccessibility("the timer", async (page) => {

@@ -97,9 +97,9 @@ test("asks the phone for the cue of a round that the athlete ends", async ({
   await skip(page, 70_000);
   const roundDone = page.getByRole("button", { name: "Round done" });
   await roundDone.click();
-  await expect(page.getByText("2 rounds left")).toBeVisible();
+  await expect(page.getByText("Round 2 of 3")).toBeVisible();
   await roundDone.click();
-  await expect(page.getByText("Last round")).toBeVisible();
+  await expect(page.getByText("Round 3 of 3")).toBeVisible();
   await page.getByRole("button", { name: "Finish" }).click();
   await expect.poll(phone.tones).toEqual([{ hertz: 1320, seconds: 1.5 }]);
   await expect.poll(phone.shown).toBeNull();

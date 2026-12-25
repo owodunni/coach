@@ -64,12 +64,12 @@ test("beeps through a workout and says when to rest", async ({ page }) => {
   await skip(page, 4_000);
   await page.clock.runFor(6_500);
   await expect(page.getByRole("heading", { name: "Work" })).toBeVisible();
-  await expect(page.getByText("8 rounds left")).toBeVisible();
+  await expect(page.getByText("Round 1 of 8")).toBeVisible();
   expect(await beeps()).toEqual([660, 660, 660, 660, 660, 1320]);
   await skip(page, 13_000);
   await page.clock.runFor(6_500);
   await expect(page.getByRole("heading", { name: "Rest" })).toBeVisible();
-  expect((await beeps()).slice(6)).toEqual([660, 660, 660, 660, 660, 440]);
+  expect((await beeps()).slice(6)).toEqual([660, 660, 660, 440]);
   await skip(page, 210_000);
   await expect(page.getByRole("heading", { name: "Well done!" })).toBeVisible();
 });

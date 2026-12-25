@@ -3,25 +3,42 @@ module Workouts.Composer exposing (after, compose)
 {-| Puts new workouts together from the blocks, for a filter.
 -}
 
+import Exercises.Exercise exposing (Exercise)
 import Workouts.Block as Block exposing (Block, Kind(..), MainKind(..))
 import Workouts.Filter as Filter exposing (Filter)
+import Workouts.WithSubstitutes as WithSubstitutes
 import Workouts.Workout as Workout exposing (Workout)
 
 
 {-| One workout for every main block that fits. The number, such as the day, changes what comes
-with it.
+with it, and which substitutes a metcon has.
 -}
-compose : Int -> Filter -> List Block -> List Workout
-compose number filter blocks =
+compose : Int -> Filter -> { library | exercises : List Exercise, blocks : List Block } -> List Workout
+compose number filter library =
     let
         fitting : List Block
         fitting =
-            List.filter (Filter.fitsBlock filter) blocks
+            library.blocks
+                |> List.indexedMap (\index -> versions library filter >> pick (number + index))
+                |> List.filterMap identity
     in
     fitting
         |> List.filter (\block -> Block.isMain block && block.company == filter.company)
         |> List.indexedMap (\index main -> composeAround main (number + index) filter fitting)
         |> List.filterMap fromBlocks
+
+
+{-| Strength is about its exercise and its load, and a substitute would lose both.
+-}
+versions : { library | exercises : List Exercise, blocks : List Block } -> Filter -> Block -> List Block
+versions library filter block =
+    (if block.kind == Main Metcon then
+        WithSubstitutes.versions library filter.equipment block
+
+     else
+        [ block ]
+    )
+        |> List.filter (Filter.fitsBlock filter)
 
 
 {-| What matters most comes first, for as long as there is time: a warm-up, another main block, and

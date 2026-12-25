@@ -42,7 +42,7 @@ The clock has no tabs.
 - **Workouts**: every workout in the library and your own, or those that fit your filter.
   Search them by name, format or exercise, or let the app pick one of those shown. Make
   one by putting blocks together: the app suggests what goes well with those you have, or
-  composes one that fits your filter.
+  composes one that fits your filter, with a substitute in a metcon now and then.
 - **Blocks**: warm-ups, skill blocks, strength and metcons to make workouts from. Each
   has its pairings, the blocks it goes well with. Opens from Workouts.
 - **Filters**, a sheet that the button at the top left of Today and Workouts opens: the time

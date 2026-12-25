@@ -10,9 +10,10 @@ import Json.Decode as Decode
 import Json.Encode as Encode
 import Library.Collection as Collection exposing (Items)
 import Library.Own as Own exposing (Own)
+import NonEmpty
 import Set
 import Test exposing (Test)
-import Workouts.Block exposing (Kind(..), MainKind(..))
+import Workouts.Block exposing (Block, Kind(..), MainKind(..))
 import Workouts.Workout exposing (Workout)
 
 
@@ -36,6 +37,20 @@ suite =
                     |> restart
                     |> Result.map (Own.read library)
                     |> Expect.equal (Ok { equipment = [], exercises = [ ownExercise ], blocks = [ { block | kind = Main Metcon } ], workouts = [ ownWorkout ] })
+        , Test.fuzz (Fuzzers.block (Fuzz.oneOfValues Exercises.all)) "keeps the blocks with substitutes of a workout as your own" <|
+            \block ->
+                let
+                    changed : String -> Block
+                    changed substitute =
+                        { block | id = "annie~double-under~" ++ substitute, name = substitute, kind = Main Metcon }
+                in
+                Own.none
+                    |> Own.saveWorkout { id = "own-1", name = "Mine", blocks = ( changed "single-under", [ changed "jumping-jack" ] ) }
+                    |> Own.read library
+                    |> Expect.all
+                        [ .blocks >> List.map .name >> Expect.equal [ "jumping-jack", "single-under" ]
+                        , .workouts >> List.map (.blocks >> NonEmpty.toList >> List.map .name) >> Expect.equal [ [ "single-under", "jumping-jack" ] ]
+                        ]
         , Test.fuzz (Fuzz.list (Fuzz.intRange 0 5)) "an id is never given twice, also after deleting" <|
             \deletions ->
                 deletions

@@ -13,7 +13,8 @@ interface Browser {
 async function open(page: Page, address: string): Promise<Browser> {
   await page.clock.install();
   await page.addInitScript(() => {
-    const seen = { locks: [] as EventTarget[], tones: [] as number[] };
+    const locks: { released: boolean }[] = [];
+    const tones: AudioParam[] = [];
     let contexts = 0;
     let visibility = "visible";
     Object.defineProperty(document, "visibilityState", {
@@ -22,44 +23,36 @@ async function open(page: Page, address: string): Promise<Browser> {
     Object.defineProperty(navigator, "wakeLock", {
       value: {
         request: () => {
-          const lock = Object.assign(new EventTarget(), {
+          const lock = {
             released: false,
-            release: () => {
+            release: (): void => {
               lock.released = true;
-              return Promise.resolve();
             },
-          });
-          seen.locks.push(lock);
+          };
+          locks.push(lock);
           return Promise.resolve(lock);
         },
       },
     });
-    const RealContext = window.AudioContext;
-    window.AudioContext = class extends RealContext {
+    window.AudioContext = class extends AudioContext {
       constructor() {
         super();
         contexts++;
       }
       override createOscillator(): OscillatorNode {
         const oscillator = super.createOscillator();
-        const start = oscillator.start.bind(oscillator);
-        oscillator.start = (): void => {
-          seen.tones.push(oscillator.frequency.value);
-          start();
-        };
+        tones.push(oscillator.frequency);
         return oscillator;
       }
     };
     Object.assign(window, {
-      heldLocks: () =>
-        seen.locks.filter((lock) => !(lock as WakeLockSentinel).released)
-          .length,
-      tones: () => seen.tones,
+      locks: () => locks.filter(({ released }) => !released).length,
+      tones: () => tones.map(({ value }) => value),
       contexts: () => contexts,
       turn: (next: string) => {
         visibility = next;
         if (next === "hidden") {
-          seen.locks.forEach((lock) => Object.assign(lock, { released: true }));
+          locks.forEach((lock) => (lock.released = true));
         }
         document.dispatchEvent(new Event("visibilitychange"));
       },
@@ -67,7 +60,7 @@ async function open(page: Page, address: string): Promise<Browser> {
   });
   await page.goto(address);
   return {
-    locks: () => page.evaluate<number>("heldLocks()"),
+    locks: () => page.evaluate<number>("locks()"),
     tones: () => page.evaluate<number[]>("tones()"),
     contexts: () => page.evaluate<number>("contexts()"),
     turn: (visibility) => page.evaluate(`turn("${visibility}")`),

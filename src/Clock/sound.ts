@@ -27,21 +27,12 @@ export function connectSound(ports: Ports): void {
       wake();
     }
   };
-  // An iPhone only lets a tap start audio, and cues come from the time. At every tap,
-  // because a call or another app may have stopped it.
-  document.addEventListener(
-    "click",
-    () => {
-      context ??= new AudioContext();
-      wake();
-    },
-    { capture: true },
-  );
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") {
-      wake();
-    }
+  // An iPhone only lets a tap start audio. Every tap, because a call may have stopped it.
+  document.addEventListener("click", () => {
+    context ??= new AudioContext();
+    wake();
   });
+  document.addEventListener("visibilitychange", wake);
   ports.playCue.subscribe(play);
   ports.reachCue.subscribe(play);
 }

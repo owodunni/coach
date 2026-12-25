@@ -744,6 +744,13 @@ performBriefing effect model =
         Briefing.CloseSheet ->
             closeSheet model
 
+        Briefing.LeaveExercise { workout } ->
+            if model.startedAt == model.route then
+                replaceRoute (Route.Workout workout) model
+
+            else
+                ( model, Nav.back model.key 1 )
+
         Briefing.StartClock workout attempts ->
             startClock (Clock.runBlocks workout attempts) model
 
@@ -876,31 +883,31 @@ started on one of the two, there may be nothing to go back to.
 -}
 leaveEditor : Change -> Model -> ( Model, Cmd Msg )
 leaveEditor change ({ key, startedAt, route } as model) =
-    let
-        replaceWith : Route -> ( Model, Cmd Msg )
-        replaceWith next =
-            ( if startedAt == route then
-                { model | startedAt = next }
-
-              else
-                model
-            , Nav.replaceUrl key (Route.toHref next)
-            )
-    in
     case change of
         SavedAs page ->
             if startedAt /= route && isEditorOf page route then
                 ( model, Nav.back key 1 )
 
             else
-                replaceWith page
+                replaceRoute page model
 
         Deleted { page, list } ->
             if startedAt /= route && startedAt /= page then
                 ( model, Nav.back key 2 )
 
             else
-                replaceWith list
+                replaceRoute list model
+
+
+replaceRoute : Route -> Model -> ( Model, Cmd Msg )
+replaceRoute next model =
+    ( if model.startedAt == model.route then
+        { model | startedAt = next }
+
+      else
+        model
+    , Nav.replaceUrl model.key (Route.toHref next)
+    )
 
 
 isEditorOf : Route -> Route -> Bool

@@ -59,6 +59,17 @@ function buildInfo(): Plugin {
     name: "build-info",
     apply: "build",
     applyToEnvironment: ({ name }) => name === "client",
+    // index.html has to know before it can ask for build.json.
+    transformIndexHtml: () =>
+      preview === null
+        ? []
+        : [
+            {
+              tag: "meta",
+              attrs: { name: "preview", content: preview },
+              injectTo: "head-prepend",
+            },
+          ],
     generateBundle(): void {
       const newest = lastCommit(".");
       const newestNative = lastCommit("src-tauri");

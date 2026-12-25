@@ -107,6 +107,9 @@ declare module "*.elm" {
         }) => void,
       ) => void;
     };
+    readonly wearPlatformId: {
+      subscribe: (callback: (platform: string) => void) => void;
+    };
     readonly save: {
       subscribe: (
         callback: (file: {
@@ -126,7 +129,12 @@ declare module "*.elm" {
   export const Elm: {
     readonly Main: {
       init: (options: {
-        readonly flags: { readonly look: LookIds; readonly saved: Saved };
+        readonly flags: {
+          readonly look: LookIds;
+          /** Null when it is not one with a look of its own. */ readonly platform:
+            string | null;
+          readonly saved: Saved;
+        };
       }) => {
         readonly ports: Ports;
       };

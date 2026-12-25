@@ -1,4 +1,4 @@
-/* How the app looks on an iPhone and an iPad. index.html decides where. docs/design.md
+/* How the app looks on an iPhone and an iPad. index.html decides where, and a preview lets you choose. docs/design.md
    explains how a platform changes the design system. */
 
 :root[data-platform="ios"] {
@@ -39,6 +39,7 @@
     0 0 0 0.5px light-dark(rgb(0 0 0 / 6%), transparent),
     0 6px 24px light-dark(rgb(0 0 0 / 14%), rgb(0 0 0 / 50%));
   --bar-fill: none;
+  --bar-overlap: var(--bar-height, 0px);
   --actions-fill: linear-gradient(transparent, var(--color-surface) 0.75rem);
   --unchecked-border: 1.5px solid var(--color-handle);
   --link-action-line: none;

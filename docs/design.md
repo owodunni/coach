@@ -203,8 +203,9 @@ On an iPhone or an iPad, in Safari or in the web view of another app, `index.htm
 - **`src/UI/ios-icons.css`** has the icons, from Framework7: Apple does not let websites use
   its own. Every icon has its name in `UI/Icon.elm` as `data-icon`, and a mask puts another
   image in its place, in the colour of the text. When you add an icon, add its image here too.
-- **`src/UI/ios.ts`** does what CSS cannot: it measures the bar at the bottom, so that the
+- **`src/UI/ios.ts`** does what CSS cannot: it measures the bar at the bottom (`--bar-height`), so that the
   end of a screen stays clear of it.
 
-To see it on your computer, let the browser pretend to be an iPhone. `e2e/ios.spec.ts` checks
+To see it on your computer, let the browser pretend to be an iPhone.
+A preview can also switch between the looks in its settings, on any device: `Settings/Platform.elm`. `e2e/ios.spec.ts` checks
 the layout, and `e2e/design.spec.ts` that any platform can change the look.

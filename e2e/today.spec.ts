@@ -165,6 +165,10 @@ test("closes when you swipe down on long content that is at its top, not when yo
   const sheet = page.getByRole("dialog");
   const time = sheet.getByRole("button", { name: "10 min", exact: true });
   await expect(time).toBeInViewport({ ratio: 1 });
+  // The font changes the size of what is measured.
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
   const atTop = await time.boundingBox();
   const start = await sheet.boundingBox();
 

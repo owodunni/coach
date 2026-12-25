@@ -1,6 +1,6 @@
 module Exercises.Page exposing (view)
 
-import Exercises.Exercise as Exercise exposing (Exercise)
+import Exercises.Exercise as Exercise exposing (Exercise, Substitute(..))
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Library.Own as Own
@@ -25,7 +25,7 @@ view links workouts exercise =
         , RowList.view [ viewEquipment links exercise, viewVideos exercise ]
         , Screen.sectionUnlessEmpty (LinkedText.viewWord links (Word.definition Glossary.skill) "Skills to practise first") viewLinks (Exercise.skills exercise)
         , Screen.sectionUnlessEmpty (LinkedText.viewWord links (Word.definition Glossary.scaling) "Make it easier") viewScalings exercise.scalings
-        , Screen.sectionUnlessEmpty (LinkedText.viewWord links (Word.definition Glossary.substitute) "Without the equipment") viewLinks (Exercise.substitutes exercise)
+        , Screen.sectionUnlessEmpty (LinkedText.viewWord links (Word.definition Glossary.substitute) "Do this instead") viewSubstitutes exercise.substitutes
         , Screen.sectionUnlessEmpty (LinkedText.viewWord links (Word.definition Glossary.workout) "Workouts with it") viewWorkouts (List.filter (Workout.uses exercise) workouts)
         ]
 
@@ -55,6 +55,12 @@ viewVideos exercise =
 viewLinks : List Exercise -> Html msg
 viewLinks =
     List.map (\exercise -> { title = exercise.name, detail = exercise.summary, href = Route.toHref (Route.Exercise exercise.id) })
+        >> RowList.links
+
+
+viewSubstitutes : List Substitute -> Html msg
+viewSubstitutes =
+    List.map (\((Substitute _ { id, summary }) as substitute) -> { title = Exercise.substituteName substitute, detail = summary, href = Route.toHref (Route.Exercise id) })
         >> RowList.links
 
 

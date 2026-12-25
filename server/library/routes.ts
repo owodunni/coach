@@ -28,6 +28,7 @@ const exercise = z.strictObject({
   skills: texts,
   scalings: texts,
   substitutes: texts,
+  timesAsMuch: z.record(z.string(), z.number()).default({}),
 });
 const block = z.strictObject({
   ...item,

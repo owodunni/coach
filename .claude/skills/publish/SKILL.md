@@ -48,6 +48,13 @@ mistake that nobody can have used yet, with a key that may: `DELETE` the same ad
   block with the blocks that need its skill, and strength with a metcon that leaves its
   muscles alone. The app composes workouts from these.
 
+## Substitutes
+
+- A substitute does a similar job as the exercise. Say in `timesAsMuch` when it takes more
+  or less of it, such as two single-unders for each double-under.
+- Exercises cannot name each other: an app leaves both out. Point from the harder one, or the
+  one that needs more equipment, to the other.
+
 ## Import a board
 
 - Ask whether the box agrees that its workout is published. If not, stop: the user can

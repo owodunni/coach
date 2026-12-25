@@ -1,0 +1,1 @@
+ALTER TABLE `exercises` ADD `times_as_much` text DEFAULT '{}' NOT NULL;

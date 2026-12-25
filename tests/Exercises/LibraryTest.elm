@@ -15,13 +15,4 @@ suite =
                     |> List.concatMap (\exercise -> Exercise.skills exercise ++ Exercise.substitutes exercise)
                     |> List.filter (\exercise -> not (List.member exercise Library.all))
                     |> Expect.equal []
-        , Test.test "a substitute does without some of the equipment" <|
-            \() ->
-                Library.all
-                    |> List.filter
-                        (\exercise ->
-                            Exercise.substitutes exercise
-                                |> List.any (\substitute -> List.all (\item -> List.member item substitute.equipment) exercise.equipment)
-                        )
-                    |> Expect.equal []
         ]

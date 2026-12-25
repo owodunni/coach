@@ -41,6 +41,11 @@ export const exercises = sqliteTable("exercises", {
   substitutes: text("substitutes", { mode: "json" })
     .$type<string[]>()
     .notNull(),
+  /** By the id of a substitute, when it takes more or less of it than of this exercise. */
+  timesAsMuch: text("times_as_much", { mode: "json" })
+    .$type<Record<string, number>>()
+    .notNull()
+    .default({}),
 });
 
 export const blocks = sqliteTable("blocks", {

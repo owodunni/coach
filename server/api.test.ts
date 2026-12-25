@@ -218,6 +218,25 @@ void test("lists and finds exercises, blocks and workouts by themselves", async 
   }
 });
 
+void test("keeps how much of a substitute to do, and refuses it for another exercise", async () => {
+  const twiceAsMany = {
+    ...row,
+    substitutes: ["single-under"],
+    timesAsMuch: { "single-under": 2 },
+  };
+  assert.equal((await put("exercises/hops", twiceAsMany)).status, 201);
+  const saved = await read<typeof twiceAsMany>(
+    await send("GET", "exercises/hops"),
+  );
+  assert.deepEqual(saved.timesAsMuch, { "single-under": 2 });
+  await assertProblem(
+    await put("exercises/hops", { ...twiceAsMany, substitutes: ["burpee"] }),
+    422,
+    "unreadable",
+    /Not among its substitutes: single-under/,
+  );
+});
+
 void test("sends the library again only when it changed", async () => {
   const response = await send("GET", "library");
   const headers = { "If-None-Match": response.headers.get("ETag") ?? "" };

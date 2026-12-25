@@ -1,7 +1,7 @@
 module Workouts.Attempt exposing (Attempt, Change(..), Rating(..), changeName, changeableExercises, chosenFor, pickableOptions, prescriptionToDo, rating, ratingName, start)
 
 import Distinct
-import Exercises.Exercise as Exercise exposing (Exercise)
+import Exercises.Exercise as Exercise exposing (Exercise, Substitute(..))
 import NonEmpty exposing (NonEmpty)
 import Sentence
 import Workouts.Block exposing (Block)
@@ -18,7 +18,7 @@ type alias Attempt =
 
 type Change
     = Scale String
-    | SubstituteWith Exercise
+    | SubstituteWith Substitute
 
 
 type Rating
@@ -93,9 +93,9 @@ apply change set =
         Scale how ->
             { set | note = [ set.note, Just how ] |> List.filterMap identity |> String.join ", " |> Just }
 
-        SubstituteWith exercise ->
+        SubstituteWith (Substitute timesAsMuch exercise) ->
             -- A load for one exercise says nothing about another.
-            { set | options = ( exercise, [] ), load = Nothing }
+            { set | options = ( exercise, [] ), target = Set.timesAsMuch timesAsMuch set.target, load = Nothing }
 
 
 {-| Not those that you still have to pick from.
@@ -123,7 +123,7 @@ changesFor exercise sets block =
           else
             []
         , List.map Scale exercise.scalings
-        , Exercise.substitutes exercise |> List.filter (isOptionBeside exercise block >> not) |> List.map SubstituteWith
+        , exercise.substitutes |> List.filter (\(Substitute _ substitute) -> not (isOptionBeside exercise block substitute)) |> List.map SubstituteWith
         ]
 
 
@@ -140,8 +140,8 @@ changeName change =
         Scale how ->
             Sentence.capitalized how
 
-        SubstituteWith exercise ->
-            exercise.name
+        SubstituteWith substitute ->
+            Exercise.substituteName substitute
 
 
 rating : Attempt -> Rating

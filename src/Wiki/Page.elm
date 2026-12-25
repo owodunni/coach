@@ -160,7 +160,7 @@ viewRx links { asPrescribed, scaled } =
         , Drawing.viewResult links scaled
         , Html.p [ Attr.class "text-detail text-ink-soft" ] [ Html.text "43/30 kg means 43 for men and 30 for women." ]
         , viewFact links "Rx is for the block, not the whole workout" "You can do the strength Rx and scale the metcon."
-        , viewFact links "A change has a reason" "A scaling says it was your level, a substitute that it was your equipment. Either way, the block is scaled."
+        , viewFact links "There are two kinds of changes" "A scaling makes the exercise easier, and a substitute is another exercise in its place. Either way, the block is scaled."
         ]
 
 

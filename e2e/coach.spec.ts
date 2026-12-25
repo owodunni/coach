@@ -185,12 +185,12 @@ for (const { address, links } of [
   { address: "/workouts/quick-pair", links: { "With a partner": "company" } },
   { address: "/library", links: { Library: "library" } },
   {
-    address: "/exercises/double-under",
+    address: "/exercises/toes-to-bar",
     links: {
       Equipment: "equipment",
       "Skills to practise first": "skill",
       "Make it easier": "scaling",
-      "Without the equipment": "substitute",
+      "Do this instead": "substitute",
       "Workouts with it": "workout",
     },
   },

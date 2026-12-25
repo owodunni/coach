@@ -145,12 +145,22 @@ view links { title, usedBy } { equipment, offered, known } { exercise, steps, sc
             }
             { chosen = List.map .id (Exercise.skills exercise), options = List.map toOption (including (Exercise.skills exercise) toChooseFrom) }
         , Picker.view
-            { title = LinkedText.viewWord links (Word.definition Glossary.substitute) "Without the equipment"
+            { title = LinkedText.viewWord links (Word.definition Glossary.substitute) "Do this instead"
             , label = "Add a substitute"
-            , onChange = \chosen -> Changed { exercise | substitutes = withIds chosen |> List.map Substitute }
+            , onChange = \chosen -> Changed { exercise | substitutes = withIds chosen |> List.map (substituteIn exercise) }
             }
             { chosen = List.map .id (Exercise.substitutes exercise), options = List.map toOption (including (Exercise.substitutes exercise) toChooseFrom) }
         ]
+
+
+{-| Keeps how much of it to do, which you cannot change here yet.
+-}
+substituteIn : Exercise -> Exercise -> Substitute
+substituteIn { substitutes } chosen =
+    substitutes
+        |> List.filter (\(Substitute _ { id }) -> id == chosen.id)
+        |> List.head
+        |> Maybe.withDefault (Substitute 1 chosen)
 
 
 including : List { a | id : String } -> List { a | id : String } -> List { a | id : String }

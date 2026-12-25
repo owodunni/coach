@@ -524,8 +524,8 @@ briefing : Word Never
 briefing =
     Word.define
         { title = "Briefing"
-        , summary = "The screen that explains a workout before the clock starts."
-        , details = [ "It shows every block, and lets you pick options and choose your changes." ]
+        , summary = "What explains a workout before the clock starts."
+        , details = [ "It shows every block and what its format means, says whether you do it Rx, and lets you pick options and choose your changes. Today has that of the workout of the day, and every other workout has it on its own page." ]
         }
 
 

@@ -101,8 +101,8 @@ Until then the sheet stays, so that a tap does not land on what is under it.
 -}
 type Sheet
     = NoSheet
-    | SheetOpen
-    | SheetClosing
+    | SheetOpen Route.Sheet
+    | SheetClosing Route.Sheet
 
 
 type alias Flags =
@@ -208,7 +208,7 @@ init flags url key =
     in
     ( model
     , Cmd.batch
-        [ if Route.hasSheet url then
+        [ if Route.sheetOf url /= Nothing then
             -- As after a reload. There may be nothing to go back to when the sheet closes, so it does not open.
             Nav.replaceUrl key (Route.toHref (Route.fromUrl url))
 
@@ -273,16 +273,16 @@ update msg model =
             changeRoute (Route.fromUrl url)
                 { model
                     | sheet =
-                        case ( Route.hasSheet url, model.sheet ) of
-                            ( False, _ ) ->
+                        case ( Route.sheetOf url, model.sheet ) of
+                            ( Nothing, _ ) ->
                                 NoSheet
 
                             -- Nav.back first reports the address it is leaving. That does not open the sheet again.
-                            ( True, SheetClosing ) ->
-                                SheetClosing
+                            ( Just _, SheetClosing closing ) ->
+                                SheetClosing closing
 
-                            ( True, _ ) ->
-                                SheetOpen
+                            ( Just sheet, _ ) ->
+                                SheetOpen sheet
                 }
 
         DateMayHaveChanged ->
@@ -451,7 +451,7 @@ startDay date model =
 recordToday : ( Model, Cmd Msg ) -> ( Model, Cmd Msg )
 recordToday (( model, _ ) as updated) =
     updated
-        |> record History.recommend (model.date |> Maybe.andThen (\date -> Today.recommended date model.filterSheet (workoutsForToday model) model.today))
+        |> record History.recommend (recommendedToday model)
 
 
 {-| Only at the moment it ends: the clock can stay open until the next day.
@@ -686,20 +686,21 @@ startClock clock model =
     ( { model | clock = Just clock }, Nav.pushUrl model.key (Route.toHref Route.Clock) )
 
 
-openSheet : Model -> ( Model, Cmd Msg )
-openSheet model =
-    ( model, Nav.pushUrl model.key (Route.toSheetHref model.route) )
+openSheet : Route.Sheet -> Model -> ( Model, Cmd Msg )
+openSheet sheet model =
+    ( model, Nav.pushUrl model.key (Route.toSheetHref sheet model.route) )
 
 
 {-| A swipe says so several times, and must go back only once.
 -}
 closeSheet : Model -> ( Model, Cmd Msg )
 closeSheet model =
-    if model.sheet == SheetOpen then
-        ( { model | sheet = SheetClosing }, Nav.back model.key 1 )
+    case model.sheet of
+        SheetOpen sheet ->
+            ( { model | sheet = SheetClosing sheet }, Nav.back model.key 1 )
 
-    else
-        ( model, Cmd.none )
+        _ ->
+            ( model, Cmd.none )
 
 
 performFilter : FilterSheet.Effect -> Model -> ( Model, Cmd Msg )
@@ -709,7 +710,7 @@ performFilter effect model =
             ( model, Cmd.none )
 
         FilterSheet.OpenSheet ->
-            openSheet model
+            openSheet Route.FilterSheet model
 
         FilterSheet.CloseSheet ->
             closeSheet model
@@ -738,7 +739,7 @@ performBriefing effect model =
             ( model, Cmd.none )
 
         Briefing.OpenSheet ->
-            openSheet model
+            openSheet Route.ChangeSheet model
 
         Briefing.CloseSheet ->
             closeSheet model
@@ -951,34 +952,41 @@ view model =
     , body =
         [ viewBehindStatusBar model.route
 
-        -- Keyed, so that every new screen starts scrolled to its top.
+        -- Keyed around what scrolls, so that every new screen starts at its top.
         , Keyed.node "div"
-            [ Attr.id screenId
-            , Attr.class "min-h-0 flex-1 scroll-pt-12 overflow-y-auto safe-area-sides"
-            , Events.on "pointerdown" (scrolledFrom model.scrolledTo)
-
-            -- Without a finger or a mouse, as with a keyboard or a screen reader.
-            , Events.on "scrollend" (scrolledFrom model.scrolledTo)
-            ]
+            [ Attr.class "flex min-h-0 flex-1 flex-col" ]
             [ ( Route.toHref model.route
               , Html.div
-                    [ Attr.class "flex min-h-full flex-col"
-                    , Attr.attribute "data-screen"
-                        (if isFirstOfTab model.route then
-                            "first"
+                    [ Attr.id screenId
+                    , Attr.class "min-h-0 flex-1 scroll-pt-12 overflow-y-auto safe-area-sides"
+                    , Events.on "pointerdown" (scrolledFrom model.scrolledTo)
 
-                         else
-                            "opened"
-                        )
+                    -- Without a finger or a mouse, as with a keyboard or a screen reader.
+                    , Events.on "scrollend" (scrolledFrom model.scrolledTo)
                     ]
-                    [ viewCorners model, viewScreen model ]
+                    [ Html.div
+                        [ Attr.class "flex min-h-full flex-col"
+                        , Attr.attribute "data-screen"
+                            (if isFirstOfTab model.route then
+                                "first"
+
+                             else
+                                "opened"
+                            )
+                        ]
+                        [ viewCorners model, viewScreen model ]
+                    ]
               )
             ]
-        , if model.sheet == NoSheet then
-            Html.text ""
+        , case model.sheet of
+            NoSheet ->
+                Html.text ""
 
-          else
-            viewSheet model
+            SheetOpen sheet ->
+                viewSheet sheet model
+
+            SheetClosing sheet ->
+                viewSheet sheet model
         , if model.route == Route.Clock then
             -- Stays in the page, because ios.ts measures it.
             Html.div [ Attr.id barId, Attr.hidden True ] []
@@ -1012,10 +1020,35 @@ barId =
     "bar"
 
 
+viewSheet : Route.Sheet -> Model -> Html Msg
+viewSheet sheet model =
+    case sheet of
+        Route.FilterSheet ->
+            viewFilterSheet model
+
+        Route.ChangeSheet ->
+            workoutToStart model
+                |> Maybe.map (\workout -> Briefing.viewSheet model.links model.collection.exercises workout model.briefing |> Html.map BriefingMsg)
+                |> Maybe.withDefault (Html.text "")
+
+
+workoutToStart : Model -> Maybe Workout
+workoutToStart model =
+    case model.route of
+        Route.Today ->
+            recommendedToday model
+
+        Route.Workout id ->
+            Collection.findWorkout id model.collection
+
+        _ ->
+            Nothing
+
+
 {-| Today and the list of workouts share one filter.
 -}
-viewSheet : Model -> Html Msg
-viewSheet model =
+viewFilterSheet : Model -> Html Msg
+viewFilterSheet model =
     case model.route of
         Route.Today ->
             FilterSheet.viewSheet model.links
@@ -1042,11 +1075,6 @@ viewSheet model =
                 }
                 model.filterSheet
                 |> Html.map FilterMsg
-
-        Route.Workout id ->
-            Collection.findWorkout id model.collection
-                |> Maybe.map (\workout -> Briefing.viewSheet model.links model.collection.exercises workout model.briefing |> Html.map BriefingMsg)
-                |> Maybe.withDefault (Html.text "")
 
         _ ->
             Html.text ""
@@ -1178,7 +1206,8 @@ viewScreen model =
                             { workouts = workoutsForToday model
                             , history = Maybe.withDefault History.none model.history
                             , findWorkout = \id -> Collection.findWorkout id model.collection
-                            , viewBlocks = \workout -> Briefing.viewBlocks model.links { heading = Html.h3, explanation = \_ -> [] } model.collection.exercises workout model.briefing |> Html.map BriefingMsg
+                            , viewBriefing = \workout -> Briefing.viewBriefing model.links Html.h3 model.collection.exercises workout model.briefing |> List.map (Html.map BriefingMsg)
+                            , viewStart = \workout -> Briefing.viewStart model.collection.exercises workout model.briefing |> Html.map BriefingMsg
                             , toMsg = TodayMsg
                             }
                             model.today
@@ -1190,7 +1219,7 @@ viewScreen model =
 
         Route.Workout id ->
             Collection.findWorkout id model.collection
-                |> Maybe.map (\workout -> Briefing.viewBriefing model.links model.collection.exercises workout model.briefing |> Html.map BriefingMsg)
+                |> Maybe.map (\workout -> Briefing.view model.links model.collection.exercises workout model.briefing |> Html.map BriefingMsg)
                 |> Maybe.withDefault viewNotFound
 
         Route.WorkoutExercise { workout, blockNumber, exercise } ->
@@ -1266,6 +1295,11 @@ viewScreen model =
                 }
                 model.look
                 model.running
+
+
+recommendedToday : Model -> Maybe Workout
+recommendedToday model =
+    model.date |> Maybe.andThen (\date -> Today.recommended date model.filterSheet (workoutsForToday model) model.today)
 
 
 workoutsForToday : Model -> List Workout

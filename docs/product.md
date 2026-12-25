@@ -22,17 +22,18 @@ it.
 Today, Workouts, Timer and Library are the tabs. The others open from inside a screen.
 The clock has no tabs.
 
-- **Today**, where the app starts: the workout of the day. The same filter gives the
-  same workout all day, and a button on its card gives another that fits. Its name leads to the briefing. Every block has its name, time, kind and format,
-  and leads to its own page. The exercises lead to how they
-  are done, and one that you changed has an icon to change it back. Below it is the history: the workout of each day before, by date, with those you did
+- **Today**, where the app starts: the workout of the day with its briefing, so that you can start it right
+  there. The same filter gives the
+  same workout all day, and a button on its card gives another that fits. Its name leads to its own page. Below it is the history: the workout of each day before, by date, with those you did
   highlighted. The filter does not change it. A day on which you did not open the app is not there.
-- **Workout**, the briefing: the same card as on Today, and what each format means. The
+- **Workout**: the same briefing, for any other workout.
+- **Briefing**, on both: the card says whether you do the workout Rx, and opens a sheet to choose a scaling or
+  a substitute. With several blocks, it counts those you scaled. Every block has its name, time, kind and format,
+  says what the format means, and leads to its own page. The
   sets of every block link to its exercise, where you can choose a change too. An exercise that you
   changed says what it is done instead of, and has an icon to change it back; so does the
   page of the exercise that took its place. A rep scheme is written once, as 21-15-9. The
-  bottom of the screen says whether you do it Rx, opens a sheet to choose a scaling or
-  a substitute, and starts the workout. With several blocks, it counts those you scaled.
+  bottom of the screen starts the workout.
 - **Clock**, full screen, one block at a time: ten seconds to get ready, then the
   time, the rounds left (or done, in an AMRAP), the sets of this round, and work
   or rest by colour. Beeps

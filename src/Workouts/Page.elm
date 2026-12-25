@@ -1,4 +1,4 @@
-module Workouts.Page exposing (Effect(..), Model, Msg, Place, inBlock, init, update, viewBlocks, viewBriefing, viewSheet)
+module Workouts.Page exposing (Effect(..), Model, Msg, Place, inBlock, init, update, view, viewBriefing, viewSheet, viewStart)
 
 import Dict exposing (Dict)
 import Distinct
@@ -154,31 +154,34 @@ toRoute { toPlace } exercise =
     Route.WorkoutExercise { workout = workout, blockNumber = blockNumber, exercise = id }
 
 
-viewBriefing : Links Route -> List Exercise -> Workout -> Model -> Html Msg
-viewBriefing links exercises workout model =
+view : Links Route -> List Exercise -> Workout -> Model -> Html Msg
+view links exercises workout model =
+    Screen.viewWithActions [ viewStart exercises workout model ]
+        (Screen.titleBesideAction workout.name)
+        [ Html.p [ Attr.class "-mt-3 text-center text-ink-soft" ] (WorkoutView.viewTimeAndNeeds links workout)
+        , Screen.card (viewBriefing links Html.h2 exercises workout model)
+        ]
+
+
+{-| What you need to know and choose before the clock starts. Today has it in its card too.
+-}
+viewBriefing : Links Route -> BlockView.Heading Msg -> List Exercise -> Workout -> Model -> List (Html Msg)
+viewBriefing links heading exercises workout model =
     let
         planned : NonEmpty Planned
         planned =
             planBlocks exercises workout model
     in
-    Screen.viewWithActions
-        [ viewRatingBar links exercises (NonEmpty.map .attempt planned)
-        , Button.primary { label = "Start workout", onPress = StartPressed workout (NonEmpty.map .attempt planned) }
-        ]
-        (Screen.titleBesideAction workout.name)
-        [ Html.p [ Attr.class "-mt-3 text-center text-ink-soft" ] (WorkoutView.viewTimeAndNeeds links workout)
-        , Screen.card
-            [ viewBlocks links { heading = Html.h2, explanation = \block -> [ BlockView.viewExplanation links block ] } exercises workout model ]
-        ]
+    [ viewRatingRow links exercises (NonEmpty.map .attempt planned)
+    , planned
+        |> NonEmpty.map (\each -> { block = each.attempt.block, rounds = Rounds.view (toRows each) (Attempt.overview each.attempt) })
+        |> WorkoutView.viewBlocks links heading workout
+    ]
 
 
-{-| Today shows them too, with your changes and a way to undo them.
--}
-viewBlocks : Links Route -> { heading : BlockView.Heading Msg, explanation : Block -> List (Html Msg) } -> List Exercise -> Workout -> Model -> Html Msg
-viewBlocks links look exercises workout model =
-    planBlocks exercises workout model
-        |> NonEmpty.map (\planned -> { block = planned.attempt.block, rounds = Rounds.view (toRows planned) (Attempt.overview planned.attempt) })
-        |> WorkoutView.viewBlocks links look workout
+viewStart : List Exercise -> Workout -> Model -> Html Msg
+viewStart exercises workout model =
+    Button.primary { label = "Start workout", onPress = StartPressed workout (planBlocks exercises workout model |> NonEmpty.map .attempt) }
 
 
 toRows : Planned -> Row -> List (AmountLink Msg)
@@ -212,9 +215,9 @@ toRows ({ attempt, toPlace } as planned) row =
             )
 
 
-viewRatingBar : Links Route -> List Exercise -> NonEmpty Attempt -> Html Msg
-viewRatingBar links exercises attempts =
-    Html.div [ Attr.class "-mt-2 -mr-2 flex min-h-11 items-center justify-between gap-2" ]
+viewRatingRow : Links Route -> List Exercise -> NonEmpty Attempt -> Html Msg
+viewRatingRow links exercises attempts =
+    Html.div [ Attr.class "-my-2 -mr-2 flex min-h-11 items-center justify-between gap-2" ]
         [ Html.p [ Attr.class "text-ink-soft" ] (NonEmpty.map Attempt.rating attempts |> viewRatings links)
         , if NonEmpty.toList attempts |> List.any canPick then
             Button.quiet { label = "Pick or change", onPress = ChangePressed }

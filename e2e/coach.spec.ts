@@ -9,7 +9,6 @@ test("goes from the workout of the day to the clock and back", async ({
   await expect(
     page.getByRole("heading", { name: "Workout of the day" }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Start workout" }).click();
   await startWorkout(page);
   await expect(page.getByRole("heading", { name: "Get ready" })).toBeVisible();
   await expect(page.getByRole("navigation")).toBeHidden();
@@ -17,6 +16,7 @@ test("goes from the workout of the day to the clock and back", async ({
   await expect(
     page.getByRole("button", { name: "Start workout" }),
   ).toBeVisible();
+  await expect(page).toHaveURL("/");
 });
 
 test("the clock goes on while you look around, and waits in a bar above the tabs", async ({
@@ -101,23 +101,24 @@ test("goes back to where you came from, and to the settings from anywhere", asyn
 
 for (const { address, open, name } of [
   { address: "/", open: "Filters", name: "Workout of the day" },
+  { address: "/", open: "Change", name: "Workout of the day" },
   { address: "/workouts", open: "Filters", name: "Workouts" },
   { address: "/workouts/cindy", open: "Change", name: "Cindy" },
 ]) {
-  test(`going back closes the sheet of ${address}, then leaves`, async ({
+  test(`going back closes “${open}” on ${address}, then leaves`, async ({
     page,
   }) => {
     await page.goto("/timer");
     await page.goto(address);
     const sheet = page.getByRole("dialog");
     const title = page.getByRole("heading", { level: 1, name });
-    await page.getByRole("button", { name: open }).click();
+    await page.getByRole("button", { name: open, exact: true }).click();
     await expect(sheet).toBeVisible();
     await page.goBack();
     await expect(sheet).toBeHidden();
     await expect(title).toBeVisible();
 
-    await page.getByRole("button", { name: open }).click();
+    await page.getByRole("button", { name: open, exact: true }).click();
     await sheet.getByRole("button", { name: /^(Show|Done)/ }).click();
     await expect(sheet).toBeHidden();
     await expect(title).toBeVisible();

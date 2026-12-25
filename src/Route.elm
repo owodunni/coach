@@ -1,4 +1,4 @@
-module Route exposing (Route(..), fromUrl, hasSheet, toHref, toSheetHref)
+module Route exposing (Route(..), Sheet(..), fromUrl, sheetOf, toHref, toSheetHref)
 
 import Url exposing (Url)
 
@@ -23,6 +23,13 @@ type Route
     | Article String
     | Clock
     | Settings
+
+
+{-| What can come up over a screen. Today has both.
+-}
+type Sheet
+    = FilterSheet
+    | ChangeSheet
 
 
 toHref : Route -> String
@@ -86,22 +93,29 @@ toHref route =
             "/settings"
 
 
-{-| The screen with its sheet open. It has an address of its own, so that Android's back button closes
+{-| The screen with a sheet open. It has an address of its own, so that Android's back button closes
 the sheet and not the screen.
 -}
-toSheetHref : Route -> String
-toSheetHref route =
-    toHref route ++ "#" ++ sheet
+toSheetHref : Sheet -> Route -> String
+toSheetHref sheet route =
+    toHref route ++ "#" ++ sheetId sheet
 
 
-hasSheet : Url -> Bool
-hasSheet url =
-    url.fragment == Just sheet
+sheetOf : Url -> Maybe Sheet
+sheetOf url =
+    [ FilterSheet, ChangeSheet ]
+        |> List.filter (\sheet -> url.fragment == Just (sheetId sheet))
+        |> List.head
 
 
-sheet : String
-sheet =
-    "sheet"
+sheetId : Sheet -> String
+sheetId sheet =
+    case sheet of
+        FilterSheet ->
+            "filter"
+
+        ChangeSheet ->
+            "change"
 
 
 fromUrl : Url -> Route

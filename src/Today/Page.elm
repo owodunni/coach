@@ -52,8 +52,8 @@ fitting { filter, favourites } =
     WorkoutOfTheDay.fitting filter >> Favourites.moreOften favourites
 
 
-view : Links Route -> Date -> { sheet | filter : Maybe Filter, favourites : Favourites } -> { workouts : List Workout, history : History, findWorkout : String -> Maybe Workout, viewBlocks : Workout -> Html msg, toMsg : Msg -> msg } -> Model -> Html msg
-view links date sheet { workouts, history, findWorkout, viewBlocks, toMsg } model =
+view : Links Route -> Date -> { sheet | filter : Maybe Filter, favourites : Favourites } -> { workouts : List Workout, history : History, findWorkout : String -> Maybe Workout, viewBriefing : Workout -> List (Html msg), viewStart : Workout -> Html msg, toMsg : Msg -> msg } -> Model -> Html msg
+view links date sheet { workouts, history, findWorkout, viewBriefing, viewStart, toMsg } model =
     let
         title : Html msg
         title =
@@ -68,9 +68,9 @@ view links date sheet { workouts, history, findWorkout, viewBlocks, toMsg } mode
             Screen.view title (Screen.message (LinkedText.view links Filter.nothingFits) :: daysBefore)
 
         Just workout ->
-            Screen.viewWithActions [ Button.link { label = "Start workout", href = Route.toHref (Route.Workout workout.id) } ]
+            Screen.viewWithActions [ viewStart workout ]
                 title
-                (viewWorkout links { hasOthers = List.length (fitting sheet workouts) > 1, isDone = isDoneOn date history workout, onAnother = toMsg AnotherPressed } workout (viewBlocks workout)
+                (viewWorkout links { hasOthers = List.length (fitting sheet workouts) > 1, isDone = isDoneOn date history workout, onAnother = toMsg AnotherPressed } workout (viewBriefing workout)
                     :: daysBefore
                 )
 
@@ -110,10 +110,10 @@ viewEntry findWorkout { id, name, isDone } =
         )
 
 
-viewWorkout : Links Route -> { hasOthers : Bool, isDone : Bool, onAnother : msg } -> Workout -> Html msg -> Html msg
-viewWorkout links { hasOthers, isDone, onAnother } workout blocks =
+viewWorkout : Links Route -> { hasOthers : Bool, isDone : Bool, onAnother : msg } -> Workout -> List (Html msg) -> Html msg
+viewWorkout links { hasOthers, isDone, onAnother } workout briefing =
     Screen.card
-        [ Html.div [ Attr.class "flex items-start justify-between gap-2" ]
+        (Html.div [ Attr.class "flex items-start justify-between gap-2" ]
             [ Html.div [ Attr.class "flex min-w-0 flex-col" ]
                 [ Html.h2 [ Attr.class "-my-2.5 text-heading" ] [ Link.name { name = workout.name, href = Route.toHref (Route.Workout workout.id) } ]
                 , Html.p [ Attr.class "text-ink-soft" ] (WorkoutView.viewTimeAndNeeds links workout)
@@ -129,5 +129,5 @@ viewWorkout links { hasOthers, isDone, onAnother } workout blocks =
               else
                 Html.text ""
             ]
-        , blocks
-        ]
+            :: briefing
+        )

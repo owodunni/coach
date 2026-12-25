@@ -1,4 +1,4 @@
-module Workouts.Set exposing (Amounts, Load(..), Set, Target(..), canBeDoneWith, differOnlyInReps, doing, forEveryone, hasOption, isWeighed, lifting, loadName, name, onlyExercise, optionsName, reps, targetName, timesAsMuch, withNote, withOption)
+module Workouts.Set exposing (Amounts, Load(..), Set, Target(..), canBeDoneWith, differOnlyInReps, doing, forEveryone, hasOption, isWeighed, lifting, loadName, name, onlyExercise, optionsName, reps, targetName, withNote, withOption, withSubstitute)
 
 import Exercises.Exercise exposing (Exercise)
 import NonEmpty exposing (NonEmpty)
@@ -119,6 +119,13 @@ isReps target =
 
         _ ->
             False
+
+
+{-| A load for one exercise says nothing about another.
+-}
+withSubstitute : Float -> Exercise -> Set -> Set
+withSubstitute times exercise set =
+    { set | options = ( exercise, [] ), target = timesAsMuch times set.target, load = Nothing }
 
 
 {-| At least one. A time stays the same, and so does as many as you can.

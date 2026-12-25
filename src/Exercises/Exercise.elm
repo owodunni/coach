@@ -19,10 +19,11 @@ type Skill
     = Skill Exercise
 
 
-{-| How many times as much of it to do, and the exercise.
+{-| How many times as much of it to do, and the id of the exercise. Only the id, so that two exercises
+can take the place of each other.
 -}
 type Substitute
-    = Substitute Float Exercise
+    = Substitute Float String
 
 
 skills : Exercise -> List Exercise
@@ -30,13 +31,22 @@ skills exercise =
     exercise.skills |> List.map (\(Skill skill) -> skill)
 
 
-substitutes : Exercise -> List Exercise
-substitutes exercise =
-    exercise.substitutes |> List.map (\(Substitute _ substitute) -> substitute)
+{-| Those that are among the exercises, with how many times as much of it to do.
+-}
+substitutes : List Exercise -> Exercise -> List ( Float, Exercise )
+substitutes exercises exercise =
+    exercise.substitutes
+        |> List.filterMap
+            (\(Substitute timesAsMuch id) ->
+                exercises
+                    |> List.filter (\other -> other.id == id)
+                    |> List.head
+                    |> Maybe.map (Tuple.pair timesAsMuch)
+            )
 
 
-substituteName : Substitute -> String
-substituteName (Substitute timesAsMuch { name }) =
+substituteName : ( Float, Exercise ) -> String
+substituteName ( timesAsMuch, { name } ) =
     if timesAsMuch == 1 then
         name
 
@@ -44,7 +54,7 @@ substituteName (Substitute timesAsMuch { name }) =
         name ++ " (" ++ String.fromFloat timesAsMuch ++ "×)"
 
 
-{-| Whether it is that exercise, or leads to it through its skills and substitutes.
+{-| Whether it is that exercise, or leads to it through its skills.
 -}
 needs : String -> Exercise -> Bool
 needs id exercise =
@@ -59,7 +69,7 @@ anyNeeds id exercises =
                 True
 
             else
-                anyNeeds id (skills first ++ substitutes first ++ others)
+                anyNeeds id (skills first ++ others)
 
         [] ->
             False

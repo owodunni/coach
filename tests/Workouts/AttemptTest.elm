@@ -1,6 +1,6 @@
 module Workouts.AttemptTest exposing (suite)
 
-import Exercises.Exercise exposing (Exercise, Substitute(..))
+import Exercises.Exercise exposing (Exercise)
 import Exercises.Library as Exercises
 import Expect
 import Fuzz
@@ -19,18 +19,18 @@ suite =
     Test.describe "Workouts.Attempt"
         [ Test.fuzz Fuzzers.attempt "is Rx when nothing is changed, and then follows the prescription" <|
             \{ block } ->
-                Attempt.start { option = \_ -> Nothing, change = \_ -> Nothing } block
+                Attempt.start Exercises.all { option = \_ -> Nothing, change = \_ -> Nothing } block
                     |> Expect.all
                         [ Attempt.rating >> Expect.equal Rx
                         , Attempt.prescriptionToDo >> Expect.equal block.prescription
                         ]
         , Test.test "a substitute makes it scaled, and leaves the load behind" <|
             \() ->
-                Attempt.start { option = \_ -> Nothing, change = choose Exercises.cleanAndJerk (SubstituteWith (Substitute 1 Exercises.dumbbellSnatch)) } block21
+                Attempt.start Exercises.all { option = \_ -> Nothing, change = choose Exercises.cleanAndJerk (SubstituteWith 1 Exercises.dumbbellSnatch) } block21
                     |> Expect.all
                         [ Attempt.rating >> Expect.equal Scaled
                         , .block >> Expect.equal block21
-                        , .changes >> Expect.equal [ ( Exercises.cleanAndJerk, SubstituteWith (Substitute 1 Exercises.dumbbellSnatch) ) ]
+                        , .changes >> Expect.equal [ ( Exercises.cleanAndJerk, SubstituteWith 1 Exercises.dumbbellSnatch ) ]
                         , sets >> Expect.equal [ Set.reps 21 Exercises.dumbbellSnatch, Set.reps 21 Exercises.toesToBar ]
                         ]
         , Test.test "a substitute can take twice as much, but a time stays the same" <|
@@ -39,19 +39,19 @@ suite =
                     { format = ForTime { rounds = 1, capSeconds = 600 }
                     , rounds = ( ( Set.reps 30 Exercises.doubleUnder, [ Set.doing (Seconds 40) Exercises.doubleUnder ] ), [] )
                     }
-                    |> Attempt.start { option = \_ -> Nothing, change = choose Exercises.doubleUnder (SubstituteWith (Substitute 2 Exercises.singleUnder)) }
+                    |> Attempt.start Exercises.all { option = \_ -> Nothing, change = choose Exercises.doubleUnder (SubstituteWith 2 Exercises.singleUnder) }
                     |> sets
                     |> Expect.equal [ Set.reps 60 Exercises.singleUnder, Set.doing (Seconds 40) Exercises.singleUnder ]
         , Test.test "a scaling is noted beside the exercise" <|
             \() ->
-                Attempt.start { option = \_ -> Nothing, change = choose Exercises.cleanAndJerk (Scale "lighter") } block21
+                Attempt.start Exercises.all { option = \_ -> Nothing, change = choose Exercises.cleanAndJerk (Scale "lighter") } block21
                     |> sets
                     |> List.map Set.name
                     |> Expect.equal [ "Clean and jerks, lighter", "Toes-to-bar" ]
         , Test.test "offers a lighter load only where there is one in kilograms" <|
             \() ->
-                Attempt.start { option = \_ -> Nothing, change = \_ -> Nothing } block21
-                    |> Attempt.changeableExercises
+                Attempt.start Exercises.all { option = \_ -> Nothing, change = \_ -> Nothing } block21
+                    |> Attempt.changeableExercises Exercises.all
                     |> List.filter (\( _, changes ) -> List.member (Scale "lighter") changes)
                     |> List.map (Tuple.first >> .name)
                     |> Expect.equal [ "Clean and jerks" ]
@@ -60,7 +60,7 @@ suite =
                 let
                     attempt : Attempt
                     attempt =
-                        Attempt.start { option = NonEmpty.last >> Just, change = \_ -> Nothing } block
+                        Attempt.start Exercises.all { option = NonEmpty.last >> Just, change = \_ -> Nothing } block
                 in
                 Expect.all
                     [ Attempt.rating >> Expect.equal Rx
@@ -69,7 +69,7 @@ suite =
                     attempt
         , Test.test "picking an option keeps the load, and then you can change it" <|
             \() ->
-                Attempt.start { option = \_ -> Just Exercises.dumbbellSnatch, change = choose Exercises.dumbbellSnatch (Scale "lighter") } cleanOrSnatch
+                Attempt.start Exercises.all { option = \_ -> Just Exercises.dumbbellSnatch, change = choose Exercises.dumbbellSnatch (Scale "lighter") } cleanOrSnatch
                     |> Expect.all
                         [ Attempt.rating >> Expect.equal Scaled
                         , sets >> List.map (\set -> ( Set.name set, set.load )) >> Expect.equal [ ( "Dumbbell snatches, lighter", Just (Kilograms { men = 61, women = 43 }) ) ]
@@ -79,8 +79,8 @@ suite =
                 let
                     offeredAfter : Maybe Exercise -> List ( String, List Change )
                     offeredAfter picked =
-                        Attempt.start { option = \_ -> picked, change = \_ -> Nothing } cleanOrSnatch
-                            |> Attempt.changeableExercises
+                        Attempt.start Exercises.all { option = \_ -> picked, change = \_ -> Nothing } cleanOrSnatch
+                            |> Attempt.changeableExercises Exercises.all
                             |> List.map (Tuple.mapFirst .name)
                 in
                 Expect.all
@@ -90,7 +90,7 @@ suite =
                     ()
         , Test.test "does not take what the block does not offer" <|
             \() ->
-                Attempt.start { option = \_ -> Just Exercises.burpee, change = choose Exercises.toesToBar (Scale "with wings") } cleanOrSnatch
+                Attempt.start Exercises.all { option = \_ -> Just Exercises.burpee, change = choose Exercises.toesToBar (Scale "with wings") } cleanOrSnatch
                     |> Expect.all [ .picks >> Expect.equal [], .changes >> Expect.equal [] ]
         ]
 

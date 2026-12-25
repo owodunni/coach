@@ -98,9 +98,13 @@ lines =
 view : Links Route -> { title : String, usedBy : List String } -> { equipment : List Equipment, offered : List Exercise, known : List Exercise } -> Model -> Html Msg
 view links { title, usedBy } { equipment, offered, known } { exercise, steps, scalings, isAskingToDelete } =
     let
-        toChooseFrom : List Exercise
-        toChooseFrom =
-            offered |> List.filter (Exercise.needs exercise.id >> not) |> List.sortBy .name
+        others : List Exercise
+        others =
+            offered |> List.filter (\{ id } -> id /= exercise.id) |> List.sortBy .name
+
+        substitutes : List Exercise
+        substitutes =
+            Exercise.substitutes known exercise |> List.map Tuple.second
 
         equipmentToChooseFrom : List Equipment
         equipmentToChooseFrom =
@@ -143,22 +147,22 @@ view links { title, usedBy } { equipment, offered, known } { exercise, steps, sc
             , label = "Add a skill"
             , onChange = \chosen -> Changed { exercise | skills = withIds chosen |> List.map Skill }
             }
-            { chosen = List.map .id (Exercise.skills exercise), options = List.map toOption (including (Exercise.skills exercise) toChooseFrom) }
+            { chosen = List.map .id (Exercise.skills exercise), options = List.map toOption (including (Exercise.skills exercise) (List.filter (Exercise.needs exercise.id >> not) others)) }
         , Picker.view
             { title = LinkedText.viewWord links (Word.definition Glossary.substitute) "Do this instead"
             , label = "Add a substitute"
-            , onChange = \chosen -> Changed { exercise | substitutes = withIds chosen |> List.map (substituteIn exercise) }
+            , onChange = \chosen -> Changed { exercise | substitutes = List.map (substituteIn exercise) chosen }
             }
-            { chosen = List.map .id (Exercise.substitutes exercise), options = List.map toOption (including (Exercise.substitutes exercise) toChooseFrom) }
+            { chosen = List.map .id substitutes, options = List.map toOption (including substitutes others) }
         ]
 
 
 {-| Keeps how much of it to do, which you cannot change here yet.
 -}
-substituteIn : Exercise -> Exercise -> Substitute
+substituteIn : Exercise -> String -> Substitute
 substituteIn { substitutes } chosen =
     substitutes
-        |> List.filter (\(Substitute _ { id }) -> id == chosen.id)
+        |> List.filter (\(Substitute _ id) -> id == chosen)
         |> List.head
         |> Maybe.withDefault (Substitute 1 chosen)
 

@@ -67,7 +67,7 @@ find id =
     List.filter (\item -> item.id == id) >> List.head
 
 
-{-| The names of what would be incomplete without the exercise.
+{-| The names of what would be incomplete without the exercise. What has it as a substitute can do without.
 -}
 exerciseUsers : String -> Collection -> List String
 exerciseUsers id { exercises, blocks } =
@@ -76,7 +76,7 @@ exerciseUsers id { exercises, blocks } =
         isIt exercise =
             exercise.id == id
     in
-    (exercises |> List.filter (\exercise -> List.any isIt (Exercise.skills exercise ++ Exercise.substitutes exercise)) |> List.map .name)
+    (exercises |> List.filter (\exercise -> List.any isIt (Exercise.skills exercise)) |> List.map .name)
         ++ (blocks |> List.filter (Block.uses id) |> List.map .name)
 
 

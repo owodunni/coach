@@ -29,7 +29,7 @@ suite =
                 Page.init
                     |> press "Start workout" workout
                     |> Tuple.second
-                    |> Expect.equal (StartClock workout (workout.blocks |> NonEmpty.map (Attempt.start { option = \_ -> Nothing, change = \_ -> Nothing })))
+                    |> Expect.equal (StartClock workout (workout.blocks |> NonEmpty.map (Attempt.start Exercises.all { option = \_ -> Nothing, change = \_ -> Nothing })))
         , Test.fuzz (Fuzz.oneOfValues Workouts.Library.all) "a change in one workout leaves the others as they were" <|
             \workout ->
                 if workout.id == cindy.id then
@@ -108,7 +108,7 @@ press label workout model =
 
 pressInSheet : Workout -> Selector -> Model -> ( Model, Effect )
 pressInSheet workout which model =
-    pressIn (Page.viewSheet (Links.fromNames []) workout model |> Query.fromHtml) which model
+    pressIn (Page.viewSheet (Links.fromNames []) Exercises.all workout model |> Query.fromHtml) which model
 
 
 pressIn : Query.Single Msg -> Selector -> Model -> ( Model, Effect )
@@ -128,5 +128,5 @@ labelled label =
 
 view : Workout -> Model -> Query.Single Msg
 view workout model =
-    Page.viewBriefing (Links.fromNames []) workout model
+    Page.viewBriefing (Links.fromNames []) Exercises.all workout model
         |> Query.fromHtml

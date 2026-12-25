@@ -237,6 +237,25 @@ void test("keeps how much of a substitute to do, and refuses it for another exer
   );
 });
 
+void test("lets two exercises take the place of each other, but not one that is missing", async () => {
+  const instead = (id: string): object => ({ ...row, substitutes: [id] });
+  await assertProblem(
+    await put("exercises/hops", instead("skips")),
+    422,
+    "unreadable",
+    /no other exercise “skips”/,
+  );
+  await put("exercises/hops", row);
+  await put("exercises/skips", instead("hops"));
+  assert.equal((await put("exercises/hops", instead("skips"))).status, 200);
+  await assertProblem(
+    await remove("exercises/skips"),
+    409,
+    "in-use",
+    /exercises\/hops/,
+  );
+});
+
 void test("sends the library again only when it changed", async () => {
   const response = await send("GET", "library");
   const headers = { "If-None-Match": response.headers.get("ETag") ?? "" };

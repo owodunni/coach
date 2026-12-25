@@ -16,7 +16,7 @@ viewWithActions actions title content =
     Html.main_ [ Attr.class "mx-auto flex min-h-full w-full max-w-page flex-col gap-4 px-4 pt-1" ]
         (viewTitle title
             :: content
-            ++ [ Html.div [ Attr.class "sticky bottom-0 -mx-4 mt-auto flex flex-col gap-2 bg-surface px-4 py-3" ] actions ]
+            ++ [ Html.div [ Attr.class "mt-auto flex flex-col gap-2 screen-actions" ] actions ]
         )
 
 
@@ -24,7 +24,7 @@ viewWithActions actions title content =
 -}
 viewTitle : Html msg -> Html msg
 viewTitle title =
-    Html.h1 [ Attr.class "flex min-h-11 items-center justify-center px-9 text-center text-title" ] [ Html.span [] [ title ] ]
+    Html.h1 [ Attr.class "flex min-h-11 items-center screen-title text-title" ] [ Html.span [] [ title ] ]
 
 
 {-| For a name of any length, on a screen where Main puts an action beside the gear.

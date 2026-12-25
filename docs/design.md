@@ -1,7 +1,7 @@
 # Design system
 
 `src/style.css` decides everything the app looks like, so that we can restyle it in one
-place, and later give iOS its own look. Views say what a thing is, not how it looks.
+place, and give iOS its own look. Views say what a thing is, not how it looks.
 
 ## Before you style something
 
@@ -127,7 +127,8 @@ that the tests check its contrast.
 
 ## Which text
 
-The app comes with its own font, Inter, so that it looks the same on every phone.
+The app comes with its own font, Inter, so that it looks the same on every Android phone.
+iOS uses its own.
 
 | Role                                                       | For                                         |
 | ---------------------------------------------------------- | ------------------------------------------- |
@@ -159,7 +160,8 @@ A role that only repeats another is worth adding if a platform might tell them a
   colour that means something else: `set` is red because it is a set, not a warning.
 - **An icon**: draw it in `UI/Icon.elm` with `view`, on a 24 by 24 grid of lines, and add it
   to that module's `exposing`. The lines take the colour of the text. An icon that is a
-  character instead gets a role such as `--icon-close`. Screen readers skip icons, so label
+  character instead gets a role such as `--icon-close`. Give it an image for iOS too, in
+  `UI/ios-icons.css`. Screen readers skip icons, so label
   what it is in.
 - **A kind of button**, say one that deletes: add its colours, a `material-danger` with its
   own values, modelled on `material-primary`, and a function in `UI/Button.elm`.
@@ -167,38 +169,33 @@ A role that only repeats another is worth adding if a platform might tell them a
 ## Another platform
 
 A platform gives the same roles and materials other values; the views stay as they are.
-There is only one look now. For iOS, `main.ts` would set `data-platform="ios"` on the
-`<html>` element, and the style sheet would add something like this at its end:
+On an iPhone or an iPad, in Safari or in the web view of another app, `index.html` puts
+`data-platform="ios"` on the `<html>` element before the first paint. Then these count:
 
-```css
-:root[data-platform="ios"] {
-  --radius-button: 1.5rem;
-  --color-surface: light-dark(var(--palette-grey-100), black);
-  --card-shadow: 0 1px 3px light-dark(rgb(0 0 0 / 15%), transparent);
-  --bar-fill: color-mix(in srgb, var(--color-raised) 70%, transparent);
-  --bar-backdrop: blur(20px) saturate(180%);
+- **`src/ios.css`** has the values: San Francisco instead of Inter, the greys of iOS, rounder
+  cards, and glass. They win over ours in both modes, so give a colour both. The accent is
+  left to the themes. A value made from roles, like `--glass-fill`, follows them by itself.
+- **The same file** has rules for what is built differently, and not only painted
+  differently. Each hangs on a class from the end of `src/style.css`:
 
-  --icon-stroke: 1.5;
+  | Class                      | On iOS                                                  |
+  | -------------------------- | ------------------------------------------------------- |
+  | `toolbar`, `toolbar-group` | the icons beside the title float in glass               |
+  | `screen-title`             | large on the first screen of a tab, small on the others |
+  | `screen-actions`           | the wide button floats above the tabs                   |
+  | `tab-bar`, `tab`           | a pill of glass, which the screen scrolls behind        |
+  | `tab-label`                | the name below the icon, hidden elsewhere               |
+  | `segments`                 | a segmented control, for a few short choices            |
+  | `chips`                    | pills, for longer or more choices                       |
 
-  [data-icon="book"] {
-    background: currentColor;
-    mask: url("./icons/ios-book.svg") center / contain no-repeat;
+  `UI/Choice.elm` chooses between the last two. `data-level`, from `Main`, tells the first
+  screen of a tab from those you open from there.
 
-    > * {
-      display: none;
-    }
-  }
-}
-```
+- **`src/UI/ios-icons.css`** has the icons, from Framework7: Apple does not let websites use
+  its own. Every icon has its name in `UI/Icon.elm` as `data-icon`, and a mask puts another
+  image in its place, in the colour of the text. When you add an icon, add its image here too.
+- **`src/UI/ios.ts`** does what CSS cannot: it measures the bar at the bottom, so that the
+  end of a screen stays clear of it.
 
-- These values win over ours in both modes, so give a colour both. Leave the accent roles to
-  the themes. A value made from roles, like `--bar-fill`, follows them by itself.
-- Every icon has its name in `UI/Icon.elm` as `data-icon`. The mask puts another image in
-  its place, in the colour of the text; the rule inside hides our own lines. For an icon that
-  is a character, another one is enough: `--icon-close: "×"`. To give it an image, set the
-  character to `""`, and `display: inline-block` with a width and height of `1em`.
-- A bar only shows what is behind it, and the tabs now sit below the screen, not over it.
-- What is built differently, not only painted differently, needs a change in `UI/` or
-  `Main`. `docs/todo.md` lists what we know of.
-
-`e2e/design.spec.ts` checks that a platform can change the look this way.
+To see it on your computer, let the browser pretend to be an iPhone. `e2e/ios.spec.ts` checks
+the layout, and `e2e/design.spec.ts` that any platform can change the look.

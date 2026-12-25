@@ -103,10 +103,8 @@ There is no screen for it yet.
   with music on, the screen that stays on, and a start without a network.
 - **Beep with the iPhone on silent.** `navigator.audioSession.type = "playback"` should do
   it, but probably stops the music. Try both before choosing.
-- **Give iOS its own look**, as [design.md](design.md) describes: set
-  `data-platform` on the page, and give the roles their iOS values.
-- **Let screens scroll behind the tabs.** The tabs now sit below the screen, so a
-  see-through bar would have nothing behind it.
+- **Look at the iOS look on an iPhone.** It was made in Chromium: check the glass, the large
+  titles, the sheet coming up, and the room around the home indicator.
 
 ## Look back
 

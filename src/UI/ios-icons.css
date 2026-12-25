@@ -1,0 +1,127 @@
+/* The icons on an iPhone and an iPad. The addresses are relative, because Tailwind would
+   look for the name of a package beside this file. */
+
+:root[data-platform="ios"] {
+  /* Icons: each of ours makes room for one from Framework7, drawn like those of iOS. */
+  --icon-close: "";
+  --icon-less: "";
+  --icon-more: "";
+  --icon-down: "";
+
+  [data-icon] {
+    background: currentColor;
+    mask: var(--icon-image) center / var(--icon-size, 92%) no-repeat;
+
+    > * {
+      display: none;
+    }
+  }
+
+  span[data-icon] {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    vertical-align: middle;
+  }
+
+  [data-icon="another"] {
+    --icon-image: url("../../node_modules/framework7-icons/svg/arrow_clockwise.svg");
+  }
+  [data-icon="back"] {
+    --icon-image: url("../../node_modules/framework7-icons/svg/chevron_left.svg");
+  }
+  [data-icon="book"] {
+    --icon-image: url("../../node_modules/framework7-icons/svg/book.svg");
+  }
+  [data-icon="calendar"] {
+    --icon-image: url("../../node_modules/framework7-icons/svg/calendar.svg");
+  }
+  [data-icon="check"] {
+    --icon-image: url("../../node_modules/framework7-icons/svg/checkmark_alt.svg");
+  }
+  [data-icon="clipboard"] {
+    --icon-image: url("../../node_modules/framework7-icons/svg/square_list.svg");
+  }
+  [data-icon="close"] {
+    --icon-image: url("../../node_modules/framework7-icons/svg/xmark.svg");
+  }
+  [data-icon="delete"] {
+    --icon-image: url("../../node_modules/framework7-icons/svg/trash.svg");
+  }
+  [data-icon="down"] {
+    --icon-image: url("../../node_modules/framework7-icons/svg/arrow_down.svg");
+  }
+  [data-icon="edit"] {
+    --icon-image: url("../../node_modules/framework7-icons/svg/pencil.svg");
+  }
+  [data-icon="filter"] {
+    --icon-image: url("../../node_modules/framework7-icons/svg/line_horizontal_3_decrease.svg");
+  }
+  [data-icon="fold"] {
+    --icon-image: url("../../node_modules/framework7-icons/svg/chevron_up.svg");
+  }
+  [data-icon="forward"] {
+    --icon-image: url("../../node_modules/framework7-icons/svg/chevron_right.svg");
+  }
+  [data-icon="gear"] {
+    --icon-image: url("../../node_modules/framework7-icons/svg/gear_alt.svg");
+  }
+  [data-icon="less"] {
+    --icon-image: url("../../node_modules/framework7-icons/svg/minus.svg");
+  }
+  [data-icon="more"] {
+    --icon-image: url("../../node_modules/framework7-icons/svg/plus.svg");
+  }
+  [data-icon="pause"] {
+    --icon-image: url("../../node_modules/framework7-icons/svg/pause_fill.svg");
+  }
+  [data-icon="play"] {
+    --icon-image: url("../../node_modules/framework7-icons/svg/play_fill.svg");
+  }
+  [data-icon="plus"] {
+    --icon-image: url("../../node_modules/framework7-icons/svg/plus.svg");
+  }
+  [data-icon="shuffle"] {
+    --icon-image: url("../../node_modules/framework7-icons/svg/shuffle.svg");
+  }
+  [data-icon="star"] {
+    --icon-image: url("../../node_modules/framework7-icons/svg/star.svg");
+  }
+  [data-icon="starred"] {
+    --icon-image: url("../../node_modules/framework7-icons/svg/star_fill.svg");
+  }
+  [data-icon="stopwatch"] {
+    --icon-image: url("../../node_modules/framework7-icons/svg/stopwatch.svg");
+  }
+  [data-icon="undo"] {
+    --icon-image: url("../../node_modules/framework7-icons/svg/arrow_uturn_left.svg");
+  }
+  [data-icon="unfold"] {
+    --icon-image: url("../../node_modules/framework7-icons/svg/chevron_down.svg");
+  }
+  [data-icon="up"] {
+    --icon-image: url("../../node_modules/framework7-icons/svg/arrow_up.svg");
+  }
+
+  /* Filled in the tab you are on. */
+  [aria-current="page"] {
+    [data-icon="book"] {
+      --icon-image: url("../../node_modules/framework7-icons/svg/book_fill.svg");
+    }
+    [data-icon="clipboard"] {
+      --icon-image: url("../../node_modules/framework7-icons/svg/square_list_fill.svg");
+    }
+    [data-icon="stopwatch"] {
+      --icon-image: url("../../node_modules/framework7-icons/svg/stopwatch_fill.svg");
+    }
+  }
+
+  [data-icon="check"] {
+    --icon-size: 75%;
+  }
+
+  :is([data-icon="forward"], [data-icon="fold"], [data-icon="unfold"]) {
+    --icon-size: 62%;
+    opacity: 0.6;
+  }
+}

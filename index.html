@@ -11,6 +11,15 @@
     <link rel="icon" href="/icon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <script>
+      // An iPad says that it is a Mac, but no Mac has a touch screen.
+      if (
+        /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+        (navigator.userAgent.includes("Macintosh") &&
+          navigator.maxTouchPoints > 1)
+      ) {
+        document.documentElement.dataset.platform = "ios";
+      }
+
       // Here, because main.ts runs too late: the app would first show the wrong
       // colours. Settings/wear.ts saves what this reads.
       try {

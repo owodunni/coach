@@ -9,6 +9,7 @@ import Today.History as History exposing (Day, Entry, History)
 import Today.WorkoutOfTheDay as WorkoutOfTheDay
 import UI.Button as Button
 import UI.Icon as Icon
+import UI.Link as Link
 import UI.RowList as RowList
 import UI.Screen as Screen
 import Wiki.Glossary as Glossary
@@ -114,7 +115,7 @@ viewWorkout links { hasOthers, isDone, onAnother } workout blocks =
     Screen.card
         [ Html.div [ Attr.class "flex items-start justify-between gap-2" ]
             [ Html.div [ Attr.class "flex min-w-0 flex-col" ]
-                [ Html.h2 [ Attr.class "text-heading" ] [ Html.text workout.name ]
+                [ Html.h2 [ Attr.class "-my-2.5 text-heading" ] [ Link.name { name = workout.name, href = Route.toHref (Route.Workout workout.id) } ]
                 , Html.p [ Attr.class "text-ink-soft" ] (WorkoutView.viewTimeAndNeeds links workout)
                 , if isDone then
                     RowList.doneTag

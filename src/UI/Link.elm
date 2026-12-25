@@ -1,7 +1,8 @@
-module UI.Link exposing (external, icon)
+module UI.Link exposing (external, icon, name)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
+import UI.Icon as Icon
 
 
 {-| Opens in the browser instead of the app.
@@ -25,3 +26,25 @@ icon link =
         , Attr.class "flex size-11 shrink-0 items-center justify-center rounded-button"
         ]
         [ link.icon ]
+
+
+{-| For the title of a part of a card that has a screen of its own. The arrow stays with the last word.
+-}
+name : { name : String, href : String } -> Html msg
+name link =
+    let
+        ( lastWord, wordsBefore ) =
+            case String.words link.name |> List.reverse of
+                last :: before ->
+                    ( last, List.reverse before )
+
+                [] ->
+                    ( "", [] )
+    in
+    Html.a [ Attr.href link.href, Attr.class "block py-2.5" ]
+        [ Html.text (wordsBefore |> List.map (\word -> word ++ " ") |> String.concat)
+        , Html.span [ Attr.class "inline-flex items-center" ]
+            [ Html.text lastWord
+            , Html.span [ Attr.class "text-ink-soft" ] [ Icon.forward ]
+            ]
+        ]

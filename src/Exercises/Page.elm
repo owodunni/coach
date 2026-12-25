@@ -52,7 +52,7 @@ view links inWorkout { exercises, workouts } exercise =
         , Html.p [] [ Html.text exercise.summary ]
         , exercise.video |> Maybe.map (viewVideo exercise) |> Maybe.withDefault (Html.text "")
         , RowList.numbered (List.map Html.text exercise.steps)
-        , RowList.view [ viewEquipment links exercise, viewVideoSearch exercise ]
+        , RowList.view (viewEquipment links exercise :: videoSearchUnlessVideo exercise)
         , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.skill) "Skills to practise first") viewLinks (Exercise.skills exercise)
         , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.scaling) "Make it easier") viewChanges scalings
         , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.substitute) "Do this instead") viewChanges substitutes
@@ -81,17 +81,24 @@ viewVideo exercise video =
     Html.iframe
         [ Attr.src (Video.playerAddress video)
         , Attr.title ("Video of " ++ exercise.name)
-        , Attr.attribute "allow" "encrypted-media; fullscreen; picture-in-picture"
+        , Attr.attribute "allow" "encrypted-media; picture-in-picture"
+        , Attr.attribute "allowfullscreen" ""
         , Attr.attribute "loading" "lazy"
         , Attr.class "video-player w-full rounded-card"
         ]
         []
 
 
-viewVideoSearch : Exercise -> Html msg
-viewVideoSearch exercise =
-    Html.div [ Attr.class "px-4" ]
-        [ Link.external { label = "Find videos on YouTube", href = videoSearch exercise } ]
+videoSearchUnlessVideo : Exercise -> List (Html msg)
+videoSearchUnlessVideo exercise =
+    case exercise.video of
+        Just _ ->
+            []
+
+        Nothing ->
+            [ Html.div [ Attr.class "px-4" ]
+                [ Link.external { label = "Find videos on YouTube", href = videoSearch exercise } ]
+            ]
 
 
 viewInWorkout : Exercise -> InWorkout msg -> Html msg

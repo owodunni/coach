@@ -95,11 +95,14 @@ Each feature has:
 
 ### Your own workouts, blocks and exercises
 
-- **Goal**: undecided. It may go, or become an easy way to adapt a workout: see the
-  [open questions](product.md#open-questions). Do not remove or extend it before that is
-  answered.
-- **Problem**: the library does not have your workout, or has it slightly differently.
-- **How**: make one from nothing, or change a copy of any workout, block or exercise.
+- **Goal**: It fits your situation.
+- **Problem**: a workout is nearly right, but you want another exercise, other repetitions or
+  another time.
+- **How**: change a copy of any workout, block or exercise. It is for adapting what is there,
+  and that should be the easy way. It is not yet: other repetitions take a copy of the block,
+  which you then put into a copy of the workout. You can also still start from nothing, which
+  is not what it is for: do not extend that. Some of it is
+  [still open](product.md#open-questions).
 - **On purpose**: changing something from the library always makes a copy. Your own stay on
   your phone, so nobody's content needs moderating. You cannot delete what something else of
   yours uses, or turn a block into a kind that breaks a workout. What cannot be read is kept

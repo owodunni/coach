@@ -3,6 +3,7 @@ import { hc } from "hono/client";
 import type { Api } from "../../server/api.ts";
 import { serverAddress } from "../Builds/updates.ts";
 import type { Ports, Saved } from "../Main.elm";
+import { onComeBack } from "../comeBack.ts";
 
 /** The library as it was downloaded, and where from: a preview has its own. */
 interface Download {
@@ -45,11 +46,8 @@ export function connectStorage(ports: Ports): void {
       });
   });
   void downloadLibrary(ports);
-  // Android keeps the app alive for days.
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") {
-      void downloadLibrary(ports);
-    }
+  onComeBack(() => {
+    void downloadLibrary(ports);
   });
 }
 

@@ -44,7 +44,8 @@ its second start.
 
 The APK comes with a copy of the web app, so it always starts, also without a network.
 
-1. In the background, the app downloads the newest `bundle.signed` of main.
+1. At every start, and when you come back to it, the app looks for a newer build of
+   main, and downloads its `bundle.signed` in the background.
 2. Rust checks its signature and saves it (`src-tauri/src/builds.rs`).
 3. The app offers to restart, but not while a clock is running or an editor is open,
    because a restart would lose them.
@@ -72,10 +73,10 @@ or Android on any device. A release never reads that choice.
 
 The web app also starts without a network. A service worker (`src/Builds/offline/worker.ts`)
 downloads a build, checks each file against the hash that `server/deploy/offline-worker.ts`
-wrote into it, and starts the app from them. It looks for a newer build at every start, and
-offers to restart, as the Android app does. Otherwise it shows the newer build once Coach
-was closed in every tab: reloading is not enough. Other open tabs keep the build they have
-loaded.
+wrote into it, and starts the app from them. It looks for a newer build at every start,
+and when you come back to it, and offers to restart, as the Android app does. Otherwise
+it shows the newer build once Coach was closed in every tab: reloading is not enough.
+Other open tabs keep the build they have loaded.
 [Offline.tla](../src/Builds/offline/Offline.tla) models this.
 
 ### Signing keys

@@ -168,7 +168,7 @@ Reload ==
   /\ page' = Loading(preview)
   /\ UNCHANGED << broken, released, files, installed, preview, history >>
 
-\* A page downloads once, before it offers to restart.
+\* At the start and at every return, until the page has downloaded one.
 CanDownload ==
   /\ page.state \in { "started", "reloading" } /\ page.confirmed
   /\ ~page.ofPreview

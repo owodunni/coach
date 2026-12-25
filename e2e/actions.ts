@@ -21,3 +21,9 @@ export async function expectNoSidewaysScroll(part: Locator): Promise<void> {
     true,
   );
 }
+
+export async function comeBackToApp(page: Page): Promise<void> {
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange")),
+  );
+}

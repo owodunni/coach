@@ -76,7 +76,7 @@ Release ==
         tabs
      >>
 
-\* The browser looks for another worker when the app is opened.
+\* The browser looks when the app is opened, and offline.ts when the person comes back.
 StartInstall ==
   /\ installing = None
   /\ released \notin { active, waiting }

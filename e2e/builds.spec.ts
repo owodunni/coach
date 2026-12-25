@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { testAccessibility } from "./accessibility.ts";
-import { startWorkout } from "./actions.ts";
+import { comeBackToApp, startWorkout } from "./actions.ts";
 
 const release = "https://coach.jardoole.xyz";
 const newestApk =
@@ -168,6 +168,29 @@ test("installs a newer release, and restarts when asked", async ({ page }) => {
   expect(await calls(page)).not.toContain("show_installed");
   await restart.click();
   await expectRestartWithUpdate(page);
+});
+
+test("installs a release that came out while the app was in the background", async ({
+  page,
+}) => {
+  await serve(page, newestApk, { body: "Signed. nativeChangedAt: 100" });
+  const lookedAtStart = page.waitForResponse(newestApk);
+  await openInApp(page);
+  await lookedAtStart;
+  await serveRelease(page);
+  await expect(async () => {
+    await comeBackToApp(page);
+    await expect(page.getByRole("button", { name: "Restart now" })).toBeVisible(
+      { timeout: 500 },
+    );
+  }).toPass({ timeout: 5000 });
+
+  // Another one now would wait behind the build that the restart starts.
+  const asked: string[] = [];
+  page.on("request", (request) => asked.push(request.url()));
+  await comeBackToApp(page);
+  await page.evaluate(() => fetch("/build.json"));
+  expect(asked).not.toContain(`${release}/build.json`);
 });
 
 test("does not offer to restart while a clock runs", async ({ page }) => {

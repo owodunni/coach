@@ -1,5 +1,6 @@
 import { isTauri } from "@tauri-apps/api/core";
 import type { Ports } from "../Main.elm";
+import { onComeBack } from "../comeBack.ts";
 
 /**
  * Lets the web app start without a network. The Android app has its own copy, which
@@ -38,6 +39,9 @@ function offerRestart(
   registration.addEventListener("updatefound", followInstall);
   followInstall();
   tellIfWaiting();
+  onComeBack(() => {
+    registration.update().catch(() => undefined);
+  });
 }
 
 /** Other tabs go on with the build they have loaded. */

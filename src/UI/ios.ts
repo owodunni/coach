@@ -1,7 +1,6 @@
 /** `index.html` has said so before anything was drawn. */
 export const isOnIos = document.documentElement.dataset["platform"] === "ios";
 
-/** What `ios.css` cannot do by itself. */
 export function behaveLikeIos(): void {
   keepClearOfBar();
   // Safari only shows that something is pressed on a page that listens for touches.
@@ -16,7 +15,7 @@ function keepClearOfBar(): void {
   }
   new ResizeObserver(() => {
     document.documentElement.style.setProperty(
-      "--bar-height",
+      "--bar-overlap",
       `${String(bar.offsetHeight)}px`,
     );
   }).observe(bar, { box: "border-box" });

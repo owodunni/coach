@@ -31,7 +31,7 @@ viewOptions attributes options =
                 "segments"
 
              else
-                "chips"
+                "flex flex-wrap gap-2"
             )
             :: attributes
         )

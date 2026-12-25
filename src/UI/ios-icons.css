@@ -2,7 +2,7 @@
    look for the name of a package beside this file. */
 
 :root[data-platform="ios"] {
-  /* Icons: each of ours makes room for one from Framework7, drawn like those of iOS. */
+  /* Each of our icons makes room for one from Framework7, drawn like those of iOS. */
   --icon-close: "";
   --icon-less: "";
   --icon-more: "";
@@ -38,6 +38,7 @@
   }
   [data-icon="check"] {
     --icon-image: url("../../node_modules/framework7-icons/svg/checkmark_alt.svg");
+    --icon-size: 75%;
   }
   [data-icon="clipboard"] {
     --icon-image: url("../../node_modules/framework7-icons/svg/square_list.svg");
@@ -69,16 +70,13 @@
   [data-icon="less"] {
     --icon-image: url("../../node_modules/framework7-icons/svg/minus.svg");
   }
-  [data-icon="more"] {
-    --icon-image: url("../../node_modules/framework7-icons/svg/plus.svg");
-  }
   [data-icon="pause"] {
     --icon-image: url("../../node_modules/framework7-icons/svg/pause_fill.svg");
   }
   [data-icon="play"] {
     --icon-image: url("../../node_modules/framework7-icons/svg/play_fill.svg");
   }
-  [data-icon="plus"] {
+  :is([data-icon="more"], [data-icon="plus"]) {
     --icon-image: url("../../node_modules/framework7-icons/svg/plus.svg");
   }
   [data-icon="shuffle"] {
@@ -114,10 +112,6 @@
     [data-icon="stopwatch"] {
       --icon-image: url("../../node_modules/framework7-icons/svg/stopwatch_fill.svg");
     }
-  }
-
-  [data-icon="check"] {
-    --icon-size: 75%;
   }
 
   :is([data-icon="forward"], [data-icon="fold"], [data-icon="unfold"]) {

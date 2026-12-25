@@ -963,7 +963,20 @@ view model =
             -- Without a finger or a mouse, as with a keyboard or a screen reader.
             , Events.on "scrollend" (scrolledFrom model.scrolledTo)
             ]
-            [ ( Route.toHref model.route, Html.div [ Attr.class "h-full", Attr.attribute "data-level" (levelOf model.route) ] [ viewCorners model, viewScreen model ] ) ]
+            [ ( Route.toHref model.route
+              , Html.div
+                    [ Attr.class "h-full"
+                    , Attr.attribute "data-screen"
+                        (if isFirstOfTab model.route then
+                            "first"
+
+                         else
+                            "opened"
+                        )
+                    ]
+                    [ viewCorners model, viewScreen model ]
+              )
+            ]
         , if model.sheet == NoSheet then
             Html.text ""
 
@@ -989,17 +1002,6 @@ view model =
 barId : String
 barId =
     "bar"
-
-
-{-| The first screen of a tab, or one that you opened from there. A platform can give them other titles.
--}
-levelOf : Route -> String
-levelOf route =
-    if tabOf route == Just route then
-        "tab"
-
-    else
-        "opened"
 
 
 {-| Today and the list of workouts share one filter.
@@ -1058,17 +1060,17 @@ viewCorners ({ route, filterSheet, collection } as model) =
                     "text-ink"
                 )
             ]
-            [ Html.div [ Attr.class "left-1 toolbar-group" ]
+            [ Html.div [ Attr.class "left-1 toolbar-group material-floating rounded-floating" ]
                 [ if route == Route.Today || route == Route.Workouts then
                     FilterSheet.viewButton collection.equipment filterSheet |> Html.map FilterMsg
 
-                  else if tabOf route == Just route then
+                  else if isFirstOfTab route then
                     Html.text ""
 
                   else
                     Button.icon { label = "Back", icon = Icon.back, onPress = BackPressed }
                 ]
-            , Html.div [ Attr.class "right-1 toolbar-group" ]
+            , Html.div [ Attr.class "right-1 toolbar-group material-floating rounded-floating" ]
                 [ viewScreenAction model
                 , if route == Route.Settings then
                     Html.text ""
@@ -1355,7 +1357,7 @@ viewEditor model editor =
 viewSaveFailure : Bool -> Html Msg
 viewSaveFailure couldNotSave =
     if couldNotSave then
-        Html.div [ Attr.class "flex items-center justify-between gap-4 material-notice rounded-notice px-4", Attr.attribute "role" "alert" ]
+        Html.div [ Attr.class "flex items-center justify-between gap-4 material-floating rounded-floating px-4", Attr.attribute "role" "alert" ]
             [ Html.text "Your phone could not save this. Is it full?"
             , Button.close { label = "Close", onPress = SaveFailureClosed }
             ]
@@ -1383,7 +1385,7 @@ viewNotFound =
 
 viewTabs : Route -> Html msg
 viewTabs current =
-    Html.nav [ Attr.class "tab-bar" ]
+    Html.nav [ Attr.class "tab-bar material-floating rounded-floating" ]
         ([ { tab = Route.Today, label = "Today", icon = Icon.calendar }
          , { tab = Route.Workouts, label = "Workouts", icon = Icon.clipboard }
          , { tab = Route.Timer, label = "Timer", icon = Icon.stopwatch }
@@ -1418,6 +1420,11 @@ viewTab { isCurrent, href, label, icon } =
             ]
             [ icon, Html.span [ Attr.class "tab-label text-tab" ] [ Html.text label ] ]
         ]
+
+
+isFirstOfTab : Route -> Bool
+isFirstOfTab route =
+    tabOf route == Just route
 
 
 {-| The settings have no tab: you reach them from inside the other screens.

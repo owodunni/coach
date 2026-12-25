@@ -47,7 +47,7 @@ view { onClose, onUpdate } notice =
 
 viewNotice : String -> List (Html msg) -> Html msg
 viewNotice message actions =
-    Html.div [ Attr.class "flex flex-col gap-2 material-notice rounded-notice p-3" ]
+    Html.div [ Attr.class "flex flex-col gap-2 material-floating rounded-floating p-3" ]
         [ Html.p [] [ Html.text message ]
         , Html.div [ Attr.class "flex flex-wrap gap-2" ] actions
         ]

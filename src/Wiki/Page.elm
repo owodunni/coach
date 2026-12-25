@@ -31,7 +31,7 @@ viewIntroduction contents =
         links =
             Contents.links contents
     in
-    Html.main_ []
+    Html.main_ [ Attr.class "clear-of-bar" ]
         [ viewZoomedIn links introduction.zoomedIn
         , viewPaths links (Contents.articles contents) introduction.paths
         , viewListOfBlocks links introduction.withEveryKind
@@ -277,7 +277,7 @@ viewArticle contents { definition, parts, picture } =
         links =
             Contents.links contents |> Links.without (Article.route definition)
     in
-    Html.main_ []
+    Html.main_ [ Attr.class "clear-of-bar" ]
         [ viewHero definition.title [ Html.p [ Attr.class "text-lead" ] (LinkedText.view links definition.summary) ]
         , Html.div [ Attr.class "mx-auto flex max-w-page flex-col gap-4 px-4 py-5" ]
             (List.map (paragraph links) definition.details
@@ -404,7 +404,7 @@ viewGround padding ground content =
                     "bg-accent-soft"
 
                 Hero ->
-                    "bg-hero text-on-hero"
+                    "material-hero"
             )
         ]
         [ Html.div [ Attr.class "mx-auto flex max-w-page flex-col gap-4 px-4", padding ] content ]

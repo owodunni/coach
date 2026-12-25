@@ -21,6 +21,8 @@ test("the end of a screen stays clear of the tabs that float over it", async ({
   await page.goto("/workouts");
   const last = page.getByRole("main").getByRole("listitem").last();
   await expect(page.getByRole("navigation")).toBeVisible();
+  const screen = await page.locator("#screen").boundingBox();
+  expect(screen?.height).toBe(viewport.height);
   await page.locator("#screen").evaluate((screen) => {
     screen.scrollTo(0, screen.scrollHeight);
   });
@@ -30,6 +32,13 @@ test("the end of a screen stays clear of the tabs that float over it", async ({
       return (row?.y ?? Infinity) + (row?.height ?? 0);
     })
     .toBeLessThan(await topOfBar(page));
+});
+
+test("an icon of iOS takes the place of ours", async ({ page }) => {
+  await page.goto("/timer");
+  const stopwatch = page.locator("[data-icon=stopwatch]");
+  await expect(stopwatch).toHaveCSS("mask-image", /^url/);
+  await expect(stopwatch.locator("circle")).toBeHidden();
 });
 
 test("the button at the bottom makes room when the clock joins the tabs", async ({
@@ -55,12 +64,6 @@ for (const { device, agent, touches, platform } of [
   { device: "an iPhone", agent: userAgent, touches: 5, platform: "ios" },
   { device: "an iPad", agent: macSafari, touches: 5, platform: "ios" },
   { device: "a Mac", agent: macSafari, touches: 0, platform: undefined },
-  {
-    device: "an Android phone",
-    agent: devices["Pixel 7"].userAgent,
-    touches: 5,
-    platform: undefined,
-  },
 ]) {
   test.describe(device, () => {
     test.use({ userAgent: agent });

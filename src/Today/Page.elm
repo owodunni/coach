@@ -3,9 +3,8 @@ module Today.Page exposing (Model, Msg, init, recommended, update, view)
 import Date exposing (Date)
 import Html exposing (Html)
 import Html.Attributes as Attr
-import NonEmpty exposing (NonEmpty)
+import NonEmpty
 import Route exposing (Route)
-import Timer.Format as Format
 import Today.History as History exposing (Day, Entry, History)
 import Today.WorkoutOfTheDay as WorkoutOfTheDay
 import UI.Button as Button
@@ -16,13 +15,10 @@ import Wiki.Glossary as Glossary
 import Wiki.LinkedText as LinkedText
 import Wiki.Links exposing (Links)
 import Wiki.Word as Word
-import Wiki.WordFor as WordFor
-import Workouts.Attempt as Attempt exposing (Attempt)
-import Workouts.Block as Block
 import Workouts.Favourites as Favourites exposing (Favourites)
 import Workouts.Filter as Filter exposing (Filter)
-import Workouts.Rounds as Rounds
 import Workouts.Workout as Workout exposing (Workout)
+import Workouts.WorkoutView as WorkoutView
 
 
 type alias Model =
@@ -55,14 +51,14 @@ fitting { filter, favourites } =
     WorkoutOfTheDay.fitting filter >> Favourites.moreOften favourites
 
 
-view : Links Route -> Date -> { sheet | filter : Maybe Filter, favourites : Favourites } -> { workouts : List Workout, history : History, findWorkout : String -> Maybe Workout, attempts : Workout -> NonEmpty Attempt } -> Model -> Html Msg
-view links date sheet { workouts, history, findWorkout, attempts } model =
+view : Links Route -> Date -> { sheet | filter : Maybe Filter, favourites : Favourites } -> { workouts : List Workout, history : History, findWorkout : String -> Maybe Workout, viewBlocks : Workout -> Html msg, toMsg : Msg -> msg } -> Model -> Html msg
+view links date sheet { workouts, history, findWorkout, viewBlocks, toMsg } model =
     let
-        title : Html Msg
+        title : Html msg
         title =
             LinkedText.viewWord links (Word.definition Glossary.workoutOfTheDay) "Workout of the day"
 
-        daysBefore : List (Html Msg)
+        daysBefore : List (Html msg)
         daysBefore =
             History.before date history |> List.map (viewDay date findWorkout)
     in
@@ -73,7 +69,7 @@ view links date sheet { workouts, history, findWorkout, attempts } model =
         Just workout ->
             Screen.viewWithActions [ Button.link { label = "Start workout", href = Route.toHref (Route.Workout workout.id) } ]
                 title
-                (viewWorkout links { hasOthers = List.length (fitting sheet workouts) > 1, isDone = isDoneOn date history workout } workout (attempts workout)
+                (viewWorkout links { hasOthers = List.length (fitting sheet workouts) > 1, isDone = isDoneOn date history workout, onAnother = toMsg AnotherPressed } workout (viewBlocks workout)
                     :: daysBefore
                 )
 
@@ -113,13 +109,13 @@ viewEntry findWorkout { id, name, isDone } =
         )
 
 
-viewWorkout : Links Route -> { hasOthers : Bool, isDone : Bool } -> Workout -> NonEmpty Attempt -> Html Msg
-viewWorkout links { hasOthers, isDone } workout attempts =
+viewWorkout : Links Route -> { hasOthers : Bool, isDone : Bool, onAnother : msg } -> Workout -> Html msg -> Html msg
+viewWorkout links { hasOthers, isDone, onAnother } workout blocks =
     Screen.card
         [ Html.div [ Attr.class "flex items-start justify-between gap-2" ]
             [ Html.div [ Attr.class "flex min-w-0 flex-col" ]
                 [ Html.h2 [ Attr.class "text-heading" ] [ Html.text workout.name ]
-                , Html.p [ Attr.class "text-ink-soft" ] (viewDescription links workout)
+                , Html.p [ Attr.class "text-ink-soft" ] (WorkoutView.viewTimeAndNeeds links workout)
                 , if isDone then
                     RowList.doneTag
 
@@ -127,47 +123,10 @@ viewWorkout links { hasOthers, isDone } workout attempts =
                     Html.text ""
                 ]
             , if hasOthers then
-                Button.secondaryIcon { label = "Another workout", icon = Icon.another, onPress = AnotherPressed }
+                Button.secondaryIcon { label = "Another workout", icon = Icon.another, onPress = onAnother }
 
               else
                 Html.text ""
             ]
-        , viewBlocks links workout.id attempts
+        , blocks
         ]
-
-
-viewDescription : Links Route -> Workout -> List (Html msg)
-viewDescription links workout =
-    case workout.blocks of
-        ( { prescription }, [] ) ->
-            [ LinkedText.viewWord links (WordFor.format prescription.format) (Format.describe prescription.format)
-            , Html.text (" · " ++ Workout.timeNeeded workout)
-            ]
-
-        _ ->
-            [ Html.text (Workout.describe workout) ]
-
-
-viewBlocks : Links Route -> String -> NonEmpty Attempt -> Html msg
-viewBlocks links workoutId attempts =
-    case attempts of
-        ( only, [] ) ->
-            viewRounds workoutId 0 only
-
-        several ->
-            Html.div [ Attr.class "flex flex-col gap-3" ] (NonEmpty.toList several |> List.indexedMap (viewBlock links workoutId))
-
-
-viewBlock : Links Route -> String -> Int -> Attempt -> Html msg
-viewBlock links workoutId blockNumber ({ block } as attempt) =
-    Html.div [ Attr.class "flex flex-col gap-1" ]
-        [ Html.h3 [ Attr.class "font-strong" ] [ LinkedText.viewWord links (WordFor.kind block.kind) (Block.kindName block.kind) ]
-        , viewRounds workoutId blockNumber attempt
-        ]
-
-
-viewRounds : String -> Int -> Attempt -> Html msg
-viewRounds workoutId blockNumber attempt =
-    Rounds.viewWith (Rounds.toRows (\{ id } -> Route.WorkoutExercise { workout = workoutId, blockNumber = blockNumber, exercise = id }))
-        RowList.amountLinksInCard
-        (Attempt.overview attempt)

@@ -4,6 +4,7 @@ import Html exposing (Html)
 import Html.Attributes as Attr
 import Library.Own as Own
 import Route exposing (Route)
+import Timer.Format as Format
 import UI.RowList as RowList
 import UI.Screen as Screen
 import Wiki.Glossary as Glossary
@@ -40,13 +41,13 @@ viewRows describe =
 viewBlock : Links Route -> { paired : List Block, workouts : List Workout } -> Block -> Html msg
 viewBlock links { paired, workouts } block =
     Screen.view (Screen.titleBesideAction block.name)
-        [ case Block.needs { sets = Prescription.allSets block.prescription, company = block.company } of
-            [] ->
-                Html.text ""
-
-            needed ->
-                Html.p [ Attr.class "-mt-3 text-center text-detail text-ink-soft" ] (LinkedText.view links (String.join " · " needed))
-        , BlockView.view links (Rounds.view RowList.amountLinks block.prescription) block
+        [ Html.p [ Attr.class "-mt-3 text-center text-ink-soft" ]
+            (Format.timeNeeded (Format.totalSeconds block.prescription.format)
+                :: Block.needs { sets = Prescription.allSets block.prescription, company = block.company }
+                |> String.join " · "
+                |> LinkedText.view links
+            )
+        , Screen.card [ BlockView.view links (Rounds.view (Rounds.toRows (.id >> Route.Exercise)) (Prescription.overview block.prescription)) block ]
         , Screen.sectionUnlessEmpty (LinkedText.viewWord links (Word.definition Glossary.pairing) "Goes well with") (viewRows Block.describeWithNeeds) paired
         , Screen.sectionUnlessEmpty (LinkedText.viewWord links (Word.definition Glossary.workout) "Workouts with this block") viewWorkouts workouts
         ]

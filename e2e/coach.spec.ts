@@ -168,7 +168,7 @@ for (const { address, links } of [
   {
     address: "/workouts/heavy-fives",
     links: {
-      "AMRAP 5:00": "amrap",
+      AMRAP: "amrap",
       "Warm-up": "warm-up",
       Skill: "skill-block",
       Strength: "strength",

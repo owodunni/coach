@@ -1,4 +1,4 @@
-module UI.RowList exposing (AmountLink, amountLinks, amountLinksInCard, card, doneTag, fact, labelled, link, links, numbered, shortLink, view, withButton)
+module UI.RowList exposing (AmountLink, amountLinks, card, doneTag, fact, labelled, link, links, numbered, shortLink, view, withButton)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -111,23 +111,12 @@ type alias AmountLink msg =
     }
 
 
-{-| Every amount is as wide as the widest, so that the names line up.
+{-| For inside a card. Every amount is as wide as the widest, so that the names line up, and
+the amounts line up with the title of the card.
 -}
 amountLinks : List (AmountLink msg) -> Html msg
-amountLinks =
-    viewAmountLinks (Attr.class "separated-rows material-card rounded-card")
-
-
-{-| For inside a card: the amounts line up with its title.
--}
-amountLinksInCard : List (AmountLink msg) -> Html msg
-amountLinksInCard =
-    viewAmountLinks (Attr.class "-mx-2 separated")
-
-
-viewAmountLinks : Html.Attribute msg -> List (AmountLink msg) -> Html msg
-viewAmountLinks place rows =
-    Html.ul [ Attr.class "amount-rows", place ]
+amountLinks rows =
+    Html.ul [ Attr.class "amount-rows -mx-2 separated" ]
         (List.map
             (\{ amount, name, detail, href, action } ->
                 Html.li [ Attr.class "amount-row items-center" ]

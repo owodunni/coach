@@ -14,10 +14,10 @@ test("takes you through every block of a workout", async ({ page }) => {
   await page.clock.install();
   await page.goto("/workouts/heavy-fives");
   await expect(page.getByRole("heading", { level: 2 })).toHaveText([
-    "AMRAP 5:00",
-    "EMOM 4:00",
-    "Every 2:00 × 5",
-    "AMRAP 10:00",
+    "Jacks and squats",
+    "Hinge practice",
+    "Heavy deadlifts",
+    "Burpee engine",
   ]);
   await startWorkout(page);
   await skip(page, 310_000);
@@ -96,7 +96,7 @@ test("closes the changes when you leave the screen", async ({ page }) => {
 
 test("its words are large enough to tap", async ({ page }) => {
   await page.goto("/workouts/heavy-fives");
-  for (const name of ["Barbell", "AMRAP 5:00", "Rx"]) {
+  for (const name of ["Barbell", "AMRAP", "Jacks and squats", "Rx"]) {
     const word = page.getByRole("link", { name, exact: true }).first();
     await expect(word).toBeVisible();
     expect((await word.boundingBox())?.height).toBeGreaterThanOrEqual(44);

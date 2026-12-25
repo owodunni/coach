@@ -19,9 +19,8 @@ place, and give iOS its own look. Views say what a thing is, not how it looks.
      button beside the title of a section.
    - `RowList`: rows that link somewhere, together in one card. `withButton` puts a button
      beside a row. `shortLink` is for a long
-     list: one line for each text, and a tag at the end. `amountLinks`, and
-     `amountLinksInCard` below the title of a card, put the amount of each in a badge, all
-     as wide as the widest; each can end in an icon to tap instead of the arrow. `card` is a
+     list: one line for each text, and a tag at the end. `amountLinks`,
+     inside a card, puts the amount of each in a badge, all as wide as the widest; each can end in an icon to tap instead of the arrow. `card` is a
      row that is a card of its own, highlighted when it is
      done. `view` takes any rows, such as a `fact`: a name and its value.
      `numbered` is for steps, and `labelled` for lines that start with a label

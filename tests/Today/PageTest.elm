@@ -3,6 +3,7 @@ module Today.PageTest exposing (suite)
 import Date
 import Exercises.Library as Exercises
 import Expect
+import Html
 import Html.Attributes
 import NonEmpty exposing (NonEmpty)
 import Test exposing (Test)
@@ -13,7 +14,6 @@ import Timer.Format exposing (Format(..))
 import Today.History as History
 import Today.Page as Page
 import Wiki.Links as Links
-import Workouts.Attempt as Attempt
 import Workouts.Block exposing (Block, Company(..), Kind(..), MainKind(..))
 import Workouts.Favourites as Favourites
 import Workouts.Filter exposing (Filter)
@@ -82,5 +82,5 @@ airSquats =
 
 view : Maybe Filter -> List Workout -> Page.Model -> Query.Single Page.Msg
 view filter workouts model =
-    Page.view (Links.fromNames []) (Date.fromRataDie 1) { filter = filter, favourites = Favourites.none } { workouts = workouts, history = History.none, findWorkout = always Nothing, attempts = .blocks >> NonEmpty.map (Attempt.start Exercises.all { option = \_ -> Nothing, change = \_ -> Nothing }) } model
+    Page.view (Links.fromNames []) (Date.fromRataDie 1) { filter = filter, favourites = Favourites.none } { workouts = workouts, history = History.none, findWorkout = always Nothing, viewBlocks = \_ -> Html.text "", toMsg = identity } model
         |> Query.fromHtml

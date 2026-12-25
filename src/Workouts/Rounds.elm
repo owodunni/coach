@@ -1,31 +1,27 @@
-module Workouts.Rounds exposing (ViewRows, toRows, view, viewWith)
+module Workouts.Rounds exposing (toRows, view)
 
 import Exercises.Exercise exposing (Exercise)
 import Html exposing (Html)
 import Html.Attributes as Attr
 import NonEmpty
 import Route exposing (Route)
-import UI.RowList exposing (AmountLink)
-import Workouts.Prescription as Prescription exposing (Overview(..), Prescription, Row)
+import UI.RowList as RowList exposing (AmountLink)
+import Workouts.Prescription as Prescription exposing (Overview(..), Row)
 
 
-type alias ViewRows msg =
-    List (AmountLink msg) -> Html msg
-
-
-view : ViewRows msg -> Prescription -> Html msg
-view viewRows =
-    Prescription.overview >> viewWith (toRows (.id >> Route.Exercise)) viewRows
-
-
-viewWith : (Row -> List (AmountLink msg)) -> ViewRows msg -> Overview -> Html msg
-viewWith rowLinks viewRows overview =
+view : (Row -> List (AmountLink msg)) -> Overview -> Html msg
+view rowLinks overview =
+    let
+        viewRows : List Row -> Html msg
+        viewRows =
+            List.concatMap rowLinks >> RowList.amountLinks
+    in
     case overview of
         EveryRound rows ->
-            viewRows (List.concatMap rowLinks rows)
+            viewRows rows
 
         RoundByRound rounds ->
-            Html.div [ Attr.class "flex flex-col gap-3" ] (NonEmpty.toList rounds |> List.indexedMap (\index rows -> viewNumberedRound index (viewRows (List.concatMap rowLinks rows))))
+            Html.div [ Attr.class "flex flex-col gap-3" ] (NonEmpty.toList rounds |> List.indexedMap (\index rows -> viewNumberedRound index (viewRows rows)))
 
 
 viewNumberedRound : Int -> Html msg -> Html msg

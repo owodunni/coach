@@ -1,4 +1,4 @@
-module NonEmpty exposing (NonEmpty, add, fromList, getCycling, last, length, map, removeAt, toList, updateAt)
+module NonEmpty exposing (NonEmpty, add, fromList, getCycling, indexedMap, last, length, map, removeAt, toList, updateAt)
 
 
 type alias NonEmpty a =
@@ -33,6 +33,11 @@ last ( first, others ) =
 map : (a -> b) -> NonEmpty a -> NonEmpty b
 map change ( first, others ) =
     ( change first, List.map change others )
+
+
+indexedMap : (Int -> a -> b) -> NonEmpty a -> NonEmpty b
+indexedMap change ( first, others ) =
+    ( change 0 first, List.indexedMap (\index -> change (index + 1)) others )
 
 
 add : a -> NonEmpty a -> NonEmpty a

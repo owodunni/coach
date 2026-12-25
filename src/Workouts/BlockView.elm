@@ -43,7 +43,7 @@ viewInWorkout links { heading, isWholeWorkout, explanation } rounds block =
 
 viewExplanation : Links Route -> Block -> Html msg
 viewExplanation links { prescription } =
-    Html.p [ Attr.class "text-detail text-ink-soft" ] (LinkedText.view links (Format.explain prescription.format))
+    Html.p [ Attr.class "mt-2 text-detail text-ink-soft" ] (LinkedText.view links (Format.explain prescription.format))
 
 
 {-| The name leads to the block, with what goes well with it.
@@ -64,7 +64,7 @@ viewUnder links nameAndTime explanation rounds { kind, prescription } =
     Html.div [ Attr.class "flex flex-col gap-1" ]
         [ Html.div [ Attr.class "flex flex-col" ]
             (nameAndTime
-                ++ Html.p [ Attr.class "text-ink-soft" ]
+                ++ Html.p []
                     [ LinkedText.viewWord links (WordFor.kind kind) (Block.kindName kind)
                     , Html.text " · "
                     , LinkedText.viewWord links (WordFor.format prescription.format) (Format.describeRounds prescription.format)

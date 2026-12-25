@@ -88,6 +88,8 @@ plain variables for WebViews that do not know `light-dark()`.
 | `material-outline`   | a group with only a line around it                        |
 | `material-empty`     | where something could have been                           |
 | `material-bar`       | what lies along the bottom: the tabs, and notices above   |
+| `material-floating`  | what iOS lets float over the screen, in glass             |
+| `material-hero`      | the band of the wiki in the colour of the theme           |
 | `material-sheet`     | what comes up from the bottom                             |
 | `material-control`   | secondary buttons, choices, steppers and what you type in |
 | `material-chosen`    | a choice that is switched on                              |
@@ -174,7 +176,7 @@ On an iPhone or an iPad, in Safari or in the web view of another app, `index.htm
 
 - **`src/ios.css`** has the values: San Francisco instead of Inter, the greys of iOS, rounder
   cards, and glass. They win over ours in both modes, so give a colour both. The accent is
-  left to the themes. A value made from roles, like `--glass-fill`, follows them by itself.
+  left to the themes. A value made from roles, like `--floating-fill`, follows them by itself.
 - **The same file** has rules for what is built differently, and not only painted
   differently. Each hangs on a class from the end of `src/style.css`:
 
@@ -186,10 +188,12 @@ On an iPhone or an iPad, in Safari or in the web view of another app, `index.htm
   | `tab-bar`, `tab`           | a pill of glass, which the screen scrolls behind        |
   | `tab-label`                | the name below the icon, hidden elsewhere               |
   | `segments`                 | a segmented control, for a few short choices            |
-  | `chips`                    | pills, for longer or more choices                       |
+  | `separated-rows`           | lines that start in from the edge                       |
+  | `search-field`             | a magnifier inside it                                   |
 
-  `UI/Choice.elm` chooses between the last two. `data-level`, from `Main`, tells the first
-  screen of a tab from those you open from there.
+  `data-screen`, from `Main`, tells the `first` screen of a tab from those `opened` from
+  there. `clear-of-bar` keeps the end of a screen above the tabs. Never hang a rule on a class
+  that is there for something else, such as `px-4` or `bg-hero`.
 
 - **`src/UI/ios-icons.css`** has the icons, from Framework7: Apple does not let websites use
   its own. Every icon has its name in `UI/Icon.elm` as `data-icon`, and a mask puts another

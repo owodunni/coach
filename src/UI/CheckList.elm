@@ -40,7 +40,7 @@ view { title, isUnfolded, onToggle, onCheckAll } rows =
             else
                 PartlyChecked
     in
-    Html.div [ Attr.class "flex flex-col separated material-outline rounded-card" ]
+    Html.div [ Attr.class "flex flex-col separated-rows material-outline rounded-card" ]
         (Html.div [ Attr.class "flex items-center" ]
             [ viewCheck [ Attr.attribute "aria-label" ("All " ++ String.toLower title), Attr.class "min-h-14 pr-3 pl-4" ]
                 { check = check, onCheck = onCheckAll }

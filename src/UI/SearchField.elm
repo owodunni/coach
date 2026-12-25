@@ -12,7 +12,7 @@ view { label, value, onInput } =
         , Attr.placeholder label
         , Attr.attribute "aria-label" label
         , Attr.value value
-        , Attr.class "material-control rounded-field min-h-control w-full px-4 placeholder:text-ink-soft"
+        , Attr.class "material-control rounded-field min-h-control w-full search-field placeholder:text-ink-soft"
         , Events.onInput onInput
         ]
         []

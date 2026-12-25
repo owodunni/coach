@@ -58,7 +58,7 @@ view links exercises picture =
 
 onHero : Html msg -> Html msg
 onHero drawing =
-    Html.div [ Attr.class "rounded-card bg-hero p-4 text-on-hero" ] [ drawing ]
+    Html.div [ Attr.class "rounded-card material-hero p-4" ] [ drawing ]
 
 
 type Fill

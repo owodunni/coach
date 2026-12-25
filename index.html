@@ -11,6 +11,8 @@
     <link rel="icon" href="/icon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <script>
+      // Here, because main.ts runs too late: the app would first look wrong.
+
       // An iPad says that it is a Mac, but no Mac has a touch screen.
       if (
         /iPhone|iPad|iPod/.test(navigator.userAgent) ||
@@ -20,8 +22,7 @@
         document.documentElement.dataset.platform = "ios";
       }
 
-      // Here, because main.ts runs too late: the app would first show the wrong
-      // colours. Settings/wear.ts saves what this reads.
+      // Settings/wear.ts saves what this reads.
       try {
         for (const choice of ["appearance", "theme"]) {
           const saved = localStorage.getItem(choice);

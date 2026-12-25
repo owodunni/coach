@@ -90,7 +90,7 @@ fact { name, value } =
 
 view : List (Html msg) -> Html msg
 view rows =
-    Html.ul [ Attr.class "flex flex-col separated material-card rounded-card" ]
+    Html.ul [ Attr.class "flex flex-col separated-rows material-card rounded-card" ]
         (List.map (\row -> Html.li [] [ row ]) rows)
 
 
@@ -115,19 +115,19 @@ type alias AmountLink msg =
 -}
 amountLinks : List (AmountLink msg) -> Html msg
 amountLinks =
-    viewAmountLinks (Attr.class "material-card rounded-card")
+    viewAmountLinks (Attr.class "separated-rows material-card rounded-card")
 
 
 {-| For inside a card: the amounts line up with its title.
 -}
 amountLinksInCard : List (AmountLink msg) -> Html msg
 amountLinksInCard =
-    viewAmountLinks (Attr.class "-mx-2")
+    viewAmountLinks (Attr.class "-mx-2 separated")
 
 
 viewAmountLinks : Html.Attribute msg -> List (AmountLink msg) -> Html msg
 viewAmountLinks place rows =
-    Html.ul [ Attr.class "amount-rows separated", place ]
+    Html.ul [ Attr.class "amount-rows", place ]
         (List.map
             (\{ amount, name, detail, href, action } ->
                 Html.li [ Attr.class "amount-row items-center" ]

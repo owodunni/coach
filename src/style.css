@@ -40,6 +40,7 @@
 
   /* 1. Palette. Tailwind makes no classes from these, so no view can use them. */
   --palette-white: #ffffff;
+  --palette-black: #000000;
   --palette-black-55: #0000008c;
   --palette-white-15: #ffffff26;
   --palette-white-20: #ffffff33;
@@ -56,6 +57,11 @@
   --palette-grey-800: #202020;
   --palette-grey-900: #1c1f1d;
   --palette-grey-950: #121212;
+  --palette-cool-50: #f2f2f7;
+  --palette-cool-200: #e3e3e9;
+  --palette-cool-700: #636366;
+  --palette-cool-800: #2c2c2e;
+  --palette-cool-900: #1c1c1e;
   --palette-green-300: #7dcfa6;
   --palette-green-600: #1f6b4a;
   --palette-green-900: #002614;
@@ -79,12 +85,6 @@
   --palette-yellow-300: #ffd75e;
   --palette-yellow-400: #ffc91f;
   --palette-yellow-500: #f2bd1d;
-  --palette-cool-50: #f2f2f7;
-  --palette-cool-200: #e3e3e9;
-  --palette-cool-700: #636366;
-  --palette-cool-800: #2c2c2e;
-  --palette-cool-900: #1c1c1e;
-  --palette-black: #000000;
   --palette-red-500: #bd4038;
   --palette-red-600: #b3322a;
 
@@ -157,7 +157,7 @@
   --radius-sample: 1.125rem;
   --radius-swatch: 0.8125rem;
   --radius-stepper: calc(infinity * 1px);
-  --radius-notice: 0;
+  --radius-floating: 0;
   --radius-tab: calc(infinity * 1px);
   --radius-number: calc(infinity * 1px);
   --radius-badge: 0.5rem;
@@ -326,12 +326,16 @@
     --bar-border: none;
     --bar-shadow: none;
     --bar-backdrop: none;
+    --bar-overlap: 0px;
 
     --sheet-fill: var(--color-raised);
     --sheet-entrance: none;
 
-    --notice-fill: none;
-    --notice-backdrop: none;
+    --title-fill: var(--color-surface);
+
+    --floating-fill: transparent;
+    --floating-shadow: none;
+    --floating-backdrop: none;
 
     --control-fill: var(--color-control);
     --control-border: none;
@@ -354,6 +358,7 @@
     --outline-border: 1px solid var(--color-line);
     --empty-border: 2px dashed;
     --unchecked-border: 2px solid var(--color-handle);
+    --actions-fill: var(--color-surface);
     --separator: 1px solid var(--color-line);
 
     --link-word-line: underline 1px;
@@ -388,10 +393,18 @@
   animation: var(--sheet-entrance);
 }
 
-/* A notice above the tabs. */
-@utility material-notice {
-  background: var(--notice-fill);
-  backdrop-filter: var(--notice-backdrop);
+@utility material-hero {
+  --title-fill: var(--color-hero);
+
+  background-color: var(--color-hero);
+  color: var(--color-on-hero);
+}
+
+/* Only sets the colour, so that the clock can put its own there. */
+@utility material-floating {
+  background-color: var(--floating-fill);
+  box-shadow: var(--floating-shadow);
+  backdrop-filter: var(--floating-backdrop);
 }
 
 /* Snaps only once a quarter of the way has been scrolled. Until then it snaps back, however fast the
@@ -490,6 +503,11 @@
   }
 }
 
+/* For rows that reach the edges of their card. */
+@utility separated-rows {
+  @apply separated;
+}
+
 /* A list of amounts and what they are of. The first column is as wide as its widest
    amount, but leaves at least half for the rest. */
 @utility amount-rows {
@@ -523,7 +541,7 @@
   text-decoration: var(--link-action-line);
 }
 
-/* What a platform may build differently, and not only paint differently: ios.css does. */
+/* Hooks for what ios.css builds differently. */
 
 /* The icons beside the title. Takes no room, so that the title is on the same line. */
 @utility toolbar {
@@ -550,8 +568,17 @@
   position: sticky;
   bottom: 0;
   margin-inline: -1rem;
-  padding: 0.75rem 1rem;
-  background: var(--color-surface);
+  padding: 0.75rem 1rem calc(0.75rem + var(--bar-overlap));
+  background: var(--actions-fill);
+}
+
+/* A border, because a padding would replace the one the screen has. */
+@utility clear-of-bar {
+  border-bottom: var(--bar-overlap) solid transparent;
+}
+
+@utility search-field {
+  padding-inline: 1rem;
 }
 
 @utility tab-bar {
@@ -571,13 +598,6 @@
 
 /* A few short choices, which fit on one line. */
 @utility segments {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-/* Any choices, on as many lines as they need. */
-@utility chips {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;

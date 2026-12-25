@@ -2,14 +2,6 @@
    explains how a platform changes the design system. */
 
 :root[data-platform="ios"] {
-  --glass-fill: color-mix(in srgb, var(--color-raised) 72%, transparent);
-  --glass-backdrop: blur(20px) saturate(180%);
-  --glass-shadow:
-    inset 0 0 0 0.5px light-dark(rgb(255 255 255 / 80%), rgb(255 255 255 / 18%)),
-    0 0 0 0.5px light-dark(rgb(0 0 0 / 6%), transparent),
-    0 6px 24px light-dark(rgb(0 0 0 / 14%), rgb(0 0 0 / 50%));
-
-  /* Roles. */
   --color-surface: light-dark(var(--palette-cool-50), var(--palette-black));
   --color-raised: light-dark(var(--palette-white), var(--palette-cool-900));
   --color-control: light-dark(var(--palette-cool-200), var(--palette-cool-800));
@@ -20,7 +12,7 @@
   --radius-choice: calc(infinity * 1px);
   --radius-badge: 0.625rem;
   --radius-check: calc(infinity * 1px);
-  --radius-notice: 1.75rem;
+  --radius-floating: 2rem;
 
   /* San Francisco, in the sizes of iOS. */
   --font-sans: -apple-system, system-ui, sans-serif;
@@ -38,14 +30,19 @@
   --text-button: 1.0625rem;
   --text-button--line-height: calc(1.375 / 1.0625);
 
-  /* Materials. */
   --sheet-entrance: sheet-comes-up 0.4s cubic-bezier(0.32, 0.72, 0, 1);
-  --notice-fill: var(--glass-fill);
-  --notice-backdrop: var(--glass-backdrop);
+  --floating-fill: color-mix(in srgb, var(--color-raised) 72%, transparent);
+  --floating-backdrop: blur(20px) saturate(180%);
+  --floating-shadow:
+    inset 0 0 0 0.5px light-dark(rgb(255 255 255 / 80%), rgb(255 255 255 / 18%)),
+    0 0 0 0.5px light-dark(rgb(0 0 0 / 6%), transparent),
+    0 6px 24px light-dark(rgb(0 0 0 / 14%), rgb(0 0 0 / 50%));
+  --bar-fill: none;
+  --actions-fill: linear-gradient(transparent, var(--color-surface) 0.75rem);
   --unchecked-border: 1.5px solid var(--color-handle);
   --link-word-line: underline 1px var(--color-handle);
   --link-action-line: none;
-  --tab-chosen-fill: light-dark(rgb(0 0 0 / 7%), rgb(255 255 255 / 12%));
+  --tab-chosen-fill: var(--color-control);
 
   body {
     font-size: 1.0625rem;
@@ -64,9 +61,7 @@
     }
   }
 
-  /* Lines start where the text does, and end at the edge of the card. With px-4 they do already. */
-  .separated:is(.material-card, .material-outline):not(.px-4)
-    > :not(:last-child) {
+  .separated-rows > :not(:last-child) {
     border-image: linear-gradient(
         to right,
         transparent 1rem,
@@ -75,7 +70,6 @@
       0 0 1 / 0 0 1px;
   }
 
-  /* The toolbar floats over the screen, in glass. */
   .toolbar {
     position: fixed;
     top: env(safe-area-inset-top);
@@ -85,51 +79,35 @@
 
   .toolbar-group {
     margin-inline: 0.75rem;
-    border-radius: calc(infinity * 1px);
-    background: var(--glass-fill);
     color: var(--color-ink);
-    box-shadow: var(--glass-shadow);
-    backdrop-filter: var(--glass-backdrop);
 
     &:empty {
       display: none;
     }
   }
 
-  /* A screen you opened keeps its title between the icons. */
   .screen-title {
-    --title-ground: var(--color-surface);
+    --link-word-line: none;
+  }
 
+  [data-screen="opened"] .screen-title {
     position: sticky;
     top: 0.25rem;
     z-index: 5;
     margin-inline: -1rem;
     padding-inline: 4.5rem;
-    background: linear-gradient(var(--title-ground) 75%, transparent);
-    box-shadow: 0 -0.25rem var(--title-ground);
-
-    .link-word {
-      text-decoration: none;
-    }
+    background: linear-gradient(var(--title-fill) 75%, transparent);
+    box-shadow: 0 -0.25rem var(--title-fill);
   }
 
-  .bg-hero .screen-title {
-    --title-ground: var(--color-hero);
-  }
-
-  /* The first screen of a tab has a large one below them, which scrolls away. */
-  [data-level="tab"] {
+  [data-screen="first"] {
     --text-title: 2.125rem;
     --text-title--line-height: calc(2.5625 / 2.125);
     --text-title--font-weight: 700;
 
     .screen-title {
-      position: static;
       justify-content: start;
-      margin-inline: 0;
       padding: 3.25rem 0 0;
-      background: none;
-      box-shadow: none;
       text-align: start;
     }
 
@@ -143,45 +121,27 @@
     }
   }
 
-  /* The tabs float over the screen, which scrolls on below them. */
-  [data-level] > main:not(.safe-area) {
-    padding-bottom: calc(1.5rem + var(--bar-height, 0px));
-
-    &:has(> .screen-actions) {
-      padding-bottom: var(--bar-height, 0px);
-    }
-  }
-
   .material-bar {
     position: fixed;
     right: 0;
     bottom: 0;
     left: 0;
     z-index: 10;
-    max-width: 28rem;
+    max-width: var(--container-page);
     margin-inline: auto;
-    padding: 0.5rem max(1.25rem, env(safe-area-inset-right))
+    padding: 0 max(1.25rem, env(safe-area-inset-right))
       max(0.75rem, calc(env(safe-area-inset-bottom) - 0.5rem))
       max(1.25rem, env(safe-area-inset-left));
-    background: none;
     pointer-events: none;
 
     > * {
+      margin-top: 0.5rem;
       pointer-events: auto;
     }
   }
 
-  .rounded-notice {
-    margin-bottom: 0.5rem;
-    box-shadow: var(--glass-shadow);
-  }
-
   .tab-bar {
     padding: 0.25rem;
-    border-radius: calc(infinity * 1px);
-    background: var(--glass-fill);
-    box-shadow: var(--glass-shadow);
-    backdrop-filter: var(--glass-backdrop);
   }
 
   .tab {
@@ -193,23 +153,6 @@
     display: block;
   }
 
-  /* Solid behind the button and the tabs, or the screen would show between them. */
-  .screen-actions {
-    bottom: var(--bar-height, 0px);
-    isolation: isolate;
-    background: none;
-
-    &::before {
-      position: absolute;
-      inset: -0.75rem 0 calc(-1 * var(--bar-height, 0px));
-      z-index: -1;
-      background: linear-gradient(transparent, var(--color-surface) 1.5rem);
-      content: "";
-      pointer-events: none;
-    }
-  }
-
-  /* One track, with the choice raised from it. */
   .segments {
     --control-fill: transparent;
     --chosen-fill: light-dark(var(--palette-white), var(--palette-cool-700));
@@ -219,13 +162,13 @@
     flex-wrap: nowrap;
     gap: 0;
     padding: 0.125rem;
-    border-radius: calc(infinity * 1px);
+    border-radius: var(--radius-choice);
     background: var(--color-control);
 
     > * {
       flex: 1;
       padding-inline: 0.25rem;
-      font-size: 0.9375rem;
+      font-size: var(--text-detail);
       white-space: nowrap;
     }
 
@@ -234,7 +177,7 @@
     }
   }
 
-  input[type="search"] {
+  .search-field {
     padding-left: 2.5rem;
     background: var(--control-fill)
       url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237d8580' stroke-width='2.2' stroke-linecap='round'><circle cx='10.5' cy='10.5' r='6.5'/><path d='M15.5 15.5L20.5 20.5'/></svg>")

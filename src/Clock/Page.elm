@@ -428,7 +428,7 @@ viewBar model =
     let
         bar : { colours : Html.Attribute Msg, title : String, sets : List String, seconds : Int } -> List (Html Msg) -> Html Msg
         bar { colours, title, sets, seconds } controls =
-            Html.section [ Attr.class "flex items-center gap-2 rounded-notice pr-2", colours, Attr.attribute "aria-label" "Clock" ]
+            Html.section [ Attr.class "flex items-center gap-2 material-floating rounded-floating pr-2", colours, Attr.attribute "aria-label" "Clock" ]
                 (Html.a [ Attr.href (Route.toHref Route.Clock), Attr.class "flex min-h-tab flex-1 items-center justify-between gap-4 py-2 pl-4" ]
                     [ Html.span [ Attr.class "flex flex-col" ]
                         (Html.span [ Attr.class "text-button" ] [ Html.text title ]

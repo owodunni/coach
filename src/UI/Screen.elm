@@ -1,4 +1,4 @@
-module UI.Screen exposing (card, message, section, sectionUnlessEmpty, sectionWithAction, titleBesideAction, view, viewTitle, viewWithActions)
+module UI.Screen exposing (card, message, section, sectionUnlessEmpty, sectionWithAction, titleBesideAction, view, viewHeroTitle, viewWithActions)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -6,25 +6,38 @@ import Html.Attributes as Attr
 
 view : Html msg -> List (Html msg) -> Html msg
 view title content =
-    Html.main_ [ Attr.class "mx-auto flex w-full max-w-page flex-col gap-4 clear-of-bar px-4 pt-1 pb-6" ] (viewTitle title :: content)
+    Html.main_ [ Attr.class "mx-auto flex w-full max-w-page flex-col gap-4 flex-1 clear-of-bar px-4 pb-6" ] (viewTitle title :: content)
 
 
 {-| What you do next stays at the bottom of the screen, and what comes before scrolls behind it.
 -}
 viewWithActions : List (Html msg) -> Html msg -> List (Html msg) -> Html msg
 viewWithActions actions title content =
-    Html.main_ [ Attr.class "mx-auto flex min-h-full w-full max-w-page flex-col gap-4 px-4 pt-1" ]
+    Html.main_ [ Attr.class "mx-auto flex w-full max-w-page flex-1 flex-col gap-4 px-4" ]
         (viewTitle title
             :: content
             ++ [ Html.div [ Attr.class "mt-auto flex flex-col gap-2 screen-actions" ] actions ]
         )
 
 
+viewTitle : Html msg -> Html msg
+viewTitle =
+    viewTitleOn (Attr.class "-mx-4")
+
+
+{-| Goes right inside the `main` of the page, not inside the hero: it only stays at the top for as long as what it is in.
+The hero starts behind it, because on iOS the title fades out at its end.
+-}
+viewHeroTitle : Html msg -> Html msg
+viewHeroTitle =
+    viewTitleOn (Attr.class "-mb-4 material-hero")
+
+
 {-| Leaves room on both sides for the icons that Main puts there.
 -}
-viewTitle : Html msg -> Html msg
-viewTitle title =
-    Html.h1 [ Attr.class "flex min-h-11 items-center screen-title text-title" ] [ Html.span [] [ title ] ]
+viewTitleOn : Html.Attribute msg -> Html msg -> Html msg
+viewTitleOn ground title =
+    Html.h1 [ Attr.class "flex min-h-12 items-center screen-title pt-1 text-title", ground ] [ Html.span [] [ title ] ]
 
 
 {-| For a name of any length, on a screen where Main puts an action beside the gear.

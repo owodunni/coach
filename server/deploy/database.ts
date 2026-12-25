@@ -5,6 +5,10 @@ export interface Database {
   name: string;
 }
 
+export function cf(...parameters: string[]): void {
+  execFileSync("cf", parameters, { stdio: "inherit" });
+}
+
 /** `cf` finds a database only by its uuid. */
 export function findDatabase(name: string): Database | undefined {
   const found = JSON.parse(

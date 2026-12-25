@@ -108,7 +108,7 @@ e2e/                what only a browser can show, one spec per feature;
   second timer.
 - The words nest as the types do: `Workout`, `Block`, `Prescription`, `Set`, each a
   module in `Workouts/`. Many workouts can have the same block. `Workout.arrange` says
-  which blocks make a workout, and `Workouts.Composer` makes new ones. A prescription is the plan and never changes; what the
+  which blocks make a workout, `Workouts.Composer` makes new ones, and `Workouts.WithSubstitutes` changes the exercises of a block for it. A prescription is the plan and never changes; what the
   athlete does with a block is an `Attempt`, and how it went a `BlockResult`.
 - `Main` keeps the clock on every screen, until the athlete stops it. Android only follows it:
   `Clock.Notification` is all it needs to go on by itself, and a press on the notification

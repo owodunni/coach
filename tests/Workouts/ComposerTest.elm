@@ -1,46 +1,74 @@
 module Workouts.ComposerTest exposing (suite)
 
 import Exercises.EquipmentLibrary as Equipment
+import Exercises.Exercise exposing (Exercise)
+import Exercises.Library as Exercises
 import Expect
 import Fuzz exposing (Fuzzer)
 import Fuzzers
 import NonEmpty
 import Test exposing (Test)
-import Workouts.Block as Block exposing (Block, Company(..), Kind(..))
+import Timer.Format exposing (Format(..))
+import Workouts.Block as Block exposing (Block, Company(..), Kind(..), MainKind(..))
 import Workouts.Composer as Composer
 import Workouts.Filter as Filter exposing (Filter, TimeLimit(..))
 import Workouts.Library as Library
+import Workouts.Set as Set
 import Workouts.Workout exposing (Workout)
 
 
 suite : Test
 suite =
     Test.describe "Workouts.Composer"
-        [ Test.fuzz3 Fuzz.int filter Fuzzers.blocks "composes one workout that fits for every main block that fits" <|
+        [ Test.fuzz3 Fuzz.int filter (Fuzzers.blocksWith (Fuzz.oneOfValues Exercises.all)) "composes a workout that fits for every main block that fits" <|
             \number chosen blocks ->
-                Composer.compose number chosen blocks
+                Composer.compose number chosen (libraryWith blocks)
                     |> Expect.all
                         [ List.filter (Filter.matches chosen >> not) >> Expect.equal []
                         , List.length
-                            >> Expect.equal
+                            >> Expect.atLeast
                                 (blocks
                                     |> List.filter (\block -> Block.isMain block && block.company == chosen.company && Filter.fitsBlock chosen block)
                                     |> List.length
                                 )
                         ]
-        , Test.fuzz3 Fuzz.int filter Fuzzers.blocks "uses only pairings, apart from the warm-up, and no block twice" <|
+        , Test.fuzz3 Fuzz.int filter (Fuzzers.blocksWith (Fuzz.oneOfValues Exercises.all)) "uses only pairings, apart from the warm-up, and no block twice" <|
             \number chosen blocks ->
-                Composer.compose number chosen blocks
+                Composer.compose number chosen (libraryWith blocks)
                     |> List.map (.blocks >> NonEmpty.toList)
                     |> List.filter (\composed -> hasStranger composed || hasTwice composed)
                     |> Expect.equal []
         , Test.test "builds up to strength, and has the metcon last" <|
             \() ->
-                Composer.compose 0 { time = AnyTime, equipment = List.map .id Equipment.all, company = Solo } Library.blocks
+                Composer.compose 0 { time = AnyTime, equipment = List.map .id Equipment.all, company = Solo } (libraryWith Library.blocks)
                     |> List.filter (\{ name } -> name == "Heavy deadlifts and Burpee engine")
                     |> List.head
                     |> Maybe.map (.blocks >> NonEmpty.toList >> List.map (.kind >> Block.kindName))
                     |> Expect.equal (Just [ "Warm-up", "Skill", "Strength", "Metcon" ])
+        , Test.test "has a metcon as it is on some days, and with a substitute on others" <|
+            \() ->
+                List.range 0 2
+                    |> List.concatMap (composedFrom [ annie ] [ Equipment.jumpRope.id ])
+                    |> List.sort
+                    |> Expect.equal [ [ "Annie" ], [ "Annie with jumping jacks" ], [ "Annie with single-unders" ] ]
+        , Test.test "always has a substitute for what you lack the equipment for" <|
+            \() ->
+                List.range 0 2
+                    |> List.concatMap (composedFrom [ annie ] [])
+                    |> Expect.equal (List.repeat 3 [ "Annie with jumping jacks" ])
+        , Test.test "leaves strength as it is" <|
+            \() ->
+                List.range 0 2
+                    |> List.concatMap (composedFrom [ { annie | kind = Main Strength } ] [ Equipment.jumpRope.id ])
+                    |> Expect.equal (List.repeat 3 [ "Annie" ])
+        , Test.test "leaves out the practice for an exercise that has a substitute" <|
+            \() ->
+                composedFrom [ practiceFor Exercises.singleUnder [ "annie" ], annie ] [] 0
+                    |> Expect.equal [ [ "Annie with jumping jacks" ] ]
+        , Test.test "has the practice for the substitute instead" <|
+            \() ->
+                composedFrom [ practiceFor Exercises.singleUnder [ "annie" ], practiceFor Exercises.jumpingJack [], annie ] [] 0
+                    |> Expect.equal [ [ "Jumping jacks", "Annie with jumping jacks" ] ]
         , Test.fuzz Fuzzers.workouts "goes through all of them, and starts over" <|
             \workouts ->
                 workouts
@@ -48,6 +76,33 @@ suite =
                     |> List.map .id
                     |> Expect.equal (startingWithSecond workouts)
         ]
+
+
+libraryWith : List Block -> { exercises : List Exercise, blocks : List Block }
+libraryWith blocks =
+    { exercises = Exercises.all, blocks = blocks }
+
+
+annie : Block
+annie =
+    { id = "annie"
+    , name = "Annie"
+    , kind = Main Metcon
+    , company = Solo
+    , prescription = { format = Amrap { seconds = 600 }, rounds = ( ( Set.reps 50 Exercises.doubleUnder, [ Set.reps 50 Exercises.sitUp ] ), [] ) }
+    , pairings = []
+    }
+
+
+practiceFor : Exercise -> List String -> Block
+practiceFor exercise pairings =
+    { annie | id = exercise.id, name = exercise.name, kind = SkillBlock, prescription = { format = Amrap { seconds = 60 }, rounds = ( ( Set.reps 10 exercise, [] ), [] ) }, pairings = pairings }
+
+
+composedFrom : List Block -> List String -> Int -> List (List String)
+composedFrom blocks equipment day =
+    Composer.compose day { time = AnyTime, equipment = equipment, company = Solo } (libraryWith blocks)
+        |> List.map (.blocks >> NonEmpty.toList >> List.map .name)
 
 
 startingWithSecond : List Workout -> List String

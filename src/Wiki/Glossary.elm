@@ -489,7 +489,7 @@ composedWorkout =
     Word.define
         { title = "Composed workout"
         , summary = "A new workout that the app puts together from blocks."
-        , details = [ "Every block fits your filter. It starts from a main block, and adds a warm-up and the pairings that there is time for. Save it as your own to keep it." ]
+        , details = [ "Every block fits your filter. It starts from a main block, and adds a warm-up and the pairings that there is time for.", "For variety, or when you lack the equipment, a metcon can come with a substitute, as in “Annie with single-unders”. The substitute is then part of the prescription: do it as written, and it is Rx. A skill block for the exercise it replaces makes way for one that practises the substitute, if there is one.", "Save the workout as your own to keep it." ]
         }
 
 

@@ -1,4 +1,4 @@
-module Fuzzers exposing (attempt, block, blocks, exercise, favourites, filter, format, prescription, workout, workoutOf, workouts)
+module Fuzzers exposing (attempt, block, blocksWith, exercise, favourites, filter, format, prescription, workout, workoutOf, workouts)
 
 import Exercises.EquipmentLibrary as Equipment
 import Exercises.Exercise exposing (Exercise)
@@ -61,9 +61,9 @@ workoutOf someBlock =
         someBlock
 
 
-blocks : Fuzzer (List Block)
-blocks =
-    Fuzz.listOfLengthBetween 0 8 (block exercise)
+blocksWith : Fuzzer Exercise -> Fuzzer (List Block)
+blocksWith someExercise =
+    Fuzz.listOfLengthBetween 0 8 (block someExercise)
         |> Fuzz.map (List.indexedMap (\index found -> { found | id = String.fromInt index }))
 
 

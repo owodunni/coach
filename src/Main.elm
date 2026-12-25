@@ -56,6 +56,7 @@ import Workouts.FilterSheet as FilterSheet
 import Workouts.Library
 import Workouts.ListPage as WorkoutList
 import Workouts.Page as Briefing
+import Workouts.WithSubstitutes as WithSubstitutes
 import Workouts.Workout as Workout exposing (Workout)
 
 
@@ -587,7 +588,7 @@ withAllPairings { blocks } block =
         block
 
     else
-        { block | pairings = block.pairings ++ (blocks |> List.filter (\other -> List.member block.id other.pairings && not (List.member other.id block.pairings)) |> List.map .id) }
+        { block | pairings = Block.allPairings blocks block }
 
 
 {-| Another filter, or another favourite, starts from the day's own workout again.
@@ -764,13 +765,17 @@ read once it is saved.
 withCollection : Collection -> Model -> Model
 withCollection collection model =
     let
-        findBlock : Block -> Maybe Block
-        findBlock { id } =
-            Collection.findBlock id collection
+        asItIsNow : Block -> Maybe Block
+        asItIsNow block =
+            if WithSubstitutes.has block then
+                Just block
+
+            else
+                Collection.findBlock block.id collection
     in
     { model
         | collection = collection
-        , workoutEditor = model.workoutEditor |> Maybe.map (Tuple.mapSecond (\editor -> { editor | blocks = List.filterMap findBlock editor.blocks }))
+        , workoutEditor = model.workoutEditor |> Maybe.map (Tuple.mapSecond (\editor -> { editor | blocks = List.filterMap asItIsNow editor.blocks }))
     }
 
 
@@ -786,7 +791,8 @@ withoutExercise id model =
                 Just ( route, editor )
     in
     { model
-        | blockEditor = model.blockEditor |> Maybe.andThen (unless (.block >> Block.uses id))
+        | workoutEditor = model.workoutEditor |> Maybe.andThen (unless (.blocks >> List.any (Block.uses id)))
+        , blockEditor = model.blockEditor |> Maybe.andThen (unless (.block >> Block.uses id))
         , exerciseEditor = model.exerciseEditor |> Maybe.andThen (unless (.exercise >> Exercise.needs id))
     }
 
@@ -1170,7 +1176,7 @@ composedWorkouts : Model -> List Workout
 composedWorkouts { date, filterSheet, collection } =
     case date of
         Just day ->
-            Composer.compose (Date.toRataDie day) (Maybe.withDefault Filter.init filterSheet.filter) collection.blocks
+            Composer.compose (Date.toRataDie day) (Maybe.withDefault Filter.init filterSheet.filter) collection
                 |> Favourites.first filterSheet.favourites
 
         Nothing ->

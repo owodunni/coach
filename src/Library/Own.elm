@@ -9,8 +9,10 @@ import Exercises.Json
 import Json.Decode as Decode exposing (Decoder)
 import Json.Encode as Encode exposing (Value)
 import Library.Collection exposing (Items)
+import NonEmpty
 import Workouts.Block exposing (Block)
 import Workouts.Json
+import Workouts.WithSubstitutes as WithSubstitutes
 import Workouts.Workout exposing (Workout)
 
 
@@ -69,9 +71,34 @@ saveBlock block (Own own) =
     Own { own | lastId = max own.lastId (numberIn block.id), blocks = put block.id (Workouts.Json.encodeBlock block) own.blocks }
 
 
+{-| A block with substitutes is in no library, so it becomes one of your own too.
+-}
 saveWorkout : Workout -> Own -> Own
 saveWorkout workout (Own own) =
-    Own { own | lastId = max own.lastId (numberIn workout.id), workouts = put workout.id (Workouts.Json.encode workout) own.workouts }
+    let
+        saved : Own
+        saved =
+            Own { own | lastId = max own.lastId (numberIn workout.id), workouts = put workout.id (Workouts.Json.encode workout) own.workouts }
+    in
+    case NonEmpty.toList workout.blocks |> List.filter WithSubstitutes.has of
+        [] ->
+            saved
+
+        changed :: _ ->
+            let
+                kept : Block
+                kept =
+                    { changed | id = newId saved }
+
+                keep : Block -> Block
+                keep block =
+                    if block.id == changed.id then
+                        kept
+
+                    else
+                        block
+            in
+            saveWorkout { workout | blocks = NonEmpty.map keep workout.blocks } (saveBlock kept saved)
 
 
 put : String -> Value -> List Saved -> List Saved

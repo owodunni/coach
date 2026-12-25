@@ -17,7 +17,8 @@ import Wiki.LinkedText as LinkedText
 import Wiki.Links exposing (Links)
 import Wiki.Word as Word
 import Wiki.WordFor as WordFor
-import Workouts.Block as Block exposing (Block)
+import Workouts.Attempt as Attempt exposing (Attempt)
+import Workouts.Block as Block
 import Workouts.Favourites as Favourites exposing (Favourites)
 import Workouts.Filter as Filter exposing (Filter)
 import Workouts.Rounds as Rounds
@@ -54,8 +55,8 @@ fitting { filter, favourites } =
     WorkoutOfTheDay.fitting filter >> Favourites.moreOften favourites
 
 
-view : Links Route -> Date -> { sheet | filter : Maybe Filter, favourites : Favourites } -> { workouts : List Workout, history : History, findWorkout : String -> Maybe Workout } -> Model -> Html Msg
-view links date sheet { workouts, history, findWorkout } model =
+view : Links Route -> Date -> { sheet | filter : Maybe Filter, favourites : Favourites } -> { workouts : List Workout, history : History, findWorkout : String -> Maybe Workout, attempts : Workout -> NonEmpty Attempt } -> Model -> Html Msg
+view links date sheet { workouts, history, findWorkout, attempts } model =
     let
         title : Html Msg
         title =
@@ -72,7 +73,7 @@ view links date sheet { workouts, history, findWorkout } model =
         Just workout ->
             Screen.viewWithActions [ Button.link { label = "Start workout", href = Route.toHref (Route.Workout workout.id) } ]
                 title
-                (viewWorkout links { hasOthers = List.length (fitting sheet workouts) > 1, isDone = isDoneOn date history workout } workout
+                (viewWorkout links { hasOthers = List.length (fitting sheet workouts) > 1, isDone = isDoneOn date history workout } workout (attempts workout)
                     :: daysBefore
                 )
 
@@ -112,8 +113,8 @@ viewEntry findWorkout { id, name, isDone } =
         )
 
 
-viewWorkout : Links Route -> { hasOthers : Bool, isDone : Bool } -> Workout -> Html Msg
-viewWorkout links { hasOthers, isDone } workout =
+viewWorkout : Links Route -> { hasOthers : Bool, isDone : Bool } -> Workout -> NonEmpty Attempt -> Html Msg
+viewWorkout links { hasOthers, isDone } workout attempts =
     Screen.card
         [ Html.div [ Attr.class "flex items-start justify-between gap-2" ]
             [ Html.div [ Attr.class "flex min-w-0 flex-col" ]
@@ -131,7 +132,7 @@ viewWorkout links { hasOthers, isDone } workout =
               else
                 Html.text ""
             ]
-        , viewBlocks links workout.blocks
+        , viewBlocks links workout.id attempts
         ]
 
 
@@ -145,19 +146,26 @@ viewDescription links workout =
             Html.text (Workout.describe workout)
 
 
-viewBlocks : Links Route -> NonEmpty Block -> Html msg
-viewBlocks links blocks =
-    case blocks of
+viewBlocks : Links Route -> String -> NonEmpty Attempt -> Html msg
+viewBlocks links workoutId attempts =
+    case attempts of
         ( only, [] ) ->
-            Rounds.view RowList.amountLinksInCard only.prescription
+            viewRounds workoutId 0 only
 
         several ->
-            Html.div [ Attr.class "flex flex-col gap-3" ] (NonEmpty.toList several |> List.map (viewBlock links))
+            Html.div [ Attr.class "flex flex-col gap-3" ] (NonEmpty.toList several |> List.indexedMap (viewBlock links workoutId))
 
 
-viewBlock : Links Route -> Block -> Html msg
-viewBlock links { kind, prescription } =
+viewBlock : Links Route -> String -> Int -> Attempt -> Html msg
+viewBlock links workoutId blockNumber ({ block } as attempt) =
     Html.div [ Attr.class "flex flex-col gap-1" ]
-        [ Html.h3 [ Attr.class "font-strong" ] [ LinkedText.viewWord links (WordFor.kind kind) (Block.kindName kind) ]
-        , Rounds.view RowList.amountLinksInCard prescription
+        [ Html.h3 [ Attr.class "font-strong" ] [ LinkedText.viewWord links (WordFor.kind block.kind) (Block.kindName block.kind) ]
+        , viewRounds workoutId blockNumber attempt
         ]
+
+
+viewRounds : String -> Int -> Attempt -> Html msg
+viewRounds workoutId blockNumber attempt =
+    Rounds.viewWith (Rounds.toRows (\{ id } -> Route.WorkoutExercise { workout = workoutId, blockNumber = blockNumber, exercise = id }))
+        RowList.amountLinksInCard
+        (Attempt.overview attempt)

@@ -7,6 +7,7 @@ type Route
     = Today
     | Workouts
     | Workout String
+    | WorkoutExercise { workout : String, blockNumber : Int, exercise : String }
     | NewWorkout
     | EditWorkout String
     | Blocks
@@ -35,6 +36,9 @@ toHref route =
 
         Workout id ->
             "/workouts/" ++ id
+
+        WorkoutExercise { workout, blockNumber, exercise } ->
+            String.join "/" [ "/workouts", workout, String.fromInt blockNumber, exercise ]
 
         NewWorkout ->
             "/workouts/new"
@@ -114,6 +118,11 @@ fromUrl url =
 
         [ "", "workouts", id ] ->
             Workout id
+
+        [ "", "workouts", workout, blockNumber, exercise ] ->
+            String.toInt blockNumber
+                |> Maybe.map (\number -> WorkoutExercise { workout = workout, blockNumber = number, exercise = exercise })
+                |> Maybe.withDefault (Workout workout)
 
         [ "", "blocks" ] ->
             Blocks

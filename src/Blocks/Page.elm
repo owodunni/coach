@@ -14,6 +14,7 @@ import Wiki.WordFor as WordFor
 import Workouts.Block as Block exposing (Block)
 import Workouts.BlockView as BlockView
 import Workouts.Prescription as Prescription
+import Workouts.Rounds as Rounds
 import Workouts.Workout as Workout exposing (Workout)
 
 
@@ -45,7 +46,7 @@ viewBlock links { paired, workouts } block =
 
             needed ->
                 Html.p [ Attr.class "-mt-3 text-center text-detail text-ink-soft" ] (LinkedText.view links (String.join " · " needed))
-        , BlockView.view links block
+        , BlockView.view links (Rounds.view RowList.amountLinks block.prescription) block
         , Screen.sectionUnlessEmpty (LinkedText.viewWord links (Word.definition Glossary.pairing) "Goes well with") (viewRows Block.describeWithNeeds) paired
         , Screen.sectionUnlessEmpty (LinkedText.viewWord links (Word.definition Glossary.workout) "Workouts with this block") viewWorkouts workouts
         ]

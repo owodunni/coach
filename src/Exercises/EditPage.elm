@@ -8,6 +8,7 @@ import UI.DeleteQuestion as DeleteQuestion
 import UI.Picker as Picker
 import UI.SaveButton as SaveButton
 import UI.Screen as Screen
+import UI.Stepper as Stepper
 import UI.TextField as TextField
 import Wiki.Glossary as Glossary
 import Wiki.LinkedText as LinkedText
@@ -148,7 +149,7 @@ view links { title, usedBy } { equipment, offered, known } { exercise, steps, sc
             , onChange = \chosen -> Changed { exercise | skills = withIds chosen |> List.map Skill }
             }
             { chosen = List.map .id (Exercise.skills exercise), options = List.map toOption (including (Exercise.skills exercise) (List.filter (Exercise.needs exercise.id >> not) others)) }
-        , Picker.view
+        , Picker.viewWith (viewTimesAsMuch exercise)
             { title = LinkedText.viewWord links (Word.definition Glossary.substitute) "Do this instead"
             , label = "Add a substitute"
             , onChange = \chosen -> Changed { exercise | substitutes = List.map (substituteIn exercise) chosen }
@@ -157,14 +158,54 @@ view links { title, usedBy } { equipment, offered, known } { exercise, steps, sc
         ]
 
 
-{-| Keeps how much of it to do, which you cannot change here yet.
--}
 substituteIn : Exercise -> String -> Substitute
 substituteIn { substitutes } chosen =
     substitutes
         |> List.filter (\(Substitute _ id) -> id == chosen)
         |> List.head
         |> Maybe.withDefault (Substitute 1 chosen)
+
+
+viewTimesAsMuch : Exercise -> { id : String, name : String } -> Html Msg
+viewTimesAsMuch exercise { id, name } =
+    let
+        (Substitute times _) =
+            substituteIn exercise id
+
+        change : Float -> Maybe Msg
+        change by =
+            let
+                changed : Float
+                changed =
+                    toFloat (round ((times + by) * 100)) / 100
+            in
+            if changed >= 0.1 && changed <= 10 then
+                Just
+                    (Changed
+                        { exercise
+                            | substitutes =
+                                exercise.substitutes
+                                    |> List.map
+                                        (\((Substitute _ other) as substitute) ->
+                                            if other == id then
+                                                Substitute changed id
+
+                                            else
+                                                substitute
+                                        )
+                        }
+                    )
+
+            else
+                Nothing
+    in
+    Stepper.view
+        { label = "Times as much " ++ name
+        , shownLabel = Html.text "Times as much"
+        , value = String.fromFloat times ++ "×"
+        , less = change -1
+        , more = change 1
+        }
 
 
 including : List { a | id : String } -> List { a | id : String } -> List { a | id : String }

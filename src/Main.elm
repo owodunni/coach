@@ -3,6 +3,7 @@ module Main exposing (Flags, Model, Msg, Sheet, main)
 import Blocks.EditPage as BlockEditor
 import Blocks.Page as Blocks
 import Browser
+import Browser.Dom as Dom
 import Browser.Navigation as Nav
 import Builds.Banner as Banner
 import Builds.Notice exposing (Notice)
@@ -20,7 +21,9 @@ import Exercises.Library
 import Exercises.Page as Exercises
 import Html exposing (Html)
 import Html.Attributes as Attr
+import Html.Events as Events
 import Html.Keyed as Keyed
+import Json.Decode as Decode exposing (Decoder)
 import Json.Encode exposing (Value)
 import Library.Collection as Collection exposing (Collection)
 import Library.Own as Own exposing (Own)
@@ -64,6 +67,8 @@ type alias Model =
     { key : Nav.Key
     , startedAt : Route
     , route : Route
+    , scrolledTo : Float
+    , leftAt : List ( Route, Float )
     , isLeavingEditor : Bool
     , sheet : Sheet
     , downloaded : Collection
@@ -109,6 +114,7 @@ type alias Flags =
 
 type Msg
     = LinkClicked Browser.UrlRequest
+    | ScrolledTo Float
     | UrlChanged Url
     | DateMayHaveChanged
     | DateRead Date
@@ -172,6 +178,8 @@ init flags url key =
                 { key = key
                 , startedAt = Route.fromUrl url
                 , route = Route.Today
+                , scrolledTo = 0
+                , leftAt = []
                 , isLeavingEditor = False
                 , sheet = NoSheet
                 , downloaded = library
@@ -247,7 +255,7 @@ update : Msg -> Model -> ( Model, Cmd Msg )
 update msg model =
     case msg of
         LinkClicked (Browser.Internal url) ->
-            ( model
+            ( { model | leftAt = ( model.route, model.scrolledTo ) :: model.leftAt }
             , if model.sheet == NoSheet then
                 Nav.pushUrl model.key (Url.toString url)
 
@@ -258,6 +266,9 @@ update msg model =
 
         LinkClicked (Browser.External href) ->
             ( model, Nav.load href )
+
+        ScrolledTo y ->
+            ( { model | scrolledTo = y }, Cmd.none )
 
         UrlChanged url ->
             changeRoute (Route.fromUrl url)
@@ -480,15 +491,51 @@ changeRoute route model =
     else
         let
             ( shown, cmd ) =
-                show route (closeLeftEditor model)
+                show route (closeLeftEditor { model | scrolledTo = 0 })
         in
-        ( shown
-        , if isDeleted route shown then
-            Nav.back model.key 1
+        if isDeleted route shown then
+            ( shown, Nav.back model.key 1 )
 
-          else
-            cmd
-        )
+        else
+            ( shown, cmd ) |> scrollBack
+
+
+{-| Every link puts the screen it leaves on top, so only going back finds its own screen there.
+-}
+scrollBack : ( Model, Cmd Msg ) -> ( Model, Cmd Msg )
+scrollBack ( model, cmd ) =
+    case model.leftAt of
+        ( route, y ) :: before ->
+            if route == model.route then
+                ( { model | leftAt = before }
+                , Cmd.batch [ cmd, Dom.setViewportOf screenId 0 y |> Task.attempt (\_ -> ScrolledTo y) ]
+                )
+
+            else
+                ( model, cmd )
+
+        [] ->
+            ( model, cmd )
+
+
+{-| Silent when nothing moved: a message just before a tap delays what the tap saves.
+-}
+scrolledFrom : Float -> Decoder Msg
+scrolledFrom before =
+    Decode.at [ "currentTarget", "scrollTop" ] Decode.float
+        |> Decode.andThen
+            (\y ->
+                if y == before then
+                    Decode.fail "It did not scroll."
+
+                else
+                    Decode.succeed (ScrolledTo y)
+            )
+
+
+screenId : String
+screenId =
+    "screen"
 
 
 closeLeftEditor : Model -> Model
@@ -524,6 +571,9 @@ isDeleted route { own, collection } =
     case route of
         Route.Workout id ->
             isMissing Collection.findWorkout id
+
+        Route.WorkoutExercise { workout, exercise } ->
+            isMissing Collection.findWorkout workout || isMissing Collection.findExercise exercise
 
         Route.EditWorkout id ->
             isMissing Collection.findWorkout id
@@ -904,9 +954,15 @@ view model =
     , body =
         [ viewBehindStatusBar model.route
 
-        -- Keyed, so that every screen starts scrolled to its top.
+        -- Keyed, so that every new screen starts scrolled to its top.
         , Keyed.node "div"
-            [ Attr.class "min-h-0 flex-1 overflow-y-auto safe-area-sides" ]
+            [ Attr.id screenId
+            , Attr.class "min-h-0 flex-1 overflow-y-auto safe-area-sides"
+            , Events.on "pointerdown" (scrolledFrom model.scrolledTo)
+
+            -- Without a finger or a mouse, as with a keyboard or a screen reader.
+            , Events.on "scrollend" (scrolledFrom model.scrolledTo)
+            ]
             [ ( Route.toHref model.route, Html.div [ Attr.class "h-full" ] [ viewCorners model, viewScreen model ] ) ]
         , if model.sheet == NoSheet then
             Html.text ""
@@ -1031,6 +1087,9 @@ viewScreenAction { route, collection, own } =
         Route.Exercise id ->
             viewEdit Collection.findExercise Route.EditExercise id
 
+        Route.WorkoutExercise { exercise } ->
+            viewEdit Collection.findExercise Route.EditExercise exercise
+
         Route.EditWorkout id ->
             viewDelete (WorkoutEditorMsg WorkoutEditor.DeletePressed) id
 
@@ -1090,6 +1149,7 @@ viewScreen model =
                             { workouts = workoutsForToday model
                             , history = Maybe.withDefault History.none model.history
                             , findWorkout = \id -> Collection.findWorkout id model.collection
+                            , attempts = \workout -> Briefing.attemptsOf model.collection.exercises workout model.briefing
                             }
                             model.today
                             |> Html.map TodayMsg
@@ -1102,6 +1162,18 @@ viewScreen model =
         Route.Workout id ->
             Collection.findWorkout id model.collection
                 |> Maybe.map (\workout -> Briefing.viewBriefing model.links model.collection.exercises workout model.briefing |> Html.map BriefingMsg)
+                |> Maybe.withDefault viewNotFound
+
+        Route.WorkoutExercise { workout, blockNumber, exercise } ->
+            Collection.findExercise exercise model.collection
+                |> Maybe.map
+                    (Exercises.view model.links
+                        (Collection.findWorkout workout model.collection
+                            |> Maybe.andThen (\found -> Briefing.inBlock model.collection.exercises blockNumber found model.briefing)
+                        )
+                        model.collection
+                        >> Html.map BriefingMsg
+                    )
                 |> Maybe.withDefault viewNotFound
 
         Route.NewWorkout ->
@@ -1135,7 +1207,7 @@ viewScreen model =
 
         Route.Exercise id ->
             Collection.findExercise id model.collection
-                |> Maybe.map (Exercises.view model.links model.collection)
+                |> Maybe.map (Exercises.view model.links Nothing model.collection)
                 |> Maybe.withDefault viewNotFound
 
         Route.Timer ->
@@ -1341,6 +1413,9 @@ tabOf route =
             Just Route.Workouts
 
         Route.Workout _ ->
+            Just Route.Workouts
+
+        Route.WorkoutExercise _ ->
             Just Route.Workouts
 
         Route.NewWorkout ->

@@ -1,6 +1,7 @@
-module Workouts.Page exposing (Effect(..), Model, Msg, Place, init, update, viewBriefing, viewSheet)
+module Workouts.Page exposing (Effect(..), Model, Msg, Place, attemptsOf, inBlock, init, update, viewBriefing, viewSheet)
 
 import Dict exposing (Dict)
+import Distinct
 import Exercises.Exercise exposing (Exercise)
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -9,15 +10,19 @@ import Route exposing (Route)
 import Timer.Format as Format
 import UI.Button as Button
 import UI.Choice as Choice
+import UI.Icon as Icon
+import UI.RowList as RowList exposing (AmountLink)
 import UI.Screen as Screen
 import UI.Sheet as Sheet
 import Wiki.Glossary as Glossary
 import Wiki.LinkedText as LinkedText
 import Wiki.Links exposing (Links)
 import Wiki.Word as Word
-import Workouts.Attempt as Attempt exposing (Attempt, Change, Rating(..))
+import Workouts.Attempt as Attempt exposing (Attempt, Change, Choices, Rating(..))
 import Workouts.Block as Block exposing (Block, Company(..))
 import Workouts.BlockView as BlockView
+import Workouts.Prescription exposing (Row)
+import Workouts.Rounds as Rounds
 import Workouts.Set as Set
 import Workouts.Workout as Workout exposing (Workout)
 
@@ -104,6 +109,48 @@ planBlocks exercises workout { picks, changes } =
     ( plan 0 first, List.indexedMap (\index -> plan (index + 1)) others )
 
 
+attemptsOf : List Exercise -> Workout -> Model -> NonEmpty Attempt
+attemptsOf exercises workout =
+    planBlocks exercises workout >> NonEmpty.map .attempt
+
+
+inBlock : List Exercise -> Int -> Workout -> Model -> Maybe { place : String, choices : List (Choices Msg), toRoute : Exercise -> Route }
+inBlock exercises blockNumber workout model =
+    planBlocks exercises workout model
+        |> NonEmpty.toList
+        |> List.drop blockNumber
+        |> List.head
+        |> Maybe.map
+            (\({ attempt } as planned) ->
+                { place = Distinct.by identity [ attempt.block.name, workout.name ] |> String.join ", "
+                , choices = choicesOf exercises planned
+                , toRoute = toRoute planned
+                }
+            )
+
+
+choicesOf : List Exercise -> Planned -> List (Choices Msg)
+choicesOf exercises { attempt, toPlace } =
+    Attempt.changeableExercises exercises attempt
+        |> List.map
+            (\( exercise, offered ) ->
+                { exercise = exercise
+                , offered = offered
+                , chosen = Attempt.chosenFor exercise attempt.changes
+                , choose = ChangeChosen (toPlace ( exercise, [] ))
+                }
+            )
+
+
+toRoute : Planned -> Exercise -> Route
+toRoute { toPlace } exercise =
+    let
+        ( workout, blockNumber, id ) =
+            toPlace ( exercise, [] )
+    in
+    Route.WorkoutExercise { workout = workout, blockNumber = blockNumber, exercise = id }
+
+
 viewBriefing : Links Route -> List Exercise -> Workout -> Model -> Html Msg
 viewBriefing links exercises workout model =
     let
@@ -117,7 +164,7 @@ viewBriefing links exercises workout model =
         ]
         (Screen.titleBesideAction workout.name)
         [ viewTotalAndNeeds links workout
-        , Html.div [ Attr.class "flex flex-col gap-5" ] (NonEmpty.toList planned |> List.map (.attempt >> viewBlock links workout))
+        , Html.div [ Attr.class "flex flex-col gap-5" ] (NonEmpty.toList planned |> List.map (viewBlock links workout))
         ]
 
 
@@ -161,22 +208,53 @@ viewTotalAndNeeds links workout =
 
 {-| A block that is all of the workout often has the same name.
 -}
-viewBlock : Links Route -> Workout -> Attempt -> Html msg
-viewBlock links workout attempt =
+viewBlock : Links Route -> Workout -> Planned -> Html Msg
+viewBlock links workout ({ attempt } as planned) =
     let
         block : Block
         block =
             attempt.block
 
-        withChanges : Block
-        withChanges =
-            { block | prescription = Attempt.prescriptionToDo attempt }
+        rounds : Html Msg
+        rounds =
+            Rounds.viewWith (toRows planned) RowList.amountLinks (Attempt.overview attempt)
     in
     if block.name == workout.name then
-        BlockView.view links withChanges
+        BlockView.view links rounds block
 
     else
-        BlockView.viewNamed links withChanges
+        BlockView.viewNamed links rounds block
+
+
+toRows : Planned -> Row -> List (AmountLink Msg)
+toRows ({ attempt, toPlace } as planned) row =
+    let
+        undoFor : Exercise -> Maybe { label : String, icon : Html Msg, onPress : Msg }
+        undoFor prescribed =
+            Attempt.chosenFor prescribed attempt.changes
+                |> Maybe.map
+                    (\_ ->
+                        { label = "Do " ++ prescribed.name ++ " as prescribed"
+                        , icon = Icon.undo
+                        , onPress = ChangeChosen (toPlace ( prescribed, [] )) Nothing
+                        }
+                    )
+
+        ( first, others ) =
+            row.options
+    in
+    Rounds.toRows (toRoute planned) row
+        |> List.map
+            (\link ->
+                { link
+                    | action =
+                        if List.isEmpty others then
+                            undoFor (Maybe.withDefault first row.insteadOf)
+
+                        else
+                            Nothing
+                }
+            )
 
 
 viewRatingBar : Links Route -> List Exercise -> NonEmpty Attempt -> Html Msg
@@ -300,7 +378,7 @@ viewChoicesOfBlock links exercises ({ attempt } as planned) =
 
 
 viewChoices : List Exercise -> Planned -> List (Html Msg)
-viewChoices exercises { attempt, toPlace } =
+viewChoices exercises ({ attempt, toPlace } as planned) =
     (Attempt.pickableOptions attempt.block
         |> List.map
             (\options ->
@@ -310,13 +388,13 @@ viewChoices exercises { attempt, toPlace } =
                     (OptionPicked (toPlace options))
             )
     )
-        ++ (Attempt.changeableExercises exercises attempt
+        ++ (choicesOf exercises planned
                 |> List.map
-                    (\( exercise, offered ) ->
+                    (\{ exercise, offered, chosen, choose } ->
                         viewChoice exercise.name
                             ( "As prescribed", List.map (\change -> ( Attempt.changeName change, change )) offered )
-                            (Attempt.chosenFor exercise attempt.changes)
-                            (ChangeChosen (toPlace ( exercise, [] )))
+                            chosen
+                            choose
                     )
            )
 

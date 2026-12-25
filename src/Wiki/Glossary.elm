@@ -264,7 +264,7 @@ change =
     Word.define
         { title = "Change"
         , summary = "A scaling or a substitute that you chose."
-        , details = [ "You choose your changes in the briefing, one block at a time." ]
+        , details = [ "You choose your changes in the briefing, or on the page of an exercise that you open from a workout, one block at a time. The briefing shows what each exercise is done instead of, and takes you back to it." ]
         }
 
 

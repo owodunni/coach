@@ -1,4 +1,4 @@
-module Workouts.Prescription exposing (Overview(..), Prescription, Round, Row, allSets, amountWithLoad, describeRow, mapSets, overview, roundRows, rowDetail, startsOver)
+module Workouts.Prescription exposing (Overview(..), Prescription, Round, Row, allSets, amountWithLoad, describeRow, mapSets, overview, overviewWith, roundRows, rowDetail, startsOver)
 
 import Exercises.Exercise exposing (Exercise)
 import NonEmpty exposing (NonEmpty)
@@ -21,12 +21,13 @@ type alias Row =
     , load : Maybe Load
     , note : Maybe String
     , options : NonEmpty Exercise
+    , insteadOf : Maybe Exercise
     }
 
 
 roundRows : Int -> Prescription -> List Row
 roundRows number { rounds } =
-    NonEmpty.getCycling (number - 1) rounds |> NonEmpty.toList |> List.map (\set -> row set [ set ])
+    NonEmpty.getCycling (number - 1) rounds |> NonEmpty.toList |> List.map (\set -> row identity set [ set ])
 
 
 allSets : Prescription -> List Set
@@ -47,18 +48,25 @@ type Overview
 
 
 overview : Prescription -> Overview
-overview { rounds } =
+overview =
+    overviewWith identity
+
+
+{-| With every set changed, but the rounds and rows still those of the prescription.
+-}
+overviewWith : (Set -> Set) -> Prescription -> Overview
+overviewWith change { rounds } =
     let
         ( first, others ) =
             NonEmpty.map NonEmpty.toList rounds
     in
     if List.all (sameButForReps first) others then
         first
-            |> List.indexedMap (\index set -> row set (List.filterMap (List.drop index >> List.head) (first :: others)))
+            |> List.indexedMap (\index set -> row change set (List.filterMap (List.drop index >> List.head) (first :: others)))
             |> EveryRound
 
     else
-        RoundByRound (NonEmpty.map (List.map (\set -> row set [ set ])) ( first, others ))
+        RoundByRound (NonEmpty.map (List.map (\set -> row change set [ set ])) ( first, others ))
 
 
 sameButForReps : List Set -> List Set -> Bool
@@ -77,9 +85,23 @@ startsOver { format, rounds } =
             Format.fixedRoundCount format /= Just (1 + List.length others)
 
 
-row : Set -> List Set -> Row
-row { load, note, options } inEachRound =
-    { amount = inEachRound |> List.map (.target >> Set.targetName) |> inTurn, load = load, note = note, options = options }
+row : (Set -> Set) -> Set -> List Set -> Row
+row change set inEachRound =
+    let
+        { load, note, options } =
+            change set
+    in
+    { amount = inEachRound |> List.map (change >> .target >> Set.targetName) |> inTurn
+    , load = load
+    , note = note
+    , options = options
+    , insteadOf =
+        if options == set.options then
+            Nothing
+
+        else
+            Set.onlyExercise set
+    }
 
 
 inTurn : List String -> String
@@ -110,8 +132,8 @@ amountWithLoad { amount, load } =
 
 
 rowDetail : Row -> String
-rowDetail { load, note } =
-    List.filterMap identity [ Maybe.map Set.loadName load, note ] |> String.join ", "
+rowDetail { load, note, insteadOf } =
+    List.filterMap identity [ Maybe.map Set.loadName load, note, Maybe.map (\{ name } -> "instead of " ++ name) insteadOf ] |> String.join ", "
 
 
 describeRow : Row -> String

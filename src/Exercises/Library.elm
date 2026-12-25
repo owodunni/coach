@@ -47,7 +47,7 @@ airSquat =
         , "Go below parallel, then stand until your hips are fully open."
         ]
     , skills = []
-    , scalings = []
+    , scalings = [ "to a bench or plyo box" ]
     , substitutes = []
     , video = Video.fromId "rMvwVtlqjTE"
     }
@@ -83,7 +83,7 @@ burpee =
         , "Jump or step your feet in, then jump and clap overhead."
         ]
     , skills = []
-    , scalings = []
+    , scalings = [ "stepping, without the jump" ]
     , substitutes = []
     , video = Video.fromId "auBLPXO8Fww"
     }
@@ -101,7 +101,7 @@ sitUp =
         , "Sit up until your shoulders are over your hips and touch your toes."
         ]
     , skills = []
-    , scalings = []
+    , scalings = [ "with your feet anchored" ]
     , substitutes = []
     , video = Video.fromId "VIZX2Ru9qU8"
     }
@@ -119,7 +119,7 @@ lunge =
         , "Stand up fully before the next step."
         ]
     , skills = []
-    , scalings = []
+    , scalings = [ "without touching the floor with your knee" ]
     , substitutes = []
     , video = Video.fromId "DlhojghkaQ0"
     }
@@ -184,14 +184,14 @@ run =
     { id = "run"
     , name = "Run"
     , equipment = []
-    , summary = "An easy start, and a pace you can come back from."
+    , summary = "Move forward at a steady stride, landing light on your feet."
     , steps =
         [ "Lean forward slightly from the ankles."
         , "Take short, quick steps that land under your hips."
-        , "No room to run? Run in place for the same time."
+        , "Keep your shoulders relaxed and swing your arms forward and back."
         ]
     , skills = []
-    , scalings = []
+    , scalings = [ "running in place for the same time" ]
     , substitutes = []
     , video = Nothing
     }
@@ -256,14 +256,14 @@ boxJump =
     { id = "box-jump"
     , name = "Box jumps"
     , equipment = [ Equipment.plyoBox ]
-    , summary = "Jump onto the box and stand up."
+    , summary = "Jump onto the plyo box and stand up."
     , steps =
-        [ "Stand a short step from the box and swing your arms."
-        , "Land softly with both feet fully on the box."
+        [ "Stand a short step from the plyo box and swing your arms."
+        , "Land softly with both feet fully on the plyo box."
         , "Stand tall, then step down."
         ]
     , skills = []
-    , scalings = []
+    , scalings = [ "onto a lower plyo box" ]
     , substitutes = [ Substitute 1 boxStepUp.id ]
     , video = Video.fromId "NBY9-kTuHEk"
     }
@@ -281,7 +281,7 @@ kettlebellSwing =
         , "Keep your back flat and your arms relaxed."
         ]
     , skills = [ Skill hipHinge ]
-    , scalings = []
+    , scalings = [ "only to chest height" ]
     , substitutes = []
     , video = Nothing
     }
@@ -298,7 +298,7 @@ gobletSquat =
         , "Squat below parallel with your elbows inside your knees."
         , "Stand up without letting your chest drop."
         ]
-    , skills = []
+    , skills = [ Skill airSquat ]
     , scalings = []
     , substitutes = [ Substitute 1 airSquat.id ]
     , video = Nothing
@@ -314,9 +314,9 @@ dumbbellSnatch =
     , steps =
         [ "Start with the dumbbell between your feet and your back flat."
         , "Jump and pull it close to your body."
-        , "Catch it overhead with a straight arm. Switch arms every rep."
+        , "Catch it overhead with a straight arm. Switch arms every repetition."
         ]
-    , skills = []
+    , skills = [ Skill hipHinge ]
     , scalings = []
     , substitutes = []
     , video = Nothing
@@ -334,7 +334,7 @@ devilsPress =
         , "Swing the dumbbells back between your legs."
         , "Snap your hips and bring them overhead in one move."
         ]
-    , skills = []
+    , skills = [ Skill burpee, Skill hipHinge ]
     , scalings = []
     , substitutes = [ Substitute 1 burpee.id ]
     , video = Nothing
@@ -472,11 +472,11 @@ boxStepUp =
     { id = "box-step-up"
     , name = "Box step-ups"
     , equipment = [ Equipment.plyoBox ]
-    , summary = "Step onto the box, one foot at a time."
+    , summary = "Step onto the plyo box, one foot at a time."
     , steps =
-        [ "Put your whole foot on the box."
-        , "Push through that foot and stand tall with both feet on the box."
-        , "Step down with control. Switch legs every rep."
+        [ "Put your whole foot on the plyo box."
+        , "Push through that foot and stand tall with both feet on the plyo box."
+        , "Step down with control. Switch legs every repetition."
         ]
     , skills = []
     , scalings = []

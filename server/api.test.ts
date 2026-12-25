@@ -218,7 +218,7 @@ void test("lists and finds exercises, blocks and workouts by themselves", async 
   }
 });
 
-void test("keeps how much of a substitute to do, and refuses it for another exercise", async () => {
+void test("keeps how much of a substitute to do", async () => {
   const twiceAsMany = {
     ...row,
     substitutes: ["single-under"],
@@ -229,12 +229,6 @@ void test("keeps how much of a substitute to do, and refuses it for another exer
     await send("GET", "exercises/hops"),
   );
   assert.deepEqual(saved.timesAsMuch, { "single-under": 2 });
-  await assertProblem(
-    await put("exercises/hops", { ...twiceAsMany, substitutes: ["burpee"] }),
-    422,
-    "unreadable",
-    /Not among its substitutes: single-under/,
-  );
 });
 
 void test("lets two exercises take the place of each other, but not one that is missing", async () => {

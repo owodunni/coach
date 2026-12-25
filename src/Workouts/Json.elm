@@ -13,7 +13,7 @@ import NonEmpty exposing (NonEmpty)
 import Timer.Format as Format exposing (Format(..))
 import Workouts.Block as Block exposing (Block, Company(..), Kind(..), MainKind(..))
 import Workouts.Prescription exposing (Prescription)
-import Workouts.Set exposing (Amounts, Load(..), Set, Target(..))
+import Workouts.Set as Set exposing (Amounts, Load(..), Set, Target(..))
 import Workouts.Workout as Workout exposing (Workout)
 
 
@@ -312,12 +312,12 @@ named what nameDecoder toDecoder =
 
 amount : Decoder Int
 amount =
-    Decode.field "count" (from1To 10000)
+    Decode.field "count" (from1To Set.highestAmount)
 
 
 amounts : Decoder Amounts
 amounts =
-    amount |> Decode.andThen (\men -> Decode.map (Amounts men) (Exercises.Json.fieldOr men "women" (from1To 10000)))
+    amount |> Decode.andThen (\men -> Decode.map (Amounts men) (Exercises.Json.fieldOr men "women" (from1To Set.highestAmount)))
 
 
 roundCount : Decoder Int

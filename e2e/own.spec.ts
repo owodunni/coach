@@ -82,6 +82,7 @@ test("composes a workout for the filter, to keep as your own", async ({
   await expect(name).not.toHaveValue(first);
   await name.fill("Kept");
   await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("heading", { name: "Kept" })).toBeVisible();
   await page.goto("/workouts");
   await expect(page.getByRole("link", { name: /^Kept/ })).toContainText(
     "Your own",

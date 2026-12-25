@@ -510,13 +510,13 @@ equipmentGroup =
         |> endOneOf
 
 
-{-| A filter and your favourites only know its id, but an athlete sees the equipment itself.
--}
 exerciseById : Parts String
 exerciseById =
     called "Exercise" |> knownAs Glossary.exercise
 
 
+{-| A filter and your favourites only know its id, but an athlete sees the equipment itself.
+-}
 equipmentById : Parts String
 equipmentById =
     called "Equipment" |> knownAs Glossary.equipment

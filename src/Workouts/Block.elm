@@ -1,4 +1,4 @@
-module Workouts.Block exposing (Block, Company(..), Kind(..), MainKind(..), allPairings, arePaired, companyName, describe, describeWithNeeds, describeWork, equipmentNames, isMain, kindName, kinds, needs, unnamed, uses)
+module Workouts.Block exposing (Block, Company(..), Kind(..), MainKind(..), arePaired, companyName, describe, describeWithNeeds, describeWork, equipmentNames, isMain, kindName, kinds, needs, unnamed, uses)
 
 import Distinct
 import Exercises.Equipment exposing (Equipment)
@@ -59,17 +59,6 @@ isMain { kind } =
 arePaired : Block -> Block -> Bool
 arePaired one other =
     List.member other.id one.pairings || List.member one.id other.pairings
-
-
-{-| Its own, and the blocks that name it.
--}
-allPairings : List Block -> Block -> List String
-allPairings blocks { id, pairings } =
-    pairings
-        ++ (blocks
-                |> List.filter (\other -> List.member id other.pairings && not (List.member other.id pairings))
-                |> List.map .id
-           )
 
 
 {-| Where a set has options that need different equipment, it says so: "Rowing machine or SkiErg".

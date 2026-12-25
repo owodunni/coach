@@ -28,23 +28,16 @@ type alias Unlinked =
 encode : Exercise -> Value
 encode exercise =
     Encode.object
-        ([ ( "id", Encode.string exercise.id )
-         , ( "name", Encode.string exercise.name )
-         , ( "equipment", Encode.list (.id >> Encode.string) exercise.equipment )
-         , ( "summary", Encode.string exercise.summary )
-         , ( "steps", Encode.list Encode.string exercise.steps )
-         , ( "skills", Encode.list (.id >> Encode.string) (Exercise.skills exercise) )
-         , ( "scalings", Encode.list Encode.string exercise.scalings )
-         , ( "substitutes", Encode.list (\(Substitute _ id) -> Encode.string id) exercise.substitutes )
-         ]
-            ++ (case List.filter (\(Substitute timesAsMuch _) -> timesAsMuch /= 1) exercise.substitutes of
-                    [] ->
-                        []
-
-                    different ->
-                        [ ( "timesAsMuch", Encode.object (List.map (\(Substitute timesAsMuch id) -> ( id, Encode.float timesAsMuch )) different) ) ]
-               )
-        )
+        [ ( "id", Encode.string exercise.id )
+        , ( "name", Encode.string exercise.name )
+        , ( "equipment", Encode.list (.id >> Encode.string) exercise.equipment )
+        , ( "summary", Encode.string exercise.summary )
+        , ( "steps", Encode.list Encode.string exercise.steps )
+        , ( "skills", Encode.list (.id >> Encode.string) (Exercise.skills exercise) )
+        , ( "scalings", Encode.list Encode.string exercise.scalings )
+        , ( "substitutes", Encode.list (\(Substitute _ id) -> Encode.string id) exercise.substitutes )
+        , ( "timesAsMuch", Encode.object (List.map (\(Substitute timesAsMuch id) -> ( id, Encode.float timesAsMuch )) exercise.substitutes) )
+        ]
 
 
 decoder : List Equipment -> Decoder Unlinked

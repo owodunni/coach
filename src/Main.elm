@@ -588,7 +588,7 @@ withAllPairings { blocks } block =
         block
 
     else
-        { block | pairings = Block.allPairings blocks block }
+        { block | pairings = block.pairings ++ (blocks |> List.filter (\other -> List.member block.id other.pairings && not (List.member other.id block.pairings)) |> List.map .id) }
 
 
 {-| Another filter, or another favourite, starts from the day's own workout again.

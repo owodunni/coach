@@ -147,9 +147,8 @@ segmentCues segment =
     let
         countdown : Int -> List ( Int, Cue )
         countdown seconds =
-            List.range 1 seconds
-                |> List.reverse
-                |> List.map (\secondsLeft -> ( segment.endMillis - secondsLeft * 1000, Countdown ))
+            List.range -seconds -1
+                |> List.map (\second -> ( segment.endMillis + second * 1000, Countdown ))
                 |> List.filter (\( time, _ ) -> time > segment.startMillis)
     in
     case segment.phase of

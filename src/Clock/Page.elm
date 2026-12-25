@@ -305,7 +305,7 @@ countRound model =
                 counted =
                     { model | splits = model.splits ++ [ (model.elapsedMillis - segment.startMillis) // 1000 ] }
             in
-            if roundsLeftIncludingCurrent model == Just 1 then
+            if isLastRound model then
                 ( { counted | state = Over, timeline = Timeline.finish model.elapsedMillis model.timeline }, PlayCue Finished )
 
             else
@@ -337,9 +337,9 @@ currentSegment model =
     Timeline.segmentAt model.elapsedMillis model.timeline
 
 
-roundsLeftIncludingCurrent : Model -> Maybe Int
-roundsLeftIncludingCurrent model =
-    Format.fixedRoundCount (formatOf model) |> Maybe.map (\rounds -> rounds - roundsDone model)
+isLastRound : Model -> Bool
+isLastRound model =
+    Format.fixedRoundCount (formatOf model) == Just (roundsDone model + 1)
 
 
 roundsDone : Model -> Int
@@ -400,7 +400,7 @@ reading moment segment model =
     { from = moment model.elapsedMillis
     , phase = segment.phase
     , title = phaseName segment.phase
-    , detail = setsText segment model ++ List.filterMap identity [ roundText segment model ] |> String.join " · "
+    , detail = setsText segment model ++ roundText segment model |> String.join " · "
     , zero = moment zero
     , countsDown = countsDown
     }
@@ -468,21 +468,20 @@ view links model =
 
 viewSegment : Segment -> Model -> Html Msg
 viewSegment segment model =
-    screen
+    screen model
         { colours = phaseColours segment.phase
         , title = phaseName segment.phase
         , detail = roundText segment model
         , seconds = secondsShown segment model
-        , cap = capText segment model
-        , name = nameOf model
-        , progress = Just (partOfTimePassed model)
+        , cap = capText model
+        , progress = viewProgress model
         }
         [ viewCurrentOrNextRound segment model
         , Html.div [ Attr.class "flex w-full flex-col gap-3" ]
             [ if canCountRound model then
                 Button.secondary
                     { label =
-                        if roundsLeftIncludingCurrent model == Just 1 then
+                        if isLastRound model then
                             "Finish"
 
                         else
@@ -541,14 +540,13 @@ currentOrNextRound model =
 
 viewOver : Links Route -> Model -> Html Msg
 viewOver links model =
-    screen
+    screen model
         { colours = overColours
         , title = overTitle model
         , detail = roundsOutOfTotal model
         , seconds = secondsSinceStart model
-        , cap = Nothing
-        , name = nameOf model
-        , progress = Nothing
+        , cap = []
+        , progress = Html.text ""
         }
         [ viewMissingPartOfScore model
         , viewSplits links model.splits
@@ -640,23 +638,12 @@ viewNextBlock button model =
             Html.text ""
 
 
-type alias Screen =
-    { colours : Html.Attribute Msg
-    , name : String
-    , progress : Maybe Float
-    , title : String
-    , detail : Maybe String
-    , seconds : Int
-    , cap : Maybe String
-    }
-
-
-screen : Screen -> List (Html Msg) -> Html Msg
-screen { colours, name, progress, title, detail, seconds, cap } controls =
+screen : Model -> { colours : Html.Attribute Msg, progress : Html Msg, title : String, detail : List String, seconds : Int, cap : List String } -> List (Html Msg) -> Html Msg
+screen model { colours, progress, title, detail, seconds, cap } controls =
     let
-        viewLine : Maybe String -> Html Msg
-        viewLine =
-            Maybe.map (\text -> Html.p [ Attr.class "text-center text-clock-rounds tabular-nums" ] [ Html.text text ]) >> Maybe.withDefault (Html.text "")
+        viewLines : List String -> List (Html Msg)
+        viewLines =
+            List.map (\text -> Html.p [ Attr.class "text-center text-clock-rounds tabular-nums" ] [ Html.text text ])
     in
     Html.main_
         [ Attr.class "fixed inset-0 flex flex-col overflow-y-auto safe-area"
@@ -665,37 +652,32 @@ screen { colours, name, progress, title, detail, seconds, cap } controls =
         [ Html.div [ Attr.class "relative flex min-h-12 shrink-0 items-center justify-center px-14" ]
             [ Html.div [ Attr.class "absolute top-0.5 left-1" ]
                 [ Button.icon { label = "Back", icon = Icon.back, onPress = BackPressed } ]
-            , Html.p [ Attr.class "truncate text-title" ] [ Html.text name ]
+            , Html.p [ Attr.class "truncate text-title" ] [ Html.text (nameOf model) ]
             ]
-        , progress |> Maybe.map viewProgress |> Maybe.withDefault (Html.text "")
+        , progress
         , Html.div [ Attr.class "flex flex-1 flex-col items-center justify-between gap-6 px-4 pt-4 pb-8 landscape:flex-row landscape:justify-evenly landscape:py-2" ]
             [ Html.div [ Attr.class "flex grow flex-col items-center justify-evenly gap-4 landscape:grow-0" ]
                 [ Html.div [ Attr.class "flex flex-col items-center gap-1", Attr.attribute "role" "status" ]
-                    [ Html.h1 [ Attr.class "text-clock-phase" ] [ Html.text title ]
-                    , viewLine detail
-                    ]
+                    (Html.h1 [ Attr.class "text-clock-phase" ] [ Html.text title ] :: viewLines detail)
                 , Html.div [ Attr.class "flex flex-col items-center gap-2" ]
-                    [ Html.p
-                        [ Attr.class "text-clock tabular-nums"
-                        , Attr.attribute "role" "timer"
-                        ]
-                        [ Html.text (Format.clockTime seconds) ]
-                    , viewLine cap
-                    ]
+                    (Html.p [ Attr.class "text-clock tabular-nums", Attr.attribute "role" "timer" ] [ Html.text (Format.clockTime seconds) ]
+                        :: viewLines cap
+                    )
                 ]
             , Html.div [ Attr.class "flex w-full max-w-page flex-col items-center gap-6 landscape:max-w-clock-controls" ] controls
             ]
         ]
 
 
-{-| The time says the same to a screen reader.
--}
-viewProgress : Float -> Html msg
-viewProgress done =
-    Html.div [ Attr.class "flex h-1.5 shrink-0 material-progress", Attr.attribute "aria-hidden" "true" ]
-        [ Html.div [ Attr.class "material-progress-done", Attr.style "flex-grow" (String.fromFloat done) ] []
-        , Html.div [ Attr.style "flex-grow" (String.fromFloat (1 - done)) ] []
-        ]
+viewProgress : Model -> Html msg
+viewProgress model =
+    let
+        partDone : Float
+        partDone =
+            toFloat (millisSinceStart model) / toFloat (Timeline.durationMillis model.timeline - Timeline.getReadyMillis)
+    in
+    Html.div [ Attr.class "flex h-1.5 shrink-0 material-progress" ]
+        [ Html.div [ Attr.class "material-progress-done", Attr.style "flex-grow" (String.fromFloat partDone) ] [] ]
 
 
 phaseColours : Phase -> Html.Attribute msg
@@ -739,79 +721,38 @@ nameOf model =
             workout.name
 
 
-{-| Nothing when there is only one round.
--}
-roundText : Segment -> Model -> Maybe String
+roundText : Segment -> Model -> List String
 roundText segment model =
     let
         round : String
         round =
             "Round " ++ String.fromInt (roundsDone model + 1)
     in
-    case Format.fixedRoundCount (formatOf model) of
-        Just 1 ->
-            Nothing
+    case ( Format.fixedRoundCount (formatOf model), segment.phase ) of
+        ( Just 1, _ ) ->
+            []
 
-        Just rounds ->
-            Just
-                (round
-                    ++ " of "
-                    ++ String.fromInt rounds
-                    ++ (if segment.phase == Rest then
-                            " is next"
+        ( Just rounds, Rest ) ->
+            [ round ++ " of " ++ String.fromInt rounds ++ " is next" ]
 
-                        else
-                            ""
-                       )
-                )
+        ( Just rounds, _ ) ->
+            [ round ++ " of " ++ String.fromInt rounds ]
 
-        Nothing ->
-            Just round
+        ( Nothing, _ ) ->
+            [ round ]
 
 
-capText : Segment -> Model -> Maybe String
-capText segment model =
+capText : Model -> List String
+capText model =
     case formatOf model of
         ForTime { capSeconds } ->
-            Just ("Cap " ++ Format.clockTime capSeconds)
+            [ "Cap " ++ Format.clockTime capSeconds ]
 
         RoundsWithRest { capSeconds } ->
-            Just
-                ((if segment.phase == Work then
-                    "Total " ++ Format.clockTime (secondsSinceStart model) ++ " · "
+            [ "Total " ++ Format.clockTime (secondsSinceStart model) ++ " · Cap " ++ Format.clockTime capSeconds ]
 
-                  else
-                    ""
-                 )
-                    ++ "Cap "
-                    ++ Format.clockTime capSeconds
-                )
-
-        Amrap _ ->
-            Nothing
-
-        Emom _ ->
-            Nothing
-
-        Intervals _ ->
-            Nothing
-
-
-{-| From 0 to 1, without the time to get ready.
--}
-partOfTimePassed : Model -> Float
-partOfTimePassed model =
-    toFloat (max 0 (model.elapsedMillis - Timeline.getReadyMillis))
-        / toFloat (Timeline.durationMillis model.timeline - Timeline.getReadyMillis)
-
-
-roundsDoneText : Model -> String
-roundsDoneText model =
-    if roundsDone model == 1 then
-        "1 round done"
-
-    else
-        String.fromInt (roundsDone model) ++ " rounds done"
+        _ ->
+            []
 
 
 secondsShown : Segment -> Model -> Int
@@ -842,7 +783,12 @@ count segment model =
 
 secondsSinceStart : Model -> Int
 secondsSinceStart model =
-    (model.elapsedMillis - Timeline.getReadyMillis) // 1000
+    millisSinceStart model // 1000
+
+
+millisSinceStart : Model -> Int
+millisSinceStart model =
+    max 0 (model.elapsedMillis - Timeline.getReadyMillis)
 
 
 overTitle : Model -> String
@@ -854,16 +800,17 @@ overTitle model =
         "Well done!"
 
 
-{-| Nothing when there was only one round.
--}
-roundsOutOfTotal : Model -> Maybe String
+roundsOutOfTotal : Model -> List String
 roundsOutOfTotal model =
-    case Format.fixedRoundCount (formatOf model) of
-        Just 1 ->
-            Nothing
+    case ( Format.fixedRoundCount (formatOf model), roundsDone model ) of
+        ( Just 1, _ ) ->
+            []
 
-        Just rounds ->
-            Just (String.fromInt (roundsDone model) ++ " of " ++ String.fromInt rounds ++ " rounds")
+        ( Just rounds, done ) ->
+            [ String.fromInt done ++ " of " ++ String.fromInt rounds ++ " rounds" ]
 
-        Nothing ->
-            Just (roundsDoneText model)
+        ( Nothing, 1 ) ->
+            [ "1 round done" ]
+
+        ( Nothing, done ) ->
+            [ String.fromInt done ++ " rounds done" ]

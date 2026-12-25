@@ -35,10 +35,11 @@ The clock has no tabs.
   page of the exercise that took its place. A rep scheme is written once, as 21-15-9. The
   bottom of the screen starts the workout.
 - **Clock**, full screen, one block at a time: ten seconds to get ready, then the
-  time, the round, the sets of this round, and work or rest by colour. The name of the workout
-  is at the top, above a bar that shows how much of the block's time has passed. For time counts up,
-  with the cap below; in rounds with rest, every round counts up from zero. Beeps
-  through the last three seconds of every phase, and the last five of getting ready. You tap when a round is done if the clock cannot
+  time, the round, its sets, and work or rest by colour, under the name of the workout and a
+  bar that fills as the block's time passes. For time counts up, with the cap below. Rounds
+  with rest count every round from zero, with the total and the cap below. Beeps through the
+  last three seconds of every phase, and the last five of getting ready.
+  You tap when a round is done if the clock cannot
   know. Ends with your score, asking only for what the clock cannot know, and goes on to
   the next block. Pause to skip a block. It goes on while you look around in the app, in a
   bar above the tabs with the sets of this round, until you stop it. The screen stays on while it runs. In the

@@ -135,7 +135,7 @@ test.beforeEach(async ({ page }) => {
   await page.route("https://github.com/**", (route) => route.abort());
 });
 
-test("installs a newer release for the next start", async ({ page }) => {
+test("installs a newer release, and restarts when asked", async ({ page }) => {
   await serve(page, `${release}/build.json`, {
     builtAt: 200,
     nativeApiVersion: 1,
@@ -145,6 +145,38 @@ test("installs a newer release for the next start", async ({ page }) => {
   await expect
     .poll(() => calls(page))
     .toEqual(expect.arrayContaining(["confirm_started", installed]));
+  expect(await calls(page)).not.toContain("show_installed");
+
+  await page.getByRole("button", { name: "Restart now" }).click();
+  await expect(async () => {
+    const restart = (await calls(page)).filter((call) =>
+      /^(show|confirm)/.test(call),
+    );
+    expect(restart).toEqual([
+      "confirm_started",
+      "show_installed",
+      "confirm_started",
+    ]);
+  }).toPass({ timeout: 5000 });
+});
+
+test("does not offer to restart while a clock runs", async ({ page }) => {
+  await serve(page, `${release}/build.json`, {
+    builtAt: 200,
+    nativeApiVersion: 1,
+  });
+  await serve(page, `${release}/bundle.signed`, bundle);
+  await openInApp(page);
+  const offer = page.getByRole("button", { name: "Restart now" });
+  await expect(offer).toBeVisible();
+  await page.getByRole("link", { name: "Start workout" }).click();
+  await page.getByRole("button", { name: "Start workout" }).click();
+  await expect(page.getByRole("timer")).toBeVisible();
+  await page.goBack();
+  await expect(
+    page.getByRole("button", { name: "Start workout" }),
+  ).toBeVisible();
+  await expect(offer).toBeHidden();
 });
 
 test("keeps the build it has when the newest needs a newer APK", async ({

@@ -25,6 +25,10 @@ suite =
             \_ ->
                 decode "needsNewApp" Encode.null
                     |> Expect.equal (Just (NeedsNewApp Latest))
+        , Test.test "reads that a new version waits for a restart" <|
+            \_ ->
+                decode "waitsForRestart" Encode.null
+                    |> Expect.equal (Just WaitsForRestart)
         , Test.test "ignores a preview without a name" <|
             \_ ->
                 decode "updateReady" Encode.null

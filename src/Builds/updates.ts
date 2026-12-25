@@ -135,10 +135,15 @@ async function start(ports: Ports): Promise<void> {
   } else if (apkPreview !== null) {
     await offerUpdate(ports, status, apkPreview);
   } else if (status.followsMain) {
-    await Promise.allSettled([
-      installNewestRelease(status),
-      tellAboutNewApp(ports, status),
-    ]);
+    // One notice at a time. After the restart it can still tell about a new APK.
+    if (await installNewestRelease(status).catch(() => false)) {
+      ports.acceptUpdate.subscribe(() => {
+        void replacePage(showInstalled);
+      });
+      ports.buildNotices.send({ kind: "waitsForRestart", preview: null });
+    } else {
+      await tellAboutNewApp(ports, status).catch(() => undefined);
+    }
   }
 }
 
@@ -234,17 +239,22 @@ async function offerUpdate(
   }
 }
 
-/** An APK too old for the newest build keeps the one it has, and is told so. */
-async function installNewestRelease(status: Status): Promise<void> {
+/**
+ * Whether there was one to install. An APK too old for the newest build keeps the one
+ * it has, and is told so.
+ */
+async function installNewestRelease(status: Status): Promise<boolean> {
   const newest = await downloadInfo(site);
   if (
-    newest.builtAt > status.newestBuildSeen &&
-    newest.nativeApiVersion <= status.apk.nativeApiVersion
+    newest.builtAt <= status.newestBuildSeen ||
+    newest.nativeApiVersion > status.apk.nativeApiVersion
   ) {
-    await invoke("install_update", {
-      signed: await downloadBundleAsBase64(site),
-    });
+    return false;
   }
+  await invoke("install_update", {
+    signed: await downloadBundleAsBase64(site),
+  });
+  return true;
 }
 
 /** Most APKs differ only in their web code, which updates without them. */

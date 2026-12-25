@@ -42,6 +42,13 @@ view { onClose, onUpdate } notice =
                     , Button.secondary { label = "Not now", onPress = onClose }
                     ]
                 ]
+
+            Just WaitsForRestart ->
+                [ viewNotice "A new version of Coach is ready."
+                    [ Button.secondary { label = "Restart now", onPress = onUpdate }
+                    , Button.secondary { label = "Not now", onPress = onClose }
+                    ]
+                ]
         )
 
 

@@ -29,7 +29,11 @@ declare module "*.elm" {
 
   export interface Notice {
     readonly kind:
-      "openingPreview" | "previewFailed" | "needsNewApp" | "updateReady";
+      | "openingPreview"
+      | "previewFailed"
+      | "needsNewApp"
+      | "updateReady"
+      | "waitsForRestart";
     /** The name of the preview, or null when it is about a release. */
     readonly preview: string | null;
   }

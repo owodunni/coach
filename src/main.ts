@@ -26,7 +26,7 @@ async function start(): Promise<void> {
   connectLook(app.ports);
   connectStorage(app.ports);
   keepUpToDate(app.ports);
-  keepForOffline();
+  keepForOffline(app.ports);
   await tellRunningBuilds(app.ports);
 }
 

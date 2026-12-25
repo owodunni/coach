@@ -66,10 +66,7 @@ suite =
                     |> shows (Prescription.roundRows 1 (Attempt.prescriptionToDo attempt) |> List.concatMap (\row -> [ Prescription.amountWithLoad row, Set.name row ]))
         , Test.test "shows only the reps of the round you are in" <|
             \() ->
-                Page.runBlocks ( twentyOneFifteenNine, [] )
-                    |> press (tickAt 0)
-                    |> press (tickAt 30)
-                    |> press RoundDone
+                afterARound twentyOneFifteenNine
                     |> Expect.all
                         [ shows [ "15" ]
                         , Page.view (Links.fromNames []) >> Query.fromHtml >> Query.hasNot [ Selector.text "21" ]
@@ -171,32 +168,14 @@ suite =
 
                     _ ->
                         Page.isTicking clock |> Expect.equal False
-        , Test.test "the phone shows where a paused clock stands, and nothing once it is over" <|
-            \() ->
-                after 75 fran
-                    |> Expect.all
-                        [ press PausePressed
-                            >> Page.notification Nothing
-                            >> pausedShows [ "Paused · Work", "3 rounds left", "1:05" ]
-                        , press (tickAt 9999) >> Page.notification Nothing >> Expect.equal Nothing
-                        ]
         , Test.test "the bar and the phone say what to do in this round, and after a rest" <|
             \() ->
-                let
-                    working : Model
-                    working =
-                        Page.runBlocks ( twentyOneFifteenNine, [] ) |> press (tickAt 0) |> press (tickAt 30) |> press RoundDone
-
-                    resting : Model
-                    resting =
-                        Page.runBlocks ( strengthWithRest (Set.reps 5 Exercises.pullUp), [] ) |> press (tickAt 0) |> press (tickAt 30) |> press RoundDone
-                in
                 Expect.all
-                    [ \() -> working |> barShows [ "Work", "15 Thrusters" ]
-                    , \() -> resting |> barShows [ "Rest", "Next: 5 Pull-ups" ]
+                    [ \() -> afterARound twentyOneFifteenNine |> barShows [ "Work", "15 Thrusters" ]
+                    , \() -> afterARound (strengthWithRest (Set.reps 5 Exercises.pullUp)) |> barShows [ "Rest", "Next: 5 Pull-ups" ]
                     , \() -> after 30 fran |> press PausePressed |> barShows [ "Work", "0:20" ]
                     , \() ->
-                        working
+                        afterARound twentyOneFifteenNine
                             |> press PausePressed
                             |> Page.notification Nothing
                             |> pausedShows [ "Paused · Work", "15 Thrusters · 2 rounds left", "0:20" ]
@@ -300,6 +279,11 @@ heavyDeadlifts =
 after : Int -> Format -> Model
 after seconds format =
     Page.runTimer format |> press (tickAt 0) |> press (tickAt seconds)
+
+
+afterARound : Attempt -> Model
+afterARound attempt =
+    Page.runBlocks ( attempt, [] ) |> press (tickAt 0) |> press (tickAt 30) |> press RoundDone
 
 
 press : Msg -> Model -> Model

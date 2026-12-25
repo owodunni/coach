@@ -13,7 +13,7 @@ declare module "*.elm" {
       readonly countsDown: boolean;
     }[];
     readonly cues: readonly { readonly at: number; readonly cue: Cue }[];
-    /** Null while it is paused, at the time that its one reading has at `from`. */
+    /** Null while it is paused. */
     readonly endsAt: number | null;
   }
 

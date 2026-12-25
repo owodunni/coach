@@ -596,12 +596,7 @@ show route before =
             openEditor route before
     in
     if route /= Route.Clock then
-        ( { model
-            | route = route
-            , stoppedClock = Nothing
-          }
-        , Cmd.none
-        )
+        ( { model | route = route, stoppedClock = Nothing }, Cmd.none )
 
     else if model.clock == Nothing && model.stoppedClock == Nothing then
         ( { model | route = Route.Today }, Nav.replaceUrl model.key (Route.toHref Route.Today) )

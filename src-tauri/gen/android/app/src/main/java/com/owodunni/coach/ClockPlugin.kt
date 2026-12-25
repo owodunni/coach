@@ -98,11 +98,8 @@ class ClockPlugin(created: Activity) : Plugin(created) {
   }
 
   private fun keepOn(screen: Activity, isOn: Boolean) {
-    if (isOn) {
-      screen.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-    } else {
-      screen.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-    }
+    val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+    screen.window.setFlags(if (isOn) flag else 0, flag)
   }
 
   private fun askToNotify(screen: Activity) {

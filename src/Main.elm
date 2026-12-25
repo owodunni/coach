@@ -3,6 +3,7 @@ module Main exposing (Flags, Model, Msg, Sheet, main)
 import Blocks.EditPage as BlockEditor
 import Blocks.Page as Blocks
 import Browser
+import Browser.Dom as Dom
 import Browser.Navigation as Nav
 import Builds.Banner as Banner
 import Builds.Notice exposing (Notice)
@@ -46,7 +47,7 @@ import Url exposing (Url)
 import Welcome.Page as Welcome
 import Wiki.Contents as Contents exposing (Contents)
 import Wiki.Library
-import Wiki.Links exposing (Links)
+import Wiki.Links as Links exposing (Links)
 import Wiki.Page as Wiki
 import Workouts.Block as Block exposing (Block)
 import Workouts.Composer as Composer
@@ -86,6 +87,7 @@ type alias Model =
     , clock : Maybe Clock.Model
     , stoppedClock : Maybe Clock.Model
     , onPhone : Maybe Notification
+    , welcome : Welcome.Model
     , notice : Maybe Notice
     , running : Maybe Running
     , look : Look
@@ -112,7 +114,8 @@ type Msg
     | UrlChanged Url
     | DateMayHaveChanged
     | DateRead Date
-    | Welcomed
+    | WelcomeMsg Welcome.Msg
+    | WelcomeFocused
     | FilterMsg FilterSheet.Msg
     | WorkoutListMsg WorkoutList.Msg
     | WorkoutPicked Workout
@@ -207,6 +210,7 @@ init flags url key =
                 , clock = Nothing
                 , stoppedClock = Nothing
                 , onPhone = Nothing
+                , welcome = Welcome.init
                 , notice = Nothing
                 , running = Nothing
                 , look = Look.fromIds flags.look
@@ -301,14 +305,15 @@ update msg model =
                 )
                 |> recordToday
 
-        Welcomed ->
-            ( model
-            , Cmd.batch
-                [ -- Also when nothing is chosen: a saved filter means that the athlete has been welcomed.
-                  Storage.saveFilter { filter = model.filterSheet.filter, favourites = model.filterSheet.favourites }
-                , Nav.replaceUrl model.key (Route.toHref Route.Today)
-                ]
-            )
+        WelcomeMsg welcomeMsg ->
+            let
+                ( welcome, effect ) =
+                    Welcome.update welcomeMsg model.welcome
+            in
+            performWelcome effect { model | welcome = welcome }
+
+        WelcomeFocused ->
+            ( model, Cmd.none )
 
         FilterMsg filterMsg ->
             updateFilter filterMsg model
@@ -673,6 +678,26 @@ closeSheet model =
 
     else
         ( model, Cmd.none )
+
+
+performWelcome : Welcome.Effect -> Model -> ( Model, Cmd Msg )
+performWelcome effect model =
+    case effect of
+        Welcome.NoEffect ->
+            ( model, Cmd.none )
+
+        Welcome.Focus id ->
+            -- Also scrolls to it, smoothly. Dom.setViewportOf would not: it sets the top after the left, which stops the scrolling.
+            ( model, Dom.focus id |> Task.attempt (\_ -> WelcomeFocused) )
+
+        Welcome.Finish ->
+            ( model
+            , Cmd.batch
+                [ -- Also when nothing is chosen: a saved filter means that the athlete has been welcomed.
+                  Storage.saveFilter { filter = model.filterSheet.filter, favourites = model.filterSheet.favourites }
+                , Nav.replaceUrl model.key (Route.toHref Route.Today)
+                ]
+            )
 
 
 performFilter : FilterSheet.Effect -> Model -> ( Model, Cmd Msg )
@@ -1189,14 +1214,19 @@ viewScreen model =
                 model.running
 
         Route.Equipment ->
-            Settings.viewEquipment model.links (viewEquipmentChoices model)
+            Settings.viewEquipment model.links (viewEquipmentChoices model.links model)
 
         Route.Welcome ->
-            Welcome.view model.links { equipmentChoices = viewEquipmentChoices model, onDone = Welcomed }
+            Welcome.view
+                { toMsg = WelcomeMsg
+                , equipmentChoices = viewEquipmentChoices (Links.fromNames []) model
+                , lookChoices = Settings.viewLook LookChosen model.look
+                }
+                model.welcome
 
 
-viewEquipmentChoices : Model -> Html Msg
-viewEquipmentChoices { links, collection, filterSheet } =
+viewEquipmentChoices : Links Route -> Model -> Html Msg
+viewEquipmentChoices links { collection, filterSheet } =
     FilterSheet.viewEquipment links collection.equipment filterSheet |> Html.map FilterMsg
 
 

@@ -144,6 +144,7 @@
   --radius-box: 0.5rem;
   --radius-button: calc(infinity * 1px);
   --radius-count: calc(infinity * 1px);
+  --radius-dot: calc(infinity * 1px);
   --radius-field: 0.875rem;
   --radius-choice: 1.5rem;
   --radius-sample: 1.125rem;
@@ -385,6 +386,23 @@
   25%,
   to {
     scroll-snap-align: start;
+  }
+}
+
+/* As wide as the screen each, side by side. However fast the swipe, it stops at the next one. */
+@utility swipe-steps {
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+
+  > * {
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    scroll-behavior: smooth;
   }
 }
 

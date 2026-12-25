@@ -1,6 +1,6 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import { testAccessibility } from "./accessibility.ts";
-import { openFilters, startWorkout, unfoldGroup } from "./actions.ts";
+import { openFilters, startWorkout, unfoldGroup, swipe } from "./actions.ts";
 import { skip } from "./clockTime.ts";
 
 test("the filter decides which workout you get", async ({ page }) => {
@@ -74,33 +74,6 @@ test("remembers your equipment and favourites, which come first", async ({
     page.getByRole("button", { name: "Favourite: Kettlebell" }),
   ).toHaveAttribute("aria-pressed", "true");
 });
-
-/** The times are part of the touches, so that a busy computer does not turn a slow swipe into a fling. */
-async function swipe(
-  page: Page,
-  from: Locator,
-  {
-    distance,
-    seconds,
-  }: { readonly distance: number; readonly seconds: number },
-): Promise<void> {
-  const { x, y } = (await from.boundingBox()) ?? { x: 0, y: 0 };
-  const browser = await page.context().newCDPSession(page);
-  const start = Date.now() / 1000;
-  const steps = 10;
-  for (let step = 0; step <= steps; step += 1) {
-    await browser.send("Input.dispatchTouchEvent", {
-      type: step === 0 ? "touchStart" : "touchMove",
-      touchPoints: [{ x: x + 5, y: y + 5 + (distance * step) / steps }],
-      timestamp: start + (seconds * step) / steps,
-    });
-  }
-  await browser.send("Input.dispatchTouchEvent", {
-    type: "touchEnd",
-    touchPoints: [],
-    timestamp: start + seconds,
-  });
-}
 
 function titleOf(sheet: Locator): Locator {
   return sheet.getByRole("heading", { level: 2 });

@@ -1,4 +1,4 @@
-module Settings.Page exposing (Actions, view, viewEquipment)
+module Settings.Page exposing (Actions, view, viewEquipment, viewLook)
 
 import Builds.Running as Running exposing (Build, Preview, Running)
 import Date
@@ -29,8 +29,12 @@ view : Links Route -> Actions msg -> { equipment : String } -> Look -> Maybe Run
 view links actions { equipment } look running =
     Screen.view (Html.text "Settings")
         (RowList.links [ { title = equipmentTitle, detail = equipment, href = Route.toHref Route.Equipment } ]
-            :: viewAppearances actions look
-            :: viewThemes actions look
+            :: viewAppearances actions.onChooseLook look
+            :: viewThemes
+                -- As wide as the screen, so that the last swatch peeks in from its edge.
+                (Attr.class "-mx-4 overflow-x-auto px-4 py-1")
+                actions.onChooseLook
+                look
             :: viewRunning links actions running
         )
 
@@ -48,8 +52,18 @@ equipmentTitle =
     "Your equipment"
 
 
-viewAppearances : Actions msg -> Look -> Html msg
-viewAppearances { onChooseLook } look =
+{-| All the themes at once, for a screen that you swipe sideways itself.
+-}
+viewLook : (Look -> msg) -> Look -> Html msg
+viewLook onChooseLook look =
+    Html.div [ Attr.class "flex flex-col gap-6" ]
+        [ viewAppearances onChooseLook look
+        , viewThemes (Attr.class "flex-wrap justify-center gap-6 py-1") onChooseLook look
+        ]
+
+
+viewAppearances : (Look -> msg) -> Look -> Html msg
+viewAppearances onChooseLook look =
     viewGroup "Appearance"
         (Html.div [ Attr.class "grid grid-cols-3 gap-2" ]
             (List.map
@@ -84,11 +98,10 @@ viewAppearance option appearance =
         ]
 
 
-viewThemes : Actions msg -> Look -> Html msg
-viewThemes { onChooseLook } look =
+viewThemes : Html.Attribute msg -> (Look -> msg) -> Look -> Html msg
+viewThemes place onChooseLook look =
     viewGroup ("Theme · " ++ Look.themeName look.theme)
-        -- As wide as the screen, so that the last swatch peeks in from its edge.
-        (Html.div [ Attr.class "-mx-4 flex overflow-x-auto px-4 py-1" ]
+        (Html.div [ Attr.class "flex", place ]
             (List.map
                 (\theme -> viewSwatch { chosen = theme == look.theme, onPress = onChooseLook { look | theme = theme } } theme)
                 Look.themes

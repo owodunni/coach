@@ -21,3 +21,40 @@ export async function expectNoSidewaysScroll(part: Locator): Promise<void> {
     true,
   );
 }
+
+/** The times are part of the touches, so that a busy computer does not turn a slow swipe into a fling. */
+export async function swipe(
+  page: Page,
+  from: Locator,
+  {
+    distance,
+    seconds,
+    sideways = false,
+  }: {
+    readonly distance: number;
+    readonly seconds: number;
+    readonly sideways?: boolean;
+  },
+): Promise<void> {
+  const { x, y } = (await from.boundingBox()) ?? { x: 0, y: 0 };
+  const browser = await page.context().newCDPSession(page);
+  const start = Date.now() / 1000;
+  const steps = 10;
+  for (let step = 0; step <= steps; step += 1) {
+    const moved = (distance * step) / steps;
+    await browser.send("Input.dispatchTouchEvent", {
+      type: step === 0 ? "touchStart" : "touchMove",
+      touchPoints: [
+        sideways
+          ? { x: x + 5 + moved, y: y + 5 }
+          : { x: x + 5, y: y + 5 + moved },
+      ],
+      timestamp: start + (seconds * step) / steps,
+    });
+  }
+  await browser.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+    timestamp: start + seconds,
+  });
+}

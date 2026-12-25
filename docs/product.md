@@ -22,9 +22,9 @@ it.
 Today, Workouts, Timer and Library are the tabs. The others open from inside a screen.
 The clock has no tabs.
 
-- **Welcome**, only the first time the app starts: what the app does, and a list to check
-  the equipment you have. You can go on without. It comes back until you choose something
-  or go on.
+- **Welcome**, only the first time the app starts: three steps to swipe between, with
+  dots that show where you are. What the app does, the equipment you have, and your colours.
+  You can skip it. It comes back until you choose equipment, skip it or finish it.
 - **Today**, where the app starts: the workout of the day. The same filter gives the
   same workout all day, and a button on its card gives another that fits. The exercises lead to how they
   are done. Below it is the history: the workout of each day before, by date, with those you did

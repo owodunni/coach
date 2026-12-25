@@ -29,6 +29,7 @@ const exercise = z.strictObject({
   scalings: texts,
   substitutes: texts,
   timesAsMuch: z.record(z.string(), z.number()).default({}),
+  video: z.string().nullable().default(null),
 });
 const block = z.strictObject({
   ...item,

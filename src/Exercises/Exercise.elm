@@ -2,6 +2,7 @@ module Exercises.Exercise exposing (Exercise, Skill(..), Substitute(..), needs, 
 
 import ById
 import Exercises.Equipment exposing (Equipment)
+import Exercises.Video exposing (Video)
 
 
 type alias Exercise =
@@ -13,6 +14,7 @@ type alias Exercise =
     , skills : List Skill
     , scalings : List String
     , substitutes : List Substitute
+    , video : Maybe Video
     }
 
 

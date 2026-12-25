@@ -1,6 +1,7 @@
 module Exercises.Page exposing (InWorkout, view)
 
 import Exercises.Exercise as Exercise exposing (Exercise)
+import Exercises.Video as Video exposing (Video)
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Library.Own as Own
@@ -49,8 +50,9 @@ view links inWorkout { exercises, workouts } exercise =
     Screen.view (Screen.titleBesideAction exercise.name)
         [ inWorkout |> Maybe.map (viewInWorkout exercise) |> Maybe.withDefault (Html.text "")
         , Html.p [] [ Html.text exercise.summary ]
+        , exercise.video |> Maybe.map (viewVideo exercise) |> Maybe.withDefault (Html.text "")
         , RowList.numbered (List.map Html.text exercise.steps)
-        , RowList.view [ viewEquipment links exercise, viewVideos exercise ]
+        , RowList.view [ viewEquipment links exercise, viewVideoSearch exercise ]
         , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.skill) "Skills to practise first") viewLinks (Exercise.skills exercise)
         , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.scaling) "Make it easier") viewChanges scalings
         , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.substitute) "Do this instead") viewChanges substitutes
@@ -74,8 +76,20 @@ viewEquipment links { equipment } =
         }
 
 
-viewVideos : Exercise -> Html msg
-viewVideos exercise =
+viewVideo : Exercise -> Video -> Html msg
+viewVideo exercise video =
+    Html.iframe
+        [ Attr.src (Video.playerAddress video)
+        , Attr.title ("Video of " ++ exercise.name)
+        , Attr.attribute "allow" "encrypted-media; fullscreen; picture-in-picture"
+        , Attr.attribute "loading" "lazy"
+        , Attr.class "video-player w-full rounded-card"
+        ]
+        []
+
+
+viewVideoSearch : Exercise -> Html msg
+viewVideoSearch exercise =
     Html.div [ Attr.class "px-4" ]
         [ Link.external { label = "Find videos on YouTube", href = videoSearch exercise } ]
 

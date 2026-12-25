@@ -50,7 +50,8 @@ the app's wiki explains the words used here. Remove a task when it is done.
 - **Exercises for the equipment that has none**: rower and bike (which can count calories),
   rings, wall ball, sandbag, sled and more. Only six pieces of equipment are used now. Running
   should perhaps need "Space to run", but then it is gone until you say that you have it.
-- **A chosen video for each exercise**, instead of a YouTube search.
+- **A video for the exercises that have none**, and a field for it in the editor of your own.
+- **Let a video fill the screen on Android.** Tauri's web view seems to refuse it: try it on a phone.
 
 ## Import
 

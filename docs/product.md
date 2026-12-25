@@ -87,8 +87,7 @@ clock has no tabs. The [feature map](features.md) says what each does and why.
 - **Library**: every exercise and every word of the wiki.
 - **Exercise**: how to do it, what prepares for it, and what can take its place.
 - **Wiki**: an illustrated introduction, and an article for every word.
-- **Editors**, for your own workouts, blocks and exercises. Their
-  [future is open](#open-questions).
+- **Editors**, for your own workouts, blocks and exercises.
 - **Settings**: light or dark, a theme, and which builds are running. Opens from the gear on
   every other screen but the clock.
 
@@ -97,6 +96,7 @@ code.
 
 ## Not goals, for now
 
+- Building a workout from nothing. You adapt one that is there.
 - Sharing your own workouts with everyone.
 - A social network, leaderboards, or class booking.
 - Multi-week strength programmes.
@@ -104,12 +104,11 @@ code.
 
 ## Open questions
 
-- **Do you make your own workouts?** Making one by hand from nothing seems to serve no goal,
-  and could go. But adapting a workout that is there, if it is very easy, could be a way to a
-  program that fits you. When would you adapt one yourself, rather than let Coach choose
-  better? What would you change, and does it count once or from then on? Before anything goes:
-  composing is on the same screen, a composed workout can only be done once it is saved,
-  correcting an import by hand needs an editor, and people have saved workouts of their own.
+- **How does adapting a workout work?** What it is for is decided, see the
+  [feature map](features.md#your-own-workouts-blocks-and-exercises). Not yet: does a change
+  count once, or do you keep the workout as your own? Is it scaled when you do other
+  repetitions than prescribed? Can you still add an exercise or equipment that the library
+  lacks?
 - **How does Coach work towards a goal?** Is it one good choice a day, or a plan for the weeks
   ahead, which we left out above? And what are the goals you can choose from?
 - **How does Coach know what you trained?** Exercises do not say yet which part of the body or

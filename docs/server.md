@@ -190,7 +190,7 @@ Rust saves four files (`src-tauri/src/saved.rs`), and a browser uses its local s
 - `choices`: which workouts today's is picked from. They are chosen once a day, so that
   a download does not change the workout of the day.
 - `filter`: the filter, with the equipment you have, and your favourites. They are yours, so the
-  server never sees them.
+  server never sees them. While this file is missing, the app starts with the welcome.
 
 Your own ids start with `own-`, and the server refuses those.
 

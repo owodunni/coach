@@ -201,7 +201,7 @@ equipment =
     Word.define
         { title = "Equipment"
         , summary = "What an exercise needs, such as a barbell."
-        , details = [ "A workout needs the equipment of all its blocks. Where a set has options, you need the equipment of only one. Say what you have in the filter, which lists it in groups such as free weights, and star your favourites." ]
+        , details = [ "A workout needs the equipment of all its blocks. Where a set has options, you need the equipment of only one. Say what you have in the filter or the settings, which list it in groups such as free weights, and star your favourites." ]
         }
 
 

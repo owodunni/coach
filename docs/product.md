@@ -22,6 +22,9 @@ it.
 Today, Workouts, Timer and Library are the tabs. The others open from inside a screen.
 The clock has no tabs.
 
+- **Welcome**, only the first time the app starts: what the app does, and a list to check
+  the equipment you have. You can go on without. It comes back until you choose something
+  or go on.
 - **Today**, where the app starts: the workout of the day. The same filter gives the
   same workout all day, and a button on its card gives another that fits. The app can also
   compose a new one from blocks that fit. The exercises lead to how they are done.
@@ -59,7 +62,7 @@ The clock has no tabs.
   has an article: what it means, an example, what it is made of and where it is used.
   Opens from the library, and its articles from the linked words on any screen.
   Every article leads to the introduction.
-- **Settings**: light, dark or as the phone has it, and a theme, both remembered on the
+- **Settings**: your equipment, the same list as in the filters. Light, dark or as the phone has it, and a theme, both remembered on the
   phone. Below that, which commit the web app and the Android app are from. Opens from
   the gear in the corner of every other screen but the clock. The clock's colours for work
   and rest are the same in every theme.

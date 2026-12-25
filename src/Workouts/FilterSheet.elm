@@ -1,4 +1,4 @@
-module Workouts.FilterSheet exposing (Effect(..), Model, Msg(..), init, update, viewButton, viewSheet)
+module Workouts.FilterSheet exposing (Effect(..), Model, Msg(..), init, update, viewButton, viewEquipment, viewSheet)
 
 import Exercises.Equipment as Equipment exposing (Equipment, Group)
 import Html exposing (Html)
@@ -170,11 +170,7 @@ viewChoices links equipment filter model =
                 |> List.map (\time -> { label = Filter.timeName time, chosen = isChosen (.time >> (==) time), onPress = TimeChosen time })
         }
     , Choice.viewTitled (LinkedText.viewWord links (Word.definition Glossary.equipment) "Equipment you have")
-        (Html.div [ Attr.class "flex flex-col gap-2" ]
-            (Html.p [ Attr.class "text-detail text-ink-soft" ] (LinkedText.view links "Star your favourites, and they come up more often.")
-                :: List.map (viewGroup equipment (\{ id } -> isChosen (.equipment >> List.member id)) model) Equipment.groups
-            )
-        )
+        (viewEquipment links equipment model)
     , Choice.view
         { title = LinkedText.viewWord links (Word.definition Glossary.company) "Who is training"
         , options =
@@ -182,6 +178,21 @@ viewChoices links equipment filter model =
                 |> List.map (\company -> { label = Block.companyName company, chosen = isChosen (.company >> (==) company), onPress = CompanyChosen company })
         }
     ]
+
+
+{-| Also for the other screens where the athlete says what they have.
+-}
+viewEquipment : Links Route -> List Equipment -> Model -> Html Msg
+viewEquipment links equipment model =
+    let
+        isChosen : Equipment -> Bool
+        isChosen { id } =
+            model.filter |> Maybe.map (.equipment >> List.member id) |> Maybe.withDefault False
+    in
+    Html.div [ Attr.class "flex flex-col gap-2" ]
+        (Html.p [ Attr.class "text-detail text-ink-soft" ] (LinkedText.view links "Star your favourites, and they come up more often.")
+            :: List.map (viewGroup equipment isChosen model) Equipment.groups
+        )
 
 
 viewGroup : List Equipment -> (Equipment -> Bool) -> Model -> Group -> Html Msg

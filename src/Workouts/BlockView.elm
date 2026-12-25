@@ -4,7 +4,7 @@ import Html exposing (Html)
 import Html.Attributes as Attr
 import Route exposing (Route)
 import Timer.Format as Format
-import UI.Icon as Icon
+import UI.Link as Link
 import Wiki.LinkedText as LinkedText
 import Wiki.Links exposing (Links)
 import Wiki.WordFor as WordFor
@@ -52,9 +52,7 @@ viewNameAndTime : Heading msg -> Block -> Html msg
 viewNameAndTime heading { id, name, prescription } =
     Html.div [ Attr.class "-my-2 flex items-center justify-between gap-2" ]
         [ heading [ Attr.class "min-w-0 text-subsection" ]
-            [ Html.a [ Attr.href (Route.toHref (Route.Block id)), Attr.class "flex min-h-11 items-center" ]
-                [ Html.text name, Html.span [ Attr.class "text-ink-soft" ] [ Icon.forward ] ]
-            ]
+            [ Link.name { name = name, href = Route.toHref (Route.Block id) } ]
         , Html.span [ Attr.class "shrink-0 font-strong" ] [ Html.text (Format.timeNeeded (Format.totalSeconds prescription.format)) ]
         ]
 

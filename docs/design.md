@@ -32,7 +32,8 @@ place, and give iOS its own look. Views say what a thing is, not how it looks.
      checks them all
    - `Choice`, `Stepper`, `NumberField`, `TextField` and `SearchField` for input, `Select`
      for more options than `Choice` has room for, and `Picker` to choose several
-   - `Icon`, and `Link`: `icon` for an icon to tap, `external` for another site
+   - `Icon`, and `Link`: `icon` for an icon to tap, `external` for another site,
+     `name` for a title in a card that leads to a screen of its own
 2. **Otherwise combine a material, a shape and a size**, as in
    `material-card rounded-card p-5`. Markup used twice becomes a function in `UI/`.
 3. **If no role fits, add one**, as described below.

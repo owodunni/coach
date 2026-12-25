@@ -23,7 +23,7 @@ Today, Workouts, Timer and Library are the tabs. The others open from inside a s
 The clock has no tabs.
 
 - **Today**, where the app starts: the workout of the day. The same filter gives the
-  same workout all day, and a button on its card gives another that fits. Every block has its name, time, kind and format,
+  same workout all day, and a button on its card gives another that fits. Its name leads to the briefing. Every block has its name, time, kind and format,
   and leads to its own page. The exercises lead to how they
   are done, and one that you changed has an icon to change it back. Below it is the history: the workout of each day before, by date, with those you did
   highlighted. The filter does not change it. A day on which you did not open the app is not there.

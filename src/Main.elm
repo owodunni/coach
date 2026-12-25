@@ -954,7 +954,7 @@ view model =
         -- Keyed, so that every new screen starts scrolled to its top.
         , Keyed.node "div"
             [ Attr.id screenId
-            , Attr.class "min-h-0 flex-1 overflow-y-auto safe-area-sides"
+            , Attr.class "min-h-0 flex-1 scroll-pt-12 overflow-y-auto safe-area-sides"
             , Events.on "pointerdown" (scrolledFrom model.scrolledTo)
 
             -- Without a finger or a mouse, as with a keyboard or a screen reader.
@@ -962,7 +962,7 @@ view model =
             ]
             [ ( Route.toHref model.route
               , Html.div
-                    [ Attr.class "h-full"
+                    [ Attr.class "flex min-h-full flex-col"
                     , Attr.attribute "data-screen"
                         (if isFirstOfTab model.route then
                             "first"
@@ -1059,7 +1059,7 @@ viewCorners ({ route, filterSheet, collection } as model) =
 
     else
         Html.header
-            [ Attr.class "mx-auto max-w-page toolbar"
+            [ Attr.class "mx-auto w-full max-w-page toolbar"
             , Attr.class
                 (if isOnHero route then
                     "text-on-hero"

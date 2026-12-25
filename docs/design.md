@@ -13,9 +13,9 @@ place, and give iOS its own look. Views say what a thing is, not how it looks.
      `DeleteQuestion` asks before something is deleted, and `SaveButton` says why something
      cannot be saved yet
    - `Screen`: `view` for a page with its title, `viewWithActions` for one that ends in a
-     wide button, which stays at the bottom, `viewTitle` for a page that draws the rest
+     wide button, which stays at the bottom, `viewHeroTitle` for a page of the wiki, which draws the rest
      itself, `section`, `sectionUnlessEmpty`, `card` and `message`. `Main` puts the way
-     back or the filters, and the gear, beside the title. `sectionWithAction` has a small
+     back or the filters, and the gear, beside the title, and both stay at the top when the screen scrolls. `sectionWithAction` has a small
      button beside the title of a section.
    - `RowList`: rows that link somewhere, together in one card. `withButton` puts a button
      beside a row. `shortLink` is for a long
@@ -181,16 +181,16 @@ On an iPhone or an iPad, in Safari or in the web view of another app, `index.htm
 - **The same file** has rules for what is built differently, and not only painted
   differently. Each hangs on a class from the end of `src/style.css`:
 
-  | Class                      | On iOS                                                  |
-  | -------------------------- | ------------------------------------------------------- |
-  | `toolbar`, `toolbar-group` | the icons beside the title float in glass               |
-  | `screen-title`             | large on the first screen of a tab, small on the others |
-  | `screen-actions`           | the wide button floats above the tabs                   |
-  | `tab-bar`, `tab`           | a pill of glass, which the screen scrolls behind        |
-  | `tab-label`                | the name below the icon, hidden elsewhere               |
-  | `segments`                 | a segmented control, for a few short choices            |
-  | `separated-rows`           | lines that start in from the edge                       |
-  | `search-field`             | a magnifier inside it                                   |
+  | Class                      | On iOS                                                                         |
+  | -------------------------- | ------------------------------------------------------------------------------ |
+  | `toolbar`, `toolbar-group` | the icons beside the title float in glass                                      |
+  | `screen-title`             | large on the first screen of a tab, where it scrolls away, small on the others |
+  | `screen-actions`           | the wide button floats above the tabs                                          |
+  | `tab-bar`, `tab`           | a pill of glass, which the screen scrolls behind                               |
+  | `tab-label`                | the name below the icon, hidden elsewhere                                      |
+  | `segments`                 | a segmented control, for a few short choices                                   |
+  | `separated-rows`           | lines that start in from the edge                                              |
+  | `search-field`             | a magnifier inside it                                                          |
 
   `data-screen`, from `Main`, tells the `first` screen of a tab from those `opened` from
   there. `clear-of-bar` keeps the end of a screen above the tabs.

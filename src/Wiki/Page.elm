@@ -33,7 +33,8 @@ viewIntroduction contents =
             Contents.links contents
     in
     Html.main_ [ Attr.class "clear-of-bar" ]
-        [ viewZoomedIn links introduction.zoomedIn
+        [ Screen.viewHeroTitle (Html.text Introduction.title)
+        , viewZoomedIn links introduction.zoomedIn
         , viewPaths links (Contents.articles contents) introduction.paths
         , viewListOfBlocks links introduction.withEveryKind
         , viewRx links introduction
@@ -51,7 +52,7 @@ viewIntroduction contents =
 
 viewZoomedIn : Links Route -> Workout -> Html msg
 viewZoomedIn links workout =
-    viewHero Introduction.title
+    viewHero
         [ paragraph links "These are the words this app is built on. Each one here is a closer look at the one before."
         , Drawing.viewZoom links workout
         , Html.p [ Attr.class "text-detail" ]
@@ -278,7 +279,8 @@ viewArticle contents { definition, parts, picture } =
             Contents.links contents |> Links.without (Article.route definition)
     in
     Html.main_ [ Attr.class "clear-of-bar" ]
-        [ viewHero definition.title [ Html.p [ Attr.class "text-lead" ] (LinkedText.view links definition.summary) ]
+        [ Screen.viewHeroTitle (Html.text definition.title)
+        , viewHero [ Html.p [ Attr.class "text-lead" ] (LinkedText.view links definition.summary) ]
         , Html.div [ Attr.class "mx-auto flex max-w-page flex-col gap-4 px-4 py-5" ]
             (List.map (paragraph links) definition.details
                 ++ [ viewScreens contents.introduction definition
@@ -381,9 +383,9 @@ type Ground
     | Hero
 
 
-viewHero : String -> List (Html msg) -> Html msg
-viewHero title content =
-    viewGround (Attr.class "pt-1 pb-5") Hero (Screen.viewTitle (Html.text title) :: content)
+viewHero : List (Html msg) -> Html msg
+viewHero =
+    viewGround (Attr.class "pt-8 pb-5") Hero
 
 
 viewBand : Ground -> String -> List (Html msg) -> Html msg

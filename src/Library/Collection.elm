@@ -1,5 +1,6 @@
 module Library.Collection exposing (Collection, Items, blockUsers, brokenBy, exerciseUsers, findBlock, findExercise, findWorkout, known, withOwn)
 
+import ById
 import Exercises.Equipment exposing (Equipment)
 import Exercises.Exercise as Exercise exposing (Exercise)
 import NonEmpty
@@ -51,7 +52,7 @@ known { equipment, exercises, blocks, workouts, retired } =
 
 findExercise : String -> Collection -> Maybe Exercise
 findExercise id =
-    known >> .exercises >> find id
+    known >> .exercises >> ById.find id
 
 
 findBlock : String -> Collection -> Maybe Block
@@ -59,21 +60,11 @@ findBlock id =
     known >> WithSubstitutes.find id
 
 
-{-| Also one that the app composed.
--}
 findWorkout : String -> Collection -> Maybe Workout
 findWorkout id collection =
-    case find id (known collection).workouts of
-        Just workout ->
-            Just workout
-
-        Nothing ->
-            Composer.find id (known collection)
-
-
-find : String -> List { a | id : String } -> Maybe { a | id : String }
-find id =
-    List.filter (\item -> item.id == id) >> List.head
+    [ ById.find id (known collection).workouts, Composer.find id (known collection) ]
+        |> List.filterMap identity
+        |> List.head
 
 
 {-| The names of what would be incomplete without the exercise. What has it as a substitute can do without.

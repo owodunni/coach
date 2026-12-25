@@ -3,6 +3,7 @@ module Workouts.WithSubstitutes exposing (find, has, versions)
 {-| A block with substitutes in place of some of its exercises.
 -}
 
+import ById
 import Distinct
 import Exercises.Exercise as Exercise exposing (Exercise)
 import Workouts.Block as Block exposing (Block, Kind(..))
@@ -31,15 +32,9 @@ versions library equipment block =
                 |> List.map (replaceIn library.blocks block)
 
 
-{-| Its id says which block it is, and what replaces what.
--}
 find : String -> { library | exercises : List Exercise, blocks : List Block } -> Maybe Block
 find id library =
     let
-        named : List Block -> Maybe Block
-        named =
-            List.filter (\block -> block.id == id) >> List.head
-
         version : Block -> Block
         version block =
             exercisesIn (Prescription.allSets block.prescription)
@@ -47,15 +42,9 @@ find id library =
                 |> List.filter (\replacement -> List.member (replacementId replacement) (String.split separator id))
                 |> replaceIn library.blocks block
     in
-    case named library.blocks of
-        Just block ->
-            Just block
-
-        Nothing ->
-            library.blocks
-                |> List.filter (\block -> String.startsWith (block.id ++ separator) id)
-                |> List.map version
-                |> named
+    library.blocks
+        ++ (library.blocks |> List.filter (\block -> String.startsWith (block.id ++ separator) id) |> List.map version)
+        |> ById.find id
 
 
 replacementsFor : { library | exercises : List Exercise } -> Block -> Exercise -> List Replacement

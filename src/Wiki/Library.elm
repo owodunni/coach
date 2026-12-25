@@ -1,5 +1,6 @@
 module Wiki.Library exposing (all, contents, find)
 
+import ById
 import Clock.Timeline as Timeline exposing (Cue(..), Phase(..))
 import Exercises.Equipment as Equipment exposing (Equipment, Group(..))
 import Exercises.EquipmentLibrary as EquipmentLibrary
@@ -40,7 +41,7 @@ contents =
 
 find : String -> Maybe Article
 find id =
-    all |> List.filter (\article -> article.id == id) |> List.head
+    ById.find id all
 
 
 sections : List Section

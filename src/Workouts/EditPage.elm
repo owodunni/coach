@@ -119,7 +119,7 @@ nextComposed offered { blocks, composed } =
             List.head offered
 
         ( _, Just workout ) ->
-            if NonEmpty.toList workout.blocks == blocks then
+            if List.map .id (NonEmpty.toList workout.blocks) == List.map .id blocks then
                 Composer.after workout.id offered
 
             else

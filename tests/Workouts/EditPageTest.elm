@@ -47,6 +47,13 @@ suite =
                     , \() -> { blank | name = "Mine" } |> pressAll [ "Compose for me", "Compose another" ] |> shows "Mine" justWarmUp
                     ]
                     ()
+        , Test.test "still composes another after a download changed the pairings of its blocks" <|
+            \() ->
+                blank
+                    |> pressAll [ "Compose for me" ]
+                    |> (\model -> { model | blocks = List.map (\block -> { block | pairings = [] }) model.blocks })
+                    |> pressAll [ "Compose another" ]
+                    |> shows justWarmUp.name justWarmUp
         , Test.test "takes another name after the composed blocks are gone" <|
             \() ->
                 blank

@@ -23,14 +23,13 @@ encode { filter, favourites } =
 
 encodeFilter : Filter -> Value
 encodeFilter { time, equipment, company } =
-    encodeTime time
-        ++ [ ( "equipment", Encode.list Encode.string equipment )
-           , ( "company", Encode.string (Workouts.Json.companyId company) )
-           ]
+    ( "equipment", Encode.list Encode.string equipment )
+        :: ( "company", Encode.string (Workouts.Json.companyId company) )
+        :: encodeTime time
         |> Encode.object
 
 
-{-| Older versions of the app only know "minutes", and need it to be there.
+{-| Older apps cannot read a filter without "minutes".
 -}
 encodeTime : Maybe TimeLimit -> List ( String, Value )
 encodeTime time =
@@ -52,18 +51,17 @@ decoder =
         (Decode.field "favourites" (Decode.list Decode.string |> Decode.map Favourites.fromIds))
 
 
-timeDecoder : Decoder (Maybe TimeLimit)
+timeDecoder : Decoder TimeLimit
 timeDecoder =
     Decode.oneOf
-        [ Decode.field "minutes" (Decode.map (Minutes >> Just) Decode.int)
-        , Decode.field "minutesOrMore" (Decode.map (MinutesOrMore >> Just) Decode.int)
-        , Decode.field "minutes" (Decode.null Nothing)
+        [ Decode.field "minutes" (Decode.map Minutes Decode.int)
+        , Decode.field "minutesOrMore" (Decode.map MinutesOrMore Decode.int)
         ]
 
 
 filterDecoder : Decoder Filter
 filterDecoder =
     Decode.map3 Filter
-        timeDecoder
+        (Decode.maybe timeDecoder)
         (Decode.field "equipment" (Decode.list Decode.string))
         (Decode.field "company" Workouts.Json.companyDecoder)

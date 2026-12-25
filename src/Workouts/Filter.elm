@@ -89,7 +89,7 @@ hasTimeFor filter blocks =
             True
 
 
-{-| Half of it is enough, because setting up and resting between blocks take time that no clock counts.
+{-| Half is enough: setting up and resting between blocks take time that no clock counts.
 -}
 fillsTime : Filter -> Workout -> Bool
 fillsTime filter workout =

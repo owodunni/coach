@@ -9,8 +9,6 @@ import Workouts.Filter as Filter exposing (Filter)
 import Workouts.Workout exposing (Workout)
 
 
-{-| The workouts of the library, and those composed for the filter that have other blocks.
--}
 withComposed : Date -> Maybe Filter -> { library | exercises : List Exercise, blocks : List Block, workouts : List Workout } -> List Workout
 withComposed date filter library =
     let

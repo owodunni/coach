@@ -8,7 +8,7 @@ place, and give iOS its own look. Views say what a thing is, not how it looks.
 1. **Use a function from `UI/`** if one fits:
    - `Button`: `primary` for the one thing to do next, `secondary` for the running clock, notices and questions,
      `secondaryIcon` for one beside a button or a field, `quiet` (or `quietFor`, one of several that say the same) for a small one beside a
-     title or a text, `close`, `icon`, `iconWithCount`, `disabled`, and
+     title or a text, `close`, `icon`, `opener` for an icon that opens a sheet or the side panel and shows that it is open, `disabled`, and
      `secondaryIconLink`, `quietLink` or `externalLink` for a link that looks like a button.
      `DeleteQuestion` asks before something is deleted, and `SaveButton` says why something
      cannot be saved yet
@@ -27,7 +27,8 @@ place, and give iOS its own look. Views say what a thing is, not how it looks.
    - `Sheet`: what comes up from the bottom, over the screen, and goes when you swipe it
      down at least a quarter of its height, in Safari half. Long content scrolls between the title and the
      button, and a swipe on it closes the sheet once it is at its top. `Main` opens it with
-     an address of its own, so that Android's back button closes it
+     an address of its own, so that Android's back button closes it. On a wide screen it lies in
+     the side panel instead, with a cross to close it
    - `CheckList`: a card that unfolds to rows you can check and star. The checkbox in its title
      checks them all
    - `Choice`, `Stepper`, `NumberField`, `TextField` and `SearchField` for input, `Select`
@@ -50,12 +51,30 @@ Every screen has one purpose, and its buttons serve that.
 - **One wide button at most**, for the one thing to do next, at the bottom: "Start workout",
   "Save". Never stack a second one. The running clock is the exception: you tap it with
   sweaty hands.
+- **On a tablet it is the same button**, as wide as its page and not as the window. When the side panel
+  has one too, the one of the screen turns grey (`primary-beside`), so that one stands out. A sheet has none there:
+  the screen beside it changes at once.
 - **What you do with the whole screen** is an icon in the corner, before the gear, such as the
   pencil, the bin and the plus. `Main.viewScreenAction` says which.
 - **What you do with a list** goes beside its search or its title: an icon, or a `quiet`
   button when an icon would not be clear.
 - **What leads to another screen** is a row in a `RowList`, not a button.
 - Say what happens: the briefing says "Start workout", and only the timer "Start the clock".
+
+## Wide screens
+
+From 840 pixels wide and 480 high, `Main` shows the tabs in a rail at the left, and beside the screen a
+side panel with what you opened from it. 840 is where Android's guidelines call a window expanded, and
+the height keeps a phone on its side as it is upright. An iPad has the same rail, in glass, although
+Apple would put the tabs along the top: one layout is enough.
+
+The screen takes the room there is, and the panel is always as wide as a phone. So a page needs no look
+of its own for a tablet. The four tabs, the editors and the clock are only ever the screen: `Address.elm`
+says which pages open in the panel. A page does not know where it is shown:
+do not use Tailwind's `md:` or `lg:` in one, because those look at the whole window.
+
+The gear is at the bottom of the rail, and the filters are at the right of the title. Both show that
+their panel is open, and close it. Notices and the bar of the clock stay at the bottom.
 
 ## The levels
 
@@ -82,22 +101,24 @@ plain variables for WebViews that do not know `light-dark()`.
 
 **Materials**: what a thing is made of, all but its shape.
 
-| Material             | For                                                       |
-| -------------------- | --------------------------------------------------------- |
-| `material-card`      | cards, and the lists of rows that look like one           |
-| `material-outline`   | a group with only a line around it                        |
-| `material-empty`     | where something could have been                           |
-| `material-bar`       | what lies along the bottom: the tabs, and notices above   |
-| `material-floating`  | what iOS lets float over the screen, in glass             |
-| `material-hero`      | the band of the wiki in the colour of the theme           |
-| `material-sheet`     | what comes up from the bottom                             |
-| `material-control`   | secondary buttons, choices, steppers and what you type in |
-| `material-chosen`    | a choice that is switched on                              |
-| `material-unchecked` | a checkbox that is not checked                            |
-| `material-primary`   | the one thing to do next                                  |
-| `material-count`     | a count or a check mark on the corner of a button         |
-| `material-disabled`  | a button that does nothing now                            |
-| `material-progress`  | how far you are, with `material-progress-done` inside it  |
+| Material              | For                                                       |
+| --------------------- | --------------------------------------------------------- |
+| `material-card`       | cards, and the lists of rows that look like one           |
+| `material-outline`    | a group with only a line around it                        |
+| `material-empty`      | where something could have been                           |
+| `material-bar`        | what lies along the bottom: the tabs, and notices above   |
+| `material-floating`   | what iOS lets float over the screen, in glass             |
+| `material-hero`       | the band of the wiki in the colour of the theme           |
+| `material-rail`       | the tabs of a tablet, beside the screen                   |
+| `material-sheet`      | what comes up from the bottom                             |
+| `material-side-panel` | what lies beside the screen on a tablet                   |
+| `material-control`    | secondary buttons, choices, steppers and what you type in |
+| `material-chosen`     | a choice that is switched on                              |
+| `material-unchecked`  | a checkbox that is not checked                            |
+| `material-primary`    | the one thing to do next                                  |
+| `material-count`      | a count or a check mark on the corner of a button         |
+| `material-disabled`   | a button that does nothing now                            |
+| `material-progress`   | how far you are, with `material-progress-done` inside it  |
 
 Fills tell things apart, not borders: a card is raised from the surface, and a control from
 its card. Lines only go between the rows of a card, with `separated`.
@@ -183,19 +204,23 @@ On an iPhone or an iPad, in Safari or in the web view of another app, `index.htm
 - **The same file** has rules for what is built differently, and not only painted
   differently. Each hangs on a class from the end of `src/style.css`:
 
-  | Class                      | On iOS                                           |
-  | -------------------------- | ------------------------------------------------ |
-  | `toolbar`, `toolbar-group` | the icons beside the title float in glass        |
-  | `screen-title`             | leaves more room for those icons                 |
-  | `screen-actions`           | the wide button floats above the tabs            |
-  | `tab-bar`, `tab`           | a pill of glass, which the screen scrolls behind |
-  | `tab-label`                | the name below the icon, hidden elsewhere        |
-  | `segments`                 | a segmented control, for a few short choices     |
-  | `separated-rows`           | lines that start in from the edge                |
-  | `search-field`             | a magnifier inside it                            |
+  | Class                      | On iOS                                                |
+  | -------------------------- | ----------------------------------------------------- |
+  | `toolbar`, `toolbar-group` | the icons beside the title float in glass             |
+  | `screen-title`             | leaves more room for those icons                      |
+  | `screen-actions`           | the wide button floats above the tabs                 |
+  | `tab-bar`, `tab`           | a pill of glass, which the screen scrolls behind      |
+  | `tab-label`                | the name below the icon, hidden elsewhere             |
+  | `segments`                 | a segmented control, for a few short choices          |
+  | `separated-rows`           | lines that start in from the edge                     |
+  | `search-field`             | a magnifier inside it                                 |
+  | `panel-title`              | room for the glass around the cross of the side panel |
 
   `data-screen`, from `Main`, tells the `first` screen of a tab from those `opened` from
   there. `clear-of-bar` keeps the end of a screen above the tabs.
+
+  On an iPad the rail and the side panel are cards that float beside the screen. The panel ends
+  above the clock, and slides in from the right.
 
   `lint:elm-review` reports a rule on anything but an `@utility` of `src/style.css`, a `data-`
   or `aria-` attribute, a pseudo-class and a few elements: a rule on `px-4` would change with

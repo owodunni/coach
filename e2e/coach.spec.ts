@@ -55,6 +55,8 @@ test("the tabs show where you are", async ({ page }) => {
   const tabs = page.getByRole("navigation");
   const current = tabs.locator("[aria-current=page]");
   await expect(current).toHaveAccessibleName("Library");
+  const highlight = await current.locator("> *").boundingBox();
+  expect(highlight?.width).toBeGreaterThan(highlight?.height ?? Infinity);
   await tabs.getByRole("link", { name: "Timer" }).click();
   await expect(current).toHaveAccessibleName("Timer");
   for (const address of ["/library", "/wiki", "/wiki/round"]) {

@@ -1,4 +1,4 @@
-module UI.Button exposing (close, disabled, externalLink, icon, iconWithCount, primary, quiet, quietFor, quietLink, secondary, secondaryIcon, secondaryIconLink)
+module UI.Button exposing (close, disabled, externalLink, icon, opener, primary, quiet, quietFor, quietLink, secondary, secondaryIcon, secondaryIconLink)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -75,21 +75,43 @@ icon options =
     iconButton (Attr.class "size-11") options.label options.onPress [ options.icon ]
 
 
-{-| The count is on the corner of the icon, unless it is zero.
+{-| Opens a sheet or a page beside the screen, and looks pressed while that is open. Pressing it again
+should close it. The count is on the corner of the icon, unless it is zero.
 -}
-iconWithCount : { label : String, icon : Html msg, count : Int, onPress : msg } -> Html msg
-iconWithCount options =
-    if options.count == 0 then
-        icon { label = options.label, icon = options.icon, onPress = options.onPress }
+opener : { label : String, icon : Html msg, count : Int, isOpen : Bool, onPress : msg } -> Html msg
+opener options =
+    let
+        ( label, count ) =
+            if options.count == 0 then
+                ( options.label, Html.text "" )
 
-    else
-        iconButton (Attr.class "relative size-11")
-            (options.label ++ ", " ++ String.fromInt options.count)
-            options.onPress
-            [ options.icon
-            , Html.span [ Attr.class "absolute top-0.5 right-0.5 flex size-count items-center justify-center material-count rounded-count text-count" ]
-                [ Html.text (String.fromInt options.count) ]
-            ]
+            else
+                ( options.label ++ ", " ++ String.fromInt options.count
+                , Html.span [ Attr.class "absolute top-0.5 right-0.5 flex size-count items-center justify-center material-count rounded-count text-count" ]
+                    [ Html.text (String.fromInt options.count) ]
+                )
+    in
+    Html.button
+        [ Attr.type_ "button"
+        , Attr.attribute "aria-label" label
+        , Attr.attribute "aria-expanded"
+            (if options.isOpen then
+                "true"
+
+             else
+                "false"
+            )
+        , Attr.class "relative flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-button"
+        , Attr.class
+            (if options.isOpen then
+                "bg-accent-soft text-accent"
+
+             else
+                ""
+            )
+        , Events.onClick options.onPress
+        ]
+        [ options.icon, count ]
 
 
 iconButton : Html.Attribute msg -> String -> msg -> List (Html msg) -> Html msg

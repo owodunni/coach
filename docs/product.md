@@ -22,6 +22,12 @@ it.
 Today, Workouts, Timer and Library are the tabs. The others open from inside a screen.
 The clock has no tabs.
 
+On a tablet the tabs are in a rail at the left, with the settings below them. What you open from a screen
+comes in a side panel, and the screen stays as it was. So do the sheets: you see the workouts change while
+you filter. Going back leads through what you opened, and the cross closes it all. The tabs, the editors
+and the clock take the place of the screen. The button of the filters or the settings is highlighted while
+their panel is open, and closes it when you press it again.
+
 - **Today**, where the app starts: the workout of the day with its briefing, so that you can start it right
   there. The same filter gives the
   same workout all day, and a button on its card gives another that fits. Its name leads to its own page. Below it is the history: the workout of each day before, by date, with those you did
@@ -52,7 +58,7 @@ The clock has no tabs.
   composes one that fits your filter, with a substitute in a metcon now and then.
 - **Blocks**: warm-ups, skill blocks, strength and metcons to make workouts from. Each
   has its pairings, the blocks it goes well with. Opens from Workouts.
-- **Filters**, a sheet that the button at the top left of Today and Workouts opens: the time
+- **Filters**, a sheet that the button at the top left of Today and Workouts (top right on a tablet) opens: the time
   you have, your equipment and your company. Star your favourite equipment, and it comes up more often.
   Both screens share one filter, and it is still there the next day. Until you
   set it, Workouts shows everything, and Today what needs no equipment and no partner.

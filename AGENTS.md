@@ -65,6 +65,7 @@ Code is grouped by feature, not by layer: what changes together lives together.
 src/
   Main.elm          wires pages to the browser, and draws the tabs
   Route.elm         the screens and their addresses
+  Address.elm       a screen and what is open beside it, and where a link leads
   <Feature>/        one folder per feature, named after what it is about
     Page.elm        its Model, Msg, update and view; a second screen with a Model of its
                     own gets its own, such as Workouts/ListPage.elm
@@ -113,6 +114,8 @@ e2e/                what only a browser can show, one spec per feature;
   module in `Workouts/`. Many workouts can have the same block. `Workout.arrange` says
   which blocks make a workout, `Workouts.Composer` makes new ones, and `Workouts.WithSubstitutes` changes the exercises of a block for it. A prescription is the plan and never changes; what the
   athlete does with a block is an `Attempt`, and how it went a `BlockResult`.
+- `Main` draws the `main` landmark around the screen, and the side panel of a wide one. A page
+  can be in either, so it brings no landmark of its own.
 - `Main` keeps the clock on every screen, until the athlete stops it. Android only follows it:
   `Clock.Notification` is all it needs to go on by itself, and a press on the notification
   goes to the web app first. `src/Clock/Phone.tla` models this: change it together with

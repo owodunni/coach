@@ -11,6 +11,7 @@ import Test.Html.Event as Event
 import Test.Html.Query as Query
 import Test.Html.Selector as Selector exposing (Selector)
 import Timer.Format exposing (Format(..))
+import UI.Sheet as Sheet
 import Wiki.Links as Links
 import Workouts.Attempt as Attempt
 import Workouts.Block as Block exposing (Kind(..), MainKind(..))
@@ -64,7 +65,7 @@ suite =
         , Test.test "Change asks for the sheet, and Done and tapping beside it to close it" <|
             \() ->
                 Expect.all
-                    [ \_ -> Page.init |> press "Change" cindy |> Expect.equal ( Page.init, OpenSheet )
+                    [ \_ -> Page.init |> press "Change" cindy |> Expect.equal ( Page.init, OpenSheet cindy )
                     , \_ -> Page.init |> pressInSheet cindy (labelled "Done") |> Expect.equal ( Page.init, CloseSheet )
                     , \_ -> Page.init |> pressInSheet cindy (Selector.attribute (Attr.attribute "aria-label" "Close")) |> Expect.equal ( Page.init, CloseSheet )
                     ]
@@ -108,7 +109,7 @@ press label workout model =
 
 pressInSheet : Workout -> Selector -> Model -> ( Model, Effect )
 pressInSheet workout which model =
-    pressIn (Page.viewSheet (Links.fromNames []) Exercises.all workout model |> Query.fromHtml) which model
+    pressIn (Page.viewSheet Sheet.OverScreen (Links.fromNames []) Exercises.all workout model |> Query.fromHtml) which model
 
 
 pressIn : Query.Single Msg -> Selector -> Model -> ( Model, Effect )

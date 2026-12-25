@@ -101,7 +101,7 @@ There is no screen for it yet.
   with music on, the screen that stays on, and a start without a network.
 - **Beep with the iPhone on silent.** `navigator.audioSession.type = "playback"` should do
   it, but probably stops the music. Try both before choosing.
-- **Look at the iOS look on an iPhone.** It was made in Chromium: check the glass, the large
+- **Look at the iOS look on an iPhone and an iPad.** It was made in Chromium: check the glass, the large
   titles, the sheet coming up, and the room around the home indicator.
 
 ## Look back

@@ -1,14 +1,55 @@
-module UI.Sheet exposing (view)
+module UI.Sheet exposing (Options, Place(..), view)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Html.Events as Events
 import Json.Decode as Decode exposing (Decoder)
+import UI.Button as Button
+
+
+type Place
+    = OverScreen
+    | InSidePanel
+
+
+type alias Options msg =
+    { title : String, corner : Html msg, action : Html msg, onClose : msg }
+
+
+{-| The `corner` is for one small thing beside the title, and the `action` is the button at the
+bottom. Both stay in sight when the content is long and scrolls between them.
+-}
+view : Place -> Options msg -> List (Html msg) -> Html msg
+view place =
+    case place of
+        OverScreen ->
+            viewOverScreen
+
+        InSidePanel ->
+            viewInSidePanel
+
+
+{-| Does not cover the screen, which shows at once what you choose here. So it needs no button to be done, only
+a cross.
+-}
+viewInSidePanel : Options msg -> List (Html msg) -> Html msg
+viewInSidePanel { title, corner, onClose } content =
+    Html.section
+        [ Attr.attribute "role" "dialog"
+        , Attr.attribute "aria-label" title
+        , Attr.class "mx-auto flex min-h-0 w-full max-w-page flex-1 flex-col gap-4 px-4 pt-1 pb-3"
+        ]
+        [ Html.div [ Attr.class "flex min-h-11 items-center gap-1 panel-title" ]
+            [ Html.h2 [ Attr.class "flex-1 text-card-title" ] [ Html.text title ]
+            , corner
+            , Html.div [ Attr.class "material-floating rounded-floating" ] [ Button.close { label = "Close", onPress = onClose } ]
+            ]
+        , Html.div [ Attr.class "-mx-4 -my-2 flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 py-2" ] content
+        ]
 
 
 {-| Comes up from the bottom, over the screen and the tabs. Swiping it down or tapping beside it
-closes it. The `corner` is for one small thing beside the title, and the `action` is the button at the
-bottom. Both stay in sight when the content is long and scrolls between them.
+closes it.
 
 A swipe is ordinary scrolling: the sheet lies below an empty button as high as the screen, and snaps
 either open or out of sight. It comes back unless you pull it down a quarter of the way
@@ -21,8 +62,8 @@ All that scrolls comes up together (`sheet-entrance`). Were only the sheet to mo
 room for it below, and scroll there and back while it comes up.
 
 -}
-view : { title : String, corner : Html msg, action : Html msg, onClose : msg } -> List (Html msg) -> Html msg
-view { title, corner, action, onClose } content =
+viewOverScreen : Options msg -> List (Html msg) -> Html msg
+viewOverScreen { title, corner, action, onClose } content =
     Html.div
         [ Attr.class "fixed inset-0 z-20 overflow-hidden bg-backdrop backdrop-entrance" ]
         [ Html.div

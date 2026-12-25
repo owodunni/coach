@@ -1,9 +1,11 @@
-module Main exposing (Flags, Model, Msg, Sheet, main)
+module Main exposing (Closing, Flags, Model, Msg, Panes, Window, main)
 
+import Address exposing (Address, Beside(..), Move(..))
 import Blocks.EditPage as BlockEditor
 import Blocks.Page as Blocks
 import Browser
 import Browser.Dom as Dom
+import Browser.Events
 import Browser.Navigation as Nav
 import Builds.Banner as Banner
 import Builds.Notice exposing (Notice(..))
@@ -45,6 +47,7 @@ import UI.Button as Button
 import UI.Icon as Icon
 import UI.Link as Link
 import UI.Screen as Screen
+import UI.Sheet as Sheet
 import Url exposing (Url)
 import Wiki.Contents as Contents exposing (Contents)
 import Wiki.Library
@@ -65,11 +68,12 @@ import Workouts.Workout as Workout exposing (Workout)
 type alias Model =
     { key : Nav.Key
     , startedAt : Route
-    , route : Route
-    , scrolledTo : Float
-    , leftAt : List ( Route, Float )
+    , address : Address
+    , window : Window
+    , scrolledTo : Panes Float
+    , leftAt : List ( Address, Panes Float )
     , isLeavingEditor : Bool
-    , sheet : Sheet
+    , closing : Closing
     , downloaded : Collection
     , own : Maybe Own
     , collection : Collection
@@ -96,25 +100,32 @@ type alias Model =
     }
 
 
-{-| The address says whether a sheet is open. Closing one goes back in the history, which takes a moment.
-Until then the sheet stays, so that a tap does not land on what is under it.
+{-| The address says what is open: a sheet, or a page beside the screen. Closing it goes back in the
+history, which takes a moment. Until then it stays, so that a tap does not land on what is under it,
+and a second tap does not go back once more.
 -}
-type Sheet
-    = NoSheet
-    | SheetOpen Route.Sheet
-    | SheetClosing Route.Sheet
+type Closing
+    = NotClosing
+    | Closing
+    | ClosingToReplaceScreen Route
 
 
 type alias Flags =
     { look : { appearance : Maybe String, theme : Maybe String, platform : Maybe String }
     , saved : Value
+    , window : Window
     }
+
+
+type alias Window =
+    { width : Int, height : Int }
 
 
 type Msg
     = LinkClicked Browser.UrlRequest
-    | ScrolledTo Float
+    | ScrolledTo Pane Float
     | UrlChanged Url
+    | Resized Window
     | DateMayHaveChanged
     | DateRead Date
     | FilterMsg FilterSheet.Msg
@@ -134,6 +145,8 @@ type Msg
     | UpdateAccepted
     | LookChosen Look
     | BackPressed
+    | ClosePressed
+    | SettingsPressed
     | LibraryDownloaded Value
     | SaveFailed
     | SaveFailureClosed
@@ -172,15 +185,28 @@ init flags url key =
                     , retired = { equipment = [], exercises = [], blocks = [], workouts = [] }
                     }
 
-        ( model, showRoute ) =
-            show (Route.fromUrl url)
+        address : Address
+        address =
+            Address.fromUrl url
+
+        start : Route
+        start =
+            if isWide flags then
+                address.screen
+
+            else
+                Address.front address
+
+        ( model, showStart ) =
+            show (Address.only start)
                 { key = key
-                , startedAt = Route.fromUrl url
-                , route = Route.Today
-                , scrolledTo = 0
+                , startedAt = start
+                , address = Address.only start
+                , window = flags.window
+                , scrolledTo = { screen = 0, panel = 0 }
                 , leftAt = []
                 , isLeavingEditor = False
-                , sheet = NoSheet
+                , closing = NotClosing
                 , downloaded = library
                 , own = saved.own
                 , collection = withOwn saved.own library
@@ -208,12 +234,12 @@ init flags url key =
     in
     ( model
     , Cmd.batch
-        [ if Route.sheetOf url /= Nothing then
-            -- As after a reload. There may be nothing to go back to when the sheet closes, so it does not open.
-            Nav.replaceUrl key (Route.toHref (Route.fromUrl url))
+        [ if address.opened == Nothing then
+            showStart
 
           else
-            showRoute
+            -- As after a reload. There may be nothing to go back to when it closes, so it does not open.
+            Nav.replaceUrl key (Route.toHref start)
         , readDate
         ]
     )
@@ -226,6 +252,13 @@ withOwn own library =
         |> Maybe.withDefault library
 
 
+{-| Room for the rail and two pages. A phone on its side is as wide, but too low.
+-}
+isWide : { a | window : Window } -> Bool
+isWide { window } =
+    window.width >= 840 && window.height >= 480
+
+
 readDate : Cmd Msg
 readDate =
     Task.perform DateRead Date.today
@@ -236,6 +269,7 @@ subscriptions model =
     Sub.batch
         [ -- Android keeps the app alive overnight, and tomorrow has its own workout.
           Time.every (60 * 1000) (\_ -> DateMayHaveChanged)
+        , Browser.Events.onResize (\width height -> Resized { width = width, height = height })
         , Shell.notices NoticeReceived
         , Shell.running RunningReceived
         , Storage.downloads LibraryDownloaded
@@ -254,36 +288,26 @@ update : Msg -> Model -> ( Model, Cmd Msg )
 update msg model =
     case msg of
         LinkClicked (Browser.Internal url) ->
-            ( { model | leftAt = ( model.route, model.scrolledTo ) :: model.leftAt }
-            , if model.sheet == NoSheet then
-                Nav.pushUrl model.key (Url.toString url)
-
-              else
-                -- Going back leads to the screen, not to its sheet.
-                Nav.replaceUrl model.key (Url.toString url)
-            )
+            followLink (Route.fromUrl url) model
 
         LinkClicked (Browser.External href) ->
             ( model, Nav.load href )
 
-        ScrolledTo y ->
-            ( { model | scrolledTo = y }, Cmd.none )
+        ScrolledTo pane y ->
+            ( { model | scrolledTo = scrolled pane y model.scrolledTo }, Cmd.none )
 
         UrlChanged url ->
-            changeRoute (Route.fromUrl url)
-                { model
-                    | sheet =
-                        case ( Route.sheetOf url, model.sheet ) of
-                            ( Nothing, _ ) ->
-                                NoSheet
+            changeAddress (Address.fromUrl url) model
 
-                            -- Nav.back first reports the address it is leaving. That does not open the sheet again.
-                            ( Just _, SheetClosing closing ) ->
-                                SheetClosing closing
+        Resized window ->
+            -- Android's keyboard only takes height. The field you type in must not move to another layout.
+            ( if window.width == model.window.width then
+                model
 
-                            ( Just sheet, _ ) ->
-                                SheetOpen sheet
-                }
+              else
+                { model | window = window }
+            , Cmd.none
+            )
 
         DateMayHaveChanged ->
             ( model, readDate )
@@ -309,7 +333,7 @@ update msg model =
             performWorkoutList effect { model | workoutList = workoutList }
 
         WorkoutPicked workout ->
-            ( model, Nav.pushUrl model.key (Route.toHref (Route.Workout workout.id)) )
+            followLink (Route.Workout workout.id) model
 
         BriefingMsg briefingMsg ->
             let
@@ -365,6 +389,12 @@ update msg model =
 
         BackPressed ->
             ( model, Nav.back model.key 1 )
+
+        ClosePressed ->
+            closeWhatIsOpen model
+
+        SettingsPressed ->
+            followLink Route.Settings model
 
         LibraryDownloaded download ->
             case Storage.readDownload Exercises.EquipmentLibrary.all download of
@@ -481,74 +511,147 @@ record change workout ( model, cmd ) =
 
 {-| Going back can lead to something of your own that you deleted. Then it goes back once more.
 -}
-changeRoute : Route -> Model -> ( Model, Cmd Msg )
-changeRoute route model =
-    if route == model.route then
+changeAddress : Address -> Model -> ( Model, Cmd Msg )
+changeAddress address model =
+    if address == model.address then
         -- Nav.back first reports the address it is leaving.
-        show route model
+        show address model
 
     else
-        let
-            ( shown, cmd ) =
-                show route (closeLeftEditor { model | scrolledTo = 0 })
-        in
-        if isDeleted route shown then
-            ( shown, Nav.back model.key 1 )
+        case model.closing of
+            ClosingToReplaceScreen next ->
+                ( { model | address = address, closing = NotClosing, leftAt = List.drop 1 model.leftAt }, Nav.replaceUrl model.key (Route.toHref next) )
 
-        else
-            ( shown, cmd ) |> scrollBack
+            _ ->
+                let
+                    ( shown, cmd ) =
+                        show address (closeLeftEditor address.screen { model | closing = NotClosing })
+                            |> scrollBackFrom model
+                in
+                ( shown
+                , if isDeleted address.screen shown || isDeleted (Address.front address) shown then
+                    Nav.back model.key 1
 
-
-{-| Every link puts the screen it leaves on top, so only going back finds its own screen there.
--}
-scrollBack : ( Model, Cmd Msg ) -> ( Model, Cmd Msg )
-scrollBack ( model, cmd ) =
-    case model.leftAt of
-        ( route, y ) :: before ->
-            if route == model.route then
-                ( { model | leftAt = before }
-                , Cmd.batch [ cmd, Dom.setViewportOf screenId 0 y |> Task.attempt (\_ -> ScrolledTo y) ]
+                  else
+                    cmd
                 )
 
-            else
-                ( model, cmd )
 
-        [] ->
-            ( model, cmd )
+type Pane
+    = ScreenPane
+    | PanelPane
+
+
+type alias Panes a =
+    { screen : a, panel : a }
+
+
+pagesIn : Model -> Panes (Maybe Route)
+pagesIn ({ address } as model) =
+    if isWide model then
+        { screen = Just address.screen
+        , panel =
+            case Address.beside address of
+                Just (Page route) ->
+                    Just route
+
+                _ ->
+                    Nothing
+        }
+
+    else
+        { screen = Just (Address.front address), panel = Nothing }
+
+
+{-| Whatever is pushed puts the address it leaves on top, so only going back finds its own address there.
+A pane that still shows the same page stays as it is.
+-}
+scrollBackFrom : Model -> ( Model, Cmd Msg ) -> ( Model, Cmd Msg )
+scrollBackFrom before ( model, cmd ) =
+    let
+        ( leftHere, leftAt ) =
+            case model.leftAt of
+                ( address, scrolledTo ) :: others ->
+                    if address == model.address then
+                        ( Just scrolledTo, others )
+
+                    else
+                        ( Nothing, model.leftAt )
+
+                [] ->
+                    ( Nothing, [] )
+
+        scroll : Pane -> (Panes (Maybe Route) -> Maybe Route) -> (Panes Float -> Float) -> ( Float, Cmd Msg )
+        scroll pane pageIn heightIn =
+            if pageIn (pagesIn before) == pageIn (pagesIn model) then
+                ( heightIn model.scrolledTo, Cmd.none )
+
+            else
+                case leftHere of
+                    Just left ->
+                        ( heightIn left, Dom.setViewportOf (paneId pane) 0 (heightIn left) |> Task.attempt (\_ -> ScrolledTo pane (heightIn left)) )
+
+                    Nothing ->
+                        ( 0, Cmd.none )
+
+        ( screen, scrollScreen ) =
+            scroll ScreenPane .screen .screen
+
+        ( panel, scrollPanel ) =
+            scroll PanelPane .panel .panel
+    in
+    ( { model | leftAt = leftAt, scrolledTo = { screen = screen, panel = panel } }
+    , Cmd.batch [ cmd, scrollScreen, scrollPanel ]
+    )
+
+
+scrolled : Pane -> Float -> Panes Float -> Panes Float
+scrolled pane y before =
+    case pane of
+        ScreenPane ->
+            { before | screen = y }
+
+        PanelPane ->
+            { before | panel = y }
 
 
 {-| Silent when nothing moved: a message just before a tap delays what the tap saves.
 -}
-scrolledFrom : Float -> Decoder Msg
-scrolledFrom before =
+scrolledFrom : Pane -> Panes Float -> Decoder Msg
+scrolledFrom pane before =
     Decode.at [ "currentTarget", "scrollTop" ] Decode.float
         |> Decode.andThen
             (\y ->
-                if y == before then
+                if scrolled pane y before == before then
                     Decode.fail "It did not scroll."
 
                 else
-                    Decode.succeed (ScrolledTo y)
+                    Decode.succeed (ScrolledTo pane y)
             )
 
 
-screenId : String
-screenId =
-    "screen"
+paneId : Pane -> String
+paneId pane =
+    case pane of
+        ScreenPane ->
+            "screen"
+
+        PanelPane ->
+            "panel"
 
 
-closeLeftEditor : Model -> Model
-closeLeftEditor model =
+closeLeftEditor : Route -> Model -> Model
+closeLeftEditor next model =
     let
         close : Maybe ( Route, editor ) -> Maybe ( Route, editor )
         close editor =
-            if Maybe.map Tuple.first editor == Just model.route then
+            if Maybe.map Tuple.first editor == Just model.address.screen then
                 Nothing
 
             else
                 editor
     in
-    if model.isLeavingEditor then
+    if model.isLeavingEditor && next /= model.address.screen then
         { model
             | isLeavingEditor = False
             , workoutEditor = close model.workoutEditor
@@ -664,21 +767,21 @@ updateFilter msg model =
 {-| The clock's address means nothing without a clock, as after a reload. One that you
 stopped stays until its address is gone, because Nav.back first reports the address it is leaving.
 -}
-show : Route -> Model -> ( Model, Cmd Msg )
-show route before =
+show : Address -> Model -> ( Model, Cmd Msg )
+show address before =
     let
         model : Model
         model =
-            openEditor route before
+            openEditor address.screen before
     in
-    if route /= Route.Clock then
-        ( { model | route = route, stoppedClock = Nothing }, Cmd.none )
+    if address.screen /= Route.Clock then
+        ( { model | address = address, stoppedClock = Nothing }, Cmd.none )
 
     else if model.clock == Nothing && model.stoppedClock == Nothing then
-        ( { model | route = Route.Today }, Nav.replaceUrl model.key (Route.toHref Route.Today) )
+        ( { model | address = Address.only Route.Today }, Nav.replaceUrl model.key (Route.toHref Route.Today) )
 
     else
-        ( { model | route = route }, Cmd.none )
+        ( { model | address = address }, Cmd.none )
 
 
 startClock : Clock.Model -> Model -> ( Model, Cmd Msg )
@@ -686,21 +789,46 @@ startClock clock model =
     ( { model | clock = Just clock }, Nav.pushUrl model.key (Route.toHref Route.Clock) )
 
 
-openSheet : Route.Sheet -> Model -> ( Model, Cmd Msg )
-openSheet sheet model =
-    ( model, Nav.pushUrl model.key (Route.toSheetHref sheet model.route) )
+followLink : Route -> Model -> ( Model, Cmd Msg )
+followLink route model =
+    move (Address.follow { isWide = isWide model } route model.address) model
 
 
-{-| A swipe says so several times, and must go back only once.
+openSheet : Address.Sheet -> Route -> Model -> ( Model, Cmd Msg )
+openSheet sheet route model =
+    move (Address.openSheet sheet route model.address) model
+
+
+closeWhatIsOpen : Model -> ( Model, Cmd Msg )
+closeWhatIsOpen model =
+    move (Address.close model.address) model
+
+
+{-| A swipe closes a sheet several times, and must go back only once.
 -}
-closeSheet : Model -> ( Model, Cmd Msg )
-closeSheet model =
-    case model.sheet of
-        SheetOpen sheet ->
-            ( { model | sheet = SheetClosing sheet }, Nav.back model.key 1 )
-
-        _ ->
+move : Move -> Model -> ( Model, Cmd Msg )
+move to model =
+    case to of
+        Stay ->
             ( model, Cmd.none )
+
+        Push address ->
+            ( { model | leftAt = ( model.address, model.scrolledTo ) :: model.leftAt }, Nav.pushUrl model.key (Address.toHref address) )
+
+        Replace address ->
+            ( model, Nav.replaceUrl model.key (Address.toHref address) )
+
+        GoBack steps ->
+            if model.closing == NotClosing then
+                goBack steps { model | closing = Closing }
+
+            else
+                ( model, Cmd.none )
+
+
+goBack : Int -> Model -> ( Model, Cmd Msg )
+goBack steps model =
+    ( { model | leftAt = List.drop (steps - 1) model.leftAt }, Nav.back model.key steps )
 
 
 performFilter : FilterSheet.Effect -> Model -> ( Model, Cmd Msg )
@@ -710,10 +838,10 @@ performFilter effect model =
             ( model, Cmd.none )
 
         FilterSheet.OpenSheet ->
-            openSheet Route.FilterSheet model
+            openSheet Address.FilterSheet model.address.screen model
 
         FilterSheet.CloseSheet ->
-            closeSheet model
+            closeWhatIsOpen model
 
         FilterSheet.Save filter ->
             ( model, Storage.saveFilter filter )
@@ -738,18 +866,31 @@ performBriefing effect model =
         Briefing.NoEffect ->
             ( model, Cmd.none )
 
-        Briefing.OpenSheet ->
-            openSheet Route.ChangeSheet model
+        Briefing.OpenSheet workout ->
+            -- Today shows a briefing too, also while another workout is open beside it.
+            openSheet Address.ChangeSheet
+                (if Address.front model.address == Route.Workout workout.id then
+                    Route.Workout workout.id
+
+                 else
+                    model.address.screen
+                )
+                model
 
         Briefing.CloseSheet ->
-            closeSheet model
+            closeWhatIsOpen model
 
         Briefing.LeaveExercise { workout } ->
-            if model.startedAt == model.route then
-                replaceRoute (Route.Workout workout) model
+            case Address.beside model.address of
+                Just (Page (Route.WorkoutExercise _)) ->
+                    move (GoBack 1) model
 
-            else
-                ( model, Nav.back model.key 1 )
+                _ ->
+                    if model.startedAt == model.address.screen then
+                        replaceScreen (Route.Workout workout) model
+
+                    else
+                        move (GoBack (Address.stepsToScreen model.address + 1)) model
 
         Briefing.StartClock workout attempts ->
             startClock (Clock.runBlocks workout attempts) model
@@ -832,7 +973,7 @@ withoutExercise id model =
     let
         unless : (editor -> Bool) -> ( Route, editor ) -> Maybe ( Route, editor )
         unless uses ( route, editor ) =
-            if route /= model.route && uses editor then
+            if route /= model.address.screen && uses editor then
                 Nothing
 
             else
@@ -870,35 +1011,50 @@ changeOwn change model =
 
 
 {-| You open the editor from the page of what you edit, so that page is the one before it. Only when the app
-started on one of the two, there may be nothing to go back to.
+started on one of the two, there may be nothing to go back to. What is open beside the editor goes first.
 -}
 leaveEditor : Change -> Model -> ( Model, Cmd Msg )
-leaveEditor change ({ key, startedAt, route } as model) =
+leaveEditor change ({ startedAt, address } as model) =
+    let
+        toEditor : Int
+        toEditor =
+            Address.stepsToScreen address
+    in
     case change of
         SavedAs page ->
-            if startedAt /= route && isEditorOf page route then
-                ( model, Nav.back key 1 )
+            if startedAt /= address.screen && isEditorOf page address.screen then
+                goBack (toEditor + 1) model
 
             else
-                replaceRoute page model
+                replaceScreen page model
 
         Deleted { page, list } ->
-            if startedAt /= route && startedAt /= page then
-                ( model, Nav.back key 2 )
+            if startedAt /= address.screen && startedAt /= page then
+                goBack (toEditor + 2) model
 
             else
-                replaceRoute list model
+                replaceScreen list model
 
 
-replaceRoute : Route -> Model -> ( Model, Cmd Msg )
-replaceRoute next model =
-    ( if model.startedAt == model.route then
-        { model | startedAt = next }
+{-| What is open beside it goes first.
+-}
+replaceScreen : Route -> Model -> ( Model, Cmd Msg )
+replaceScreen next ({ address } as model) =
+    let
+        started : Model
+        started =
+            if model.startedAt == address.screen then
+                { model | startedAt = next }
 
-      else
-        model
-    , Nav.replaceUrl model.key (Route.toHref next)
-    )
+            else
+                model
+    in
+    case Address.stepsToScreen address of
+        0 ->
+            ( started, Nav.replaceUrl model.key (Route.toHref next) )
+
+        steps ->
+            goBack steps { started | closing = ClosingToReplaceScreen next }
 
 
 isEditorOf : Route -> Route -> Bool
@@ -948,46 +1104,52 @@ performClock effect model =
 
 view : Model -> Browser.Document Msg
 view model =
+    let
+        screen : Route
+        screen =
+            if isWide model then
+                model.address.screen
+
+            else
+                Address.front model.address
+    in
     { title = "Coach"
     , body =
-        [ viewBehindStatusBar model.route
+        [ if screen == Route.Clock then
+            Html.text ""
 
-        -- Keyed around what scrolls, so that every new screen starts at its top.
-        , Keyed.node "div"
-            [ Attr.class "flex min-h-0 flex-1 flex-col" ]
-            [ ( Route.toHref model.route
-              , Html.div
-                    [ Attr.id screenId
-                    , Attr.class "min-h-0 flex-1 scroll-pt-12 overflow-y-auto safe-area-sides"
-                    , Events.on "pointerdown" (scrolledFrom model.scrolledTo)
+          else
+            viewBehindStatusBar screen
+        , Html.div
+            [ Attr.class "flex min-h-0 flex-1 safe-area-sides" ]
+            [ if isWide model && screen /= Route.Clock then
+                viewRail model.address
 
-                    -- Without a finger or a mouse, as with a keyboard or a screen reader.
-                    , Events.on "scrollend" (scrolledFrom model.scrolledTo)
-                    ]
-                    [ Html.div
-                        [ Attr.class "flex min-h-full flex-col"
-                        , Attr.attribute "data-screen"
-                            (if isFirstOfTab model.route then
-                                "first"
-
-                             else
-                                "opened"
-                            )
-                        ]
-                        [ viewCorners model, viewScreen model ]
-                    ]
-              )
-            ]
-        , case model.sheet of
-            NoSheet ->
+              else
                 Html.text ""
+            , Html.div
+                [ Attr.class "flex min-w-0 flex-1 flex-col"
+                , Attr.class
+                    (if isWide model && hasPrimaryBeside model.address then
+                        "primary-beside"
 
-            SheetOpen sheet ->
-                viewSheet sheet model
+                     else
+                        ""
+                    )
+                ]
+                [ viewPage model ScreenPane (viewCorners model screen) Html.main_ screen ]
+            , if isWide model then
+                viewSidePanel model
 
-            SheetClosing sheet ->
-                viewSheet sheet model
-        , if model.route == Route.Clock then
+              else
+                Html.text ""
+            ]
+        , if isWide model then
+            Html.text ""
+
+          else
+            viewSheet Sheet.OverScreen model |> Maybe.withDefault (Html.text "")
+        , if screen == Route.Clock then
             -- Stays in the page, because ios.ts measures it.
             Html.div [ Attr.id barId, Attr.hidden True ] []
 
@@ -996,7 +1158,11 @@ view model =
                 [ viewSaveFailure model.couldNotSave
                 , Banner.view { onClose = NoticeClosed, onUpdate = UpdateAccepted } (noticeToShow model)
                 , model.clock |> Maybe.map (Clock.viewBar >> Html.map ClockMsg) |> Maybe.withDefault (Html.text "")
-                , viewTabs model.route
+                , if isWide model then
+                    Html.text ""
+
+                  else
+                    viewTabs screen
                 ]
         ]
     }
@@ -1020,38 +1186,96 @@ barId =
     "bar"
 
 
-viewSheet : Route.Sheet -> Model -> Html Msg
-viewSheet sheet model =
-    case sheet of
-        Route.FilterSheet ->
-            viewFilterSheet model
+{-| Keyed around what scrolls, so that every new page starts at its top.
+-}
+viewPage : Model -> Pane -> Html Msg -> (List (Html.Attribute Msg) -> List (Html Msg) -> Html Msg) -> Route -> Html Msg
+viewPage model pane corners landmark route =
+    Keyed.node "div"
+        [ Attr.class "flex min-h-0 flex-1 flex-col" ]
+        [ ( Route.toHref route
+          , Html.div
+                [ Attr.id (paneId pane)
+                , Attr.class "min-h-0 flex-1 scroll-pt-12 overflow-y-auto"
+                , Events.on "pointerdown" (scrolledFrom pane model.scrolledTo)
 
-        Route.ChangeSheet ->
-            workoutToStart model
-                |> Maybe.map (\workout -> Briefing.viewSheet model.links model.collection.exercises workout model.briefing |> Html.map BriefingMsg)
-                |> Maybe.withDefault (Html.text "")
+                -- Without a finger or a mouse, as with a keyboard or a screen reader.
+                , Events.on "scrollend" (scrolledFrom pane model.scrolledTo)
+                ]
+                [ Html.div
+                    [ Attr.class "flex min-h-full flex-col"
+                    , Attr.attribute "data-screen"
+                        (if isFirstOfTab route then
+                            "first"
+
+                         else
+                            "opened"
+                        )
+                    ]
+                    [ corners, landmark [ Attr.class "flex flex-1 flex-col" ] [ viewScreen model route ] ]
+                ]
+          )
+        ]
 
 
-workoutToStart : Model -> Maybe Workout
-workoutToStart model =
-    case model.route of
-        Route.Today ->
-            recommendedToday model
-
-        Route.Workout id ->
-            Collection.findWorkout id model.collection
+{-| Two buttons that both say "Start workout" would look the same. The one you opened last counts.
+-}
+hasPrimaryBeside : Address -> Bool
+hasPrimaryBeside address =
+    case Address.beside address of
+        Just (Page (Route.Workout _)) ->
+            True
 
         _ ->
+            False
+
+
+viewSidePanel : Model -> Html Msg
+viewSidePanel model =
+    let
+        panel : List (Html Msg) -> Html Msg
+        panel =
+            Html.aside [ Attr.attribute "aria-label" "Side panel", Attr.class "flex w-96 shrink-0 flex-col material-side-panel rounded-side-panel" ]
+    in
+    case Address.beside model.address of
+        Nothing ->
+            Html.text ""
+
+        Just (Page route) ->
+            panel [ viewPage model PanelPane (viewPanelCorners model route) Html.div route ]
+
+        Just _ ->
+            panel [ viewSheet Sheet.InSidePanel model |> Maybe.withDefault (Html.text "") ]
+
+
+viewSheet : Sheet.Place -> Model -> Maybe (Html Msg)
+viewSheet place model =
+    case Address.beside model.address of
+        Just (SheetOfScreen sheet) ->
+            viewSheetOf sheet model.address.screen place model
+
+        Just (SheetOfPage route sheet) ->
+            viewSheetOf sheet route place model
+
+        Just (Page _) ->
+            Nothing
+
+        Nothing ->
             Nothing
 
 
 {-| Today and the list of workouts share one filter.
 -}
-viewFilterSheet : Model -> Html Msg
-viewFilterSheet model =
-    case model.route of
-        Route.Today ->
-            FilterSheet.viewSheet model.links
+viewSheetOf : Address.Sheet -> Route -> Sheet.Place -> Model -> Maybe (Html Msg)
+viewSheetOf sheet route place model =
+    let
+        viewChanges : Workout -> Html Msg
+        viewChanges workout =
+            Briefing.viewSheet place model.links model.collection.exercises workout model.briefing |> Html.map BriefingMsg
+    in
+    case ( sheet, route ) of
+        ( Address.FilterSheet, Route.Today ) ->
+            FilterSheet.viewSheet place
+                model.links
                 { whenNotSet = Just Filter.init
                 , equipment = model.collection.equipment
                 , found = List.length (WorkoutOfTheDay.fitting model.filterSheet.filter (workoutsForToday model))
@@ -1065,9 +1289,11 @@ viewFilterSheet model =
                 }
                 model.filterSheet
                 |> Html.map FilterMsg
+                |> Just
 
-        Route.Workouts ->
-            FilterSheet.viewSheet model.links
+        ( Address.FilterSheet, Route.Workouts ) ->
+            FilterSheet.viewSheet place
+                model.links
                 { whenNotSet = Nothing
                 , equipment = model.collection.equipment
                 , found = List.length (WorkoutList.found model.filterSheet.filter model.collection.workouts model.workoutList)
@@ -1075,50 +1301,127 @@ viewFilterSheet model =
                 }
                 model.filterSheet
                 |> Html.map FilterMsg
+                |> Just
+
+        ( Address.ChangeSheet, Route.Today ) ->
+            recommendedToday model |> Maybe.map viewChanges
+
+        ( Address.ChangeSheet, Route.Workout id ) ->
+            Collection.findWorkout id model.collection |> Maybe.map viewChanges
 
         _ ->
-            Html.text ""
+            Nothing
 
 
-viewCorners : Model -> Html Msg
-viewCorners ({ route, filterSheet, collection } as model) =
+{-| On a wide screen the settings are in the rail, and the filters at the right, beside the panel they open.
+-}
+viewCorners : Model -> Route -> Html Msg
+viewCorners model route =
     if route == Route.Clock then
         Html.text ""
 
     else
-        Html.header
-            [ Attr.class "mx-auto w-full max-w-page toolbar"
-            , Attr.class
-                (if isOnHero route then
-                    "text-on-hero"
+        viewInCorners route
+            (if not (isWide model) && hasFilters route then
+                viewFilterButton model
 
-                 else
-                    "text-ink"
-                )
-            ]
-            [ Html.div [ Attr.class "left-1 toolbar-group material-floating rounded-floating" ]
-                [ if route == Route.Today || route == Route.Workouts then
-                    FilterSheet.viewButton collection.equipment filterSheet |> Html.map FilterMsg
+             else if isFirstOfTab route then
+                Html.text ""
 
-                  else if isFirstOfTab route then
+             else
+                viewBack
+            )
+            [ viewScreenAction model route
+            , if isWide model then
+                if hasFilters route then
+                    viewFilterButton model
+
+                else
                     Html.text ""
 
-                  else
-                    Button.icon { label = "Back", icon = Icon.back, onPress = BackPressed }
-                ]
-            , Html.div [ Attr.class "right-1 toolbar-group material-floating rounded-floating" ]
-                [ viewScreenAction model
-                , if route == Route.Settings then
-                    Html.text ""
+              else if route == Route.Settings then
+                Html.text ""
 
-                  else
-                    Link.icon { label = "Settings", icon = Icon.gear, href = Route.toHref Route.Settings }
-                ]
+              else
+                Link.icon { label = "Settings", icon = Icon.gear, href = Route.toHref Route.Settings }
             ]
 
 
-viewScreenAction : Model -> Html Msg
-viewScreenAction { route, collection, own } =
+hasFilters : Route -> Bool
+hasFilters route =
+    route == Route.Today || route == Route.Workouts
+
+
+viewFilterButton : Model -> Html Msg
+viewFilterButton { address, collection, filterSheet } =
+    FilterSheet.viewButton { isOpen = Address.beside address == Just (SheetOfScreen Address.FilterSheet) } collection.equipment filterSheet |> Html.map FilterMsg
+
+
+viewSettingsOpener : Address -> Html Msg
+viewSettingsOpener address =
+    if address.screen == Route.Settings then
+        Html.text ""
+
+    else
+        let
+            isOpen : Bool
+            isOpen =
+                Address.beside address == Just (Page Route.Settings)
+        in
+        Button.opener
+            { label = "Settings"
+            , icon = Icon.gear
+            , count = 0
+            , isOpen = isOpen
+            , onPress =
+                if isOpen then
+                    ClosePressed
+
+                else
+                    SettingsPressed
+            }
+
+
+{-| Going back from the first page would only close the panel.
+-}
+viewPanelCorners : Model -> Route -> Html Msg
+viewPanelCorners model route =
+    viewInCorners route
+        (if Address.stepsToScreen model.address > 1 then
+            viewBack
+
+         else
+            Html.text ""
+        )
+        [ viewScreenAction model route
+        , Button.icon { label = "Close", icon = Html.span [ Attr.class "text-icon" ] [ Icon.close ], onPress = ClosePressed }
+        ]
+
+
+viewBack : Html Msg
+viewBack =
+    Button.icon { label = "Back", icon = Icon.back, onPress = BackPressed }
+
+
+viewInCorners : Route -> Html msg -> List (Html msg) -> Html msg
+viewInCorners route left right =
+    Html.header
+        [ Attr.class "mx-auto w-full max-w-page toolbar"
+        , Attr.class
+            (if isOnHero route then
+                "text-on-hero"
+
+             else
+                "text-ink"
+            )
+        ]
+        [ Html.div [ Attr.class "left-1 toolbar-group material-floating rounded-floating" ] [ left ]
+        , Html.div [ Attr.class "right-1 toolbar-group material-floating rounded-floating" ] right
+        ]
+
+
+viewScreenAction : Model -> Route -> Html Msg
+viewScreenAction { collection, own } route =
     let
         viewEdit : (String -> Collection -> Maybe a) -> (String -> Route) -> String -> Html Msg
         viewEdit find toEditor id =
@@ -1193,9 +1496,9 @@ isOnHero route =
             False
 
 
-viewScreen : Model -> Html Msg
-viewScreen model =
-    case model.route of
+viewScreen : Model -> Route -> Html Msg
+viewScreen model route =
+    case route of
         Route.Today ->
             model.date
                 |> Maybe.map
@@ -1426,43 +1729,63 @@ viewNotFound =
     Screen.view (Html.text "Not found") [ Screen.message [ Html.text "This is not in the app any more." ] ]
 
 
-viewTabs : Route -> Html msg
-viewTabs current =
-    Html.nav [ Attr.class "tab-bar material-floating rounded-floating" ]
-        ([ { tab = Route.Today, label = "Today", icon = Icon.calendar }
-         , { tab = Route.Workouts, label = "Workouts", icon = Icon.clipboard }
-         , { tab = Route.Timer, label = "Timer", icon = Icon.stopwatch }
-         , { tab = Route.Library, label = "Library", icon = Icon.book }
-         ]
-            |> List.map (\{ tab, label, icon } -> viewTab { isCurrent = tabOf current == Just tab, href = Route.toHref tab, label = label, icon = icon })
-        )
-
-
-viewTab : { isCurrent : Bool, href : String, label : String, icon : Html msg } -> Html msg
-viewTab { isCurrent, href, label, icon } =
-    Html.a
-        (Attr.href href
-            :: Attr.class "flex min-h-tab flex-1 items-center justify-center"
-            :: Attr.attribute "aria-label" label
-            :: (if isCurrent then
-                    [ Attr.attribute "aria-current" "page" ]
-
-                else
-                    []
-               )
-        )
-        [ Html.span
-            [ Attr.class "rounded-tab tab"
-            , Attr.class
-                (if isCurrent then
-                    "tab-chosen"
-
-                 else
-                    "text-ink-soft"
-                )
-            ]
-            [ icon, Html.span [ Attr.class "tab-label text-tab" ] [ Html.text label ] ]
+{-| The tabs of a wide screen, beside it.
+-}
+viewRail : Address -> Html Msg
+viewRail address =
+    Html.nav [ Attr.class "flex w-20 shrink-0 flex-col items-center gap-3 overflow-y-auto py-3 material-rail rounded-floating" ]
+        [ Html.div [ Attr.class "flex flex-1 flex-col items-stretch gap-1 self-stretch" ] (List.map (viewRailTab address.screen) tabs)
+        , viewSettingsOpener address
         ]
+
+
+type alias Tab =
+    { route : Route, label : String, icon : Html Msg }
+
+
+tabs : List Tab
+tabs =
+    [ { route = Route.Today, label = "Today", icon = Icon.calendar }
+    , { route = Route.Workouts, label = "Workouts", icon = Icon.clipboard }
+    , { route = Route.Timer, label = "Timer", icon = Icon.stopwatch }
+    , { route = Route.Library, label = "Library", icon = Icon.book }
+    ]
+
+
+viewTabs : Route -> Html Msg
+viewTabs current =
+    Html.nav [ Attr.class "tab-bar material-floating rounded-floating" ] (List.map (viewTab current) tabs)
+
+
+viewTab : Route -> Tab -> Html Msg
+viewTab current tab =
+    let
+        ( look, state ) =
+            lookOfTab current tab
+    in
+    Html.a (Attr.href (Route.toHref tab.route) :: Attr.class "flex min-h-tab flex-1 items-center justify-center" :: Attr.attribute "aria-label" tab.label :: state)
+        [ Html.span [ Attr.class "tab rounded-tab", look ] [ tab.icon, Html.span [ Attr.class "tab-label text-tab" ] [ Html.text tab.label ] ] ]
+
+
+viewRailTab : Route -> Tab -> Html Msg
+viewRailTab current tab =
+    let
+        ( look, state ) =
+            lookOfTab current tab
+    in
+    Html.a (Attr.href (Route.toHref tab.route) :: Attr.class "flex min-h-tab shrink-0 flex-col items-center justify-center gap-1" :: state)
+        [ Html.span [ Attr.class "rounded-tab px-4 py-1", look ] [ tab.icon ]
+        , Html.span [ Attr.class "text-tab" ] [ Html.text tab.label ]
+        ]
+
+
+lookOfTab : Route -> Tab -> ( Html.Attribute msg, List (Html.Attribute msg) )
+lookOfTab current { route } =
+    if tabOf current == Just route then
+        ( Attr.class "tab-chosen", [ Attr.attribute "aria-current" "page" ] )
+
+    else
+        ( Attr.class "text-ink-soft", [] )
 
 
 isFirstOfTab : Route -> Bool

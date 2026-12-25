@@ -112,22 +112,41 @@ save model =
     ( model, Save { filter = model.filter, favourites = model.favourites } )
 
 
-viewButton : List Equipment -> Model -> Html Msg
-viewButton equipment { filter } =
-    Button.iconWithCount
+viewButton : { isOpen : Bool } -> List Equipment -> Model -> Html Msg
+viewButton { isOpen } equipment { filter } =
+    Button.opener
         { label = "Filters"
         , icon = Icon.filter
         , count = filter |> Maybe.map (Filter.choiceCount equipment) |> Maybe.withDefault 0
-        , onPress = Opened
+        , isOpen = isOpen
+        , onPress =
+            if isOpen then
+                Closed
+
+            else
+                Opened
         }
 
 
 {-| `whenNotSet` is the filter the screen goes by until the athlete sets one. The list of workouts has
 none: it shows everything.
 -}
-viewSheet : Links Route -> { whenNotSet : Maybe Filter, equipment : List Equipment, found : Int, show : Int -> String } -> Model -> Html Msg
-viewSheet links { whenNotSet, equipment, found, show } model =
-    Sheet.view
+viewSheet : Sheet.Place -> Links Route -> { whenNotSet : Maybe Filter, equipment : List Equipment, found : Int, show : Int -> String } -> Model -> Html Msg
+viewSheet place links { whenNotSet, equipment, found, show } model =
+    let
+        choices : List (Html Msg)
+        choices =
+            viewChoices links
+                equipment
+                (if model.filter == Nothing then
+                    whenNotSet
+
+                 else
+                    model.filter
+                )
+                model
+    in
+    Sheet.view place
         { title = "Filters"
         , corner =
             if model.filter == Nothing then
@@ -143,16 +162,30 @@ viewSheet links { whenNotSet, equipment, found, show } model =
                 Button.primary { label = show found, onPress = Closed }
         , onClose = Closed
         }
-        (viewChoices links
-            equipment
-            (if model.filter == Nothing then
-                whenNotSet
+        (case place of
+            Sheet.OverScreen ->
+                choices
 
-             else
-                model.filter
-            )
-            model
+            Sheet.InSidePanel ->
+                viewFound found :: choices
         )
+
+
+viewFound : Int -> Html msg
+viewFound found =
+    Html.p [ Attr.class "text-detail text-ink-soft", Attr.attribute "role" "status" ]
+        [ Html.text
+            (case found of
+                0 ->
+                    "No workout fits"
+
+                1 ->
+                    "1 workout fits"
+
+                _ ->
+                    String.fromInt found ++ " workouts fit"
+            )
+        ]
 
 
 viewChoices : Links Route -> List Equipment -> Maybe Filter -> Model -> List (Html Msg)

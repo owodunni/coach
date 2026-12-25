@@ -10,6 +10,7 @@ import Test exposing (Test)
 import Test.Html.Event as Event
 import Test.Html.Query as Query
 import Test.Html.Selector as Selector
+import UI.Sheet as Sheet
 import Wiki.Links as Links
 import Workouts.Block exposing (Company(..))
 import Workouts.Favourites as Favourites
@@ -114,5 +115,5 @@ view whenNotSet found =
 
 viewModel : Maybe Filter -> Int -> FilterSheet.Model -> Query.Single Msg
 viewModel whenNotSet found model =
-    FilterSheet.viewSheet (Links.fromNames []) { whenNotSet = whenNotSet, equipment = Equipment.all, found = found, show = \count -> "Show " ++ String.fromInt count } model
+    FilterSheet.viewSheet Sheet.OverScreen (Links.fromNames []) { whenNotSet = whenNotSet, equipment = Equipment.all, found = found, show = \count -> "Show " ++ String.fromInt count } model
         |> Query.fromHtml

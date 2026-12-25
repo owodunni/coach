@@ -58,7 +58,7 @@ suite =
                 in
                 resting
                     |> Expect.all
-                        [ shows [ "Rest", "1:00", "Round 2 of 2 is next", "Cap 10:00" ]
+                        [ shows [ "Rest", "1:00", "Round 2 of 2 is next", "Total 0:30 · Cap 10:00" ]
                         , press RoundDone >> Expect.equal resting
                         , press (tickAt 125) >> shows [ "Work", "0:25", "Total 1:55 · Cap 10:00" ]
                         , press (tickAt 125) >> press RoundDone >> shows [ "Well done!", "2 of 2 rounds", "Splits: 0:30, 0:25" ]

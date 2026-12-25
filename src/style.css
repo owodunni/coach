@@ -331,6 +331,7 @@
   :root {
     --progress-fill: color-mix(in srgb, currentcolor 25%, transparent);
     --progress-done-fill: currentcolor;
+
     --card-fill: var(--color-raised);
     --card-border: none;
     --card-shadow: none;

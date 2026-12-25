@@ -145,18 +145,19 @@ cues timeline =
 segmentCues : Segment -> List ( Int, Cue )
 segmentCues segment =
     let
-        countdown : List ( Int, Cue )
-        countdown =
-            [ 5, 4, 3, 2, 1 ]
+        countdown : Int -> List ( Int, Cue )
+        countdown seconds =
+            List.range 1 seconds
+                |> List.reverse
                 |> List.map (\secondsLeft -> ( segment.endMillis - secondsLeft * 1000, Countdown ))
                 |> List.filter (\( time, _ ) -> time > segment.startMillis)
     in
     case segment.phase of
         GetReady ->
-            countdown
+            countdown 5
 
         Work ->
-            ( segment.startMillis, Go ) :: countdown
+            ( segment.startMillis, Go ) :: countdown 3
 
         Rest ->
-            ( segment.startMillis, RestNow ) :: countdown
+            ( segment.startMillis, RestNow ) :: countdown 3

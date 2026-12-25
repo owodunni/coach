@@ -425,7 +425,7 @@ aboutTime =
                     Finished ->
                         finished
             )
-            |> or (called "The last five seconds")
+            |> or (called "The last seconds")
             |> or (called "Go")
             |> or (called "Rest")
             |> or (called "Finished")

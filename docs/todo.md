@@ -26,8 +26,6 @@ the app's wiki explains the words used here. Remove a task when it is done.
 ## Coach more
 
 - **Speak**: "ten seconds", "rest", "last round", and the next exercise.
-- **Say that the sets shown during a rest are the next ones.** The clock already
-  shows them.
 - **Rest between the sets of a round.** The clock can only rest between rounds.
 - **Let filters use substitutes** for equipment you lack, instead of leaving the
   workout out. The briefing should then start with those substitutes chosen.

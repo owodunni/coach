@@ -69,15 +69,15 @@ suite =
                     |> (\timeline -> List.filterMap (\second -> Timeline.segmentAt (second * 1000) timeline) [ 39, 40, 99, 100, 120, 159, 160 ])
                     |> List.map (\segment -> ( segment.phase, segment.round ))
                     |> Expect.equal [ ( Work, 1 ), ( Rest, 1 ), ( Rest, 1 ), ( Work, 2 ), ( Rest, 2 ), ( Rest, 2 ) ]
-        , Test.test "beeps through the last five seconds, then says what comes next" <|
+        , Test.test "beeps five seconds before the start and three before any other phase ends, then says what comes next" <|
             \() ->
                 cuesBySecond (Intervals { rounds = 2, workSeconds = 20, restSeconds = 10 })
                     |> Expect.equal
                         (List.concat
-                            [ countdownTo 10 ++ [ ( 10, Go ) ]
-                            , countdownTo 30 ++ [ ( 30, RestNow ) ]
-                            , countdownTo 40 ++ [ ( 40, Go ) ]
-                            , countdownTo 60 ++ [ ( 60, Finished ) ]
+                            [ countdown 5 10 ++ [ ( 10, Go ) ]
+                            , countdown 3 30 ++ [ ( 30, RestNow ) ]
+                            , countdown 3 40 ++ [ ( 40, Go ) ]
+                            , countdown 3 60 ++ [ ( 60, Finished ) ]
                             ]
                         )
         , Test.test "an EMOM starts its rounds at a fixed time, and cannot know when the rest begins" <|
@@ -89,9 +89,9 @@ suite =
         ]
 
 
-countdownTo : Int -> List ( Int, Cue )
-countdownTo second =
-    List.range (second - 5) (second - 1) |> List.map (\time -> ( time, Countdown ))
+countdown : Int -> Int -> List ( Int, Cue )
+countdown seconds second =
+    List.range (second - seconds) (second - 1) |> List.map (\time -> ( time, Countdown ))
 
 
 cuesBySecond : Format -> List ( Int, Cue )

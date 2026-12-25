@@ -97,6 +97,7 @@ plain variables for WebViews that do not know `light-dark()`.
 | `material-primary`   | the one thing to do next                                  |
 | `material-count`     | a count or a check mark on the corner of a button         |
 | `material-disabled`  | a button that does nothing now                            |
+| `material-progress`  | how far you are, with `material-progress-done` inside it  |
 
 Fills tell things apart, not borders: a card is raised from the surface, and a control from
 its card. Lines only go between the rows of a card, with `separated`.
@@ -146,6 +147,7 @@ iOS uses its own.
 | `text-button`, `text-amount`, `text-count`, `text-drawing` | labels on those                             |
 | `text-icon`, `text-icon-large`                             | the size of an icon                         |
 | `text-clock`, `text-clock-phase`, `text-clock-rounds`      | the clock, read from the floor              |
+| `text-clock-sets`, `text-clock-many-sets`                  | the sets on it, smaller when there are many |
 
 `font-label` is for what names an input or a round, `font-strong` for what stands out in a
 text. Leave both out where a text role already has a weight. Use `text-ink-soft` for text

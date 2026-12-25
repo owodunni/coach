@@ -227,6 +227,10 @@
   --text-clock-phase--font-weight: 700;
   --text-clock-rounds: 1.5rem;
   --text-clock-rounds--line-height: calc(2 / 1.5);
+  --text-clock-sets: 1.75rem;
+  --text-clock-sets--line-height: 1.25;
+  --text-clock-many-sets: 1.5rem;
+  --text-clock-many-sets--line-height: 1.25;
   --font-weight-label: 500;
   --font-weight-strong: 600;
 
@@ -313,10 +317,20 @@
   }
 }
 
+/* A small phone, or any on its side, has to fit the buttons below the sets. */
+@media (max-height: 43.75rem) {
+  :root {
+    --text-clock-sets: 1.5rem;
+    --text-clock-many-sets: 1.25rem;
+  }
+}
+
 /* 3. Materials. Each has its own values, so that a platform can make its bars
    see-through and leave its cards solid. */
 @layer theme {
   :root {
+    --progress-fill: color-mix(in srgb, currentcolor 25%, transparent);
+    --progress-done-fill: currentcolor;
     --card-fill: var(--color-raised);
     --card-border: none;
     --card-shadow: none;
@@ -385,6 +399,15 @@
   background: var(--bar-fill);
   box-shadow: var(--bar-shadow);
   backdrop-filter: var(--bar-backdrop);
+}
+
+/* In the colour of the text around it, because the clock changes its own. */
+@utility material-progress {
+  background: var(--progress-fill);
+}
+
+@utility material-progress-done {
+  background: var(--progress-done-fill);
 }
 
 /* Comes up over the screen, down to the edge of the phone. */

@@ -22,27 +22,22 @@ function offerRestart(
   ports: Ports,
   registration: ServiceWorkerRegistration,
 ): void {
-  const tellWhenDownloaded = (): void => {
-    const { installing } = registration;
-    installing?.addEventListener("statechange", () => {
-      // The first worker there is has no older build to replace.
-      if (installing.state === "installed" && registration.active !== null) {
-        tell();
-      }
-    });
+  const tellIfWaiting = (): void => {
+    // The first worker there is has no older build to replace.
+    if (registration.waiting !== null && registration.active !== null) {
+      ports.buildNotices.send({ kind: "waitsForRestart", preview: null });
+    }
   };
-  const tell = (): void => {
-    ports.buildNotices.send({ kind: "waitsForRestart", preview: null });
+  const followInstall = (): void => {
+    registration.installing?.addEventListener("statechange", tellIfWaiting);
   };
 
   ports.acceptUpdate.subscribe(() => {
     restart(registration);
   });
-  registration.addEventListener("updatefound", tellWhenDownloaded);
-  tellWhenDownloaded();
-  if (registration.waiting !== null) {
-    tell();
-  }
+  registration.addEventListener("updatefound", followInstall);
+  followInstall();
+  tellIfWaiting();
 }
 
 /** Other tabs go on with the build they have loaded. */
@@ -57,6 +52,5 @@ function restart({ waiting }: ServiceWorkerRegistration): void {
       location.reload();
     }
   });
-  // `worker.ts` waits for it.
   waiting.postMessage("restart");
 }

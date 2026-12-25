@@ -997,17 +997,12 @@ view model =
 {-| A restart would lose a clock, and what you typed in an editor.
 -}
 noticeToShow : Model -> Maybe Notice
-noticeToShow model =
-    if model.notice == Just WaitsForRestart && (model.clock /= Nothing || hasOpenEditor model) then
+noticeToShow ({ workoutEditor, blockEditor, exerciseEditor } as model) =
+    if model.notice == Just WaitsForRestart && (model.clock /= Nothing || workoutEditor /= Nothing || blockEditor /= Nothing || exerciseEditor /= Nothing) then
         Nothing
 
     else
         model.notice
-
-
-hasOpenEditor : Model -> Bool
-hasOpenEditor { workoutEditor, blockEditor, exerciseEditor } =
-    workoutEditor /= Nothing || blockEditor /= Nothing || exerciseEditor /= Nothing
 
 
 {-| UI/ios.ts looks for it.

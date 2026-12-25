@@ -239,10 +239,7 @@ async function offerUpdate(
   }
 }
 
-/**
- * Whether there was one to install. An APK too old for the newest build keeps the one
- * it has, and is told so.
- */
+/** Whether it did. An APK too old for the newest build keeps the one it has. */
 async function installNewestRelease(status: Status): Promise<boolean> {
   const newest = await downloadInfo(site);
   if (

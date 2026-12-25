@@ -4,6 +4,7 @@ import NoConfusingPrefixOperator
 import NoDebug.Log
 import NoDebug.TodoOrToString
 import NoDeprecated
+import NoDuplicateUtilities
 import NoExposingEverything
 import NoImportingEverything
 import NoMissingTypeAnnotation
@@ -23,6 +24,7 @@ import NoUnused.Parameters
 import NoUnused.Patterns
 import NoUnused.Variables
 import OnlyDesignSystemClasses
+import OnlyDesignSystemSelectors
 import Review.Rule exposing (Rule)
 import Simplify
 
@@ -51,6 +53,8 @@ config =
     , NoUnused.Parameters.rule
     , NoUnused.Patterns.rule
     , NoUnused.Variables.rule
+    , NoDuplicateUtilities.rule
     , OnlyDesignSystemClasses.rule
+    , OnlyDesignSystemSelectors.rule
     , Simplify.rule Simplify.defaults
     ]

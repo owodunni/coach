@@ -192,8 +192,12 @@ On an iPhone or an iPad, in Safari or in the web view of another app, `index.htm
   | `search-field`             | a magnifier inside it                                   |
 
   `data-screen`, from `Main`, tells the `first` screen of a tab from those `opened` from
-  there. `clear-of-bar` keeps the end of a screen above the tabs. Never hang a rule on a class
-  that is there for something else, such as `px-4` or `bg-hero`.
+  there. `clear-of-bar` keeps the end of a screen above the tabs.
+
+  `lint:elm-review` reports a rule on anything but an `@utility` of `src/style.css`, a `data-`
+  or `aria-` attribute, a pseudo-class and a few elements: a rule on `px-4` would change with
+  the padding of a view. It also reports two utilities that do the same, unless a platform
+  styles both.
 
 - **`src/UI/ios-icons.css`** has the icons, from Framework7: Apple does not let websites use
   its own. Every icon has its name in `UI/Icon.elm` as `data-icon`, and a mask puts another

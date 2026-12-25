@@ -153,6 +153,7 @@ e2e/                what only a browser can show, one spec per feature;
 - `lint:elm-review` reports every class that is neither in the design system nor only
   places things, such as `rounded-lg`, `text-sm`, `border` or `bg-[#fff]`. Add a role;
   do not add a look to the list in `review/src/DesignSystem.elm`.
+  In a platform's style sheet it reports every rule on what is not an `@utility`.
 - Write class names out in full, inside `Attr.class`: Tailwind and the lint cannot find
   ones built from pieces. Pass an `Html.Attribute msg` around, not a string.
 - Design for a phone first; touch targets are at least 44px (`min-h-11`).

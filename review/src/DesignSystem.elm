@@ -5,6 +5,7 @@ place things.
 -}
 
 import Set exposing (Set)
+import StyleSheet
 
 
 type DesignSystem
@@ -34,19 +35,9 @@ fromStyleSheet css =
             css |> String.lines |> List.map String.trim
     in
     List.concatMap classesOf (List.filterMap role lines)
-        ++ List.filterMap utility lines
+        ++ List.map .name (StyleSheet.utilities css)
         |> Set.fromList
         |> DesignSystem
-
-
-utility : String -> Maybe String
-utility line =
-    case String.words line of
-        [ "@utility", name, "{" ] ->
-            Just name
-
-        _ ->
-            Nothing
 
 
 role : String -> Maybe Role

@@ -20,17 +20,21 @@ import Workouts.Workout exposing (Workout)
 suite : Test
 suite =
     Test.describe "Workouts.Composer"
-        [ Test.fuzz3 Fuzz.int filter Fuzzers.blocks "composes a workout that fits for every main block that fits" <|
+        [ Test.fuzz3 Fuzz.int filter Fuzzers.blocks "composes only workouts that fit, and one for every main block unless it can be too short" <|
             \number chosen blocks ->
                 Composer.compose number chosen (libraryWith blocks)
                     |> Expect.all
                         [ List.filter (Filter.matches chosen >> not) >> Expect.equal []
-                        , List.length
-                            >> Expect.atLeast
-                                (blocks
-                                    |> List.filter (\block -> Block.isMain block && block.company == chosen.company && Filter.fitsBlock chosen block)
-                                    |> List.length
-                                )
+                        , if chosen.time == MinutesOrMore 45 then
+                            always Expect.pass
+
+                          else
+                            List.length
+                                >> Expect.atLeast
+                                    (blocks
+                                        |> List.filter (\block -> Block.isMain block && block.company == chosen.company && Filter.fitsBlock chosen block)
+                                        |> List.length
+                                    )
                         ]
         , Test.fuzz3 Fuzz.int filter Fuzzers.blocks "uses only pairings, apart from the warm-up, and no block twice" <|
             \number chosen blocks ->
@@ -126,6 +130,6 @@ hasTwice blocks =
 filter : Fuzzer Filter
 filter =
     Fuzz.map3 Filter
-        (Fuzz.oneOfValues [ AnyTime, Minutes 10, Minutes 30, Minutes 60 ])
+        (Fuzz.oneOfValues [ AnyTime, Minutes 10, Minutes 30, Minutes 60, MinutesOrMore 45 ])
         (Fuzz.oneOfValues [ [], List.map .id Equipment.all ])
         (Fuzz.oneOfValues [ Solo, WithPartner ])

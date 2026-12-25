@@ -20,7 +20,7 @@ import Workouts.FilterSheet as FilterSheet exposing (Effect(..), Msg(..))
 suite : Test
 suite =
     Test.describe "Workouts.FilterSheet"
-        [ Test.fuzz2 (Fuzz.oneOfValues [ Minutes 10, Minutes 30, AnyTime ]) (Fuzz.oneOfValues Equipment.all) "what you choose ends up in the filter" <|
+        [ Test.fuzz2 (Fuzz.oneOfValues [ Minutes 10, Minutes 30, MinutesOrMore 45 ]) (Fuzz.oneOfValues Equipment.all) "what you choose ends up in the filter" <|
             \time item ->
                 after [ TimeChosen time, EquipmentChosen [ item ] True, CompanyChosen WithPartner ]
                     |> .filter
@@ -66,7 +66,7 @@ suite =
                     ()
         , Test.test "every choice is saved, but not what is unfolded" <|
             \() ->
-                [ TimeChosen AnyTime, EquipmentChosen [ Equipment.barbell ] True, FavouriteToggled Equipment.barbell, Cleared, GroupToggled Machines ]
+                [ TimeChosen (MinutesOrMore 45), EquipmentChosen [ Equipment.barbell ] True, FavouriteToggled Equipment.barbell, Cleared, GroupToggled Machines ]
                     |> List.map (\msg -> FilterSheet.update msg (FilterSheet.init Nothing) |> Tuple.second |> (/=) NoEffect)
                     |> Expect.equal [ True, True, True, True, False ]
         ]

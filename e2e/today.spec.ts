@@ -34,7 +34,9 @@ test("the filter also holds for the list of workouts, until you clear it", async
     .getByRole("navigation")
     .getByRole("link", { name: "Workouts" })
     .click();
-  await expect(page.getByText("Any time · ")).toContainText("With a partner");
+  await expect(page.getByText("No equipment · ")).toContainText(
+    "With a partner",
+  );
   expect(await list.count()).toBeLessThan(all);
   await page.getByRole("button", { name: "Show all" }).click();
   await expect(list).toHaveCount(all);

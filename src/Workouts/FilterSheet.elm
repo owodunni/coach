@@ -165,8 +165,8 @@ viewChoices links equipment filter model =
     [ Choice.view
         { title = LinkedText.viewWord links (Word.definition Glossary.filter) "Time you have"
         , options =
-            [ Minutes 10, Minutes 20, Minutes 30, AnyTime ]
-                |> List.map (\time -> { label = Filter.timeName time, chosen = isChosen (.time >> (==) time), onPress = TimeChosen time })
+            [ Minutes 10, Minutes 20, Minutes 30, MinutesOrMore 45 ]
+                |> List.map (viewTime (\time -> isChosen (.time >> (==) time)))
         }
     , Choice.viewTitled (LinkedText.viewWord links (Word.definition Glossary.equipment) "Equipment you have")
         (Html.div [ Attr.class "flex flex-col gap-2" ]
@@ -181,6 +181,23 @@ viewChoices links equipment filter model =
                 |> List.map (\company -> { label = Block.companyName company, chosen = isChosen (.company >> (==) company), onPress = CompanyChosen company })
         }
     ]
+
+
+{-| Pressing the chosen one again takes it back.
+-}
+viewTime : (TimeLimit -> Bool) -> TimeLimit -> { label : String, chosen : Bool, onPress : Msg }
+viewTime isChosen time =
+    { label = Filter.timeName time
+    , chosen = isChosen time
+    , onPress =
+        TimeChosen
+            (if isChosen time then
+                AnyTime
+
+             else
+                time
+            )
+    }
 
 
 viewGroup : List Equipment -> (Equipment -> Bool) -> Model -> Group -> Html Msg

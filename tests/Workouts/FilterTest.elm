@@ -25,6 +25,9 @@ suite =
                                 Minutes minutes ->
                                     Workout.totalSeconds workout |> Expect.atMost (minutes * 60)
 
+                                MinutesOrMore minutes ->
+                                    Workout.totalSeconds workout |> Expect.atLeast (minutes * 30)
+
                                 AnyTime ->
                                     Expect.pass
                         ]

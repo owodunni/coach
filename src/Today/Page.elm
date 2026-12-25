@@ -119,7 +119,7 @@ viewWorkout links { hasOthers, isDone } workout attempts =
         [ Html.div [ Attr.class "flex items-start justify-between gap-2" ]
             [ Html.div [ Attr.class "flex min-w-0 flex-col" ]
                 [ Html.h2 [ Attr.class "text-heading" ] [ Html.text workout.name ]
-                , Html.p [ Attr.class "text-ink-soft" ] [ viewDescription links workout ]
+                , Html.p [ Attr.class "text-ink-soft" ] (viewDescription links workout)
                 , if isDone then
                     RowList.doneTag
 
@@ -136,14 +136,16 @@ viewWorkout links { hasOthers, isDone } workout attempts =
         ]
 
 
-viewDescription : Links Route -> Workout -> Html msg
+viewDescription : Links Route -> Workout -> List (Html msg)
 viewDescription links workout =
     case workout.blocks of
         ( { prescription }, [] ) ->
-            LinkedText.viewWord links (WordFor.format prescription.format) (Format.describe prescription.format)
+            [ LinkedText.viewWord links (WordFor.format prescription.format) (Format.describe prescription.format)
+            , Html.text (" · " ++ Workout.timeNeeded workout)
+            ]
 
         _ ->
-            Html.text (Workout.describe workout)
+            [ Html.text (Workout.describe workout) ]
 
 
 viewBlocks : Links Route -> String -> NonEmpty Attempt -> Html msg

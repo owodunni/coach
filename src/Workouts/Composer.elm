@@ -10,7 +10,7 @@ import Workouts.WithSubstitutes as WithSubstitutes
 import Workouts.Workout as Workout exposing (Workout)
 
 
-{-| One workout for every main block that fits. The number, such as the day, changes what comes
+{-| One workout for every main block that fits, unless it is too short for the time you have. The number, such as the day, changes what comes
 with it, and which substitutes a metcon has.
 -}
 compose : Int -> Filter -> { library | exercises : List Exercise, blocks : List Block } -> List Workout
@@ -26,6 +26,7 @@ compose number filter library =
         |> List.filter (\block -> Block.isMain block && block.company == filter.company)
         |> List.indexedMap (\index main -> composeAround main (number + index) filter fitting)
         |> List.filterMap fromBlocks
+        |> List.filter (Filter.matches filter)
 
 
 {-| Strength is about its exercise and its load, and a substitute would lose both.

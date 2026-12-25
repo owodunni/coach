@@ -489,7 +489,7 @@ composedWorkout =
     Word.define
         { title = "Composed workout"
         , summary = "A new workout that the app puts together from blocks."
-        , details = [ "Every block fits your filter. It starts from a main block, and adds a warm-up and the pairings that there is time for.", "For variety, or when you lack the equipment, a metcon can come with a substitute, as in “Annie with single-unders”. The substitute is then part of the prescription: do it as written, and it is Rx. A skill block for the exercise it replaces makes way for one that practises the substitute, if there is one.", "Save the workout as your own to keep it." ]
+        , details = [ "Every block fits your filter. It starts from a main block, and adds a warm-up and the pairings that there is time for. When you have 45 minutes or more, those that stay too short are left out.", "For variety, or when you lack the equipment, a metcon can come with a substitute, as in “Annie with single-unders”. The substitute is then part of the prescription: do it as written, and it is Rx. A skill block for the exercise it replaces makes way for one that practises the substitute, if there is one.", "Save the workout as your own to keep it." ]
         }
 
 
@@ -498,7 +498,7 @@ filter =
     Word.define
         { title = "Filter"
         , summary = "What a workout must fit to suit you."
-        , details = [ "The time you have, your equipment and your company. The workout of the day, the workouts composed for you and the list of workouts share one filter. It stays until you change it." ]
+        , details = [ "The time you have, your equipment and your company. The workout of the day, the workouts composed for you and the list of workouts share one filter. It stays until you change it.", "With 10, 20 or 30 minutes, a workout takes no longer than that. With 45 or more, it can take as long as it likes, but leaves out what takes less than half of the 45 minutes." ]
         }
 
 

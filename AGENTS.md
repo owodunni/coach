@@ -65,6 +65,7 @@ Code is grouped by feature, not by layer: what changes together lives together.
 src/
   Main.elm          wires pages to the browser, and draws the tabs
   Route.elm         the screens and their addresses
+  comeBack.ts       tells when the person comes back to the app
   Address.elm       a screen and what is open beside it, and where a link leads
   <Feature>/        one folder per feature, named after what it is about
     Page.elm        its Model, Msg, update and view; a second screen with a Model of its

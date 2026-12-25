@@ -1,6 +1,7 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { getCurrent, onOpenUrl } from "@tauri-apps/plugin-deep-link";
 import type { BuildInfo, Ports } from "../Main.elm";
+import { onComeBack } from "../comeBack.ts";
 
 /** `Status` in `src-tauri/src/builds.rs`. */
 interface Status {
@@ -133,18 +134,38 @@ async function start(ports: Ports): Promise<void> {
   } else if (status.preview !== null) {
     return;
   } else if (apkPreview !== null) {
-    await offerUpdate(ports, status, apkPreview);
+    lookUntilFound(() => offerUpdate(ports, status, apkPreview));
   } else if (status.followsMain) {
-    // One notice at a time. After the restart it can still tell about a new APK.
-    if (await installNewestRelease(status).catch(() => false)) {
-      ports.acceptUpdate.subscribe(() => {
-        void replacePage(showInstalled);
-      });
-      ports.buildNotices.send({ kind: "waitsForRestart", preview: null });
-    } else {
-      await tellAboutNewApp(ports, status).catch(() => undefined);
-    }
+    let knowsAboutNewApp = false;
+    lookUntilFound(async () => {
+      // One notice at a time. After the restart it can still tell about a new APK.
+      if (await installNewestRelease(status).catch(() => false)) {
+        ports.acceptUpdate.subscribe(() => {
+          void replacePage(showInstalled);
+        });
+        ports.buildNotices.send({ kind: "waitsForRestart", preview: null });
+        return true;
+      }
+      // Only once, because the person may have closed it.
+      knowsAboutNewApp ||= await tellAboutNewApp(ports, status);
+      return false;
+    });
   }
+}
+
+/** Nothing may be installed while the restart starts what was found. */
+function lookUntilFound(look: () => Promise<boolean>): void {
+  let isLookingOrFound = false;
+  const lookAgain = async (): Promise<void> => {
+    if (!isLookingOrFound) {
+      isLookingOrFound = true;
+      isLookingOrFound = await look().catch(() => false);
+    }
+  };
+  onComeBack(() => {
+    void lookAgain();
+  });
+  void lookAgain();
 }
 
 async function confirmStarted(
@@ -228,15 +249,17 @@ async function offerUpdate(
   ports: Ports,
   status: Status,
   preview: string,
-): Promise<void> {
+): Promise<boolean> {
   const newest = await downloadInfo(addressOf(preview));
-  if (newest.builtAt > status.newestBuildSeen) {
-    const kind =
-      newest.nativeChangedAt > status.apk.nativeChangedAt
-        ? "needsNewApp"
-        : "updateReady";
-    ports.buildNotices.send({ kind, preview });
+  if (newest.builtAt <= status.newestBuildSeen) {
+    return false;
   }
+  const kind =
+    newest.nativeChangedAt > status.apk.nativeChangedAt
+      ? "needsNewApp"
+      : "updateReady";
+  ports.buildNotices.send({ kind, preview });
+  return true;
 }
 
 /** Whether it did. An APK too old for the newest build keeps the one it has. */
@@ -255,13 +278,15 @@ async function installNewestRelease(status: Status): Promise<boolean> {
 }
 
 /** Most APKs differ only in their web code, which updates without them. */
-async function tellAboutNewApp(ports: Ports, status: Status): Promise<void> {
+async function tellAboutNewApp(ports: Ports, status: Status): Promise<boolean> {
   const response = await fetch(`${releases}/main-latest`);
   const release = (await response.json()) as { readonly body: string };
   const changedAt = /nativeChangedAt: (\d+)/.exec(release.body)?.[1];
-  if (Number(changedAt ?? 0) > status.apk.nativeChangedAt) {
-    ports.buildNotices.send({ kind: "needsNewApp", preview: null });
+  if (Number(changedAt ?? 0) <= status.apk.nativeChangedAt) {
+    return false;
   }
+  ports.buildNotices.send({ kind: "needsNewApp", preview: null });
+  return true;
 }
 
 async function downloadInfo(address: string): Promise<WebAppInfo> {

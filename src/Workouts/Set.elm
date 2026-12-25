@@ -1,4 +1,4 @@
-module Workouts.Set exposing (Amounts, Load(..), Set, Target(..), canBeDoneWith, differOnlyInReps, doing, forEveryone, hasOption, isWeighed, lifting, loadName, name, onlyExercise, optionsName, reps, targetName, withNote, withOption)
+module Workouts.Set exposing (Amounts, Load(..), Set, Target(..), canBeDoneWith, differOnlyInReps, doing, forEveryone, hasOption, isWeighed, lifting, loadName, name, onlyExercise, optionsName, reps, targetName, timesAsMuch, withNote, withOption)
 
 import Exercises.Exercise exposing (Exercise)
 import NonEmpty exposing (NonEmpty)
@@ -119,6 +119,36 @@ isReps target =
 
         _ ->
             False
+
+
+{-| At least one. A time stays the same, and so does as many as you can.
+-}
+timesAsMuch : Float -> Target -> Target
+timesAsMuch times target =
+    let
+        multiply : Int -> Int
+        multiply count =
+            round (toFloat count * times) |> max 1
+
+        multiplyBoth : Amounts -> Amounts
+        multiplyBoth { men, women } =
+            { men = multiply men, women = multiply women }
+    in
+    case target of
+        Reps count ->
+            Reps (multiply count)
+
+        Meters distance ->
+            Meters (multiplyBoth distance)
+
+        Calories count ->
+            Calories (multiplyBoth count)
+
+        Seconds _ ->
+            target
+
+        AsManyAsYouCan ->
+            target
 
 
 targetName : Target -> String

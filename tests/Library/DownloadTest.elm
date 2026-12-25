@@ -104,6 +104,11 @@ suite =
                 [ "\"count\":400", "\"count\":400,\"women\":350", "\"count\":400,\"women\":0", "\"count\":400,\"women\":\"350\"" ]
                     |> List.map (\distance -> canReadAfter "\"count\":400" distance "helen")
                     |> Expect.equal [ True, True, False, False ]
+        , Test.test "reads how much of a substitute to do, but nothing impossible or for another exercise" <|
+            \() ->
+                [ "{\"single-under\":1.25}", "{}", "{\"single-under\":0}", "{\"single-under\":\"2\"}", "{\"plank\":2}" ]
+                    |> List.map (\timesAsMuch -> canReadAfter "\"timesAsMuch\":{\"single-under\":2}" ("\"timesAsMuch\":" ++ timesAsMuch) "double-under")
+                    |> Expect.equal [ True, True, False, False, False ]
         , Test.test "reads an option once, however often it is there" <|
             \() ->
                 readAfter "\"exercise\":\"run\"" "\"exercise\":\"run\",\"otherOptions\":[\"burpee\",\"run\",\"burpee\"]"

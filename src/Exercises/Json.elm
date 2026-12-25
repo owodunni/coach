@@ -1,4 +1,4 @@
-module Exercises.Json exposing (Unlinked, decoder, encode, encodeEquipment, equipmentDecoder, link, nameDecoder, oneOf)
+module Exercises.Json exposing (Unlinked, decoder, encode, encodeEquipment, equipmentDecoder, fieldOr, link, nameDecoder, oneOf)
 
 {-| An exercise as it is saved and sent. It names its equipment, skills and substitutes by
 their id, so it needs the known equipment, and is only whole again once the others are linked.
@@ -19,22 +19,32 @@ type alias Unlinked =
     , steps : List String
     , skills : List String
     , scalings : List String
-    , substitutes : List String
+    , substitutes : List ( Float, String )
     }
 
 
+{-| Apps from before a substitute could take more or less of it read only the ids.
+-}
 encode : Exercise -> Value
 encode exercise =
     Encode.object
-        [ ( "id", Encode.string exercise.id )
-        , ( "name", Encode.string exercise.name )
-        , ( "equipment", Encode.list (.id >> Encode.string) exercise.equipment )
-        , ( "summary", Encode.string exercise.summary )
-        , ( "steps", Encode.list Encode.string exercise.steps )
-        , ( "skills", Encode.list (.id >> Encode.string) (Exercise.skills exercise) )
-        , ( "scalings", Encode.list Encode.string exercise.scalings )
-        , ( "substitutes", Encode.list (.id >> Encode.string) (Exercise.substitutes exercise) )
-        ]
+        ([ ( "id", Encode.string exercise.id )
+         , ( "name", Encode.string exercise.name )
+         , ( "equipment", Encode.list (.id >> Encode.string) exercise.equipment )
+         , ( "summary", Encode.string exercise.summary )
+         , ( "steps", Encode.list Encode.string exercise.steps )
+         , ( "skills", Encode.list (.id >> Encode.string) (Exercise.skills exercise) )
+         , ( "scalings", Encode.list Encode.string exercise.scalings )
+         , ( "substitutes", Encode.list (.id >> Encode.string) (Exercise.substitutes exercise) )
+         ]
+            ++ (case List.filter (\(Substitute timesAsMuch _) -> timesAsMuch /= 1) exercise.substitutes of
+                    [] ->
+                        []
+
+                    different ->
+                        [ ( "timesAsMuch", Encode.object (List.map (\(Substitute timesAsMuch { id }) -> ( id, Encode.float timesAsMuch )) different) ) ]
+               )
+        )
 
 
 decoder : List Equipment -> Decoder Unlinked
@@ -47,7 +57,46 @@ decoder equipment =
         (Decode.field "steps" (Decode.list Decode.string))
         (Decode.field "skills" (Decode.list Decode.string))
         (Decode.field "scalings" (Decode.list Decode.string))
+        substitutesDecoder
+
+
+substitutesDecoder : Decoder (List ( Float, String ))
+substitutesDecoder =
+    Decode.map2 Tuple.pair
         (Decode.field "substitutes" (Decode.list Decode.string))
+        (fieldOr Dict.empty "timesAsMuch" (Decode.dict timesAsMuchDecoder))
+        |> Decode.andThen
+            (\( ids, timesAsMuch ) ->
+                case Dict.keys timesAsMuch |> List.filter (\id -> not (List.member id ids)) of
+                    [] ->
+                        ids
+                            |> List.map (\id -> ( Dict.get id timesAsMuch |> Maybe.withDefault 1, id ))
+                            |> Decode.succeed
+
+                    others ->
+                        Decode.fail ("Not among its substitutes: " ++ String.join ", " others ++ ".")
+            )
+
+
+timesAsMuchDecoder : Decoder Float
+timesAsMuchDecoder =
+    Decode.float
+        |> Decode.andThen
+            (\number ->
+                if number >= 0.1 && number <= 10 then
+                    Decode.succeed number
+
+                else
+                    Decode.fail "Expecting from 0.1 to 10 times as much."
+            )
+
+
+{-| Fails when the field is there but wrong, unlike `Decode.maybe`.
+-}
+fieldOr : a -> String -> Decoder a -> Decoder a
+fieldOr missing field decoderOfField =
+    Decode.maybe (Decode.field field Decode.value)
+        |> Decode.andThen (Maybe.map (\_ -> Decode.field field decoderOfField) >> Maybe.withDefault (Decode.succeed missing))
 
 
 {-| `Wiki.Links` looks for names in every text, and would find a shorter one everywhere.
@@ -102,12 +151,12 @@ linkOne known { id, name, equipment, summary, steps, skills, scalings, substitut
               , steps = steps
               , skills = List.map Skill foundSkills
               , scalings = scalings
-              , substitutes = List.map Substitute foundSubstitutes
+              , substitutes = List.map2 (\( timesAsMuch, _ ) -> Substitute timesAsMuch) substitutes foundSubstitutes
               }
             )
         )
         (findAll known skills)
-        (findAll known substitutes)
+        (findAll known (List.map Tuple.second substitutes))
 
 
 findAll : Dict String Exercise -> List String -> Maybe (List Exercise)

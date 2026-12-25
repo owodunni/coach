@@ -228,7 +228,7 @@ scaling =
     Word.define
         { title = "Scaling"
         , summary = "An easier way to do an exercise."
-        , details = [ "Push-ups on your knees, or a lighter load. It is for your level. If you lack the equipment, choose a substitute." ]
+        , details = [ "Push-ups on your knees, or a lighter load. It fits your level, and is still the same exercise. To do another one, choose a substitute." ]
         }
 
 
@@ -236,8 +236,8 @@ substitute : Word Substitute
 substitute =
     Word.define
         { title = "Substitute"
-        , summary = "Another exercise, for when you lack the equipment."
-        , details = [ "It does a similar job with other equipment, or none. If the exercise is too hard, choose a scaling." ]
+        , summary = "Another exercise that can take the place of this one."
+        , details = [ "It does a similar job. Choose it when you lack the equipment, when the exercise is too hard, or to do something else for once.", "You may have to do more or less of it. “Single-unders (2×)” means two for each double-under, so 30 become 60. A time stays the same." ]
         }
 
 
@@ -282,7 +282,7 @@ scaled =
     Word.define
         { title = "Scaled"
         , summary = "Done with at least one change."
-        , details = [ "It can be a scaling for your level, or a substitute for your equipment. You still get a score." ]
+        , details = [ "It can be an easier way to do an exercise, or a substitute for it. You still get a score." ]
         }
 
 

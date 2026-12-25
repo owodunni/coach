@@ -105,6 +105,8 @@ Content-Type: application/json
 
 - **One at a time, in order:** new equipment, then an exercise that needs it, then a block with that, then a workout with
   the block. To delete, go the other way.
+- **Substitutes** are ids of other exercises. When one takes more or less of it, say so in
+  `timesAsMuch`: `"substitutes": ["single-under"], "timesAsMuch": { "single-under": 2 }`.
 - **To stop offering an item**, `PUT` it with `"retired": true`. It is still there for
   whatever uses it. Prefer this to deleting: the server cannot see who has the item in a
   workout of their own, and without it that workout is gone from their screen.

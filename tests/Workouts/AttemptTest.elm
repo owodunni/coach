@@ -1,6 +1,6 @@
 module Workouts.AttemptTest exposing (suite)
 
-import Exercises.Exercise exposing (Exercise)
+import Exercises.Exercise exposing (Exercise, Substitute(..))
 import Exercises.Library as Exercises
 import Expect
 import Fuzz
@@ -11,7 +11,7 @@ import Timer.Format exposing (Format(..))
 import Workouts.Attempt as Attempt exposing (Attempt, Change(..), Rating(..))
 import Workouts.Block as Block exposing (Block, Kind(..), MainKind(..))
 import Workouts.Prescription as Prescription
-import Workouts.Set as Set exposing (Load(..), Set)
+import Workouts.Set as Set exposing (Load(..), Set, Target(..))
 
 
 suite : Test
@@ -26,13 +26,22 @@ suite =
                         ]
         , Test.test "a substitute makes it scaled, and leaves the load behind" <|
             \() ->
-                Attempt.start { option = \_ -> Nothing, change = choose Exercises.cleanAndJerk (SubstituteWith Exercises.dumbbellSnatch) } block21
+                Attempt.start { option = \_ -> Nothing, change = choose Exercises.cleanAndJerk (SubstituteWith (Substitute 1 Exercises.dumbbellSnatch)) } block21
                     |> Expect.all
                         [ Attempt.rating >> Expect.equal Scaled
                         , .block >> Expect.equal block21
-                        , .changes >> Expect.equal [ ( Exercises.cleanAndJerk, SubstituteWith Exercises.dumbbellSnatch ) ]
+                        , .changes >> Expect.equal [ ( Exercises.cleanAndJerk, SubstituteWith (Substitute 1 Exercises.dumbbellSnatch) ) ]
                         , sets >> Expect.equal [ Set.reps 21 Exercises.dumbbellSnatch, Set.reps 21 Exercises.toesToBar ]
                         ]
+        , Test.test "a substitute can take twice as much, but a time stays the same" <|
+            \() ->
+                Block.unnamed (Main Metcon)
+                    { format = ForTime { rounds = 1, capSeconds = 600 }
+                    , rounds = ( ( Set.reps 30 Exercises.doubleUnder, [ Set.doing (Seconds 40) Exercises.doubleUnder ] ), [] )
+                    }
+                    |> Attempt.start { option = \_ -> Nothing, change = choose Exercises.doubleUnder (SubstituteWith (Substitute 2 Exercises.singleUnder)) }
+                    |> sets
+                    |> Expect.equal [ Set.reps 60 Exercises.singleUnder, Set.doing (Seconds 40) Exercises.singleUnder ]
         , Test.test "a scaling is noted beside the exercise" <|
             \() ->
                 Attempt.start { option = \_ -> Nothing, change = choose Exercises.cleanAndJerk (Scale "lighter") } block21

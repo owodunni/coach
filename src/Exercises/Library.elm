@@ -30,6 +30,7 @@ all =
     , scapPullUp
     , hangingKneeRaise
     , singleUnder
+    , boxStepUp
     ]
 
 
@@ -216,7 +217,7 @@ toesToBar =
         ]
     , skills = [ Skill hangingKneeRaise ]
     , scalings = [ "only knees to chest" ]
-    , substitutes = [ Substitute sitUp ]
+    , substitutes = [ Substitute 1 sitUp ]
     }
 
 
@@ -232,8 +233,8 @@ doubleUnder =
         , "Land softly on the balls of your feet."
         ]
     , skills = [ Skill singleUnder ]
-    , scalings = [ "twice as many single-unders" ]
-    , substitutes = [ Substitute jumpingJack ]
+    , scalings = []
+    , substitutes = [ Substitute 2 singleUnder, Substitute 1 jumpingJack ]
     }
 
 
@@ -249,8 +250,8 @@ boxJump =
         , "Stand tall, then step down."
         ]
     , skills = []
-    , scalings = [ "stepping up" ]
-    , substitutes = []
+    , scalings = []
+    , substitutes = [ Substitute 1 boxStepUp ]
     }
 
 
@@ -284,7 +285,7 @@ gobletSquat =
         ]
     , skills = []
     , scalings = []
-    , substitutes = [ Substitute airSquat ]
+    , substitutes = [ Substitute 1 airSquat ]
     }
 
 
@@ -318,7 +319,7 @@ devilsPress =
         ]
     , skills = []
     , scalings = []
-    , substitutes = [ Substitute burpee ]
+    , substitutes = [ Substitute 1 burpee ]
     }
 
 
@@ -369,7 +370,7 @@ cleanAndJerk =
         ]
     , skills = [ Skill hipHinge ]
     , scalings = []
-    , substitutes = [ Substitute dumbbellSnatch ]
+    , substitutes = [ Substitute 1 dumbbellSnatch ]
     }
 
 
@@ -434,6 +435,23 @@ singleUnder =
         [ "Keep your elbows in and your hands at your hips."
         , "Turn the rope with your wrists, not your arms."
         , "Jump just high enough for the rope to pass."
+        ]
+    , skills = []
+    , scalings = []
+    , substitutes = []
+    }
+
+
+boxStepUp : Exercise
+boxStepUp =
+    { id = "box-step-up"
+    , name = "Box step-ups"
+    , equipment = [ Equipment.plyoBox ]
+    , summary = "Step onto the box, one foot at a time."
+    , steps =
+        [ "Put your whole foot on the box."
+        , "Push through that foot and stand tall with both feet on the box."
+        , "Step down with control. Switch legs every rep."
         ]
     , skills = []
     , scalings = []

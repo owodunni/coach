@@ -1,4 +1,4 @@
-module Exercises.Exercise exposing (Exercise, Skill(..), Substitute(..), needs, skills, substitutes)
+module Exercises.Exercise exposing (Exercise, Skill(..), Substitute(..), needs, skills, substituteName, substitutes)
 
 import Exercises.Equipment exposing (Equipment)
 
@@ -19,8 +19,10 @@ type Skill
     = Skill Exercise
 
 
+{-| How many times as much of it to do, and the exercise.
+-}
 type Substitute
-    = Substitute Exercise
+    = Substitute Float Exercise
 
 
 skills : Exercise -> List Exercise
@@ -30,7 +32,16 @@ skills exercise =
 
 substitutes : Exercise -> List Exercise
 substitutes exercise =
-    exercise.substitutes |> List.map (\(Substitute substitute) -> substitute)
+    exercise.substitutes |> List.map (\(Substitute _ substitute) -> substitute)
+
+
+substituteName : Substitute -> String
+substituteName (Substitute timesAsMuch { name }) =
+    if timesAsMuch == 1 then
+        name
+
+    else
+        name ++ " (" ++ String.fromFloat timesAsMuch ++ "×)"
 
 
 {-| Whether it is that exercise, or leads to it through its skills and substitutes.

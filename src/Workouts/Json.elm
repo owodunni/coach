@@ -255,7 +255,7 @@ setDecoder exercises =
         (Decode.field "load" (Decode.nullable loadDecoder))
         (Decode.map2 (\first others -> ( first, List.filter ((/=) first) others |> Distinct.byId ))
             (Decode.field "exercise" option)
-            (fieldOr [] "otherOptions" (Decode.list option))
+            (Exercises.Json.fieldOr [] "otherOptions" (Decode.list option))
         )
         (Decode.field "note" (Decode.nullable Decode.string))
 
@@ -317,15 +317,7 @@ amount =
 
 amounts : Decoder Amounts
 amounts =
-    amount |> Decode.andThen (\men -> Decode.map (Amounts men) (fieldOr men "women" (from1To 10000)))
-
-
-{-| Fails when the field is there but wrong, unlike `Decode.maybe`.
--}
-fieldOr : a -> String -> Decoder a -> Decoder a
-fieldOr missing field decoderOfField =
-    Decode.maybe (Decode.field field Decode.value)
-        |> Decode.andThen (Maybe.map (\_ -> Decode.field field decoderOfField) >> Maybe.withDefault (Decode.succeed missing))
+    amount |> Decode.andThen (\men -> Decode.map (Amounts men) (Exercises.Json.fieldOr men "women" (from1To 10000)))
 
 
 roundCount : Decoder Int

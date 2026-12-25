@@ -224,7 +224,7 @@ theExercise =
         inWords
         |> Article.withPicture (WaysToFit Exercises.toesToBar)
     , Article.about Glossary.substitute
-        (madeWith Substitute |> with (one Glossary.exercise))
+        (madeWith Substitute |> with (called "How many times as much of it to do") |> with (one Glossary.exercise))
         |> Article.withPicture (WaysToFit Exercises.toesToBar)
     , Article.idea Glossary.level
     ]

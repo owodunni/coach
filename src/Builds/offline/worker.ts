@@ -22,11 +22,9 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(deleteOlderBuilds());
 });
 
-self.addEventListener("message", (event) => {
-  // From `offline.ts`.
-  if (event.data === "restart") {
-    event.waitUntil(self.skipWaiting());
-  }
+/** `offline.ts` asks for it when the person restarts. */
+self.addEventListener("message", () => {
+  void self.skipWaiting();
 });
 
 self.addEventListener("fetch", (event) => {

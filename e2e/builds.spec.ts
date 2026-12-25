@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { testAccessibility } from "./accessibility.ts";
+import { startWorkout } from "./actions.ts";
 
 const release = "https://coach.jardoole.xyz";
 const newestApk =
@@ -129,6 +130,30 @@ function calls(page: Page): Promise<string[]> {
   return page.evaluate(() => (window as unknown as { calls: string[] }).calls);
 }
 
+async function serveRelease(page: Page, nativeApiVersion = 1): Promise<void> {
+  await serve(page, `${release}/build.json`, {
+    builtAt: 200,
+    nativeApiVersion,
+  });
+  await serve(page, `${release}/bundle.signed`, bundle);
+}
+
+async function expectRestartWithUpdate(page: Page): Promise<void> {
+  // Not `poll`, which gives up when the app reloads while it asks.
+  await expect(async () => {
+    const updates = (await calls(page)).filter((call) =>
+      /^(install|show|confirm)/.test(call),
+    );
+    // The stand-in for Rust forgets the update, so a release is installed again.
+    expect(updates.slice(0, 4)).toEqual([
+      "confirm_started",
+      installed,
+      "show_installed",
+      "confirm_started",
+    ]);
+  }).toPass({ timeout: 5000 });
+}
+
 test.beforeEach(async ({ page }) => {
   await page.route("https://*.jardoole.xyz/**", (route) => route.abort());
   await page.route("https://api.github.com/**", (route) => route.abort());
@@ -136,57 +161,34 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("installs a newer release, and restarts when asked", async ({ page }) => {
-  await serve(page, `${release}/build.json`, {
-    builtAt: 200,
-    nativeApiVersion: 1,
-  });
-  await serve(page, `${release}/bundle.signed`, bundle);
+  await serveRelease(page);
   await openInApp(page);
-  await expect
-    .poll(() => calls(page))
-    .toEqual(expect.arrayContaining(["confirm_started", installed]));
+  const restart = page.getByRole("button", { name: "Restart now" });
+  await restart.waitFor();
   expect(await calls(page)).not.toContain("show_installed");
-
-  await page.getByRole("button", { name: "Restart now" }).click();
-  await expect(async () => {
-    const restart = (await calls(page)).filter((call) =>
-      /^(show|confirm)/.test(call),
-    );
-    expect(restart).toEqual([
-      "confirm_started",
-      "show_installed",
-      "confirm_started",
-    ]);
-  }).toPass({ timeout: 5000 });
+  await restart.click();
+  await expectRestartWithUpdate(page);
 });
 
 test("does not offer to restart while a clock runs", async ({ page }) => {
-  await serve(page, `${release}/build.json`, {
-    builtAt: 200,
-    nativeApiVersion: 1,
-  });
-  await serve(page, `${release}/bundle.signed`, bundle);
+  await serveRelease(page);
   await openInApp(page);
-  const offer = page.getByRole("button", { name: "Restart now" });
-  await expect(offer).toBeVisible();
+  const restart = page.getByRole("button", { name: "Restart now" });
+  await restart.waitFor();
   await page.getByRole("link", { name: "Start workout" }).click();
-  await page.getByRole("button", { name: "Start workout" }).click();
+  await startWorkout(page);
   await expect(page.getByRole("timer")).toBeVisible();
   await page.goBack();
   await expect(
     page.getByRole("button", { name: "Start workout" }),
   ).toBeVisible();
-  await expect(offer).toBeHidden();
+  await expect(restart).toBeHidden();
 });
 
 test("keeps the build it has when the newest needs a newer APK", async ({
   page,
 }) => {
-  await serve(page, `${release}/build.json`, {
-    builtAt: 200,
-    nativeApiVersion: 2,
-  });
-  await serve(page, `${release}/bundle.signed`, bundle);
+  await serveRelease(page, 2);
   await serve(page, newestApk, { body: "nativeChangedAt: 200" });
   await openInApp(page);
   await expect(page.getByText("There is a new version of Coach")).toBeVisible();
@@ -218,18 +220,7 @@ test("offers the APK of a preview its newer builds", async ({ page }) => {
   expect(await calls(page)).not.toContain(installed);
 
   await page.getByRole("button", { name: "Update now" }).click();
-  // Not `poll`, which gives up when the app reloads while it asks.
-  await expect(async () => {
-    const updates = (await calls(page)).filter((call) =>
-      /^(install|show|confirm)/.test(call),
-    );
-    expect(updates).toEqual([
-      "confirm_started",
-      installed,
-      "show_installed",
-      "confirm_started",
-    ]);
-  }).toPass({ timeout: 5000 });
+  await expectRestartWithUpdate(page);
 });
 
 test("offers the APK of a preview a new one when the native code changed", async ({

@@ -37,17 +37,10 @@ VARIABLE pages
 \* The tabs where the person accepted to restart, until they reload.
 VARIABLE restarting
 
-vars ==
-  << released,
-     active,
-     waiting,
-     installing,
-     downloaded,
-     names,
-     caches,
-     pages,
-     restarting
-  >>
+workers ==
+  << released, active, waiting, installing, downloaded, names, caches >>
+tabs == << pages, restarting >>
+vars == << workers, tabs >>
 
 None == 0
 Builds == 1 .. Newest
@@ -80,8 +73,7 @@ Release ==
         downloaded,
         names,
         caches,
-        pages,
-        restarting
+        tabs
      >>
 
 \* The browser looks for another worker when the app is opened.
@@ -91,36 +83,20 @@ StartInstall ==
   /\ installing' = released
   /\ names' = names \union { released }
   /\ downloaded' = [file \in Files |-> None]
-  /\ UNCHANGED << released, active, waiting, caches, pages, restarting >>
+  /\ UNCHANGED << released, active, waiting, caches, tabs >>
 
 \* A file comes from whichever build is on the server by now.
 Download(file) ==
   /\ installing /= None
   /\ downloaded[file] = None
   /\ downloaded' = [downloaded EXCEPT ![file] = released]
-  /\ UNCHANGED << released,
-        active,
-        waiting,
-        installing,
-        names,
-        caches,
-        pages,
-        restarting
-     >>
+  /\ UNCHANGED << released, active, waiting, installing, names, caches, tabs >>
 
 \* The network fails, or the browser stops the worker.
 FailInstall ==
   /\ installing /= None
   /\ installing' = None
-  /\ UNCHANGED << released,
-        active,
-        waiting,
-        downloaded,
-        names,
-        caches,
-        pages,
-        restarting
-     >>
+  /\ UNCHANGED << released, active, waiting, downloaded, names, caches, tabs >>
 
 \* The hash of a file is wrong, because it is from another build.
 RefuseFile ==
@@ -138,7 +114,7 @@ FinishInstall ==
        IF installing \in names THEN {downloaded[file]: file \in Files} ELSE {}]
   /\ waiting' = installing
   /\ installing' = None
-  /\ UNCHANGED << released, active, downloaded, names, pages, restarting >>
+  /\ UNCHANGED << released, active, downloaded, names, tabs >>
 
 IsOpen(tab) == pages[tab] /= None
 
@@ -156,10 +132,7 @@ Activate ==
   /\ waiting /= None
   /\ \A tab \in Tabs: ~IsOpen(tab)
   /\ ActivateWaiting
-  /\ UNCHANGED << pages, restarting >>
-
-workers ==
-  << released, active, waiting, installing, downloaded, names, caches >>
+  /\ UNCHANGED tabs
 
 Open(tab) ==
   /\ ~IsOpen(tab)
@@ -167,17 +140,11 @@ Open(tab) ==
   /\ pages' = [pages EXCEPT ![tab] = active]
   /\ UNCHANGED << workers, restarting >>
 
-Close(tab) ==
-  /\ IsOpen(tab)
-  /\ pages' = [pages EXCEPT ![tab] = None]
-  /\ restarting' = restarting \ { tab }
-  /\ UNCHANGED workers
-
-\* The browser itself is closed, with every tab.
-Quit ==
-  /\ \E tab \in Tabs: IsOpen(tab)
-  /\ pages' = [tab \in Tabs |-> None]
-  /\ restarting' = {}
+\* One tab, or the browser with all of them.
+Close(closed) ==
+  /\ \E tab \in closed: IsOpen(tab)
+  /\ pages' = [tab \in Tabs |-> IF tab \in closed THEN None ELSE pages[tab]]
+  /\ restarting' = restarting \ closed
   /\ UNCHANGED workers
 
 \* Another tab may have restarted since this one was told. Nothing waits then.
@@ -203,11 +170,8 @@ Next ==
   \/ FailInstall
   \/ FinishInstall
   \/ Activate
-  \/ Quit
-  \/ \E tab \in Tabs: Open(tab)
-  \/ \E tab \in Tabs: Close(tab)
-  \/ \E tab \in Tabs: AcceptRestart(tab)
-  \/ \E tab \in Tabs: Reload(tab)
+  \/ \E closed \in SUBSET Tabs: Close(closed)
+  \/ \E tab \in Tabs: Open(tab) \/ AcceptRestart(tab) \/ Reload(tab)
 
 \* The app is closed in every tab now and then.
 Spec ==
@@ -218,7 +182,7 @@ Spec ==
   /\ WF_vars(RefuseFile)
   /\ WF_vars(FinishInstall)
   /\ SF_vars(Activate)
-  /\ WF_vars(Quit)
+  /\ WF_vars(Close(Tabs))
 
 ---------------------------------------------------------------------------
 

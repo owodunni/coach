@@ -32,8 +32,7 @@ the second which words to avoid and what we left out.
 - Every word, exercise and piece of equipment that a wiki text mentions becomes a
   link by itself (`Wiki/Links.elm`).
 - The other pages link our words to the wiki too, with `Wiki/LinkedText.elm`: `view`
-  for a sentence, `viewWord` for a label, `viewPill` for one beside a title. Do the same
-  for new text. Leave out what is inside a link or a button, the steps of an exercise
+  for a sentence, `viewWord` for a label. Do the same for new text. Leave out what is inside a link or a button, the steps of an exercise
   ("rest on your forearms"), and a running clock, where a stray tap would take you away from it.
 
 ## Working here
@@ -104,6 +103,7 @@ e2e/                what only a browser can show, one spec per feature;
   the workouts, exercises and wiki links they show. A library may use another library.
 - What two pages share belongs to `Main`, which hands it to both: `Workouts.FilterSheet`
   holds the filter for Today and for the list of workouts, and `Main` draws it over them.
+  Today gets the blocks of its workout from the briefing, with your changes.
 - A page's `update` returns its own `Effect`, not a `Cmd`; `Main` turns it into
   one. This lets tests see what a page asked for. A page without effects returns
   only its model, and one without state is only a view.

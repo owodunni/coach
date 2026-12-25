@@ -1,4 +1,4 @@
-module Workouts.Page exposing (Effect(..), Model, Msg, Place, attemptsOf, inBlock, init, update, viewBriefing, viewSheet)
+module Workouts.Page exposing (Effect(..), Model, Msg, Place, inBlock, init, update, viewBlocks, viewBriefing, viewSheet)
 
 import Dict exposing (Dict)
 import Distinct
@@ -7,11 +7,10 @@ import Html exposing (Html)
 import Html.Attributes as Attr
 import NonEmpty exposing (NonEmpty)
 import Route exposing (Route)
-import Timer.Format as Format
 import UI.Button as Button
 import UI.Choice as Choice
 import UI.Icon as Icon
-import UI.RowList as RowList exposing (AmountLink)
+import UI.RowList exposing (AmountLink)
 import UI.Screen as Screen
 import UI.Sheet as Sheet
 import Wiki.Glossary as Glossary
@@ -19,12 +18,13 @@ import Wiki.LinkedText as LinkedText
 import Wiki.Links exposing (Links)
 import Wiki.Word as Word
 import Workouts.Attempt as Attempt exposing (Attempt, Change, Choices, Rating(..))
-import Workouts.Block as Block exposing (Block, Company(..))
+import Workouts.Block exposing (Block)
 import Workouts.BlockView as BlockView
 import Workouts.Prescription exposing (Row)
 import Workouts.Rounds as Rounds
 import Workouts.Set as Set
-import Workouts.Workout as Workout exposing (Workout)
+import Workouts.Workout exposing (Workout)
+import Workouts.WorkoutView as WorkoutView
 
 
 type alias Model =
@@ -107,16 +107,8 @@ planBlocks exercises workout { picks, changes } =
                     block
             , toPlace = toPlace
             }
-
-        ( first, others ) =
-            workout.blocks
     in
-    ( plan 0 first, List.indexedMap (\index -> plan (index + 1)) others )
-
-
-attemptsOf : List Exercise -> Workout -> Model -> NonEmpty Attempt
-attemptsOf exercises workout =
-    planBlocks exercises workout >> NonEmpty.map .attempt
+    NonEmpty.indexedMap plan workout.blocks
 
 
 inBlock : List Exercise -> Int -> Workout -> Model -> Maybe { place : String, choices : List (Choices Msg), toRoute : Exercise -> Route }
@@ -174,54 +166,19 @@ viewBriefing links exercises workout model =
         , Button.primary { label = "Start workout", onPress = StartPressed workout (NonEmpty.map .attempt planned) }
         ]
         (Screen.titleBesideAction workout.name)
-        [ viewTimeAndNeeds links workout
-        , Html.div [ Attr.class "flex flex-col gap-5" ] (NonEmpty.toList planned |> List.map (viewBlock links workout))
+        [ Html.p [ Attr.class "-mt-3 text-center text-ink-soft" ] (WorkoutView.viewTimeAndNeeds links workout)
+        , Screen.card
+            [ viewBlocks links { heading = Html.h2, explanation = \block -> [ BlockView.viewExplanation links block ] } exercises workout model ]
         ]
 
 
-viewTimeAndNeeds : Links Route -> Workout -> Html msg
-viewTimeAndNeeds links workout =
-    let
-        equipment : List (Html msg)
-        equipment =
-            case Block.equipmentNames (Workout.sets workout) of
-                [] ->
-                    []
-
-                needed ->
-                    [ needed |> String.join ", " |> LinkedText.viewWord links (Word.definition Glossary.equipment) ]
-
-        company : List (Html msg)
-        company =
-            case Workout.company workout of
-                Solo ->
-                    []
-
-                WithPartner ->
-                    [ LinkedText.viewWord links (Word.definition Glossary.company) (Block.companyName WithPartner) ]
-    in
-    Html.p [ Attr.class "-mt-3 text-center text-detail text-ink-soft" ]
-        (Html.text (Workout.timeNeeded workout) :: equipment ++ company |> List.intersperse (Html.text " · "))
-
-
-{-| A block that is all of the workout often has the same name.
+{-| Today shows them too, with your changes and a way to undo them.
 -}
-viewBlock : Links Route -> Workout -> Planned -> Html Msg
-viewBlock links workout ({ attempt } as planned) =
-    let
-        block : Block
-        block =
-            attempt.block
-
-        rounds : Html Msg
-        rounds =
-            Rounds.viewWith (toRows planned) RowList.amountLinks (Attempt.overview attempt)
-    in
-    if block.name == workout.name then
-        BlockView.view links rounds block
-
-    else
-        BlockView.viewNamed links rounds block
+viewBlocks : Links Route -> { heading : BlockView.Heading Msg, explanation : Block -> List (Html Msg) } -> List Exercise -> Workout -> Model -> Html Msg
+viewBlocks links look exercises workout model =
+    planBlocks exercises workout model
+        |> NonEmpty.map (\planned -> { block = planned.attempt.block, rounds = Rounds.view (toRows planned) (Attempt.overview planned.attempt) })
+        |> WorkoutView.viewBlocks links look workout
 
 
 toRows : Planned -> Row -> List (AmountLink Msg)
@@ -368,7 +325,7 @@ viewChoicesOfBlock links exercises ({ attempt } as planned) =
     Html.section [ Attr.class "flex flex-col gap-3" ]
         (Html.div [ Attr.class "flex items-baseline justify-between gap-2" ]
             [ Html.h3 [ Attr.class "text-subsection" ]
-                [ Html.text (Block.kindName attempt.block.kind ++ " · " ++ Format.describe attempt.block.prescription.format) ]
+                [ Html.text attempt.block.name ]
             , viewRating links (Attempt.rating attempt)
             ]
             :: viewChoices exercises planned

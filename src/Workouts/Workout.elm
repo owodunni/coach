@@ -1,4 +1,4 @@
-module Workouts.Workout exposing (Workout, arrange, company, countName, describe, describeWithNeeds, equipment, exercises, insert, sets, timeNeeded, totalSeconds, uses)
+module Workouts.Workout exposing (Workout, arrange, company, countName, describeWithNeeds, equipment, exercises, insert, sets, timeNeeded, totalSeconds, uses)
 
 import Distinct
 import Exercises.Equipment exposing (Equipment)
@@ -116,8 +116,8 @@ company { blocks } =
 
 
 timeNeeded : Workout -> String
-timeNeeded workout =
-    String.fromInt (ceiling (toFloat (totalSeconds workout) / 60)) ++ " min"
+timeNeeded =
+    totalSeconds >> Format.timeNeeded
 
 
 describe : Workout -> String

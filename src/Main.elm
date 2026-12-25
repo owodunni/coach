@@ -1167,10 +1167,10 @@ viewScreen model =
                             { workouts = workoutsForToday model
                             , history = Maybe.withDefault History.none model.history
                             , findWorkout = \id -> Collection.findWorkout id model.collection
-                            , attempts = \workout -> Briefing.attemptsOf model.collection.exercises workout model.briefing
+                            , viewBlocks = \workout -> Briefing.viewBlocks model.links { heading = Html.h3, explanation = \_ -> [] } model.collection.exercises workout model.briefing |> Html.map BriefingMsg
+                            , toMsg = TodayMsg
                             }
                             model.today
-                            |> Html.map TodayMsg
                     )
                 |> Maybe.withDefault (Html.text "")
 

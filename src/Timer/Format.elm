@@ -1,4 +1,4 @@
-module Timer.Format exposing (Format(..), athleteEndsRounds, clockTime, describe, explain, fixedRoundCount, highestRoundCount, name, tabata, totalSeconds, withAtLeast)
+module Timer.Format exposing (Format(..), athleteEndsRounds, clockTime, describe, describeRounds, explain, fixedRoundCount, highestRoundCount, name, tabata, timeNeeded, totalSeconds, withAtLeast)
 
 {-| Every number is at least 1.
 -}
@@ -102,29 +102,57 @@ totalSeconds format =
             rounds * (workSeconds + restSeconds) - restSeconds
 
 
+{-| In whole minutes, for the seconds of one format or of several together.
+-}
+timeNeeded : Int -> String
+timeNeeded seconds =
+    String.fromInt (ceiling (toFloat seconds / 60)) ++ " min"
+
+
 describe : Format -> String
 describe format =
     case format of
-        ForTime { rounds, capSeconds } ->
-            (if rounds == 1 then
-                "For time"
-
-             else
-                String.fromInt rounds ++ " rounds for time"
-            )
-                ++ ", "
-                ++ clockTime capSeconds
-                ++ " cap"
+        ForTime { capSeconds } ->
+            describeRounds format ++ ", " ++ clockTime capSeconds ++ " cap"
 
         Amrap { seconds } ->
-            "AMRAP " ++ clockTime seconds
+            describeRounds format ++ " " ++ clockTime seconds
 
-        RoundsWithRest { rounds, restSeconds, capSeconds } ->
-            String.fromInt rounds ++ " rounds, " ++ clockTime restSeconds ++ " rest, " ++ clockTime capSeconds ++ " cap"
+        RoundsWithRest { capSeconds } ->
+            describeRounds format ++ ", " ++ clockTime capSeconds ++ " cap"
 
         Emom { rounds, everySeconds } ->
             if everySeconds == 60 then
-                "EMOM " ++ clockTime (rounds * 60)
+                describeRounds format ++ " " ++ clockTime (rounds * 60)
+
+            else
+                describeRounds format
+
+        Intervals _ ->
+            describeRounds format
+
+
+{-| For beside the time needed, which it leaves out.
+-}
+describeRounds : Format -> String
+describeRounds format =
+    case format of
+        ForTime { rounds } ->
+            if rounds == 1 then
+                "For time"
+
+            else
+                String.fromInt rounds ++ " rounds for time"
+
+        Amrap _ ->
+            "AMRAP"
+
+        RoundsWithRest { rounds, restSeconds } ->
+            String.fromInt rounds ++ " rounds, " ++ clockTime restSeconds ++ " rest"
+
+        Emom { rounds, everySeconds } ->
+            if everySeconds == 60 then
+                "EMOM"
 
             else
                 "Every " ++ clockTime everySeconds ++ " × " ++ String.fromInt rounds
@@ -136,14 +164,14 @@ describe format =
 explain : Format -> String
 explain format =
     case format of
-        ForTime _ ->
-            "Finish all the work as fast as you can. The clock stops at the cap."
+        ForTime { capSeconds } ->
+            "Finish all the work as fast as you can. The clock stops at the cap of " ++ clockTime capSeconds ++ "."
 
         Amrap _ ->
             "Do as many rounds as you can before the time is up."
 
-        RoundsWithRest _ ->
-            "Do each round at your own pace. Say when it is done, and the clock counts your rest."
+        RoundsWithRest { capSeconds } ->
+            "Do each round at your own pace. Say when it is done, and the clock counts your rest. It stops at the cap of " ++ clockTime capSeconds ++ "."
 
         Emom { everySeconds } ->
             if everySeconds == 60 then

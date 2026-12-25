@@ -93,7 +93,8 @@
   }
 
   [data-screen="first"] {
-    --text-title: 2.125rem;
+    /* Fits "Workout of the day" on one line of the narrowest iPhone. */
+    --text-title: min(2.125rem, 9.5vw);
     --text-title--line-height: calc(2.5625 / 2.125);
     --text-title--font-weight: 700;
 
@@ -111,6 +112,33 @@
       background: linear-gradient(var(--color-surface) 40%, transparent);
       content: "";
       pointer-events: none;
+    }
+
+    /* The large title shrinks into the bar while the screen scrolls. Older versions of Safari
+       let it scroll away. */
+    @supports (animation-timeline: scroll()) {
+      .screen-title {
+        /* How far the middle of the title starts below that of the icons. */
+        --title-way: calc(1.875rem + 0.603em);
+
+        position: sticky;
+        top: calc(-1 * var(--title-way));
+        container-type: inline-size;
+        background: linear-gradient(
+          var(--title-fill) calc(100% - 0.75rem),
+          transparent
+        );
+
+        > * {
+          animation: title-shrinks linear both;
+          animation-timeline: scroll(nearest);
+          animation-range: 0 var(--title-way);
+        }
+      }
+
+      .toolbar::before {
+        content: none;
+      }
     }
   }
 
@@ -181,6 +209,12 @@
 @keyframes sheet-comes-up {
   from {
     transform: translateY(100%);
+  }
+}
+
+@keyframes title-shrinks {
+  to {
+    transform: translateX(calc(50cqi - 50%)) scale(0.5);
   }
 }
 

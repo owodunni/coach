@@ -181,16 +181,16 @@ On an iPhone or an iPad, in Safari or in the web view of another app, `index.htm
 - **The same file** has rules for what is built differently, and not only painted
   differently. Each hangs on a class from the end of `src/style.css`:
 
-  | Class                      | On iOS                                                                         |
-  | -------------------------- | ------------------------------------------------------------------------------ |
-  | `toolbar`, `toolbar-group` | the icons beside the title float in glass                                      |
-  | `screen-title`             | large on the first screen of a tab, where it scrolls away, small on the others |
-  | `screen-actions`           | the wide button floats above the tabs                                          |
-  | `tab-bar`, `tab`           | a pill of glass, which the screen scrolls behind                               |
-  | `tab-label`                | the name below the icon, hidden elsewhere                                      |
-  | `segments`                 | a segmented control, for a few short choices                                   |
-  | `separated-rows`           | lines that start in from the edge                                              |
-  | `search-field`             | a magnifier inside it                                                          |
+  | Class                      | On iOS                                                                                               |
+  | -------------------------- | ---------------------------------------------------------------------------------------------------- |
+  | `toolbar`, `toolbar-group` | the icons beside the title float in glass                                                            |
+  | `screen-title`             | large on the first screen of a tab, where it shrinks into the bar as you scroll, small on the others |
+  | `screen-actions`           | the wide button floats above the tabs                                                                |
+  | `tab-bar`, `tab`           | a pill of glass, which the screen scrolls behind                                                     |
+  | `tab-label`                | the name below the icon, hidden elsewhere                                                            |
+  | `segments`                 | a segmented control, for a few short choices                                                         |
+  | `separated-rows`           | lines that start in from the edge                                                                    |
+  | `search-field`             | a magnifier inside it                                                                                |
 
   `data-screen`, from `Main`, tells the `first` screen of a tab from those `opened` from
   there. `clear-of-bar` keeps the end of a screen above the tabs.

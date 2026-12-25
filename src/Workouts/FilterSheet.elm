@@ -33,7 +33,7 @@ type Msg
     = Opened
     | Closed
     | Cleared
-    | TimeChosen TimeLimit
+    | TimeToggled TimeLimit
     | EquipmentChosen (List Equipment) Bool
     | FavouriteToggled Equipment
     | GroupToggled Group
@@ -67,8 +67,8 @@ update msg model =
         Cleared ->
             save { model | filter = Nothing }
 
-        TimeChosen time ->
-            choose (\filter -> { filter | time = time }) model
+        TimeToggled time ->
+            choose (Filter.toggleTime time) model
 
         EquipmentChosen items isChosen ->
             choose (Filter.setEquipment (List.map .id items) isChosen) model
@@ -166,7 +166,7 @@ viewChoices links equipment filter model =
         { title = LinkedText.viewWord links (Word.definition Glossary.filter) "Time you have"
         , options =
             [ Minutes 10, Minutes 20, Minutes 30, MinutesOrMore 45 ]
-                |> List.map (viewTime (\time -> isChosen (.time >> (==) time)))
+                |> List.map (\time -> { label = Filter.timeName time, chosen = isChosen (.time >> (==) (Just time)), onPress = TimeToggled time })
         }
     , Choice.viewTitled (LinkedText.viewWord links (Word.definition Glossary.equipment) "Equipment you have")
         (Html.div [ Attr.class "flex flex-col gap-2" ]
@@ -181,23 +181,6 @@ viewChoices links equipment filter model =
                 |> List.map (\company -> { label = Block.companyName company, chosen = isChosen (.company >> (==) company), onPress = CompanyChosen company })
         }
     ]
-
-
-{-| Pressing the chosen one again takes it back.
--}
-viewTime : (TimeLimit -> Bool) -> TimeLimit -> { label : String, chosen : Bool, onPress : Msg }
-viewTime isChosen time =
-    { label = Filter.timeName time
-    , chosen = isChosen time
-    , onPress =
-        TimeChosen
-            (if isChosen time then
-                AnyTime
-
-             else
-                time
-            )
-    }
 
 
 viewGroup : List Equipment -> (Equipment -> Bool) -> Model -> Group -> Html Msg

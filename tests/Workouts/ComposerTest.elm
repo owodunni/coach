@@ -20,21 +20,17 @@ import Workouts.Workout exposing (Workout)
 suite : Test
 suite =
     Test.describe "Workouts.Composer"
-        [ Test.fuzz3 Fuzz.int filter Fuzzers.blocks "composes only workouts that fit, and one for every main block unless it can be too short" <|
+        [ Test.fuzz3 Fuzz.int filter Fuzzers.blocks "composes only workouts that fit, and one for every main block that fits by itself" <|
             \number chosen blocks ->
                 Composer.compose number chosen (libraryWith blocks)
                     |> Expect.all
                         [ List.filter (Filter.matches chosen >> not) >> Expect.equal []
-                        , if chosen.time == MinutesOrMore 45 then
-                            always Expect.pass
-
-                          else
-                            List.length
-                                >> Expect.atLeast
-                                    (blocks
-                                        |> List.filter (\block -> Block.isMain block && block.company == chosen.company && Filter.fitsBlock chosen block)
-                                        |> List.length
-                                    )
+                        , List.length
+                            >> Expect.atLeast
+                                (blocks
+                                    |> List.filter (\block -> Block.isMain block && Filter.matches chosen { id = "", name = "", blocks = ( block, [] ) })
+                                    |> List.length
+                                )
                         ]
         , Test.fuzz3 Fuzz.int filter Fuzzers.blocks "uses only pairings, apart from the warm-up, and no block twice" <|
             \number chosen blocks ->
@@ -44,7 +40,7 @@ suite =
                     |> Expect.equal []
         , Test.test "builds up to strength, and has the metcon last" <|
             \() ->
-                Composer.compose 0 { time = AnyTime, equipment = List.map .id Equipment.all, company = Solo } (libraryWith Library.blocks)
+                Composer.compose 0 { time = Nothing, equipment = List.map .id Equipment.all, company = Solo } (libraryWith Library.blocks)
                     |> List.filter (\{ name } -> name == "Heavy deadlifts and Burpee engine")
                     |> List.head
                     |> Maybe.map (.blocks >> NonEmpty.toList >> List.map (.kind >> Block.kindName))
@@ -101,7 +97,7 @@ practiceFor exercise pairings =
 
 composedFrom : List Block -> List String -> Int -> List (List String)
 composedFrom blocks equipment day =
-    Composer.compose day { time = AnyTime, equipment = equipment, company = Solo } (libraryWith blocks)
+    Composer.compose day { time = Nothing, equipment = equipment, company = Solo } (libraryWith blocks)
         |> List.map (.blocks >> NonEmpty.toList >> List.map .name)
 
 
@@ -130,6 +126,6 @@ hasTwice blocks =
 filter : Fuzzer Filter
 filter =
     Fuzz.map3 Filter
-        (Fuzz.oneOfValues [ AnyTime, Minutes 10, Minutes 30, Minutes 60, MinutesOrMore 45 ])
+        (Fuzz.maybe (Fuzz.oneOfValues [ Minutes 10, Minutes 30, Minutes 60, MinutesOrMore 45 ]))
         (Fuzz.oneOfValues [ [], List.map .id Equipment.all ])
         (Fuzz.oneOfValues [ Solo, WithPartner ])

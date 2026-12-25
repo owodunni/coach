@@ -10,8 +10,8 @@ import Workouts.WithSubstitutes as WithSubstitutes
 import Workouts.Workout as Workout exposing (Workout)
 
 
-{-| One workout for every main block that fits, unless it is too short for the time you have. The number, such as the day, changes what comes
-with it, and which substitutes a metcon has.
+{-| One workout for every main block that fits, unless it stays too short. The number, such as
+the day, changes what comes with it, and which substitutes a metcon has.
 -}
 compose : Int -> Filter -> { library | exercises : List Exercise, blocks : List Block } -> List Workout
 compose number filter library =

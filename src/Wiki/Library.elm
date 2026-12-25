@@ -470,23 +470,23 @@ strengthOrMetcon =
         |> endOneOf
 
 
-timeLimit : Parts TimeLimit
+timeLimit : Parts (Maybe TimeLimit)
 timeLimit =
     oneOf
         (\anyTime minutes minutesOrMore value ->
             case value of
-                AnyTime ->
+                Nothing ->
                     anyTime
 
-                Minutes _ ->
+                Just (Minutes _) ->
                     minutes
 
-                MinutesOrMore _ ->
+                Just (MinutesOrMore _) ->
                     minutesOrMore
         )
         |> or (called "As much time as it takes, until you choose")
-        |> or (called "The most minutes you have")
-        |> or (called "That many minutes or more")
+        |> or (called "The minutes you have")
+        |> or (called "The minutes you have, or more")
         |> endOneOf
 
 

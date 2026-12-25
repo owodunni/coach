@@ -22,9 +22,9 @@ suite =
     Test.describe "Workouts.FilterSheet"
         [ Test.fuzz2 (Fuzz.oneOfValues [ Minutes 10, Minutes 30, MinutesOrMore 45 ]) (Fuzz.oneOfValues Equipment.all) "what you choose ends up in the filter" <|
             \time item ->
-                after [ TimeChosen time, EquipmentChosen [ item ] True, CompanyChosen WithPartner ]
+                after [ TimeToggled time, EquipmentChosen [ item ] True, CompanyChosen WithPartner ]
                     |> .filter
-                    |> Expect.equal (Just { time = time, equipment = [ item.id ], company = WithPartner })
+                    |> Expect.equal (Just { time = Just time, equipment = [ item.id ], company = WithPartner })
         , Test.test "choosing what is already so sets the filter, and clearing it does not" <|
             \() ->
                 ( (after [ CompanyChosen Solo ]).filter, (after [ CompanyChosen Solo, Cleared ]).filter )
@@ -66,7 +66,7 @@ suite =
                     ()
         , Test.test "every choice is saved, but not what is unfolded" <|
             \() ->
-                [ TimeChosen (MinutesOrMore 45), EquipmentChosen [ Equipment.barbell ] True, FavouriteToggled Equipment.barbell, Cleared, GroupToggled Machines ]
+                [ TimeToggled (MinutesOrMore 45), EquipmentChosen [ Equipment.barbell ] True, FavouriteToggled Equipment.barbell, Cleared, GroupToggled Machines ]
                     |> List.map (\msg -> FilterSheet.update msg (FilterSheet.init Nothing) |> Tuple.second |> (/=) NoEffect)
                     |> Expect.equal [ True, True, True, True, False ]
         ]

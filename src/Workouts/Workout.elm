@@ -115,8 +115,6 @@ company { blocks } =
         Solo
 
 
-{-| In whole minutes, rounded up.
--}
 timeNeeded : Workout -> String
 timeNeeded workout =
     String.fromInt (ceiling (toFloat (totalSeconds workout) / 60)) ++ " min"

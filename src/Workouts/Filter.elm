@@ -1,4 +1,4 @@
-module Workouts.Filter exposing (Filter, TimeLimit(..), choiceCount, describe, fitsBlock, hasTimeFor, init, matches, nothingFits, setEquipment, timeName)
+module Workouts.Filter exposing (Filter, TimeLimit(..), choiceCount, describe, fitsBlock, hasTimeFor, init, matches, nothingFits, setEquipment, timeName, toggleTime)
 
 import Exercises.Equipment exposing (Equipment)
 import NonEmpty
@@ -12,23 +12,32 @@ import Workouts.Workout as Workout exposing (Workout)
 {-| The equipment is what you have, by its id, so that you still have it when its name changes.
 -}
 type alias Filter =
-    { time : TimeLimit
+    { time : Maybe TimeLimit
     , equipment : List String
     , company : Company
     }
 
 
-{-| Any time is what a filter has until you say how much. There is no choice for it.
--}
 type TimeLimit
-    = AnyTime
-    | Minutes Int
+    = Minutes Int
     | MinutesOrMore Int
 
 
 init : Filter
 init =
-    { time = AnyTime, equipment = [], company = Solo }
+    { time = Nothing, equipment = [], company = Solo }
+
+
+toggleTime : TimeLimit -> Filter -> Filter
+toggleTime time filter =
+    { filter
+        | time =
+            if filter.time == Just time then
+                Nothing
+
+            else
+                Just time
+    }
 
 
 setEquipment : List String -> Bool -> Filter -> Filter
@@ -73,13 +82,10 @@ hasEquipment filter =
 hasTimeFor : Filter -> List Block -> Bool
 hasTimeFor filter blocks =
     case filter.time of
-        AnyTime ->
-            True
-
-        Minutes minutes ->
+        Just (Minutes minutes) ->
             (blocks |> List.map (.prescription >> .format >> Format.totalSeconds) |> List.sum) <= minutes * 60
 
-        MinutesOrMore _ ->
+        _ ->
             True
 
 
@@ -88,14 +94,11 @@ hasTimeFor filter blocks =
 fillsTime : Filter -> Workout -> Bool
 fillsTime filter workout =
     case filter.time of
-        AnyTime ->
-            True
-
-        Minutes _ ->
-            True
-
-        MinutesOrMore minutes ->
+        Just (MinutesOrMore minutes) ->
             Workout.totalSeconds workout * 2 >= minutes * 60
+
+        _ ->
+            True
 
 
 {-| How many choices differ from what a filter starts out with. Only equipment that is offered counts: you
@@ -114,11 +117,7 @@ chosenEquipment offered { equipment } =
 
 describe : List Equipment -> Filter -> String
 describe offered filter =
-    [ if filter.time == AnyTime then
-        Nothing
-
-      else
-        Just (timeName filter.time)
+    [ filter.time |> Maybe.map timeName
     , Just
         (case chosenEquipment offered filter of
             [] ->
@@ -140,9 +139,6 @@ describe offered filter =
 timeName : TimeLimit -> String
 timeName time =
     case time of
-        AnyTime ->
-            "Any time"
-
         Minutes minutes ->
             String.fromInt minutes ++ " min"
 

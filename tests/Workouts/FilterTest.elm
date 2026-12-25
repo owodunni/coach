@@ -14,7 +14,7 @@ import Workouts.Workout as Workout
 suite : Test
 suite =
     Test.describe "Workouts.Filter"
-        [ Test.fuzz2 Fuzzers.filter Fuzzers.workout "never asks for more time, equipment or company than you have" <|
+        [ Test.fuzz2 Fuzzers.filter Fuzzers.workout "fits the time, equipment and company you have" <|
             \chosen workout ->
                 if Filter.matches chosen workout then
                     Expect.all
@@ -22,13 +22,13 @@ suite =
                         , \() -> Workout.sets workout |> List.filter (Set.canBeDoneWith chosen.equipment >> not) |> Expect.equal []
                         , \() ->
                             case chosen.time of
-                                Minutes minutes ->
+                                Just (Minutes minutes) ->
                                     Workout.totalSeconds workout |> Expect.atMost (minutes * 60)
 
-                                MinutesOrMore minutes ->
+                                Just (MinutesOrMore minutes) ->
                                     Workout.totalSeconds workout |> Expect.atLeast (minutes * 30)
 
-                                AnyTime ->
+                                Nothing ->
                                     Expect.pass
                         ]
                         ()

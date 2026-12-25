@@ -159,7 +159,7 @@ viewZoom links workout =
             100 * (1 - toFloat blockSeconds / toFloat (Workout.totalSeconds workout))
     in
     Html.div []
-        [ viewLevel links "Workout" (minutes (Workout.totalSeconds workout) ++ ", " ++ String.fromInt (List.length blocks) ++ " blocks")
+        [ viewLevel links "Workout" (Workout.timeNeeded workout ++ ", " ++ String.fromInt (List.length blocks) ++ " blocks")
         , blocks |> List.map viewBlockPiece |> viewBar links
         , viewBeam { from = shareBeforeMainBlock, to = 100 }
         , viewLevel links "Block" (Block.kindName kind ++ ", " ++ String.fromInt rounds ++ " rounds")
@@ -255,7 +255,7 @@ viewBlocks links workout =
     Html.div [ Attr.class "flex flex-col gap-2 rounded-card material-outline p-3" ]
         (Html.p [ Attr.class "flex flex-wrap items-baseline justify-between gap-x-2" ]
             [ Html.strong [ Attr.class "text-subsection" ] (LinkedText.view links workout.name)
-            , Html.span [ Attr.class "text-detail" ] [ Html.text (minutes (Workout.totalSeconds workout)) ]
+            , Html.span [ Attr.class "text-detail" ] [ Html.text (Workout.timeNeeded workout) ]
             ]
             :: (NonEmpty.toList workout.blocks |> List.map (viewBlock links))
         )

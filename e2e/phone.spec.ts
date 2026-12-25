@@ -102,5 +102,5 @@ test("asks the phone for the cue of a round that the athlete ends", async ({
   await expect(page.getByText("Last round")).toBeVisible();
   await page.getByRole("button", { name: "Finish" }).click();
   await expect.poll(phone.tones).toEqual([{ hertz: 1320, seconds: 1.5 }]);
-  expect(await phone.shown()).toBeNull();
+  await expect.poll(phone.shown).toBeNull();
 });

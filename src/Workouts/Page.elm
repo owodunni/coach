@@ -174,23 +174,14 @@ viewBriefing links exercises workout model =
         , Button.primary { label = "Start workout", onPress = StartPressed workout (NonEmpty.map .attempt planned) }
         ]
         (Screen.titleBesideAction workout.name)
-        [ viewTotalAndNeeds links workout
+        [ viewTimeAndNeeds links workout
         , Html.div [ Attr.class "flex flex-col gap-5" ] (NonEmpty.toList planned |> List.map (viewBlock links workout))
         ]
 
 
-viewTotalAndNeeds : Links Route -> Workout -> Html msg
-viewTotalAndNeeds links workout =
+viewTimeAndNeeds : Links Route -> Workout -> Html msg
+viewTimeAndNeeds links workout =
     let
-        total : List (Html msg)
-        total =
-            case workout.blocks of
-                ( _, [] ) ->
-                    []
-
-                _ ->
-                    [ Html.text ("Total " ++ Format.clockTime (Workout.totalSeconds workout)) ]
-
         equipment : List (Html msg)
         equipment =
             case Block.equipmentNames (Workout.sets workout) of
@@ -209,12 +200,8 @@ viewTotalAndNeeds links workout =
                 WithPartner ->
                     [ LinkedText.viewWord links (Word.definition Glossary.company) (Block.companyName WithPartner) ]
     in
-    case total ++ equipment ++ company of
-        [] ->
-            Html.text ""
-
-        facts ->
-            Html.p [ Attr.class "-mt-3 text-center text-detail text-ink-soft" ] (List.intersperse (Html.text " · ") facts)
+    Html.p [ Attr.class "-mt-3 text-center text-detail text-ink-soft" ]
+        (Html.text (Workout.timeNeeded workout) :: equipment ++ company |> List.intersperse (Html.text " · "))
 
 
 {-| A block that is all of the workout often has the same name.

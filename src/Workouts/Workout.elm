@@ -1,4 +1,4 @@
-module Workouts.Workout exposing (Workout, arrange, company, countName, describe, describeWithNeeds, equipment, exercises, insert, sets, totalSeconds, uses)
+module Workouts.Workout exposing (Workout, arrange, company, countName, describe, describeWithNeeds, equipment, exercises, insert, sets, timeNeeded, totalSeconds, uses)
 
 import Distinct
 import Exercises.Equipment exposing (Equipment)
@@ -115,16 +115,24 @@ company { blocks } =
         Solo
 
 
+{-| In whole minutes, rounded up.
+-}
+timeNeeded : Workout -> String
+timeNeeded workout =
+    String.fromInt (ceiling (toFloat (totalSeconds workout) / 60)) ++ " min"
+
+
 describe : Workout -> String
 describe workout =
-    case workout.blocks of
+    (case workout.blocks of
         ( only, [] ) ->
             Format.describe only.prescription.format
 
         several ->
-            (NonEmpty.toList several |> List.map (.kind >> Block.kindName) |> String.join ", ")
-                ++ " · "
-                ++ Format.clockTime (totalSeconds workout)
+            NonEmpty.toList several |> List.map (.kind >> Block.kindName) |> String.join ", "
+    )
+        ++ " · "
+        ++ timeNeeded workout
 
 
 describeWithNeeds : Workout -> String

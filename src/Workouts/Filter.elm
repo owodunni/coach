@@ -18,9 +18,12 @@ type alias Filter =
     }
 
 
+{-| Any time is what a filter has until you say how much. There is no choice for it.
+-}
 type TimeLimit
     = AnyTime
     | Minutes Int
+    | MinutesOrMore Int
 
 
 init : Filter
@@ -48,6 +51,7 @@ setEquipment ids isChosen filter =
 matches : Filter -> Workout -> Bool
 matches filter workout =
     hasTimeFor filter (NonEmpty.toList workout.blocks)
+        && fillsTime filter workout
         && (Workout.company workout == filter.company)
         && hasEquipment filter (Workout.sets workout)
 
@@ -75,6 +79,24 @@ hasTimeFor filter blocks =
         Minutes minutes ->
             (blocks |> List.map (.prescription >> .format >> Format.totalSeconds) |> List.sum) <= minutes * 60
 
+        MinutesOrMore _ ->
+            True
+
+
+{-| Half of it is enough, because setting up and resting between blocks take time that no clock counts.
+-}
+fillsTime : Filter -> Workout -> Bool
+fillsTime filter workout =
+    case filter.time of
+        AnyTime ->
+            True
+
+        Minutes _ ->
+            True
+
+        MinutesOrMore minutes ->
+            Workout.totalSeconds workout * 2 >= minutes * 60
+
 
 {-| How many choices differ from what a filter starts out with. Only equipment that is offered counts: you
 cannot see any other.
@@ -92,9 +114,13 @@ chosenEquipment offered { equipment } =
 
 describe : List Equipment -> Filter -> String
 describe offered filter =
-    String.join " · "
-        [ timeName filter.time
-        , case chosenEquipment offered filter of
+    [ if filter.time == AnyTime then
+        Nothing
+
+      else
+        Just (timeName filter.time)
+    , Just
+        (case chosenEquipment offered filter of
             [] ->
                 "No equipment"
 
@@ -104,8 +130,11 @@ describe offered filter =
 
                 else
                     String.fromInt (List.length chosen) ++ " pieces of equipment"
-        , Block.companyName filter.company
-        ]
+        )
+    , Just (Block.companyName filter.company)
+    ]
+        |> List.filterMap identity
+        |> String.join " · "
 
 
 timeName : TimeLimit -> String
@@ -117,7 +146,10 @@ timeName time =
         Minutes minutes ->
             String.fromInt minutes ++ " min"
 
+        MinutesOrMore minutes ->
+            String.fromInt minutes ++ "+ min"
+
 
 nothingFits : String
 nothingFits =
-    "No workout fits. Allow more time or add equipment."
+    "No workout fits. Change the time or add equipment."

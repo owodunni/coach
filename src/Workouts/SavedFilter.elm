@@ -26,11 +26,19 @@ encodeFilter { time, equipment, company } =
     Encode.object
         [ ( "minutes"
           , case time of
-                AnyTime ->
-                    Encode.null
-
                 Minutes minutes ->
                     Encode.int minutes
+
+                _ ->
+                    Encode.null
+          )
+        , ( "minutesOrMore"
+          , case time of
+                MinutesOrMore minutes ->
+                    Encode.int minutes
+
+                _ ->
+                    Encode.null
           )
         , ( "equipment", Encode.list Encode.string equipment )
         , ( "company", Encode.string (Workouts.Json.companyId company) )
@@ -44,9 +52,20 @@ decoder =
         (Decode.field "favourites" (Decode.list Decode.string |> Decode.map Favourites.fromIds))
 
 
+{-| Older versions of the app only know "minutes". They read `MinutesOrMore` as any time.
+-}
+timeDecoder : Decoder TimeLimit
+timeDecoder =
+    Decode.oneOf
+        [ Decode.field "minutes" (Decode.map Minutes Decode.int)
+        , Decode.field "minutesOrMore" (Decode.map MinutesOrMore Decode.int)
+        , Decode.field "minutes" (Decode.null AnyTime)
+        ]
+
+
 filterDecoder : Decoder Filter
 filterDecoder =
     Decode.map3 Filter
-        (Decode.field "minutes" (Decode.nullable Decode.int |> Decode.map (Maybe.map Minutes >> Maybe.withDefault AnyTime)))
+        timeDecoder
         (Decode.field "equipment" (Decode.list Decode.string))
         (Decode.field "company" Workouts.Json.companyDecoder)

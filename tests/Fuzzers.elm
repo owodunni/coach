@@ -147,7 +147,7 @@ workouts =
 filter : Fuzzer Filter
 filter =
     Fuzz.map3 Filter
-        (Fuzz.oneOfValues [ AnyTime, Minutes 10, Minutes 20, Minutes 30 ])
+        (Fuzz.oneOfValues [ AnyTime, Minutes 10, Minutes 20, Minutes 30, MinutesOrMore 45 ])
         (Equipment.all
             |> List.map (\{ id } -> Fuzz.maybe (Fuzz.constant id))
             |> Fuzz.sequence

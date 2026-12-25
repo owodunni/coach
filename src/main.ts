@@ -7,6 +7,7 @@ import { connectStorage, loadSaved } from "./Library/storage.ts";
 import { Elm } from "./Main.elm";
 import { connectLook, lookAtStart } from "./Settings/wear.ts";
 import "./style.css";
+import { behaveLikeIos, isOnIos } from "./UI/ios.ts";
 
 async function start(): Promise<void> {
   const app = Elm.Main.init({
@@ -18,6 +19,9 @@ async function start(): Promise<void> {
   } else {
     connectSound(app.ports);
     keepScreenOn(app.ports);
+  }
+  if (isOnIos) {
+    behaveLikeIos();
   }
   connectLook(app.ports);
   connectStorage(app.ports);

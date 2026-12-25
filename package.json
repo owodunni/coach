@@ -67,6 +67,7 @@
     "eslint": "10.17.0",
     "eslint-plugin-playwright": "2.12.3",
     "fflate": "0.8.4",
+    "framework7-icons": "5.0.5",
     "html-validate": "11.29.0",
     "knip": "6.56.2",
     "miniflare": "5.20261217.1",

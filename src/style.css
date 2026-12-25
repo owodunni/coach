@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "./ios.css";
+@import "./UI/ios-icons.css";
 
 @source "./**/*.elm";
 
@@ -77,6 +79,12 @@
   --palette-yellow-300: #ffd75e;
   --palette-yellow-400: #ffc91f;
   --palette-yellow-500: #f2bd1d;
+  --palette-cool-50: #f2f2f7;
+  --palette-cool-200: #e3e3e9;
+  --palette-cool-700: #636366;
+  --palette-cool-800: #2c2c2e;
+  --palette-cool-900: #1c1c1e;
+  --palette-black: #000000;
   --palette-red-500: #bd4038;
   --palette-red-600: #b3322a;
 
@@ -149,6 +157,7 @@
   --radius-sample: 1.125rem;
   --radius-swatch: 0.8125rem;
   --radius-stepper: calc(infinity * 1px);
+  --radius-notice: 0;
   --radius-tab: calc(infinity * 1px);
   --radius-number: calc(infinity * 1px);
   --radius-badge: 0.5rem;
@@ -200,6 +209,9 @@
   --text-count: 0.75rem;
   --text-count--line-height: 1;
   --text-count--font-weight: 700;
+  --text-tab: 0.6875rem;
+  --text-tab--line-height: 1.2;
+  --text-tab--font-weight: 600;
   --text-drawing: 0.75rem;
   --text-drawing--line-height: 1.25;
   --text-drawing--font-weight: 600;
@@ -316,6 +328,10 @@
     --bar-backdrop: none;
 
     --sheet-fill: var(--color-raised);
+    --sheet-entrance: none;
+
+    --notice-fill: none;
+    --notice-backdrop: none;
 
     --control-fill: var(--color-control);
     --control-border: none;
@@ -323,7 +339,9 @@
     --control-backdrop: none;
 
     --chosen-fill: var(--color-accent);
+    --chosen-ink: var(--color-on-accent);
     --chosen-border: none;
+    --chosen-shadow: var(--control-shadow);
     --chosen-ring: inset 0 0 0 2px var(--color-accent);
 
     --primary-fill: var(--color-accent);
@@ -367,6 +385,13 @@
 @utility material-sheet {
   padding-bottom: calc(1rem + env(safe-area-inset-bottom));
   background: var(--sheet-fill);
+  animation: var(--sheet-entrance);
+}
+
+/* A notice above the tabs. */
+@utility material-notice {
+  background: var(--notice-fill);
+  backdrop-filter: var(--notice-backdrop);
 }
 
 /* Snaps only once a quarter of the way has been scrolled. Until then it snaps back, however fast the
@@ -399,8 +424,8 @@
 @utility material-chosen {
   border: var(--chosen-border);
   background: var(--chosen-fill);
-  color: var(--color-on-accent);
-  box-shadow: var(--control-shadow);
+  color: var(--chosen-ink);
+  box-shadow: var(--chosen-shadow);
   backdrop-filter: var(--control-backdrop);
 }
 
@@ -496,6 +521,66 @@
   color: var(--color-accent);
   font-weight: var(--font-weight-strong);
   text-decoration: var(--link-action-line);
+}
+
+/* What a platform may build differently, and not only paint differently: ios.css does. */
+
+/* The icons beside the title. Takes no room, so that the title is on the same line. */
+@utility toolbar {
+  position: relative;
+  z-index: 10;
+  height: 0;
+}
+
+@utility toolbar-group {
+  position: absolute;
+  top: 0.25rem;
+  display: flex;
+}
+
+/* Leaves room on both sides for the toolbar. */
+@utility screen-title {
+  justify-content: center;
+  padding-inline: 2.25rem;
+  text-align: center;
+}
+
+/* Stays at the bottom, and the screen scrolls behind it. */
+@utility screen-actions {
+  position: sticky;
+  bottom: 0;
+  margin-inline: -1rem;
+  padding: 0.75rem 1rem;
+  background: var(--color-surface);
+}
+
+@utility tab-bar {
+  display: flex;
+}
+
+@utility tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.375rem 1.25rem;
+}
+
+@utility tab-label {
+  display: none;
+}
+
+/* A few short choices, which fit on one line. */
+@utility segments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Any choices, on as many lines as they need. */
+@utility chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 /* Behind the icon of the tab you are on. */

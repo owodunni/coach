@@ -83,6 +83,7 @@ src/
                     commits are running
   UI/               controls that know nothing about any feature
   style.css         the design system
+  ios.css           what an iPhone and an iPad change in it, with UI/ios.ts and UI/ios-icons.css
 src-tauri/src/      the Android shell; builds.rs picks the web app to run
 src-tauri/gen/android/  its Kotlin: ClockService.kt keeps the clock going in the background
 server/             the Worker with the library, and the migrations of its database

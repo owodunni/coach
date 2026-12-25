@@ -25,7 +25,24 @@ viewUntitled { label, options } =
 
 viewOptions : List (Html.Attribute msg) -> List { label : String, chosen : Bool, onPress : msg } -> Html msg
 viewOptions attributes options =
-    Html.div (Attr.class "flex flex-wrap gap-2" :: attributes) (List.map viewOption options)
+    Html.div
+        (Attr.class
+            (if fitsOneLine (List.map .label options) then
+                "segments"
+
+             else
+                "chips"
+            )
+            :: attributes
+        )
+        (List.map viewOption options)
+
+
+{-| On the narrowest phone, with every option as wide as the longest.
+-}
+fitsOneLine : List String -> Bool
+fitsOneLine labels =
+    List.length labels * (labels |> List.map String.length |> List.maximum |> Maybe.withDefault 0) <= 36
 
 
 viewOption : { label : String, chosen : Bool, onPress : msg } -> Html msg

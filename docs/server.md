@@ -63,6 +63,15 @@ testing. Every pull request gets a link that opens its preview in any Coach,
 until you leave it. The settings say which preview is running, link to its pull request,
 and list the ones you opened before, to switch between them.
 
+### In a browser
+
+The web app keeps itself too, to start without a network. A service worker
+(`src/Builds/offline/worker.ts`) downloads every file of a build, checks each against the
+hash that `server/deploy/offline-worker.ts` wrote into it, and starts the app from them. It
+looks for a newer build at every start, and shows it once Coach was closed in every tab:
+reloading is not enough. [Offline.tla](../src/Builds/offline/Offline.tla) models this. The
+Android app never uses it.
+
 ### Signing keys
 
 Main signs with one key and previews with another, because a branch can read the

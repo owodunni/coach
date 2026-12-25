@@ -72,11 +72,13 @@ src/
     <Concept>.elm   its rules, free of Html, Cmd and JSON
     Library.elm     the workouts, exercises or wiki articles the app comes with
   Library/          the Library tab: lists and searches the exercises and words
-  Clock/Sound.elm   a port, played by Clock/sound.ts in a browser
+  Clock/Sound.elm   a port, played by Clock/sound.ts in a browser, where
+                    screen.ts keeps the screen on
   Clock/Phone.elm   the port to phone.ts, which hands the clock to Android
   Library/          the library and your own, as they are saved and downloaded;
                     Storage.elm is the port to storage.ts, and Check.elm runs on the server
-  Builds/           updates and previews; Shell.elm is the port to updates.ts
+  Builds/           updates and previews; Shell.elm is the port to updates.ts, and
+                    offline/ keeps the web app in a browser
   Settings/         light, dark and the themes, put on by wear.ts, and which
                     commits are running
   UI/               controls that know nothing about any feature
@@ -180,5 +182,6 @@ e2e/                what only a browser can show, one spec per feature;
 - When steps can be interrupted, repeated or come in another order (saving, updating,
   syncing), model the design with TLA+ before you write it. The `tla` skill
   in `.claude/skills/tla/SKILL.md` says how. No check compares a spec with the code:
-  change `src/Builds/Updates.tla` together with `builds.rs` and `updates.ts`.
+  change `src/Builds/Updates.tla` together with `builds.rs` and `updates.ts`, and
+  `src/Builds/offline/Offline.tla` with `worker.ts`.
 - The e2e tests run in a browser, without the Android shell.

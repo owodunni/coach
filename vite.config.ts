@@ -9,6 +9,7 @@ import {
   branchBeingBuilt,
   previewBeingBuilt,
 } from "./server/deploy/preview-name.ts";
+import { offlineWorker } from "./server/deploy/offline-worker.ts";
 import { signedBuild } from "./server/deploy/signed-build.ts";
 
 // Set by `tauri android dev` so that a phone can reach this computer.
@@ -92,6 +93,7 @@ export default defineConfig({
       pathToElm: fileURLToPath(import.meta.resolve("elm/bin/elm")),
     }),
     !isForApk && cloudflare(),
+    !isForApk && offlineWorker(),
     isOnCloudflare && signedBuild(preview),
   ],
   // Vite would otherwise clear Rust's errors off the terminal.

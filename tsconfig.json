@@ -30,7 +30,8 @@
     "src-tauri",
     "cloudflare.config.ts",
     "server/worker.ts",
-    "server/types/worker.d.ts"
+    "server/types/worker.d.ts",
+    "src/Builds/offline"
   ],
-  "references": [{ "path": "server" }]
+  "references": [{ "path": "server" }, { "path": "src/Builds/offline" }]
 }

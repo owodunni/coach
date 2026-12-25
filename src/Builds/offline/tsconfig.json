@@ -1,0 +1,16 @@
+{
+  "extends": "../../../tsconfig.json",
+  "compilerOptions": {
+    // TypeScript requires output from a project that another one refers to.
+    "composite": true,
+    "noEmit": false,
+    "emitDeclarationOnly": true,
+    "outDir": "../../../node_modules/.cache/tsc/offline",
+    "tsBuildInfoFile": "../../../node_modules/.cache/tsc/offline.tsbuildinfo",
+    "lib": ["ES2023", "WebWorker"],
+    "types": []
+  },
+  "include": ["*.ts"],
+  "exclude": [],
+  "references": []
+}

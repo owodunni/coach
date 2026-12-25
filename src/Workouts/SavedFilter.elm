@@ -23,26 +23,26 @@ encode { filter, favourites } =
 
 encodeFilter : Filter -> Value
 encodeFilter { time, equipment, company } =
-    Encode.object
-        [ ( "minutes"
-          , case time of
-                Minutes minutes ->
-                    Encode.int minutes
+    encodeTime time
+        ++ [ ( "equipment", Encode.list Encode.string equipment )
+           , ( "company", Encode.string (Workouts.Json.companyId company) )
+           ]
+        |> Encode.object
 
-                _ ->
-                    Encode.null
-          )
-        , ( "minutesOrMore"
-          , case time of
-                MinutesOrMore minutes ->
-                    Encode.int minutes
 
-                _ ->
-                    Encode.null
-          )
-        , ( "equipment", Encode.list Encode.string equipment )
-        , ( "company", Encode.string (Workouts.Json.companyId company) )
-        ]
+{-| Older versions of the app only know "minutes", and need it to be there.
+-}
+encodeTime : Maybe TimeLimit -> List ( String, Value )
+encodeTime time =
+    case time of
+        Nothing ->
+            [ ( "minutes", Encode.null ) ]
+
+        Just (Minutes minutes) ->
+            [ ( "minutes", Encode.int minutes ) ]
+
+        Just (MinutesOrMore minutes) ->
+            [ ( "minutes", Encode.null ), ( "minutesOrMore", Encode.int minutes ) ]
 
 
 decoder : Decoder SavedFilter
@@ -52,14 +52,12 @@ decoder =
         (Decode.field "favourites" (Decode.list Decode.string |> Decode.map Favourites.fromIds))
 
 
-{-| Older versions of the app only know "minutes". They read `MinutesOrMore` as any time.
--}
-timeDecoder : Decoder TimeLimit
+timeDecoder : Decoder (Maybe TimeLimit)
 timeDecoder =
     Decode.oneOf
-        [ Decode.field "minutes" (Decode.map Minutes Decode.int)
-        , Decode.field "minutesOrMore" (Decode.map MinutesOrMore Decode.int)
-        , Decode.field "minutes" (Decode.null AnyTime)
+        [ Decode.field "minutes" (Decode.map (Minutes >> Just) Decode.int)
+        , Decode.field "minutesOrMore" (Decode.map (MinutesOrMore >> Just) Decode.int)
+        , Decode.field "minutes" (Decode.null Nothing)
         ]
 
 

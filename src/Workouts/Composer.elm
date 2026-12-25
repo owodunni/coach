@@ -1,8 +1,9 @@
-module Workouts.Composer exposing (after, compose)
+module Workouts.Composer exposing (after, compose, find)
 
 {-| Puts new workouts together from the blocks, for a filter.
 -}
 
+import Distinct
 import Exercises.Exercise exposing (Exercise)
 import Workouts.Block as Block exposing (Block, Kind(..), MainKind(..))
 import Workouts.Filter as Filter exposing (Filter)
@@ -27,6 +28,7 @@ compose number filter library =
         |> List.indexedMap (\index main -> composeAround main (number + index) filter fitting)
         |> List.filterMap fromBlocks
         |> List.filter (Filter.matches filter)
+        |> Distinct.byId
 
 
 {-| Strength is about its exercise and its load, and a substitute would lose both.
@@ -96,8 +98,7 @@ pick number items =
     items |> List.drop (modBy (max 1 (List.length items)) number) |> List.head
 
 
-{-| Its id only tells it from the others: it gets one of its own
-when it is saved.
+{-| Its id says which blocks it has, so that `find` can put it together again. It gets one of its own when it is saved.
 -}
 fromBlocks : List Block -> Maybe Workout
 fromBlocks blocks =
@@ -105,11 +106,36 @@ fromBlocks blocks =
         |> Result.toMaybe
         |> Maybe.map
             (\arranged ->
-                { id = String.join " " (List.map .id blocks)
+                { id = String.join separator ("" :: List.map .id blocks)
                 , name = List.filter Block.isMain blocks |> List.map .name |> String.join " and "
                 , blocks = arranged
                 }
             )
+
+
+{-| It needs neither the filter nor the day that it was composed for.
+-}
+find : String -> { library | exercises : List Exercise, blocks : List Block } -> Maybe Workout
+find id library =
+    String.split separator id
+        |> List.filterMap (\blockId -> WithSubstitutes.find blockId library)
+        |> fromBlocks
+        |> Maybe.andThen
+            (\found ->
+                if found.id == id then
+                    Just found
+
+                else
+                    Nothing
+            )
+
+
+{-| It also comes first, so that a composed workout never has the id of another. The server allows it in no id,
+and leaves it as it is in an address, unlike a plus.
+-}
+separator : String
+separator =
+    "_"
 
 
 {-| The next one, and the first again after the last. Nothing when there is no other.

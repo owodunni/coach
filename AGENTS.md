@@ -7,6 +7,10 @@ build next; `docs/server.md` covers updates and the server; `docs/design.md`
 explains the design system. Take a finished task
 off the list in the same change.
 
+**Read a feature's entry in `docs/features.md` before you change it.** The feature map says which
+problem each feature solves, and what it does on purpose. Update it in the same change, with the
+reasons from your conversation; it says how. Do not guess a reason.
+
 ## Language
 
 We share one language for training: the same words in conversation, code, docs,

@@ -13,7 +13,11 @@ export const themes = [
 /** As if it was chosen in the settings the last time the app was open. */
 export async function saveLook(
   page: Page,
-  look: { readonly appearance?: string; readonly theme?: string },
+  look: {
+    readonly appearance?: string;
+    readonly theme?: string;
+    readonly platform?: string;
+  },
 ): Promise<void> {
   await page.addInitScript((saved) => {
     for (const [choice, id] of Object.entries(saved)) {

@@ -15,7 +15,7 @@ place, and give iOS its own look. Views say what a thing is, not how it looks.
    - `Screen`: `view` for a page with its title, `viewWithActions` for one that ends in a
      wide button, which stays at the bottom, `viewHeroTitle` for a page of the wiki, which draws the rest
      itself, `section`, `sectionUnlessEmpty`, `card` and `message`. `Main` puts the way
-     back or the filters, and the gear, beside the title, and both stay at the top when the screen scrolls. `sectionWithAction` has a small
+     back or the filters, and the gear, beside the title. Both stay at the top, and on the first screen of a tab the title starts large and shrinks into the bar. `sectionWithAction` has a small
      button beside the title of a section.
    - `RowList`: rows that link somewhere, together in one card. `withButton` puts a button
      beside a row. `shortLink` is for a long
@@ -181,16 +181,16 @@ On an iPhone or an iPad, in Safari or in the web view of another app, `index.htm
 - **The same file** has rules for what is built differently, and not only painted
   differently. Each hangs on a class from the end of `src/style.css`:
 
-  | Class                      | On iOS                                                                                               |
-  | -------------------------- | ---------------------------------------------------------------------------------------------------- |
-  | `toolbar`, `toolbar-group` | the icons beside the title float in glass                                                            |
-  | `screen-title`             | large on the first screen of a tab, where it shrinks into the bar as you scroll, small on the others |
-  | `screen-actions`           | the wide button floats above the tabs                                                                |
-  | `tab-bar`, `tab`           | a pill of glass, which the screen scrolls behind                                                     |
-  | `tab-label`                | the name below the icon, hidden elsewhere                                                            |
-  | `segments`                 | a segmented control, for a few short choices                                                         |
-  | `separated-rows`           | lines that start in from the edge                                                                    |
-  | `search-field`             | a magnifier inside it                                                                                |
+  | Class                      | On iOS                                           |
+  | -------------------------- | ------------------------------------------------ |
+  | `toolbar`, `toolbar-group` | the icons beside the title float in glass        |
+  | `screen-title`             | leaves more room for those icons                 |
+  | `screen-actions`           | the wide button floats above the tabs            |
+  | `tab-bar`, `tab`           | a pill of glass, which the screen scrolls behind |
+  | `tab-label`                | the name below the icon, hidden elsewhere        |
+  | `segments`                 | a segmented control, for a few short choices     |
+  | `separated-rows`           | lines that start in from the edge                |
+  | `search-field`             | a magnifier inside it                            |
 
   `data-screen`, from `Main`, tells the `first` screen of a tab from those `opened` from
   there. `clear-of-bar` keeps the end of a screen above the tabs.
@@ -203,9 +203,9 @@ On an iPhone or an iPad, in Safari or in the web view of another app, `index.htm
 - **`src/UI/ios-icons.css`** has the icons, from Framework7: Apple does not let websites use
   its own. Every icon has its name in `UI/Icon.elm` as `data-icon`, and a mask puts another
   image in its place, in the colour of the text. When you add an icon, add its image here too.
-- **`src/UI/ios.ts`** does what CSS cannot: it measures the bar at the bottom (`--bar-height`), so that the
+- **`src/UI/ios.ts`** does what CSS cannot: it measures the bar at the bottom, so that the
   end of a screen stays clear of it.
 
 To see it on your computer, let the browser pretend to be an iPhone.
-A preview can also switch between the looks in its settings, on any device: `Settings/Platform.elm`. `e2e/ios.spec.ts` checks
+A preview can also switch between the looks in its settings, on any device. `e2e/ios.spec.ts` checks
 the layout, and `e2e/design.spec.ts` that any platform can change the look.

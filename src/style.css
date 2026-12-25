@@ -572,15 +572,51 @@
   display: flex;
 }
 
-/* Stays at the top, and the screen scrolls behind it. Leaves room on both sides for the toolbar. */
+/* Stays at the top, and the screen scrolls behind it. Leaves room on both sides for the toolbar. On the
+   first screen of a tab it is large, and shrinks into the bar, where the browser knows scroll timelines. */
 @utility screen-title {
   position: sticky;
   top: 0;
   z-index: 5;
   justify-content: center;
   padding-inline: 3.25rem;
-  background: var(--title-fill);
+  background: linear-gradient(
+    var(--title-fill) calc(100% - 0.75rem),
+    transparent
+  );
   text-align: center;
+
+  @supports (animation-timeline: scroll()) {
+    [data-screen="first"] & {
+      /* Fits "Workout of the day" on one line of the narrowest phone. */
+      --text-title: min(2.125rem, 9.5vw);
+      --text-title--line-height: calc(2.5625 / 2.125);
+      --text-title--font-weight: 700;
+      /* How far the middle of the title starts below that of the icons. */
+      --title-way: calc(1.875rem + 0.603em);
+
+      top: calc(-1 * var(--title-way));
+      justify-content: start;
+      container-type: inline-size;
+      padding: 3.5rem 1rem 0;
+
+      > * {
+        /* The way counts on one line, also when the phone enlarges its text. */
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        animation: title-shrinks linear both;
+        animation-timeline: scroll(nearest);
+        animation-range: 0 var(--title-way);
+      }
+    }
+  }
+}
+
+@keyframes title-shrinks {
+  to {
+    transform: translateX(calc(50cqi - 50%)) scale(0.5);
+  }
 }
 
 /* Stays at the bottom, and the screen scrolls behind it. */

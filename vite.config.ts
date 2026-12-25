@@ -63,13 +63,7 @@ function buildInfo(): Plugin {
     transformIndexHtml: () =>
       preview === null
         ? []
-        : [
-            {
-              tag: "meta",
-              attrs: { name: "preview", content: preview },
-              injectTo: "head-prepend",
-            },
-          ],
+        : [{ tag: "meta", attrs: { name: "preview", content: preview } }],
     generateBundle(): void {
       const newest = lastCommit(".");
       const newestNative = lastCommit("src-tauri");

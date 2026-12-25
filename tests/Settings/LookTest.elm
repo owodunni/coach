@@ -14,26 +14,28 @@ suite =
                 Look.fromIds
                     { appearance = Just (Look.appearanceId chosen.appearance)
                     , theme = Just (Look.themeId chosen.theme)
+                    , platform = Just (Look.platformId chosen.platform)
                     }
                     |> Expect.equal chosen
         , Test.test "follows the system in green until you choose" <|
             \_ ->
-                Look.fromIds { appearance = Nothing, theme = Nothing }
+                Look.fromIds { appearance = Nothing, theme = Nothing, platform = Nothing }
                     |> Expect.equal firstLook
         , Test.test "does not mind what it does not know" <|
             \_ ->
-                Look.fromIds { appearance = Just "sepia", theme = Just "" }
+                Look.fromIds { appearance = Just "sepia", theme = Just "", platform = Just "" }
                     |> Expect.equal firstLook
         ]
 
 
 look : Fuzzer Look
 look =
-    Fuzz.map2 Look
+    Fuzz.map3 Look
         (Fuzz.oneOfValues Look.appearances)
         (Fuzz.oneOfValues Look.themes)
+        (Fuzz.oneOfValues Look.platforms)
 
 
 firstLook : Look
 firstLook =
-    { appearance = Look.FollowSystem, theme = Look.Green }
+    { appearance = Look.FollowSystem, theme = Look.Green, platform = Look.Android }

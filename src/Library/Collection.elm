@@ -59,7 +59,7 @@ findBlock id =
 
 findWorkout : String -> Collection -> Maybe Workout
 findWorkout id =
-    .workouts >> find id
+    known >> .workouts >> find id
 
 
 find : String -> List { a | id : String } -> Maybe { a | id : String }

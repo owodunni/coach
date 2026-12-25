@@ -52,7 +52,7 @@ type Effect
     = NoEffect
     | OpenSheet
     | CloseSheet
-    | StartClock (NonEmpty Attempt)
+    | StartClock Workout (NonEmpty Attempt)
 
 
 init : Model
@@ -76,7 +76,7 @@ update msg model =
             ( model, CloseSheet )
 
         StartPressed workout ->
-            ( model, StartClock (planBlocks workout model |> NonEmpty.map .attempt) )
+            ( model, StartClock workout (planBlocks workout model |> NonEmpty.map .attempt) )
 
 
 planBlocks : Workout -> Model -> NonEmpty Planned

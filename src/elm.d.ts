@@ -45,6 +45,7 @@ declare module "*.elm" {
     readonly library: unknown;
     readonly own: unknown;
     readonly choices: unknown;
+    readonly history: unknown;
     readonly filter: unknown;
   }
 

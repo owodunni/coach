@@ -14,21 +14,19 @@ const nothingOwn = { lastId: 0, exercises: [], blocks: [], workouts: [] };
 
 /** What was saved before, for the app to start with. */
 export async function loadSaved(): Promise<Saved> {
-  const [address, library, own, choices, filter] = await Promise.all([
+  const [address, library, own, choices, history, filter] = await Promise.all([
     serverAddress().catch(() => null),
     load("library").catch(() => null),
-    // Null when it cannot be read, so that Elm does not save over it.
-    load("own").then(
-      (saved) => saved ?? nothingOwn,
-      () => null,
-    ),
+    loadOr("own", nothingOwn),
     load("choices").catch(() => null),
+    loadOr("history", []),
     load("filter").catch(() => null),
   ]);
   return {
     library: (library as Download | null)?.from === address ? library : null,
     own,
     choices,
+    history,
     filter,
   };
 }
@@ -41,7 +39,7 @@ export function connectStorage(ports: Ports): void {
       .then(() => save(name, JSON.stringify(content)))
       .catch(() => {
         // Everything else can be downloaded or chosen again.
-        if (name === "own") {
+        if (name === "own" || name === "history") {
           ports.saveFailures.send(null);
         }
       });
@@ -74,6 +72,14 @@ async function downloadLibrary(ports: Ports): Promise<void> {
   } catch {
     return;
   }
+}
+
+/** Null when it cannot be read, so that Elm does not save over it. */
+async function loadOr(name: string, nothing: unknown): Promise<unknown> {
+  return load(name).then(
+    (saved) => saved ?? nothing,
+    () => null,
+  );
 }
 
 async function load(name: string): Promise<unknown> {

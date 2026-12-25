@@ -111,4 +111,4 @@ There is no screen for it yet.
 - **Save your result**: the score of every block, and the changes you made. It is
   shown when the clock stops, and then lost. Leaving in the last block also loses
   the scores of the blocks before it.
-- **History**, and your best result on a workout you have done before.
+- **Show your results in the history**, and your best one on a workout you have done before.

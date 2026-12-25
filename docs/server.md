@@ -181,7 +181,7 @@ and when you come back to it, and saves that. An item that this version of the a
 cannot read is left out, with what is made of it. An APK built on a computer keeps the
 library of its own code.
 
-Rust saves four files (`src-tauri/src/saved.rs`), and a browser uses its local storage:
+Rust saves five files (`src-tauri/src/saved.rs`), and a browser uses its local storage:
 
 - `library`: the last download.
 - `own`: your own workouts, blocks and exercises. They never leave the phone, so nobody
@@ -189,6 +189,8 @@ Rust saves four files (`src-tauri/src/saved.rs`), and a browser uses its local s
   item that the app cannot read is kept as it is, for a version that can.
 - `choices`: which workouts today's is picked from. They are chosen once a day, so that
   a download does not change the workout of the day.
+- `history`: the workout of the day on each day, and which workouts you did, with their names.
+  Like your own, it is not saved over when it cannot be read.
 - `filter`: the filter, with the equipment you have, and your favourites. They are yours, so the
   server never sees them.
 

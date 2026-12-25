@@ -35,6 +35,7 @@ import Task
 import Time
 import Timer.Page as Timer
 import Today.Choices as Choices exposing (Choices)
+import Today.History as History exposing (History)
 import Today.Page as Today
 import Today.WorkoutOfTheDay as WorkoutOfTheDay
 import UI.Button as Button
@@ -74,6 +75,7 @@ type alias Model =
     , couldNotSave : Bool
     , date : Maybe Date
     , choices : Maybe Choices
+    , history : Maybe History
     , today : Today.Model
     , filterSheet : FilterSheet.Model
     , workoutList : WorkoutList.Model
@@ -181,6 +183,7 @@ init flags url key =
                 , couldNotSave = False
                 , date = Nothing
                 , choices = saved.choices
+                , history = saved.history
                 , today = Today.init
                 , filterSheet = FilterSheet.init saved.filter
                 , workoutList = WorkoutList.init
@@ -282,6 +285,7 @@ update msg model =
                  else
                     { model | date = Just date, today = Today.init }
                 )
+                |> recordToday
 
         FilterMsg filterMsg ->
             updateFilter filterMsg model
@@ -304,7 +308,7 @@ update msg model =
             performBriefing effect { model | briefing = briefing }
 
         TodayMsg todayMsg ->
-            ( { model | today = Today.update todayMsg model.today }, Cmd.none )
+            ( { model | today = Today.update todayMsg model.today }, Cmd.none ) |> recordToday
 
         TimerMsg timerMsg ->
             let
@@ -319,7 +323,7 @@ update msg model =
         ClockMsg clockMsg ->
             case model.clock |> Maybe.map (Clock.update clockMsg) of
                 Just ( clock, effect ) ->
-                    performClock effect { model | clock = Just clock }
+                    performClock effect { model | clock = Just clock } |> recordFinished model.clock
 
                 Nothing ->
                     ( model, Cmd.none )
@@ -357,6 +361,7 @@ update msg model =
                     ( { model | downloaded = library, links = Contents.links (wiki library) } |> withCollection (withOwn model.own library)
                     , Storage.saveLibrary download
                     )
+                        |> recordToday
 
                 Nothing ->
                     ( model, Cmd.none )
@@ -430,6 +435,37 @@ startDay date model =
                 Choices.forDay date model.collection.workouts
         in
         ( { model | choices = Just choices }, Storage.saveChoices choices )
+
+
+recordToday : ( Model, Cmd Msg ) -> ( Model, Cmd Msg )
+recordToday (( model, _ ) as updated) =
+    updated
+        |> record History.recommend (model.date |> Maybe.andThen (\date -> Today.recommended date model.filterSheet (workoutsForToday model) model.today))
+
+
+{-| Only at the moment it ends: the clock can stay open until the next day.
+-}
+recordFinished : Maybe Clock.Model -> ( Model, Cmd Msg ) -> ( Model, Cmd Msg )
+recordFinished before (( model, _ ) as updated) =
+    if Maybe.andThen Clock.finishedWorkout before == Nothing then
+        updated |> record History.finish (Maybe.andThen Clock.finishedWorkout model.clock)
+
+    else
+        updated
+
+
+record : (Date -> Workout -> History -> History) -> Maybe Workout -> ( Model, Cmd Msg ) -> ( Model, Cmd Msg )
+record change workout ( model, cmd ) =
+    case Maybe.map3 change model.date workout model.history of
+        Just history ->
+            if model.history == Just history then
+                ( model, cmd )
+
+            else
+                ( { model | history = Just history }, Cmd.batch [ cmd, Storage.saveHistory history ] )
+
+        Nothing ->
+            ( model, cmd )
 
 
 {-| Going back can lead to something of your own that you deleted. Then it goes back once more.
@@ -572,6 +608,7 @@ updateFilter msg model =
                 else
                     Today.init
         }
+        |> recordToday
 
 
 {-| The clock's address means nothing without a clock, as after a reload. One that you
@@ -656,8 +693,8 @@ performBriefing effect model =
         Briefing.CloseSheet ->
             closeSheet model
 
-        Briefing.StartClock attempts ->
-            startClock (Clock.runBlocks attempts) model
+        Briefing.StartClock workout attempts ->
+            startClock (Clock.runBlocks workout attempts) model
 
 
 performWorkoutEditor : WorkoutEditor.Effect -> Model -> ( Model, Cmd Msg )
@@ -772,6 +809,7 @@ changeOwn change model =
             ( { left | own = Just own, couldNotSave = False } |> withCollection (withOwn (Just own) model.downloaded)
             , Cmd.batch [ Storage.saveOwn own, leave ]
             )
+                |> recordToday
 
         _ ->
             ( model, Cmd.none )
@@ -1038,7 +1076,18 @@ viewScreen model =
     case model.route of
         Route.Today ->
             model.date
-                |> Maybe.map (\date -> Today.view model.links date model.filterSheet (workoutsForToday model) model.today |> Html.map TodayMsg)
+                |> Maybe.map
+                    (\date ->
+                        Today.view model.links
+                            date
+                            model.filterSheet
+                            { workouts = workoutsForToday model
+                            , history = Maybe.withDefault History.none model.history
+                            , findWorkout = \id -> Collection.findWorkout id model.collection
+                            }
+                            model.today
+                            |> Html.map TodayMsg
+                    )
                 |> Maybe.withDefault (Html.text "")
 
         Route.Workouts ->

@@ -24,7 +24,8 @@ The clock has no tabs.
 
 - **Today**, where the app starts: the workout of the day. The same filter gives the
   same workout all day, and a button on its card gives another that fits. The exercises lead to how they
-  are done.
+  are done. Below it is the history: the workout of each day before, by date, with those you did
+  highlighted. The filter does not change it. A day on which you did not open the app is not there.
 - **Workout**, the briefing: every block with its format, what that means, and its
   sets, each linking to its exercise. A rep scheme is written once, as 21-15-9. The
   bottom of the screen says whether you do it Rx, opens a sheet to choose a scaling or

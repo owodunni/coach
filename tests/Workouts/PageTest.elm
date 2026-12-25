@@ -29,7 +29,7 @@ suite =
                 Page.init
                     |> press "Start workout" workout
                     |> Tuple.second
-                    |> Expect.equal (StartClock (workout.blocks |> NonEmpty.map (Attempt.start { option = \_ -> Nothing, change = \_ -> Nothing })))
+                    |> Expect.equal (StartClock workout (workout.blocks |> NonEmpty.map (Attempt.start { option = \_ -> Nothing, change = \_ -> Nothing })))
         , Test.fuzz (Fuzz.oneOfValues Workouts.Library.all) "a change in one workout leaves the others as they were" <|
             \workout ->
                 if workout.id == cindy.id then

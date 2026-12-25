@@ -204,7 +204,7 @@ test("keeps the workouts of the days before, and highlights those you did", asyn
   await page.clock.setSystemTime(new Date("2026-01-03T12:00:00"));
   await page.goto("/");
 
-  const days = page.locator("main > section");
+  const days = page.locator("main > div > section");
   const yesterday = days.filter({ hasText: "Yesterday" });
   const before = days.filter({ hasText: "Thursday 1 January" });
   await expect(

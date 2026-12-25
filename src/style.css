@@ -42,6 +42,7 @@
   --palette-white: #ffffff;
   --palette-black: #000000;
   --palette-black-55: #0000008c;
+  --palette-black-30: #0000004d;
   --palette-white-15: #ffffff26;
   --palette-white-20: #ffffff33;
   --palette-grey-50: #f7f7f7;
@@ -111,6 +112,7 @@
   --color-handle: var(--palette-grey-500);
   --color-line: var(--palette-grey-500-25);
   --color-backdrop: var(--palette-black-55);
+  --color-shadow: var(--palette-black-30);
   --color-accent: light-dark(var(--theme-light), var(--theme-dark));
   --color-on-accent: light-dark(var(--palette-white), var(--theme-on-dark));
   --color-accent-soft: light-dark(
@@ -149,6 +151,7 @@
   --radius-card: 1rem;
   --radius-sheet: 1.25rem;
   --radius-handle: calc(infinity * 1px);
+  --radius-side-panel: 0;
   --radius-box: 0.5rem;
   --radius-button: calc(infinity * 1px);
   --radius-count: calc(infinity * 1px);
@@ -343,6 +346,10 @@
     --bar-backdrop: none;
     --bar-overlap: 0px;
 
+    --rail-fill: var(--color-surface);
+    --rail-shadow: none;
+    --rail-backdrop: none;
+
     --sheet-fill: var(--color-raised);
     --sheet-entrance: none;
     --backdrop-entrance: none;
@@ -352,6 +359,11 @@
     --floating-fill: transparent;
     --floating-shadow: none;
     --floating-backdrop: none;
+
+    --side-panel-fill: var(--color-surface);
+    --side-panel-border: 1px solid var(--color-line);
+    --side-panel-shadow: none;
+    --side-panel-entrance: none;
 
     --control-fill: var(--color-control);
     --control-border: none;
@@ -365,6 +377,7 @@
     --chosen-ring: inset 0 0 0 2px var(--color-accent);
 
     --primary-fill: var(--color-accent);
+    --primary-ink: var(--color-on-accent);
     --primary-border: none;
     --primary-shadow: none;
     --primary-backdrop: none;
@@ -411,6 +424,13 @@
   background: var(--progress-done-fill);
 }
 
+/* The tabs of a tablet, beside the screen. */
+@utility material-rail {
+  background: var(--rail-fill);
+  box-shadow: var(--rail-shadow);
+  backdrop-filter: var(--rail-backdrop);
+}
+
 /* Comes up over the screen, down to the edge of the phone. */
 @utility material-sheet {
   padding-bottom: calc(1rem + env(safe-area-inset-bottom));
@@ -439,6 +459,14 @@
   background-color: var(--floating-fill);
   box-shadow: var(--floating-shadow);
   backdrop-filter: var(--floating-backdrop);
+}
+
+/* Lies beside the screen on a tablet, as high as the screen. */
+@utility material-side-panel {
+  border-left: var(--side-panel-border);
+  background: var(--side-panel-fill);
+  box-shadow: var(--side-panel-shadow);
+  animation: var(--side-panel-entrance);
 }
 
 /* Snaps only once a quarter of the way has been scrolled. Until then it snaps back, however fast the
@@ -509,9 +537,15 @@
 @utility material-primary {
   border: var(--primary-border);
   background: var(--primary-fill);
-  color: var(--color-on-accent);
+  color: var(--primary-ink);
   box-shadow: var(--primary-shadow);
   backdrop-filter: var(--primary-backdrop);
+}
+
+/* Around a screen while what is beside it has the button for the one thing to do next. */
+@utility primary-beside {
+  --primary-fill: var(--color-control);
+  --primary-ink: var(--color-ink);
 }
 
 /* Not faded, so that you can still read it. */
@@ -655,6 +689,11 @@
 /* A border, because a padding would replace the one the screen has. */
 @utility clear-of-bar {
   border-bottom: var(--bar-overlap) solid transparent;
+}
+
+/* Brings the cross to the edge of the side panel. */
+@utility panel-title {
+  margin-right: -0.75rem;
 }
 
 @utility search-field {

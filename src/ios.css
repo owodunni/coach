@@ -13,6 +13,7 @@
   --radius-badge: 0.625rem;
   --radius-check: calc(infinity * 1px);
   --radius-floating: 2rem;
+  --radius-side-panel: 2.25rem;
 
   /* San Francisco, in the sizes of iOS. */
   --font-sans: -apple-system, system-ui, sans-serif;
@@ -38,6 +39,14 @@
     inset 0 0 0 0.5px light-dark(rgb(255 255 255 / 80%), rgb(255 255 255 / 18%)),
     0 0 0 0.5px light-dark(rgb(0 0 0 / 6%), transparent),
     0 6px 24px light-dark(rgb(0 0 0 / 14%), rgb(0 0 0 / 50%));
+  --side-panel-border: none;
+  --side-panel-shadow:
+    0 0 0 0.5px var(--color-line),
+    0 6px 24px light-dark(rgb(0 0 0 / 14%), rgb(0 0 0 / 50%));
+  --side-panel-entrance: side-panel-comes-in 0.4s cubic-bezier(0.32, 0.72, 0, 1);
+  --rail-fill: var(--floating-fill);
+  --rail-shadow: var(--floating-shadow);
+  --rail-backdrop: var(--floating-backdrop);
   --bar-fill: none;
   --bar-overlap: var(--bar-height, 0px);
   --actions-fill: linear-gradient(transparent, var(--color-surface) 0.75rem);
@@ -116,6 +125,26 @@
     display: block;
   }
 
+  /* A tablet: the tabs and the side panel float beside the screen. */
+  .material-rail {
+    position: relative;
+    z-index: 10;
+    margin: 0.75rem 0 0.75rem 0.75rem;
+  }
+
+  .material-side-panel {
+    margin: 0.75rem 0.75rem var(--bar-overlap) 0;
+    overflow: hidden;
+
+    > * {
+      --bar-overlap: 0px;
+    }
+  }
+
+  .panel-title {
+    margin-right: -0.25rem;
+  }
+
   .segments {
     --control-fill: transparent;
     --chosen-fill: light-dark(var(--palette-white), var(--palette-cool-700));
@@ -162,6 +191,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   :root[data-platform="ios"] {
+    --side-panel-entrance: none;
     --sheet-entrance: none;
   }
 }

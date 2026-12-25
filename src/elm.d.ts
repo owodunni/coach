@@ -128,7 +128,11 @@ declare module "*.elm" {
   export const Elm: {
     readonly Main: {
       init: (options: {
-        readonly flags: { readonly look: LookIds; readonly saved: Saved };
+        readonly flags: {
+          readonly look: LookIds;
+          readonly saved: Saved;
+          readonly window: { readonly width: number; readonly height: number };
+        };
       }) => {
         readonly ports: Ports;
       };

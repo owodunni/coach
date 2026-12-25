@@ -645,7 +645,7 @@ screen model { colours, progress, title, detail, seconds, cap } controls =
         viewLines =
             List.map (\text -> Html.p [ Attr.class "text-center text-clock-rounds tabular-nums" ] [ Html.text text ])
     in
-    Html.main_
+    Html.div
         [ Attr.class "fixed inset-0 flex flex-col overflow-y-auto safe-area"
         , colours
         ]

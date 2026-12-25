@@ -102,3 +102,30 @@ for (const { device, agent, touches, platform } of [
     });
   });
 }
+
+test.describe("an iPad", () => {
+  test.use({ viewport: { width: 1194, height: 834 } });
+
+  testAccessibility("the side panel on an iPad", async (page) => {
+    await page.goto("/workouts");
+    await page.getByRole("link", { name: "Cindy" }).click();
+    await page.getByRole("complementary").waitFor();
+  });
+
+  test("the side panel makes room for the clock", async ({ page }) => {
+    await page.goto("/workouts/cindy");
+    await startWorkout(page);
+    await page.getByRole("button", { name: "Back" }).click();
+    await page
+      .getByRole("main")
+      .getByRole("link", { name: "Pull-ups" })
+      .click();
+    const panel = page.getByRole("complementary", { name: "Side panel" });
+    await expect
+      .poll(async () => {
+        const box = await panel.boundingBox();
+        return (box?.y ?? Infinity) + (box?.height ?? 0);
+      })
+      .toBeLessThanOrEqual(await topOfBar(page));
+  });
+});

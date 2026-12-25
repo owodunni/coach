@@ -11,7 +11,11 @@ import { behaveLikeIos } from "./UI/ios.ts";
 
 async function start(): Promise<void> {
   const app = Elm.Main.init({
-    flags: { look: lookAtStart(), saved: await loadSaved() },
+    flags: {
+      look: lookAtStart(),
+      saved: await loadSaved(),
+      window: { width: window.innerWidth, height: window.innerHeight },
+    },
   });
 
   if (isOnPhone) {

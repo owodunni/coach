@@ -49,14 +49,14 @@ type Msg
     = OptionPicked Place (Maybe Exercise)
     | ChangeChosen Place (Maybe Change)
     | ChangeChosenOnExercisePage Place Change
-    | ChangePressed
+    | ChangePressed Workout
     | ChangingDone
     | StartPressed Workout (NonEmpty Attempt)
 
 
 type Effect
     = NoEffect
-    | OpenSheet
+    | OpenSheet Workout
     | CloseSheet
     | LeaveExercise { workout : String }
     | StartClock Workout (NonEmpty Attempt)
@@ -79,8 +79,8 @@ update msg model =
         ChangeChosenOnExercisePage (( workout, _, _ ) as place) change ->
             ( { model | changes = Dict.insert place change model.changes }, LeaveExercise { workout = workout } )
 
-        ChangePressed ->
-            ( model, OpenSheet )
+        ChangePressed workout ->
+            ( model, OpenSheet workout )
 
         ChangingDone ->
             ( model, CloseSheet )
@@ -172,7 +172,7 @@ viewBriefing links heading exercises workout model =
         planned =
             planBlocks exercises workout model
     in
-    [ viewRatingRow links exercises (NonEmpty.map .attempt planned)
+    [ viewRatingRow links exercises workout (NonEmpty.map .attempt planned)
     , planned
         |> NonEmpty.map (\each -> { block = each.attempt.block, rounds = Rounds.view (toRows each) (Attempt.overview each.attempt) })
         |> WorkoutView.viewBlocks links heading workout
@@ -215,15 +215,15 @@ toRows ({ attempt, toPlace } as planned) row =
             )
 
 
-viewRatingRow : Links Route -> List Exercise -> NonEmpty Attempt -> Html Msg
-viewRatingRow links exercises attempts =
+viewRatingRow : Links Route -> List Exercise -> Workout -> NonEmpty Attempt -> Html Msg
+viewRatingRow links exercises workout attempts =
     Html.div [ Attr.class "-my-2 -mr-2 flex min-h-11 items-center justify-between gap-2" ]
         [ Html.p [ Attr.class "text-ink-soft" ] (NonEmpty.map Attempt.rating attempts |> viewRatings links)
         , if NonEmpty.toList attempts |> List.any canPick then
-            Button.quiet { label = "Pick or change", onPress = ChangePressed }
+            Button.quiet { label = "Pick or change", onPress = ChangePressed workout }
 
           else if NonEmpty.toList attempts |> List.any (canChange exercises) then
-            Button.quiet { label = "Change", onPress = ChangePressed }
+            Button.quiet { label = "Change", onPress = ChangePressed workout }
 
           else
             Html.text ""
@@ -285,14 +285,14 @@ definitionOf rating =
             Word.definition Glossary.scaled
 
 
-viewSheet : Links Route -> List Exercise -> Workout -> Model -> Html Msg
-viewSheet links exercises workout model =
+viewSheet : Sheet.Place -> Links Route -> List Exercise -> Workout -> Model -> Html Msg
+viewSheet place links exercises workout model =
     let
         planned : NonEmpty Planned
         planned =
             planBlocks exercises workout model
     in
-    Sheet.view
+    Sheet.view place
         { title =
             if NonEmpty.toList planned |> List.any (.attempt >> canPick) then
                 "Pick or change an exercise"

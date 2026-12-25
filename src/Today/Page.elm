@@ -17,7 +17,6 @@ import Wiki.Links exposing (Links)
 import Wiki.Word as Word
 import Wiki.WordFor as WordFor
 import Workouts.Block as Block exposing (Block)
-import Workouts.Composer as Composer
 import Workouts.Favourites as Favourites exposing (Favourites)
 import Workouts.Filter as Filter exposing (Filter)
 import Workouts.Rounds as Rounds
@@ -25,20 +24,16 @@ import Workouts.Workout as Workout exposing (Workout)
 
 
 type alias Model =
-    { skipped : Int
-    , composed : Maybe Workout
-    }
+    { skipped : Int }
 
 
 type Msg
     = AnotherPressed
-    | Composed Workout
-    | ComposedLeft
 
 
 init : Model
 init =
-    { skipped = 0, composed = Nothing }
+    { skipped = 0 }
 
 
 update : Msg -> Model -> Model
@@ -47,85 +42,42 @@ update msg model =
         AnotherPressed ->
             { model | skipped = model.skipped + 1 }
 
-        Composed workout ->
-            { model | composed = Just workout }
 
-        ComposedLeft ->
-            { model | composed = Nothing }
-
-
-view : Links Route -> Date -> { sheet | filter : Maybe Filter, favourites : Favourites } -> { workouts : List Workout, blocks : List Block } -> Model -> Html Msg
-view links date { filter, favourites } { workouts, blocks } model =
-    let
-        composed : List Workout
-        composed =
-            Composer.compose (Date.toRataDie date) (Maybe.withDefault Filter.init filter) blocks
-                |> Favourites.first favourites
-    in
-    case model.composed of
-        Just workout ->
-            viewWithStart workout
-                (LinkedText.viewWord links (Word.definition Glossary.composedWorkout) "Composed for you")
-                [ viewWorkout links
-                    (Composer.after workout.id composed |> Maybe.map (\next -> { label = "Compose another", onPress = Composed next }))
-                    workout
-                , Button.secondary { label = "Back to the workout of the day", onPress = ComposedLeft }
-                ]
-
-        Nothing ->
-            viewWorkoutOfTheDay links
-                (WorkoutOfTheDay.fitting filter workouts |> Favourites.moreOften favourites |> NonEmpty.fromList |> Maybe.map (\fitting -> ( fitting, WorkoutOfTheDay.choose date { skipped = model.skipped } fitting )))
-                (List.head composed)
-
-
-viewWorkoutOfTheDay : Links Route -> Maybe ( NonEmpty Workout, Workout ) -> Maybe Workout -> Html Msg
-viewWorkoutOfTheDay links chosen composed =
+view : Links Route -> Date -> { sheet | filter : Maybe Filter, favourites : Favourites } -> List Workout -> Model -> Html Msg
+view links date { filter, favourites } workouts { skipped } =
     let
         title : Html Msg
         title =
             LinkedText.viewWord links (Word.definition Glossary.workoutOfTheDay) "Workout of the day"
-
-        compose : Html Msg
-        compose =
-            composed
-                |> Maybe.map (\workout -> Button.secondary { label = "Compose a new workout", onPress = Composed workout })
-                |> Maybe.withDefault (Html.text "")
     in
-    case chosen of
+    case WorkoutOfTheDay.fitting filter workouts |> Favourites.moreOften favourites |> NonEmpty.fromList of
         Nothing ->
-            Screen.view title [ Screen.message (LinkedText.view links Filter.nothingFits), compose ]
+            Screen.view title [ Screen.message (LinkedText.view links Filter.nothingFits) ]
 
-        Just ( ( _, others ), workout ) ->
-            viewWithStart workout
+        Just (( _, others ) as fitting) ->
+            let
+                workout : Workout
+                workout =
+                    WorkoutOfTheDay.choose date { skipped = skipped } fitting
+            in
+            Screen.viewWithActions [ Button.link { label = "Start workout", href = Route.toHref (Route.Workout workout.id) } ]
                 title
-                [ viewWorkout links
-                    (if List.isEmpty others then
-                        Nothing
-
-                     else
-                        Just { label = "Another workout", onPress = AnotherPressed }
-                    )
-                    workout
-                , compose
-                ]
+                [ viewWorkout links { hasOthers = not (List.isEmpty others) } workout ]
 
 
-viewWithStart : Workout -> Html msg -> List (Html msg) -> Html msg
-viewWithStart { id } =
-    Screen.viewWithActions [ Button.link { label = "Start workout", href = Route.toHref (Route.Workout id) } ]
-
-
-viewWorkout : Links Route -> Maybe { label : String, onPress : msg } -> Workout -> Html msg
-viewWorkout links another workout =
+viewWorkout : Links Route -> { hasOthers : Bool } -> Workout -> Html Msg
+viewWorkout links { hasOthers } workout =
     Screen.card
         [ Html.div [ Attr.class "flex items-start justify-between gap-2" ]
             [ Html.div [ Attr.class "flex min-w-0 flex-col" ]
                 [ Html.h2 [ Attr.class "text-heading" ] [ Html.text workout.name ]
                 , Html.p [ Attr.class "text-ink-soft" ] [ viewDescription links workout ]
                 ]
-            , another
-                |> Maybe.map (\{ label, onPress } -> Button.secondaryIcon { label = label, icon = Icon.another, onPress = onPress })
-                |> Maybe.withDefault (Html.text "")
+            , if hasOthers then
+                Button.secondaryIcon { label = "Another workout", icon = Icon.another, onPress = AnotherPressed }
+
+              else
+                Html.text ""
             ]
         , viewBlocks links workout.blocks
         ]

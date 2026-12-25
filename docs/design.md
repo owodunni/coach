@@ -6,15 +6,17 @@ place, and later give iOS its own look. Views say what a thing is, not how it lo
 ## Before you style something
 
 1. **Use a function from `UI/`** if one fits:
-   - `Button`: `primary` for the one thing to do next, `secondary` for the rest,
+   - `Button`: `primary` for the one thing to do next, `secondary` for the running clock, notices and questions,
      `secondaryIcon` for one beside a button or a field, `quiet` for a small one beside a
      title or a text, `close`, `icon`, `iconWithCount`, `disabled`, and `link`,
-     `secondaryLink` or `externalLink` for a link that looks like a button. `DeleteButton`
-     asks once more, and `SaveButton` says why something cannot be saved yet
+     `secondaryIconLink`, `quietLink` or `externalLink` for a link that looks like a button.
+     `DeleteQuestion` asks before something is deleted, and `SaveButton` says why something
+     cannot be saved yet
    - `Screen`: `view` for a page with its title, `viewWithActions` for one that ends in a
      wide button, which stays at the bottom, `viewTitle` for a page that draws the rest
      itself, `section`, `sectionUnlessEmpty`, `card` and `message`. `Main` puts the way
-     back or the filters, and the gear, beside the title.
+     back or the filters, and the gear, beside the title. `sectionWithAction` has a small
+     button beside the title of a section.
    - `RowList`: rows that link somewhere, together in one card. `shortLink` is for a long
      list: one line for each text, and a tag at the end. `amountLinks`, and
      `amountLinksInCard` below the title of a card, put the amount of each in a badge, all
@@ -37,6 +39,20 @@ Tailwind's classes that only place things, such as `flex`, `gap-4`, `p-5` and `m
 are free to use. Every other class must come from `src/style.css`. Tailwind's own
 colours, shapes and text sizes are off, and `lint:elm-review` reports the rest. The rule
 reads the style sheet, so it knows a new role at once.
+
+## Which button
+
+Every screen has one purpose, and its buttons serve that.
+
+- **One wide button at most**, for the one thing to do next, at the bottom: "Start workout",
+  "Save". Never stack a second one. The running clock is the exception: you tap it with
+  sweaty hands.
+- **What you do with the whole screen** is an icon in the corner, before the gear, such as the
+  pencil, the bin and the plus. `Main.viewScreenAction` says which.
+- **What you do with a list** goes beside its search or its title: an icon, or a `quiet`
+  button when an icon would not be clear.
+- **What leads to another screen** is a row in a `RowList`, not a button.
+- Say what happens: the briefing says "Start workout", and only the timer "Start the clock".
 
 ## The levels
 

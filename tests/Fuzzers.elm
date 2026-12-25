@@ -6,7 +6,7 @@ import Fuzz exposing (Fuzzer)
 import NonEmpty exposing (NonEmpty)
 import Timer.Format exposing (Format(..))
 import Workouts.Attempt exposing (Attempt, Change(..))
-import Workouts.Block exposing (Block, Company(..), Kind(..), MainKind(..))
+import Workouts.Block as Block exposing (Block, Company(..), Kind(..), MainKind(..))
 import Workouts.Favourites as Favourites exposing (Favourites)
 import Workouts.Filter exposing (Filter, TimeLimit(..))
 import Workouts.Prescription exposing (Prescription, Round)
@@ -79,7 +79,7 @@ block someExercise =
 
 kind : Fuzzer Kind
 kind =
-    Fuzz.oneOfValues [ WarmUp, SkillBlock, Main Strength, Main Metcon ]
+    Fuzz.oneOfValues Block.kinds
 
 
 nonEmpty : Fuzzer a -> Fuzzer (NonEmpty a)

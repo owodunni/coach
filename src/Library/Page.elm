@@ -7,6 +7,7 @@ import Library.Entry as Entry exposing (Entry, Topic(..))
 import Route
 import UI.Button as Button
 import UI.Choice as Choice
+import UI.Icon as Icon
 import UI.RowList as RowList
 import UI.Screen as Screen
 import UI.SearchField as SearchField
@@ -46,18 +47,22 @@ update msg model =
 view : Contents -> List Exercises.Exercise -> Model -> Html Msg
 view contents exercises model =
     Screen.view (LinkedText.viewWord (Contents.links contents) (Word.definition Glossary.library) "Library")
-        [ SearchField.view { label = "Search exercises and words", value = model.search, onInput = SearchTyped }
+        [ Html.div [ Attr.class "flex gap-2" ]
+            [ SearchField.view { label = "Search exercises and words", value = model.search, onInput = SearchTyped }
+            , if model.onlyAbout == Just Word then
+                Html.text ""
+
+              else
+                Button.secondaryIconLink { label = "New exercise", icon = Icon.plus, href = Route.toHref Route.NewExercise }
+            ]
         , Choice.viewUntitled
             { label = "Show"
             , options =
                 [ ( "All", Nothing ), ( "Exercises", Just Exercise ), ( "Words", Just Word ) ]
                     |> List.map (\( label, topic ) -> { label = label, chosen = model.onlyAbout == topic, onPress = TopicChosen topic })
             }
-        , if String.trim model.search /= "" then
+        , if String.trim model.search /= "" || model.onlyAbout == Just Exercise then
             Html.text ""
-
-          else if model.onlyAbout == Just Exercise then
-            Button.secondaryLink { label = "New exercise", href = Route.toHref Route.NewExercise }
 
           else
             viewIntroduction

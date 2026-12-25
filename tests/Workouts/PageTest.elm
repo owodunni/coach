@@ -27,7 +27,7 @@ suite =
         [ Test.fuzz Fuzzers.workout "a workout starts as prescribed, block by block" <|
             \workout ->
                 Page.init
-                    |> press "Start the clock" workout
+                    |> press "Start workout" workout
                     |> Tuple.second
                     |> Expect.equal (StartClock (workout.blocks |> NonEmpty.map (Attempt.start { option = \_ -> Nothing, change = \_ -> Nothing })))
         , Test.fuzz (Fuzz.oneOfValues Workouts.Library.all) "a change in one workout leaves the others as they were" <|
@@ -37,9 +37,9 @@ suite =
 
                 else
                     withPushUpsOnYourKnees cindy
-                        |> press "Start the clock" workout
+                        |> press "Start workout" workout
                         |> Tuple.second
-                        |> Expect.equal (press "Start the clock" workout Page.init |> Tuple.second)
+                        |> Expect.equal (press "Start workout" workout Page.init |> Tuple.second)
         , Test.test "a change that is no longer offered is gone" <|
             \() ->
                 let

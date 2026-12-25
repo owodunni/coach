@@ -3,7 +3,6 @@ module Exercises.Page exposing (view)
 import Exercises.Exercise as Exercise exposing (Exercise)
 import Html exposing (Html)
 import Html.Attributes as Attr
-import Library.EditLink as EditLink
 import Library.Own as Own
 import Route exposing (Route)
 import Sentence
@@ -20,7 +19,7 @@ import Workouts.Workout as Workout exposing (Workout)
 
 view : Links Route -> List Workout -> Exercise -> Html msg
 view links workouts exercise =
-    Screen.view (Html.text exercise.name)
+    Screen.view (Screen.titleBesideAction exercise.name)
         [ Html.p [] [ Html.text exercise.summary ]
         , RowList.numbered (List.map Html.text exercise.steps)
         , RowList.view [ viewEquipment links exercise, viewVideos exercise ]
@@ -28,7 +27,6 @@ view links workouts exercise =
         , Screen.sectionUnlessEmpty (LinkedText.viewWord links (Word.definition Glossary.scaling) "Make it easier") viewScalings exercise.scalings
         , Screen.sectionUnlessEmpty (LinkedText.viewWord links (Word.definition Glossary.substitute) "Without the equipment") viewLinks (Exercise.substitutes exercise)
         , Screen.sectionUnlessEmpty (LinkedText.viewWord links (Word.definition Glossary.workout) "Workouts with it") viewWorkouts (List.filter (Workout.uses exercise) workouts)
-        , EditLink.view exercise Route.EditExercise
         ]
 
 

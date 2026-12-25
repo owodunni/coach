@@ -17,8 +17,6 @@ external { label, href } =
         [ Html.text label ]
 
 
-{-| The label is for screen readers.
--}
 icon : { label : String, icon : Html msg, href : String } -> Html msg
 icon link =
     Html.a

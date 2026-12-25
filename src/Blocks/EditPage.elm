@@ -6,7 +6,7 @@ import Html exposing (Html)
 import Route exposing (Route)
 import Timer.Format exposing (Format(..))
 import UI.Choice as Choice
-import UI.DeleteButton as DeleteButton
+import UI.DeleteQuestion as DeleteQuestion
 import UI.Picker as Picker
 import UI.SaveButton as SaveButton
 import UI.Screen as Screen
@@ -36,7 +36,7 @@ type Msg
 type Effect
     = NoEffect
     | Save Block
-    | Delete Block
+    | Delete String
 
 
 init : Block -> Model
@@ -73,31 +73,35 @@ update msg ({ block } as model) =
             ( { model | isAskingToDelete = False }, NoEffect )
 
         DeleteConfirmed ->
-            ( model, Delete block )
+            ( model, Delete block.id )
 
 
-view : Links Route -> { title : String, canDelete : Bool, usedBy : List String, breaks : Block -> List String } -> { exercises : List Exercise, blocks : List Block } -> Model -> Html Msg
-view links { title, canDelete, usedBy, breaks } { exercises, blocks } { block, isAskingToDelete } =
+view : Links Route -> { title : String, usedBy : List String, breaks : Block -> List String } -> { exercises : List Exercise, blocks : List Block } -> Model -> Html Msg
+view links { title, usedBy, breaks } { exercises, blocks } { block, isAskingToDelete } =
     Screen.viewWithActions
-        (SaveButton.view
-            (if String.length (String.trim block.name) < 2 then
-                Err [ Html.text "Give it a name to save it." ]
+        (if isAskingToDelete then
+            DeleteQuestion.view { name = block.name, usedBy = usedBy, onConfirm = DeleteConfirmed, onCancel = DeleteCancelled }
 
-             else
-                case breaks block of
-                    [] ->
-                        Ok SavePressed
+         else
+            SaveButton.view
+                (if String.length (String.trim block.name) < 2 then
+                    Err [ Html.text "Give it a name to save it." ]
 
-                    broken ->
-                        Err (LinkedText.view links ("As a " ++ Block.kindName block.kind ++ " block it no longer fits where it is in " ++ String.join ", " broken ++ "."))
-            )
+                 else
+                    case breaks block of
+                        [] ->
+                            Ok SavePressed
+
+                        broken ->
+                            Err (LinkedText.view links ("As a " ++ Block.kindName block.kind ++ " block it no longer fits where it is in " ++ String.join ", " broken ++ "."))
+                )
         )
         (Html.text title)
         [ TextField.view { label = "Name", value = block.name, onInput = \name -> Changed { block | name = name } }
         , Choice.view
             { title = LinkedText.viewWord links (Word.definition Glossary.kind) "Kind"
             , options =
-                [ WarmUp, SkillBlock, Main Strength, Main Metcon ]
+                Block.kinds
                     |> List.map (\kind -> { label = Block.kindName kind, chosen = block.kind == kind, onPress = Changed { block | kind = kind } })
             }
         , Choice.view
@@ -119,19 +123,4 @@ view links { title, canDelete, usedBy, breaks } { exercises, blocks } { block, i
                     |> List.sortBy .name
                     |> List.map (\{ id, name, kind } -> { id = id, name = name ++ " (" ++ Block.kindName kind ++ ")" })
             }
-        , case ( canDelete, usedBy ) of
-            ( False, _ ) ->
-                Html.text ""
-
-            ( True, [] ) ->
-                DeleteButton.view
-                    { name = block.name
-                    , isAsking = isAskingToDelete
-                    , onPress = DeletePressed
-                    , onConfirm = DeleteConfirmed
-                    , onCancel = DeleteCancelled
-                    }
-
-            ( True, users ) ->
-                Screen.message [ Html.text ("You cannot delete it while it is used by " ++ String.join ", " users ++ ".") ]
         ]

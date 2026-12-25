@@ -55,7 +55,7 @@ view links exercises onChange prescription =
                     Html.text ""
 
                  else
-                    Button.secondary
+                    viewAdd
                         { label = "Add a different round"
                         , onPress = change { prescription | rounds = NonEmpty.add (NonEmpty.getCycling (NonEmpty.length prescription.rounds - 1) prescription.rounds) prescription.rounds }
                         }
@@ -78,8 +78,13 @@ viewRound exercises { title, onChange, onRemove } round =
                         set
                 )
          )
-            ++ [ Html.div [ Attr.class "flex flex-col py-4" ] [ Button.secondary { label = "Add a set", onPress = onChange (NonEmpty.add (NonEmpty.getCycling (NonEmpty.length round - 1) round) round) } ] ]
+            ++ [ Html.div [ Attr.class "py-1" ] [ viewAdd { label = "Add a set", onPress = onChange (NonEmpty.add (NonEmpty.getCycling (NonEmpty.length round - 1) round) round) } ] ]
         )
+
+
+viewAdd : { label : String, onPress : msg } -> Html msg
+viewAdd options =
+    Html.div [ Attr.class "-ml-2" ] [ Button.quiet options ]
 
 
 viewSet : List Exercise -> { title : String, onChange : Set -> msg, onRemove : Maybe msg } -> Set -> Html msg

@@ -1,11 +1,11 @@
-module Workouts.EditPage exposing (Effect(..), Model, Msg, blank, init, update, view)
+module Workouts.EditPage exposing (Effect(..), Model, Msg(..), blank, init, update, view)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
 import NonEmpty
 import Route exposing (Route)
 import UI.Button as Button
-import UI.DeleteButton as DeleteButton
+import UI.DeleteQuestion as DeleteQuestion
 import UI.Icon as Icon
 import UI.RowList as RowList
 import UI.SaveButton as SaveButton
@@ -16,7 +16,8 @@ import Wiki.Glossary as Glossary
 import Wiki.LinkedText as LinkedText
 import Wiki.Links exposing (Links)
 import Wiki.Word as Word
-import Workouts.Block as Block exposing (Block, Kind(..), MainKind(..))
+import Workouts.Block as Block exposing (Block, Kind)
+import Workouts.Composer as Composer
 import Workouts.Workout as Workout exposing (Workout)
 
 
@@ -26,6 +27,7 @@ type alias Model =
     { id : String
     , name : String
     , blocks : List Block
+    , composed : Maybe Workout
     , isAskingToDelete : Bool
     }
 
@@ -33,6 +35,7 @@ type alias Model =
 type Msg
     = NameTyped String
     | BlocksChanged (List Block)
+    | Composed Workout
     | Saved Workout
     | DeletePressed
     | DeleteCancelled
@@ -42,19 +45,19 @@ type Msg
 type Effect
     = NoEffect
     | Save Workout
-    | Delete { id : String }
+    | Delete String
 
 
 init : Workout -> Model
 init { id, name, blocks } =
-    { id = id, name = name, blocks = NonEmpty.toList blocks, isAskingToDelete = False }
+    { id = id, name = name, blocks = NonEmpty.toList blocks, composed = Nothing, isAskingToDelete = False }
 
 
 {-| Like a copy from the library, it gets an id of its own when it is saved.
 -}
 blank : Model
 blank =
-    { id = "new", name = "", blocks = [], isAskingToDelete = False }
+    { id = "new", name = "", blocks = [], composed = Nothing, isAskingToDelete = False }
 
 
 update : Msg -> Model -> ( Model, Effect )
@@ -66,6 +69,20 @@ update msg model =
         BlocksChanged blocks ->
             ( { model | blocks = blocks }, NoEffect )
 
+        Composed workout ->
+            ( { model
+                | name =
+                    if String.trim model.name == "" || Just model.name == Maybe.map .name model.composed then
+                        workout.name
+
+                    else
+                        model.name
+                , blocks = NonEmpty.toList workout.blocks
+                , composed = Just workout
+              }
+            , NoEffect
+            )
+
         Saved workout ->
             ( model, Save workout )
 
@@ -76,7 +93,7 @@ update msg model =
             ( { model | isAskingToDelete = False }, NoEffect )
 
         DeleteConfirmed ->
-            ( model, Delete { id = model.id } )
+            ( model, Delete model.id )
 
 
 finished : Model -> Result String Workout
@@ -92,41 +109,78 @@ finished { id, name, blocks } =
             )
 
 
-view : Links Route -> { title : String, canDelete : Bool } -> List Block -> Model -> Html Msg
-view links { title, canDelete } allBlocks model =
+{-| What the app composes, it only offers in place of nothing or of another that it composed, so that no work
+of yours is lost.
+-}
+nextComposed : List Workout -> Model -> Maybe Workout
+nextComposed offered { blocks, composed } =
+    case ( blocks, composed ) of
+        ( [], _ ) ->
+            List.head offered
+
+        ( _, Just workout ) ->
+            if NonEmpty.toList workout.blocks == blocks then
+                Composer.after workout.id offered
+
+            else
+                Nothing
+
+        ( _, Nothing ) ->
+            Nothing
+
+
+view : Links Route -> { title : String, composed : List Workout } -> List Block -> Model -> Html Msg
+view links { title, composed } allBlocks model =
     let
         others : List Block
         others =
             List.filter (\block -> not (List.any (hasSameId block) model.blocks)) allBlocks
     in
-    Screen.viewWithActions (SaveButton.view (finished model |> Result.map Saved |> Result.mapError (LinkedText.view links)))
+    Screen.viewWithActions
+        (if model.isAskingToDelete then
+            DeleteQuestion.view { name = model.name, usedBy = [], onConfirm = DeleteConfirmed, onCancel = DeleteCancelled }
+
+         else
+            SaveButton.view (finished model |> Result.map Saved |> Result.mapError (LinkedText.view links))
+        )
         (Html.text title)
         [ TextField.view { label = "Name", value = model.name, onInput = NameTyped }
-        , model.blocks
-            |> Screen.sectionUnlessEmpty (LinkedText.viewWord links (Word.definition Glossary.block) "Blocks")
-                (List.indexedMap (viewBlock model.blocks) >> RowList.view)
+        , viewBlocks links model (nextComposed composed model)
         , others
             |> List.filter (\other -> List.any (Block.arePaired other) model.blocks)
             |> Screen.sectionUnlessEmpty (LinkedText.viewWord links (Word.definition Glossary.pairing) "Goes well with these")
                 (List.map (viewPairing model.blocks) >> RowList.view)
-        , Screen.section (Html.text "Add a block")
+        , Screen.sectionWithAction (Html.text "Add a block")
+            (Button.quietLink { label = "New block", href = Route.toHref Route.NewBlock })
             (Html.div [ Attr.class "flex flex-col gap-4" ]
-                (List.map (viewKind model.blocks others) [ WarmUp, SkillBlock, Main Strength, Main Metcon ]
-                    ++ [ Button.secondaryLink { label = "Make a new block", href = Route.toHref Route.NewBlock } ]
-                )
+                (List.map (viewKind model.blocks others) Block.kinds)
             )
-        , if canDelete then
-            DeleteButton.view
-                { name = model.name
-                , isAsking = model.isAskingToDelete
-                , onPress = DeletePressed
-                , onConfirm = DeleteConfirmed
-                , onCancel = DeleteCancelled
-                }
-
-          else
-            Html.text ""
         ]
+
+
+viewBlocks : Links Route -> Model -> Maybe Workout -> Html Msg
+viewBlocks links { blocks } next =
+    let
+        ( compose, content ) =
+            if List.isEmpty blocks then
+                ( "Compose for me"
+                , Screen.message
+                    (LinkedText.view links
+                        (if next == Nothing then
+                            "Add them below."
+
+                         else
+                            "Add them below, or let the app compose a workout that fits your filter."
+                        )
+                    )
+                )
+
+            else
+                ( "Compose another", List.indexedMap (viewBlock blocks) blocks |> RowList.view )
+    in
+    Screen.sectionWithAction (LinkedText.viewWord links (Word.definition Glossary.block) "Blocks")
+        (next |> Maybe.map (\workout -> Button.quiet { label = compose, onPress = Composed workout }) |> Maybe.withDefault (Html.text ""))
+        content
 
 
 hasSameId : Block -> Block -> Bool

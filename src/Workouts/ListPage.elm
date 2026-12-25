@@ -72,18 +72,14 @@ view links equipment filter workouts model =
         (LinkedText.viewWord links (Word.definition Glossary.workout) "Workouts")
         [ Html.div [ Attr.class "flex gap-2" ]
             [ SearchField.view { label = "Search workouts and exercises", value = model.search, onInput = SearchTyped }
-            , case shown of
-                first :: others ->
-                    Button.secondaryIcon { label = "Pick one for me", icon = Icon.shuffle, onPress = PickPressed ( first, others ) }
+            , Button.secondaryIconLink { label = "New workout", icon = Icon.plus, href = Route.toHref Route.NewWorkout }
+            ]
+        , if String.trim model.search == "" then
+            RowList.links [ { title = "All blocks", detail = "What workouts are made of", href = Route.toHref Route.Blocks } ]
 
-                [] ->
-                    Html.text ""
-            ]
-        , Html.div [ Attr.class "grid grid-cols-2 gap-2" ]
-            [ Button.secondaryLink { label = "New workout", href = Route.toHref Route.NewWorkout }
-            , Button.secondaryLink { label = "All blocks", href = Route.toHref Route.Blocks }
-            ]
-        , viewSummary links equipment filter (List.length shown)
+          else
+            Html.text ""
+        , viewSummary links equipment filter shown
         , if List.isEmpty shown then
             Screen.message (LinkedText.view links (nothingFound filter model))
 
@@ -94,18 +90,34 @@ view links equipment filter workouts model =
         ]
 
 
-viewSummary : Links Route -> List Equipment -> Maybe Filter -> Int -> Html Msg
-viewSummary links equipment filter count =
-    case filter of
-        Nothing ->
-            Html.p [ Attr.class "text-detail text-ink-soft" ] [ Html.text (Workout.countName count) ]
+viewSummary : Links Route -> List Equipment -> Maybe Filter -> List Workout -> Html Msg
+viewSummary links equipment filter shown =
+    let
+        count : String
+        count =
+            Workout.countName (List.length shown)
+    in
+    Html.div [ Attr.class "-mr-2 flex min-h-11 items-center gap-1" ]
+        [ Html.p [ Attr.class "min-w-0 flex-1 text-detail text-ink-soft" ]
+            (case filter of
+                Nothing ->
+                    [ Html.text count ]
 
-        Just chosen ->
-            Html.div [ Attr.class "-mr-2 flex items-center justify-between gap-2" ]
-                [ Html.p [ Attr.class "text-detail text-ink-soft" ]
-                    (LinkedText.view links (Workout.countName count ++ " · " ++ Filter.describe equipment chosen))
-                , Button.quiet { label = "Show all", onPress = ShowAllPressed }
-                ]
+                Just chosen ->
+                    LinkedText.view links (count ++ " · " ++ Filter.describe equipment chosen)
+            )
+        , if filter == Nothing then
+            Html.text ""
+
+          else
+            Button.quiet { label = "Show all", onPress = ShowAllPressed }
+        , case shown of
+            first :: others ->
+                Button.icon { label = "Pick one for me", icon = Icon.shuffle, onPress = PickPressed ( first, others ) }
+
+            [] ->
+                Html.text ""
+        ]
 
 
 nothingFound : Maybe Filter -> Model -> String

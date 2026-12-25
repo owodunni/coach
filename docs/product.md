@@ -23,12 +23,12 @@ Today, Workouts, Timer and Library are the tabs. The others open from inside a s
 The clock has no tabs.
 
 - **Today**, where the app starts: the workout of the day. The same filter gives the
-  same workout all day, and a button on its card gives another that fits. The app can also
-  compose a new one from blocks that fit. The exercises lead to how they are done.
+  same workout all day, and a button on its card gives another that fits. The exercises lead to how they
+  are done.
 - **Workout**, the briefing: every block with its format, what that means, and its
   sets, each linking to its exercise. A rep scheme is written once, as 21-15-9. The
   bottom of the screen says whether you do it Rx, opens a sheet to choose a scaling or
-  a substitute, and starts the clock. With several blocks, it counts those you scaled.
+  a substitute, and starts the workout. With several blocks, it counts those you scaled.
 - **Clock**, full screen, one block at a time: ten seconds to get ready, then the
   time, the rounds left (or done, in an AMRAP), the sets of this round, and work
   or rest by colour. Beeps
@@ -40,7 +40,8 @@ The clock has no tabs.
   gets quieter for the beeps, and pauses with the clock.
 - **Workouts**: every workout in the library and your own, or those that fit your filter.
   Search them by name, format or exercise, or let the app pick one of those shown. Make
-  one by putting blocks together: the app suggests what goes well with those you have.
+  one by putting blocks together: the app suggests what goes well with those you have, or
+  composes one that fits your filter.
 - **Blocks**: warm-ups, skill blocks, strength and metcons to make workouts from. Each
   has its pairings, the blocks it goes well with. Opens from Workouts.
 - **Filters**, a sheet that the button at the top left of Today and Workouts opens: the time
@@ -52,8 +53,9 @@ The clock has no tabs.
   can show only the exercises or only the words. Leads to the wiki's introduction.
 - **Exercise**: how to do it, its equipment, a link to videos, the skills that prepare
   for it, scalings, substitutes and the workouts that use it.
-- **Making your own**: every workout, block and exercise has a button to change it. What
-  is in the library stays as it is: you change a copy.
+- **Making your own**: every workout, block and exercise has a pencil in the corner to
+  change it. What is in the library stays as it is: you change a copy. The bin in the corner
+  of the editor deletes your own.
 - **Wiki**: explains the language of CrossFit that the app is built on. It opens
   with an illustrated introduction, from a whole workout down to one set. Every word
   has an article: what it means, an example, what it is made of and where it is used.

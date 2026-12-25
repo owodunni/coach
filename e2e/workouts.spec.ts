@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { testAccessibility } from "./accessibility.ts";
-import { openChanges, startClock } from "./actions.ts";
+import { openChanges, startWorkout } from "./actions.ts";
 import { skip } from "./clockTime.ts";
 
 async function chooseChange(page: Page, change: string): Promise<void> {
@@ -19,7 +19,7 @@ test("takes you through every block of a workout", async ({ page }) => {
     "Every 2:00 × 5",
     "AMRAP 10:00",
   ]);
-  await startClock(page);
+  await startWorkout(page);
   await skip(page, 310_000);
   await page.getByRole("button", { name: "Next: Skill" }).click();
   await expect(page.getByText("Hip hinges")).toBeVisible();
@@ -47,7 +47,7 @@ test("scales a block and ends with its score", async ({ page }) => {
   await page.getByRole("link", { name: "Toes-to-bar" }).click();
   await page.goBack();
   await expect(rating).toBeVisible();
-  await startClock(page);
+  await startWorkout(page);
   await expect(page.getByText("Deadlifts, lighter")).toBeVisible();
   await skip(page, 731_000);
   await expect(page.getByText("Completed, Scaled")).toBeVisible();
@@ -120,7 +120,7 @@ testAccessibility("choosing a change", async (page) => {
 testAccessibility("the score of a workout", async (page) => {
   await page.clock.install();
   await page.goto("/workouts/cindy");
-  await startClock(page);
+  await startWorkout(page);
   await skip(page, 1_300_000);
   await page.getByLabel("Extra reps").waitFor();
 });
@@ -128,7 +128,7 @@ testAccessibility("the score of a workout", async (page) => {
 testAccessibility("the clock between two blocks", async (page) => {
   await page.clock.install();
   await page.goto("/workouts/heavy-fives");
-  await startClock(page);
+  await startWorkout(page);
   await skip(page, 310_000);
   await page.getByRole("button", { name: "Next: Skill" }).waitFor();
 });

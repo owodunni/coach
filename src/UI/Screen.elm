@@ -1,4 +1,4 @@
-module UI.Screen exposing (card, message, section, sectionUnlessEmpty, view, viewTitle, viewWithActions)
+module UI.Screen exposing (card, message, section, sectionUnlessEmpty, sectionWithAction, titleBesideAction, view, viewTitle, viewWithActions)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -27,10 +27,26 @@ viewTitle title =
     Html.h1 [ Attr.class "flex min-h-11 items-center justify-center px-9 text-center text-title" ] [ Html.span [] [ title ] ]
 
 
+{-| For a name of any length, on a screen where Main puts an action beside the gear.
+-}
+titleBesideAction : String -> Html msg
+titleBesideAction title =
+    Html.span [ Attr.class "block px-10" ] [ Html.text title ]
+
+
 section : Html msg -> Html msg -> Html msg
 section title content =
     Html.section [ Attr.class "flex flex-col gap-2" ]
         [ Html.h2 [ Attr.class "text-section" ] [ title ]
+        , content
+        ]
+
+
+sectionWithAction : Html msg -> Html msg -> Html msg -> Html msg
+sectionWithAction title action content =
+    Html.section [ Attr.class "flex flex-col gap-2" ]
+        [ Html.div [ Attr.class "-mr-2 flex items-center justify-between gap-2" ]
+            [ Html.h2 [ Attr.class "text-section" ] [ title ], action ]
         , content
         ]
 

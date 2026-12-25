@@ -65,11 +65,6 @@ test("remembers your equipment and favourites, which come first", async ({
   await page.getByRole("button", { name: "Favourite: Kettlebell" }).click();
   await page.goto("/");
   await expect(page.getByRole("button", { name: "Filters, 2" })).toBeVisible();
-  await page.getByRole("button", { name: "Compose a new workout" }).click();
-  await expect(
-    page.getByRole("main").getByRole("link", { name: /Kettlebell|Goblet/ }),
-  ).not.toHaveCount(0);
-
   await openFilters(page);
   await unfoldGroup(page, "Free weights");
   for (const name of ["Dumbbells", "Kettlebell"])

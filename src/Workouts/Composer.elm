@@ -1,4 +1,4 @@
-module Workouts.Composer exposing (after, compose, find)
+module Workouts.Composer exposing (after, compose)
 
 {-| Puts new workouts together from the blocks, for a filter.
 -}
@@ -78,8 +78,8 @@ pick number items =
     items |> List.drop (modBy (max 1 (List.length items)) number) |> List.head
 
 
-{-| It goes by the names of its main blocks. Its id says which blocks it has, so that its address
-is enough to find it again.
+{-| Its id only tells it from the others: it gets one of its own
+when it is saved.
 -}
 fromBlocks : List Block -> Maybe Workout
 fromBlocks blocks =
@@ -87,47 +87,11 @@ fromBlocks blocks =
         |> Result.toMaybe
         |> Maybe.map
             (\arranged ->
-                { id = String.join separator (idStart :: List.map .id blocks)
+                { id = String.join " " (List.map .id blocks)
                 , name = List.filter Block.isMain blocks |> List.map .name |> String.join " and "
                 , blocks = arranged
                 }
             )
-
-
-idStart : String
-idStart =
-    "blocks"
-
-
-{-| No other id has one, and no server rewrites it in an address, as Cloudflare does with a plus.
--}
-separator : String
-separator =
-    "_"
-
-
-find : String -> List Block -> Maybe Workout
-find id blocks =
-    case String.split separator id of
-        start :: ids ->
-            if start == idStart then
-                ids
-                    |> List.filterMap (\blockId -> blocks |> List.filter (\block -> block.id == blockId) |> List.head)
-                    |> fromBlocks
-                    |> Maybe.andThen
-                        (\found ->
-                            if found.id == id then
-                                Just found
-
-                            else
-                                Nothing
-                        )
-
-            else
-                Nothing
-
-        [] ->
-            Nothing
 
 
 {-| The next one, and the first again after the last. Nothing when there is no other.

@@ -5,7 +5,6 @@ import Html.Attributes as Attr
 import NonEmpty
 import Route exposing (Route)
 import Timer.Format as Format exposing (Format)
-import UI.Button as Button
 import UI.Icon as Icon
 import UI.RowList as RowList
 import UI.Screen as Screen
@@ -305,7 +304,7 @@ viewScreens { withEveryKind } definition =
     , ( Word.definition Glossary.workout, "See all workouts", Route.Workouts )
     , ( Word.definition Glossary.block, "See all blocks", Route.Blocks )
     , ( Word.definition Glossary.pairing, "See all blocks", Route.Blocks )
-    , ( Word.definition Glossary.composedWorkout, "Compose a workout", Route.Today )
+    , ( Word.definition Glossary.composedWorkout, "Compose a workout", Route.NewWorkout )
     , ( Word.definition Glossary.library, "See all workouts", Route.Workouts )
     , ( Word.definition Glossary.ownWorkout, "Make a workout", Route.NewWorkout )
     , ( Word.definition Glossary.briefing, "Open the briefing of " ++ withEveryKind.name, Route.Workout withEveryKind.id )
@@ -315,17 +314,14 @@ viewScreens { withEveryKind } definition =
     , ( Word.definition Glossary.timer, "Open the timer", Route.Timer )
     ]
         |> List.filter (\( shownOn, _, _ ) -> shownOn == definition)
-        |> List.map (\( _, label, route ) -> Button.link { label = label, href = Route.toHref route })
-        |> viewUnlessNone
+        |> List.map (\( _, label, route ) -> { title = label, detail = "", href = Route.toHref route })
+        |> (\rows ->
+                if List.isEmpty rows then
+                    Html.text ""
 
-
-viewUnlessNone : List (Html msg) -> Html msg
-viewUnlessNone buttons =
-    if List.isEmpty buttons then
-        Html.text ""
-
-    else
-        Html.div [ Attr.class "flex flex-col gap-3" ] buttons
+                else
+                    RowList.links rows
+           )
 
 
 viewLinks : List Article -> Html msg

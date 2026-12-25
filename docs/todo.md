@@ -24,9 +24,10 @@ the app's wiki explains the words used here. Remove a task when it is done.
 
 Each needs a [product decision](product.md#open-questions) first.
 
-- **Decide on making your own workouts**: take it out, or make it very easy to adapt one that is
-  there. If it goes, drop the tasks below that only serve the editors, and correct the publish
-  skill, which refers to them.
+- **Make it easy to adapt a workout**: another exercise, other repetitions or
+  another time, without a detour over the editor of a block. Then see which of
+  the editors are still needed. Composing is on the screen that starts from
+  nothing, and an import that was misread needs an editor too.
 - **Say what each exercise trains**, such as the part of the body, strength or agility. The
   choice of a workout and the profile both need it.
 - **Pick today's workout from what you did before**, what you like and your goals.

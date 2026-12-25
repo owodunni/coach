@@ -162,14 +162,26 @@ LeavePreview ==
   /\ page' = [page EXCEPT !.state = "reloading"]
   /\ UNCHANGED << broken, released, history >>
 
+\* The person accepts to restart, instead of waiting for the next start.
+Restart ==
+  /\ MayBeReplaced
+  /\ ~page.ofPreview
+  /\ candidate # None
+  /\ ShowInstalled
+  /\ page' = [page EXCEPT !.state = "reloading"]
+  /\ UNCHANGED << broken, released, history >>
+
 Reload ==
   /\ page.state = "reloading"
   /\ page' = Loading(preview)
   /\ UNCHANGED << broken, released, files, installed, preview, history >>
 
+\* A page downloads once, and offers to restart only after that: none is still
+\* downloading when its update starts.
 CanDownload ==
   /\ page.state \in { "started", "reloading" } /\ page.confirmed
   /\ ~page.ofPreview
+  /\ starting = None
   /\ released > NewestSeen
 
 Download ==
@@ -188,7 +200,7 @@ DownloadCutOff ==
 
 Next ==
   \/ Release \/ Open \/ Close \/ Load \/ Confirm \/ Reload
-  \/ Download \/ DownloadCutOff \/ OpenPreview \/ LeavePreview
+  \/ Download \/ DownloadCutOff \/ OpenPreview \/ LeavePreview \/ Restart
 
 \* Coach is opened and closed again and again. Sometimes it stays open for long
 \* enough to confirm its start, and to finish a download.

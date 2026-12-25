@@ -5,12 +5,16 @@
 (* browser decides when it installs and activates.                         *)
 (*                                                                         *)
 (* Left out: going back to an older build on the server, a browser that    *)
-(* clears its storage, and pages from before the first worker.             *)
+(* clears its storage, pages from before the first worker, and a tab that  *)
+(* is still loading its files while another one restarts.                  *)
 (***************************************************************************)
 EXTENDS Naturals
 
 \* The server gets the builds 1..Newest.
 CONSTANT Newest
+
+\* The tabs that can show the app at the same time.
+CONSTANT Tabs
 
 \* The build on the server.
 VARIABLE released
@@ -27,11 +31,23 @@ VARIABLE names
 \* The builds whose files are in each cache.
 VARIABLE caches
 
-\* Whether the app is open. It then shows the active build.
-VARIABLE isOpen
+\* The build that each tab runs, or None when it is closed.
+VARIABLE pages
+
+\* The tabs where the person accepted to restart, until they reload.
+VARIABLE restarting
 
 vars ==
-  << released, active, waiting, installing, downloaded, names, caches, isOpen >>
+  << released,
+     active,
+     waiting,
+     installing,
+     downloaded,
+     names,
+     caches,
+     pages,
+     restarting
+  >>
 
 None == 0
 Builds == 1 .. Newest
@@ -43,7 +59,8 @@ TypeOK ==
   /\ downloaded \in [Files -> 0 .. Newest]
   /\ names \subseteq Builds
   /\ caches \in [Builds -> SUBSET Builds]
-  /\ isOpen \in BOOLEAN
+  /\ pages \in [Tabs -> 0 .. Newest]
+  /\ restarting \subseteq Tabs
 
 Init ==
   /\ released = 1
@@ -51,7 +68,8 @@ Init ==
   /\ downloaded = [file \in Files |-> None]
   /\ names = {}
   /\ caches = [build \in Builds |-> {}]
-  /\ isOpen = FALSE
+  /\ pages = [tab \in Tabs |-> None]
+  /\ restarting = {}
 
 Release ==
   /\ released < Newest
@@ -62,7 +80,8 @@ Release ==
         downloaded,
         names,
         caches,
-        isOpen
+        pages,
+        restarting
      >>
 
 \* The browser looks for another worker when the app is opened.
@@ -72,7 +91,7 @@ StartInstall ==
   /\ installing' = released
   /\ names' = names \union { released }
   /\ downloaded' = [file \in Files |-> None]
-  /\ UNCHANGED << released, active, waiting, caches, isOpen >>
+  /\ UNCHANGED << released, active, waiting, caches, pages, restarting >>
 
 \* A file comes from whichever build is on the server by now.
 Download(file) ==
@@ -85,7 +104,8 @@ Download(file) ==
         installing,
         names,
         caches,
-        isOpen
+        pages,
+        restarting
      >>
 
 \* The network fails, or the browser stops the worker.
@@ -98,7 +118,8 @@ FailInstall ==
         downloaded,
         names,
         caches,
-        isOpen
+        pages,
+        restarting
      >>
 
 \* The hash of a file is wrong, because it is from another build.
@@ -117,44 +138,62 @@ FinishInstall ==
        IF installing \in names THEN {downloaded[file]: file \in Files} ELSE {}]
   /\ waiting' = installing
   /\ installing' = None
-  /\ UNCHANGED << released, active, downloaded, names, isOpen >>
+  /\ UNCHANGED << released, active, downloaded, names, pages, restarting >>
 
-\* It can happen while the next worker installs.
-Activate ==
-  /\ waiting /= None
-  /\ ~isOpen
+IsOpen(tab) == pages[tab] /= None
+
+ActivateWaiting ==
   /\ active' = waiting
   /\ waiting' = None
   /\ names' = {build \in names: build >= waiting}
   /\ caches' =
        [build \in Builds |-> IF build < waiting THEN {} ELSE caches[build]
        ]
-  /\ UNCHANGED << released, installing, downloaded, isOpen >>
+  /\ UNCHANGED << released, installing, downloaded >>
 
-Open ==
-  /\ ~isOpen
+\* It can happen while the next worker installs.
+Activate ==
+  /\ waiting /= None
+  /\ \A tab \in Tabs: ~IsOpen(tab)
+  /\ ActivateWaiting
+  /\ UNCHANGED << pages, restarting >>
+
+workers ==
+  << released, active, waiting, installing, downloaded, names, caches >>
+
+Open(tab) ==
+  /\ ~IsOpen(tab)
   /\ active /= None
-  /\ isOpen' = TRUE
-  /\ UNCHANGED << released,
-        active,
-        waiting,
-        installing,
-        downloaded,
-        names,
-        caches
-     >>
+  /\ pages' = [pages EXCEPT ![tab] = active]
+  /\ UNCHANGED << workers, restarting >>
 
-Close ==
-  /\ isOpen
-  /\ isOpen' = FALSE
-  /\ UNCHANGED << released,
-        active,
-        waiting,
-        installing,
-        downloaded,
-        names,
-        caches
-     >>
+Close(tab) ==
+  /\ IsOpen(tab)
+  /\ pages' = [pages EXCEPT ![tab] = None]
+  /\ restarting' = restarting \ { tab }
+  /\ UNCHANGED workers
+
+\* The browser itself is closed, with every tab.
+Quit ==
+  /\ \E tab \in Tabs: IsOpen(tab)
+  /\ pages' = [tab \in Tabs |-> None]
+  /\ restarting' = {}
+  /\ UNCHANGED workers
+
+\* Another tab may have restarted since this one was told. Nothing waits then.
+AcceptRestart(tab) ==
+  /\ IsOpen(tab)
+  /\ tab \notin restarting
+  /\ waiting /= None \/ pages[tab] /= active
+  /\ restarting' = restarting \union { tab }
+  /\ IF waiting /= None THEN ActivateWaiting ELSE UNCHANGED workers
+  /\ UNCHANGED pages
+
+Reload(tab) ==
+  /\ tab \in restarting
+  /\ pages' = [pages EXCEPT ![tab] = active]
+  /\ restarting' = restarting \ { tab }
+  /\ UNCHANGED workers
 
 Next ==
   \/ Release
@@ -164,10 +203,13 @@ Next ==
   \/ FailInstall
   \/ FinishInstall
   \/ Activate
-  \/ Open
-  \/ Close
+  \/ Quit
+  \/ \E tab \in Tabs: Open(tab)
+  \/ \E tab \in Tabs: Close(tab)
+  \/ \E tab \in Tabs: AcceptRestart(tab)
+  \/ \E tab \in Tabs: Reload(tab)
 
-\* The app is closed now and then.
+\* The app is closed in every tab now and then.
 Spec ==
   /\ Init
   /\ [][Next]_vars
@@ -176,7 +218,7 @@ Spec ==
   /\ WF_vars(RefuseFile)
   /\ WF_vars(FinishInstall)
   /\ SF_vars(Activate)
-  /\ WF_vars(Close)
+  /\ WF_vars(Quit)
 
 ---------------------------------------------------------------------------
 
@@ -185,7 +227,12 @@ WhatRunsIsKept ==
 
 NeverMixesBuilds == \A build \in Builds: caches[build] \subseteq { build }
 
-NeverChangesUnderAnOpenApp == [][isOpen => active' = active]_vars
+NeverChangesUnderAnOpenTab ==
+  [][\A tab \in Tabs:
+    IsOpen(tab) /\ pages'[tab] \notin { None, pages[tab] } => tab \in restarting]_vars
+
+RestartsWithANewerBuild ==
+  [][\A tab \in Tabs: Reload(tab) => pages'[tab] > pages[tab]]_vars
 
 NeverGoesBack == [][active' >= active]_vars
 

@@ -6,7 +6,7 @@ import Browser
 import Browser.Dom as Dom
 import Browser.Navigation as Nav
 import Builds.Banner as Banner
-import Builds.Notice exposing (Notice)
+import Builds.Notice exposing (Notice(..))
 import Builds.Running exposing (Running)
 import Builds.Shell as Shell
 import Clock.Notification exposing (Notification)
@@ -986,12 +986,28 @@ view model =
           else
             Html.div [ Attr.id barId, Attr.class "material-bar" ]
                 [ viewSaveFailure model.couldNotSave
-                , Banner.view { onClose = NoticeClosed, onUpdate = UpdateAccepted } model.notice
+                , Banner.view { onClose = NoticeClosed, onUpdate = UpdateAccepted } (noticeToShow model)
                 , model.clock |> Maybe.map (Clock.viewBar >> Html.map ClockMsg) |> Maybe.withDefault (Html.text "")
                 , viewTabs model.route
                 ]
         ]
     }
+
+
+{-| A restart would lose a clock, and what you typed in an editor.
+-}
+noticeToShow : Model -> Maybe Notice
+noticeToShow model =
+    if model.notice == Just WaitsForRestart && (model.clock /= Nothing || hasOpenEditor model) then
+        Nothing
+
+    else
+        model.notice
+
+
+hasOpenEditor : Model -> Bool
+hasOpenEditor { workoutEditor, blockEditor, exerciseEditor } =
+    workoutEditor /= Nothing || blockEditor /= Nothing || exerciseEditor /= Nothing
 
 
 {-| UI/ios.ts looks for it.

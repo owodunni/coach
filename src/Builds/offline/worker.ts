@@ -1,7 +1,7 @@
 /**
  * Keeps a whole build in the browser, and starts the app from it. A newer build waits
- * until the app is closed, so that no page mixes two. `Offline.tla` models this: change
- * it with this.
+ * until the app is closed or the person restarts it, so that no page mixes two.
+ * `Offline.tla` models this: change it with this.
  */
 
 /** `server/deploy/offline-worker.ts` puts it in front of this code. */
@@ -20,6 +20,13 @@ self.addEventListener("install", (event) => {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(deleteOlderBuilds());
+});
+
+self.addEventListener("message", (event) => {
+  // From `offline.ts`.
+  if (event.data === "restart") {
+    event.waitUntil(self.skipWaiting());
+  }
 });
 
 self.addEventListener("fetch", (event) => {

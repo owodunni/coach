@@ -10,6 +10,7 @@ type Notice
     | PreviewFailed String
     | NeedsNewApp Apk
     | UpdateReady String
+    | WaitsForRestart
 
 
 type Apk
@@ -53,6 +54,9 @@ decoder =
 
                     ( "updateReady", Just name ) ->
                         Decode.succeed (UpdateReady name)
+
+                    ( "waitsForRestart", Nothing ) ->
+                        Decode.succeed WaitsForRestart
 
                     ( kind, _ ) ->
                         Decode.fail ("Unknown notice: " ++ kind)

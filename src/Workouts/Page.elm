@@ -48,6 +48,7 @@ type alias Planned =
 type Msg
     = OptionPicked Place (Maybe Exercise)
     | ChangeChosen Place (Maybe Change)
+    | ChangeChosenOnExercisePage Place Change
     | ChangePressed
     | ChangingDone
     | StartPressed Workout (NonEmpty Attempt)
@@ -57,6 +58,7 @@ type Effect
     = NoEffect
     | OpenSheet
     | CloseSheet
+    | LeaveExercise { workout : String }
     | StartClock Workout (NonEmpty Attempt)
 
 
@@ -73,6 +75,9 @@ update msg model =
 
         ChangeChosen place change ->
             ( { model | changes = Dict.update place (\_ -> change) model.changes }, NoEffect )
+
+        ChangeChosenOnExercisePage (( workout, _, _ ) as place) change ->
+            ( { model | changes = Dict.insert place change model.changes }, LeaveExercise { workout = workout } )
 
         ChangePressed ->
             ( model, OpenSheet )
@@ -121,9 +126,15 @@ inBlock exercises blockNumber workout model =
         |> List.drop blockNumber
         |> List.head
         |> Maybe.map
-            (\({ attempt } as planned) ->
+            (\({ attempt, toPlace } as planned) ->
+                let
+                    choose : Exercise -> Maybe Change -> Msg
+                    choose exercise =
+                        Maybe.map (ChangeChosenOnExercisePage (toPlace ( exercise, [] )))
+                            >> Maybe.withDefault (ChangeChosen (toPlace ( exercise, [] )) Nothing)
+                in
                 { place = Distinct.by identity [ attempt.block.name, workout.name ] |> String.join ", "
-                , choices = choicesOf exercises planned
+                , choices = choicesOf exercises planned |> List.map (\choices -> { choices | choose = choose choices.exercise })
                 , toRoute = toRoute planned
                 }
             )

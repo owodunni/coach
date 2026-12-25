@@ -61,7 +61,6 @@ test("swaps an exercise on its page, and back on the page of the easier one", as
   await prescribed.scrollIntoViewIfNeeded();
   await prescribed.click();
   await page.getByRole("button", { name: "Choose Single-unders (2×)" }).click();
-  await page.getByRole("button", { name: "Back" }).click();
   const swapped = page.getByRole("link", { name: /Single-unders.*instead of/ });
   await expect(swapped).toBeInViewport({ ratio: 1 });
   await swapped.click();
@@ -72,6 +71,17 @@ test("swaps an exercise on its page, and back on the page of the easier one", as
   await expect(
     page.getByRole("heading", { name: "Workout of the day" }),
   ).toBeInViewport({ ratio: 1 });
+});
+
+test("a change on the page the app started on leads to the workout", async ({
+  page,
+}) => {
+  await page.goto("/workouts/bar-and-rope/4/double-under");
+  await page.getByRole("button", { name: "Choose Single-unders (2×)" }).click();
+  await expect(page).toHaveURL("/workouts/bar-and-rope");
+  await expect(
+    page.getByRole("link", { name: /Single-unders.*instead of/ }),
+  ).toBeVisible();
 });
 
 test("closes the changes when you leave the screen", async ({ page }) => {

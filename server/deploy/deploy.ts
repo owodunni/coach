@@ -1,12 +1,8 @@
 // Deploys the build of main or of a branch, after bringing its database up to date.
 // Run by Cloudflare, which does not wait for the checks on GitHub.
-import { execFileSync } from "node:child_process";
-import { type Database, findDatabase, howToMake } from "./database.ts";
+import { cf, type Database, findDatabase, howToMake } from "./database.ts";
+import { copyLibraryTo } from "./library-copy.ts";
 import { previewBeingBuilt } from "./preview-name.ts";
-
-function cf(...parameters: string[]): void {
-  execFileSync("cf", parameters, { stdio: "inherit" });
-}
 
 function applyMigrations(database: Database): void {
   cf(
@@ -24,20 +20,27 @@ if (preview === null && process.env["WORKERS_CI_BRANCH"] !== "main") {
 }
 const databaseName =
   preview === null ? "coach-library" : "coach-library-previews";
-const database = findDatabase(databaseName);
-
-if (database !== undefined) {
-  applyMigrations(database);
-} else {
-  const missing = howToMake(databaseName);
-  if (preview === null) {
-    throw new Error(missing);
-  }
-  process.stderr.write(`${missing} This preview goes out without a library.\n`);
+if (preview !== null && findDatabase(databaseName) === undefined) {
+  cf("d1", "create", "--name", databaseName);
 }
+const database = findDatabase(databaseName);
+if (database === undefined) {
+  throw new Error(howToMake(databaseName));
+}
+applyMigrations(database);
 
 if (preview === null) {
   cf("deploy");
 } else {
+  try {
+    copyLibraryTo(database);
+  } catch (error) {
+    // Such as a branch that renames a column.
+    process.stderr.write(
+      `${String(error)}
+This preview keeps the library it had.
+`,
+    );
+  }
   cf("previews", "deploy", "--preview-name", preview);
 }

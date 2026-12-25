@@ -27,6 +27,8 @@ Cloudflare builds every push itself, through its connection to GitHub.
 | `fix-timer` | `pnpm run deploy:preview` | `fix-timer.coach.jardoole.xyz` |
 
 Both first bring the database [up to date](#change-a-table) (`server/deploy/deploy.ts`).
+A preview also copies the library of `coach.jardoole.xyz` into its own. What you only added
+there stays.
 
 Each address also has two files for the app:
 
@@ -65,12 +67,11 @@ and list the ones you opened before, to switch between them.
 
 ### In a browser
 
-The web app keeps itself too, to start without a network. A service worker
-(`src/Builds/offline/worker.ts`) downloads every file of a build, checks each against the
-hash that `server/deploy/offline-worker.ts` wrote into it, and starts the app from them. It
-looks for a newer build at every start, and shows it once Coach was closed in every tab:
-reloading is not enough. [Offline.tla](../src/Builds/offline/Offline.tla) models this. The
-Android app never uses it.
+The web app also starts without a network. A service worker (`src/Builds/offline/worker.ts`)
+downloads a build, checks each file against the hash that `server/deploy/offline-worker.ts`
+wrote into it, and starts the app from them. It looks for a newer build at every start, and
+shows it once Coach was closed in every tab: reloading is not enough.
+[Offline.tla](../src/Builds/offline/Offline.tla) models this.
 
 ### Signing keys
 
@@ -148,13 +149,14 @@ comes back too. The database has only the hash of a key.
 ### Set it up
 
 There are two databases, `coach-library` for main and `coach-library-previews` for every
-preview, so that the code of a branch never touches the real one. For each of them:
+preview, so that the code of a branch never touches the real one. The first preview makes its
+own. Make the other, which the next deploy of main finds by its name and fills:
 
 ```sh
-pnpm exec cf d1 create --name <name>
+pnpm exec cf d1 create --name coach-library
 ```
 
-The next deploy finds it by its name and fills it. Then make a key. This
+Then make a key. This
 lets the server accept it, and prints it once:
 
 ```sh
@@ -165,9 +167,8 @@ pnpm run key:new claude-code --previews  # for the library of the previews
 
 Give the key to Claude Code as a network secret for the host, never in a chat.
 
-Until there is a database, a preview goes out without one: `/v1/library` fails and the
-app keeps the library it has. A deploy of main fails, and what was there stays.
-That is also how `pnpm run dev` starts.
+Without its database, a deploy of main fails, and what was there stays. `pnpm run dev`
+starts without one: `/v1/library` fails and the app keeps the library it has.
 
 ### Change a table
 

@@ -65,10 +65,7 @@ front address =
         Just (SheetOfPage route _) ->
             route
 
-        Just (SheetOfScreen _) ->
-            address.screen
-
-        Nothing ->
+        _ ->
             address.screen
 
 
@@ -76,13 +73,13 @@ front address =
 -}
 follow : { isWide : Bool } -> Route -> Address -> Move
 follow { isWide } route address =
-    if isWide && route == address.screen then
+    if route == address.screen then
         closeAll address
 
     else if isWide && beside address == Just (Page route) then
         Stay
 
-    else if isWide && address.screen /= Route.Clock && opensBeside route then
+    else if isWide && opensBeside route && not (address.screen == Route.Clock && canStartClock route) then
         open (Page route) address
 
     else if hasSheet address then
@@ -101,7 +98,19 @@ closeAll address =
         GoBack (stepsToScreen address)
 
 
-{-| The tabs, the editors and the clock need the whole screen.
+{-| There is only one clock, and the next one takes its place.
+-}
+canStartClock : Route -> Bool
+canStartClock route =
+    case route of
+        Route.Workout _ ->
+            True
+
+        _ ->
+            False
+
+
+{-| The tabs, the editors and the clock are only ever the screen.
 -}
 opensBeside : Route -> Bool
 opensBeside route =
@@ -208,20 +217,17 @@ close address =
 hasSheet : Address -> Bool
 hasSheet address =
     case beside address of
-        Just (SheetOfScreen _) ->
-            True
-
-        Just (SheetOfPage _ _) ->
-            True
+        Nothing ->
+            False
 
         Just (Page _) ->
             False
 
-        Nothing ->
-            False
+        _ ->
+            True
 
 
-{-| Such as `/workouts#1/exercises/burpee`, with the steps before what is open.
+{-| Such as `/workouts#1+/exercises/burpee`, with the steps before what is open.
 -}
 toHref : Address -> String
 toHref { screen, opened } =
@@ -232,27 +238,29 @@ toHref { screen, opened } =
         Just found ->
             Route.toHref screen
                 ++ "#"
-                ++ String.fromInt found.steps
-                ++ (case found.beside of
-                        Page route ->
-                            Route.toHref route
+                ++ String.join "+"
+                    (String.fromInt found.steps
+                        :: (case found.beside of
+                                Page route ->
+                                    [ Route.toHref route ]
 
-                        SheetOfScreen sheet ->
-                            sheetMark sheet
+                                SheetOfScreen sheet ->
+                                    [ "", sheetMark sheet ]
 
-                        SheetOfPage route sheet ->
-                            Route.toHref route ++ sheetMark sheet
-                   )
+                                SheetOfPage route sheet ->
+                                    [ Route.toHref route, sheetMark sheet ]
+                           )
+                    )
 
 
 sheetMark : Sheet -> String
 sheetMark sheet =
     case sheet of
         FilterSheet ->
-            "+filter"
+            "filter"
 
         ChangeSheet ->
-            "+change"
+            "change"
 
 
 toSheet : String -> Maybe Sheet
@@ -271,54 +279,25 @@ fromUrl url =
 
 openedFrom : Url -> String -> Maybe Opened
 openedFrom url fragment =
-    let
-        digits : String
-        digits =
-            String.foldl
-                (\char ( taken, isDone ) ->
-                    if isDone || not (Char.isDigit char) then
-                        ( taken, True )
+    case String.split "+" fragment of
+        steps :: found ->
+            Maybe.map2 Opened (besideFrom url found) (String.toInt steps)
 
-                    else
-                        ( taken ++ String.fromChar char, False )
-                )
-                ( "", False )
-                fragment
-                |> Tuple.first
+        [] ->
+            Nothing
 
-        rest : String
-        rest =
-            String.dropLeft (String.length digits) fragment
 
-        path : String
-        path =
-            rest |> String.split "+" |> List.head |> Maybe.withDefault rest
+besideFrom : Url -> List String -> Maybe Beside
+besideFrom url found =
+    case found of
+        [ path ] ->
+            Just (Page (Route.fromUrl { url | path = path }))
 
-        mark : String
-        mark =
-            String.dropLeft (String.length path) rest
+        [ "", mark ] ->
+            toSheet mark |> Maybe.map SheetOfScreen
 
-        toRoute : String -> Route
-        toRoute found =
-            Route.fromUrl { url | path = found }
-    in
-    Maybe.map2 (\found steps -> { beside = found, steps = steps })
-        (case toSheet mark of
-            Just sheet ->
-                if path == "" then
-                    Just (SheetOfScreen sheet)
+        [ path, mark ] ->
+            toSheet mark |> Maybe.map (SheetOfPage (Route.fromUrl { url | path = path }))
 
-                else if String.startsWith "/" path then
-                    Just (SheetOfPage (toRoute path) sheet)
-
-                else
-                    Nothing
-
-            Nothing ->
-                if String.startsWith "/" rest then
-                    Just (Page (toRoute rest))
-
-                else
-                    Nothing
-        )
-        (String.toInt digits)
+        _ ->
+            Nothing

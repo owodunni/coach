@@ -92,7 +92,11 @@ test("changes and starts a workout beside the list, and comes back to both", asy
 }) => {
   await page.goto("/workouts");
   const panel = page.getByRole("complementary", { name: "Side panel" });
+  const list = page.locator("#screen");
   await page.getByRole("link", { name: "Cindy" }).click();
+  await list.evaluate((element) => {
+    element.scrollTo(0, 300);
+  });
   await openChanges(page);
   await panel.getByRole("button", { name: "Close" }).click();
   await expect(panel.getByRole("heading", { name: "Cindy" })).toBeVisible();
@@ -100,7 +104,18 @@ test("changes and starts a workout beside the list, and comes back to both", asy
   await expect(panel).toBeHidden();
   await page.getByRole("button", { name: "Stop" }).click();
   await expect(panel.getByRole("heading", { name: "Cindy" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Workouts" })).toBeVisible();
+  await expect.poll(() => list.evaluate((e) => e.scrollTop)).toBe(300);
+});
+
+test("stops the clock with the settings open beside it", async ({ page }) => {
+  await page.goto("/workouts/cindy");
+  const panel = page.getByRole("complementary", { name: "Side panel" });
+  await startWorkout(page);
+  await page.getByRole("button", { name: "Settings" }).click();
+  await expect(panel.getByRole("heading", { name: "Settings" })).toBeVisible();
+  await page.getByRole("button", { name: "Stop" }).click();
+  await expect(page).toHaveURL("/workouts/cindy");
+  await expect(panel).toBeHidden();
 });
 
 test("a change chosen in the panel leads back to the workout there", async ({
@@ -157,15 +172,10 @@ test("shows what was beside the screen in full when the tablet is turned", async
   await expect(title).toHaveText(["Library", "Burpees"]);
   await page.setViewportSize({ width: 600, height: 1000 });
   await expect(title).toHaveText(["Burpees"]);
+  await page.setViewportSize({ width: 930, height: 420 });
+  await expect(title).toHaveText(["Burpees"]);
   await page.getByRole("button", { name: "Back" }).click();
   await expect(title).toHaveText(["Library"]);
-});
-
-test("a phone on its side keeps the tabs at the bottom", async ({ page }) => {
-  await page.setViewportSize({ width: 930, height: 420 });
-  await page.goto("/workouts");
-  await page.getByRole("link", { name: "Cindy" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(["Cindy"]);
 });
 
 test("the keyboard of the tablet does not close the side panel", async ({
@@ -179,11 +189,12 @@ test("the keyboard of the tablet does not close the side panel", async ({
   await expect(title).toHaveText(["Library", "Burpees"]);
 });
 
-testAccessibility("a page beside the screen", async (page) => {
-  await page.goto("/wiki");
+testAccessibility("a workout beside Today", async (page) => {
+  await page.goto("/");
   await page
     .getByRole("main")
-    .getByRole("link", { name: "Rx" })
+    .getByRole("heading")
+    .getByRole("link")
     .first()
     .click();
   await page.getByRole("complementary").waitFor();

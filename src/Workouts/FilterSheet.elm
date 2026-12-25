@@ -8,6 +8,7 @@ import UI.Button as Button
 import UI.CheckList as CheckList
 import UI.Choice as Choice
 import UI.Icon as Icon
+import UI.Screen as Screen
 import UI.Sheet as Sheet
 import Wiki.Glossary as Glossary
 import Wiki.LinkedText as LinkedText
@@ -17,6 +18,7 @@ import Workouts.Block as Block exposing (Company(..))
 import Workouts.Favourites as Favourites exposing (Favourites)
 import Workouts.Filter as Filter exposing (Filter, TimeLimit(..))
 import Workouts.SavedFilter exposing (SavedFilter)
+import Workouts.Workout as Workout
 
 
 {-| There is no filter until the athlete chooses something. That differs from a filter that asks for
@@ -173,17 +175,15 @@ viewSheet place links { whenNotSet, equipment, found, show } model =
 
 viewFound : Int -> Html msg
 viewFound found =
-    Html.p [ Attr.class "text-detail text-ink-soft", Attr.attribute "role" "status" ]
+    Screen.message
         [ Html.text
-            (case found of
-                0 ->
-                    "No workout fits"
+            (Workout.countName found
+                ++ (if found == 1 then
+                        " fits"
 
-                1 ->
-                    "1 workout fits"
-
-                _ ->
-                    String.fromInt found ++ " workouts fit"
+                    else
+                        " fit"
+                   )
             )
         ]
 

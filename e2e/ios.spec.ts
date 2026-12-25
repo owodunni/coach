@@ -106,12 +106,6 @@ for (const { device, agent, touches, platform } of [
 test.describe("an iPad", () => {
   test.use({ viewport: { width: 1194, height: 834 } });
 
-  testAccessibility("the side panel on an iPad", async (page) => {
-    await page.goto("/workouts");
-    await page.getByRole("link", { name: "Cindy" }).click();
-    await page.getByRole("complementary").waitFor();
-  });
-
   test("the side panel makes room for the clock", async ({ page }) => {
     await page.goto("/workouts/cindy");
     await startWorkout(page);

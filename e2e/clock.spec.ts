@@ -27,7 +27,7 @@ test("work and rest have the same colours in every theme", async ({ page }) => {
   await saveLook(page, { appearance: "light", theme: "orange" });
   await page.goto("/workouts/squat-tabata");
   await startWorkout(page);
-  const screen = page.locator("main > div");
+  const screen = page.locator("body > :has(main)");
   await skip(page, 11_000);
   await expect(page.getByRole("heading", { name: "Work" })).toBeVisible();
   await expect(screen).toHaveCSS("background-color", "rgb(31, 107, 74)");
@@ -47,7 +47,7 @@ test("fills the screen, also behind the bars of the phone", async ({
   await page.goto("/workouts/cindy");
   await startWorkout(page);
   await skip(page, 11_000);
-  const clock = page.locator("main > div");
+  const clock = page.locator("body > :has(main)");
   const screen = page.viewportSize();
   expect(await clock.boundingBox()).toEqual({ x: 0, y: 0, ...screen });
   const last = await page.getByRole("button", { name: "Pause" }).boundingBox();

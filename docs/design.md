@@ -73,8 +73,7 @@ of its own for a tablet. The four tabs, the editors and the clock are only ever 
 says which pages open in the panel. A page does not know where it is shown:
 do not use Tailwind's `md:` or `lg:` in one, because those look at the whole window.
 
-The gear is at the bottom of the rail, and the filters are at the right of the title. Both show that
-their panel is open, and close it. Notices and the bar of the clock stay at the bottom.
+Notices and the bar of the clock stay at the bottom.
 
 ## The levels
 
@@ -109,7 +108,6 @@ plain variables for WebViews that do not know `light-dark()`.
 | `material-bar`        | what lies along the bottom: the tabs, and notices above   |
 | `material-floating`   | what iOS lets float over the screen, in glass             |
 | `material-hero`       | the band of the wiki in the colour of the theme           |
-| `material-rail`       | the tabs of a tablet, beside the screen                   |
 | `material-sheet`      | what comes up from the bottom                             |
 | `material-side-panel` | what lies beside the screen on a tablet                   |
 | `material-control`    | secondary buttons, choices, steppers and what you type in |
@@ -121,7 +119,8 @@ plain variables for WebViews that do not know `light-dark()`.
 | `material-progress`   | how far you are, with `material-progress-done` inside it  |
 
 Fills tell things apart, not borders: a card is raised from the surface, and a control from
-its card. Lines only go between the rows of a card, with `separated`.
+its card. Lines only go between the rows of a card, with `separated`,
+and beside the side panel.
 
 Lines and links work the same way: `separated`, `link-word`, `link-action` and
 `tab-chosen`. A word that links to the wiki is only italic, so that it does not distract from the text,
@@ -210,6 +209,7 @@ On an iPhone or an iPad, in Safari or in the web view of another app, `index.htm
   | `screen-title`             | leaves more room for those icons                      |
   | `screen-actions`           | the wide button floats above the tabs                 |
   | `tab-bar`, `tab`           | a pill of glass, which the screen scrolls behind      |
+  | `tab-rail`                 | on a tablet, a card of glass beside the screen        |
   | `tab-label`                | the name below the icon, hidden elsewhere             |
   | `segments`                 | a segmented control, for a few short choices          |
   | `separated-rows`           | lines that start in from the edge                     |
@@ -219,8 +219,7 @@ On an iPhone or an iPad, in Safari or in the web view of another app, `index.htm
   `data-screen`, from `Main`, tells the `first` screen of a tab from those `opened` from
   there. `clear-of-bar` keeps the end of a screen above the tabs.
 
-  On an iPad the rail and the side panel are cards that float beside the screen. The panel ends
-  above the clock, and slides in from the right.
+  On an iPad the side panel is a card too. It ends above the clock, and slides in from the right.
 
   `lint:elm-review` reports a rule on anything but an `@utility` of `src/style.css`, a `data-`
   or `aria-` attribute, a pseudo-class and a few elements: a rule on `px-4` would change with

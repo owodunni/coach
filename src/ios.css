@@ -31,6 +31,7 @@
   --text-button--line-height: calc(1.375 / 1.0625);
 
   --sheet-entrance: sheet-comes-up 0.4s cubic-bezier(0.32, 0.72, 0, 1);
+  --backdrop-entrance: backdrop-dims 0.4s cubic-bezier(0.32, 0.72, 0, 1);
   --floating-fill: color-mix(in srgb, var(--color-raised) 72%, transparent);
   --floating-backdrop: blur(20px) saturate(180%);
   --floating-shadow:
@@ -188,6 +189,12 @@
 @keyframes sheet-comes-up {
   from {
     transform: translateY(100%);
+  }
+}
+
+@keyframes backdrop-dims {
+  from {
+    background-color: transparent;
   }
 }
 

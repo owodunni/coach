@@ -24,7 +24,7 @@ room for it below, and scroll there and back while it comes up.
 view : { title : String, corner : Html msg, action : Html msg, onClose : msg } -> List (Html msg) -> Html msg
 view { title, corner, action, onClose } content =
     Html.div
-        [ Attr.class "fixed inset-0 z-20 overflow-hidden bg-backdrop" ]
+        [ Attr.class "fixed inset-0 z-20 overflow-hidden bg-backdrop backdrop-entrance" ]
         [ Html.div
             [ Attr.class "flex h-full snap-y snap-mandatory flex-col-reverse overflow-y-auto overscroll-none sheet-entrance"
             , Events.on "scroll" (whenNearlyOutOfSight onClose)

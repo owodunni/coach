@@ -330,6 +330,7 @@
 
     --sheet-fill: var(--color-raised);
     --sheet-entrance: none;
+    --backdrop-entrance: none;
 
     --title-fill: var(--color-surface);
 
@@ -395,6 +396,11 @@
 /* For what scrolls around the sheet, never the sheet itself: see UI/Sheet.elm. */
 @utility sheet-entrance {
   animation: var(--sheet-entrance);
+}
+
+/* Dims the screen as the sheet comes up. At once, it would look like a blink. */
+@utility backdrop-entrance {
+  animation: var(--backdrop-entrance);
 }
 
 @utility material-hero {

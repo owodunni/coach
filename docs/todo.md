@@ -20,6 +20,18 @@ the app's wiki explains the words used here. Remove a task when it is done.
   phone's own light or dark mode, so they are hard to see when Coach is set to the
   other one. Needs a native command that `Settings/wear.ts` calls.
 
+## Work towards your goals
+
+Each needs a [product decision](product.md#open-questions) first.
+
+- **Decide on making your own workouts**: take it out, or make it very easy to adapt one that is
+  there. If it goes, drop the tasks below that only serve the editors, and correct the publish
+  skill, which refers to them.
+- **Say what each exercise trains**, such as the part of the body, strength or agility. The
+  choice of a workout and the profile both need it.
+- **Pick today's workout from what you did before**, what you like and your goals.
+- **A profile** that shows what you have trained, and what is due for your goals.
+
 ## Coach more
 
 - **Speak**: "ten seconds", "rest", "last round", and the next exercise.

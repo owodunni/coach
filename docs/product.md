@@ -1,100 +1,99 @@
 # Product
 
-Coach gives you the experience of a CrossFit box at home, with the equipment you
-have. You open it, it tells you what today's workout is, and it takes you through
-it.
-
-## Goals
-
-1. **No planning.** Opening the app shows one workout for today. You can start
-   it within two taps.
-2. **It fits your situation.** The workout suits the time you have, the equipment
-   you have, and whether you train with a partner.
-3. **It coaches.** You learn what you are about to do before the clock starts.
-   During the workout you never have to work out what comes next.
-4. **It works from across the room.** You can read the clock from the floor and
-   follow it by ear, with sweaty hands and a high heart rate.
-5. **Your box comes along.** A workout from your box, or anywhere else, can be
-   pasted in and run like any other. Not built yet.
-
-## Screens
-
-Today, Workouts, Timer and Library are the tabs. The others open from inside a screen.
-On a phone the clock has no tabs.
-
-On a tablet the tabs are in a rail at the left, with the settings below them. What you open from a screen
-comes in a side panel, and the screen stays as it was. So do the sheets: you see the workouts change while
-you filter. Going back leads through what you opened, and the cross closes it all. The tabs, the editors
-and the clock take the place of the screen. The button of the filters or the settings is highlighted while
-their panel is open, and closes it when you press it again.
-
-- **Today**, where the app starts: the workout of the day with its briefing, so that you can start it right
-  there. It goes for something else than you trained in the last three days ([results.md](results.md)). The same filter gives the
-  same workout all day, and a button on its card gives another that fits. Its name leads to its own page. Below it is the history: the workout of each day before, by date, with those you did
-  highlighted. The filter does not change it. A day on which you did not open the app is not there.
-- **Workout**: the same briefing, for any other workout.
-- **Briefing**, on both: the card says whether you do the workout Rx, and opens a sheet to choose a scaling or
-  a substitute. With several blocks, it counts those you scaled. Every block has its name, time, kind and format,
-  says what the format means, and leads to its own page. The
-  sets of every block link to its exercise, where you can choose a change too. An exercise that you
-  changed says what it is done instead of, and has an icon to change it back; so does the
-  page of the exercise that took its place. A rep scheme is written once, as 21-15-9. The
-  bottom of the screen starts the workout.
-- **Clock**, full screen but for the rail of a tablet, one block at a time: ten seconds to get ready, then the
-  time, the round, its sets, and work or rest by colour, under the name of the workout and a
-  bar that fills as the block's time passes. For time counts up, with the cap below. Rounds
-  with rest count every round from zero, with the total and the cap below. Beeps through the
-  last three seconds of every phase, and the last five of getting ready.
-  You tap when a round is done if the clock cannot
-  know. Ends with your score, asking only for what the clock cannot know, and goes on to
-  the next block. Pause to skip a block. What you did is saved on your phone, also of a block that you
-  stop halfway. It goes on while you look around in the app, in a
-  bar above the tabs with the sets of this round, until you stop it. The screen stays on while it runs. In the
-  Android app, a notification shows it in another app or with the phone locked, with a button
-  to pause. Your music gets quieter for the beeps, and pauses with the clock. The web app
-  is silent while you are in another app, and shows the right time when you come back.
-- **Workouts**: every workout in the library and your own, or those that fit your filter.
-  Search them by name, format or exercise, or let the app pick one of those shown. Make
-  one by putting blocks together: the app suggests what goes well with those you have, or
-  composes one that fits your filter, with a substitute in a metcon now and then.
-- **Blocks**: warm-ups, skill blocks, strength and metcons to make workouts from. Each
-  has its pairings, the blocks it goes well with. A block can have a video and sources, and so can a
-  workout. Opens from Workouts.
-- **Filters**, a sheet that the button at the top left of Today and Workouts (top right on a tablet) opens: the time
-  you have, your equipment and your company. Star your favourite equipment, and it comes up more often.
-  Both screens share one filter, and it is still there the next day. Until you
-  set it, Workouts shows everything, and Today what needs no equipment and no partner.
-- **Timer**: the same clock, set by hand, for anything else.
-- **Library**: every exercise and every word of the wiki in one list, with a search. You
-  can show only the exercises or only the words. Leads to the wiki's introduction.
-- **Exercise**: how to do it, its equipment, the zones it trains, a video or else a link to look for one, the skills that prepare
-  for it, scalings, substitutes, the workouts that use it and its sources.
-- **Making your own**: every workout, block and exercise has a pencil in the corner to
-  change it. What is in the library stays as it is: you change a copy. The bin in the corner
-  of the editor deletes your own.
-- **Wiki**: explains the language of CrossFit that the app is built on. It opens
-  with an illustrated introduction, from a whole workout down to one set. Every word
-  has an article: what it means, an example, what it is made of and where it is used.
-  Opens from the library, and its articles from the linked words on any screen.
-  Every article leads to the introduction.
-- **Settings**: light, dark or as the phone has it, and a theme, both remembered on the
-  phone. Below that, which commit the web app and the Android app are from. Opens from
-  the gear in the corner of every screen but the clock, or in the rail of a tablet. The clock's colours for work
-  and rest are the same in every theme.
-
-[features.md](features.md) says why each feature is there, and what it does on purpose.
-The wiki explains the words used here. [language.md](language.md) says where to find it
-in the code.
+Coach gives you the experience of a CrossFit box at home, with the equipment you have. You open
+it, it tells you what today's workout is, and it takes you through it.
 
 ## Who it is for
 
-Anyone, without an account. You get the shared library, and what you save
-yourself stays on your phone. Admins publish to the shared library. Reading
-messy boards with a language model costs money for every import, so it is for
-admins and paying users.
+Someone who **knows CrossFit and trains at home**. They know the words and most of the
+exercises, and want a good workout without planning it. When two designs conflict, choose the
+one that suits them: the way to the workout stays short, and explanations are one tap away, not
+in between.
 
-It is an app for Android, and a web app for everyone else. On the home screen of an iPhone
-the web app looks like any other, and starts without a network.
+Whoever is new to CrossFit, or follows a box and trains at home in between, is welcome, but
+does not decide.
+
+Anyone can use it, without an account. You get the shared library, and what you save stays on
+your phone. Admins publish to the shared library. Reading messy boards with a language model
+costs money for every import, so it is for admins and paying users.
+
+It is an app for Android, and a web app for everyone else. On the home screen of an iPhone the
+web app looks like any other, and starts without a network.
+
+## Goals
+
+Every feature serves one of these. [features.md](features.md) says which, and how.
+
+1. **No planning.** Opening the app shows one workout for today. You can start it within two
+   taps.
+2. **It fits your situation.** The workout suits the time you have, the equipment you have, and
+   whether you train with a partner.
+3. **It works towards your goals.** Coach picks the workout that is right for you today, from
+   what you trained before, what you like, and what you want to get better at. A profile shows
+   what you have trained and what is due, such as strength or your upper body. Only favourite
+   equipment and the history are built.
+4. **It coaches.** You learn what you are about to do before the clock starts. During the
+   workout you never have to work out what comes next.
+5. **It works from across the room.** You can read the clock from the floor and follow it by
+   ear, with sweaty hands and a high heart rate.
+6. **Your box comes along.** A workout from your box, or anywhere else, can be pasted in and
+   run like any other. Not built yet.
+
+## Product decisions
+
+Every change to what the athlete sees, hears or can do needs a product decision. The person you
+work with makes it; you help them to make it a good one. Before you build, you must be able to
+answer:
+
+- **Who and when?** The situation the athlete is in, not "users want".
+- **What goes wrong now?** The problem, not the missing button.
+- **Which goal does it serve?** One of those above. If none, either the goals or the idea has
+  to change.
+- **What does it cost?** What gets harder, what it replaces, and which entry in the feature map
+  it goes against.
+- **How do we see that it works?** Something you can try in the app.
+
+**Push back when an answer is missing or vague.**
+
+- Look for the answer here and in the feature map first, and ask only for what is left: a few
+  questions at a time, each with the answer you would choose and why.
+- When you are given a solution, ask which problem it solves. Say so when something smaller
+  solves it, or something we have already does.
+- Words such as "better", "simpler" or "smart" are not an answer. Ask for an example.
+- Say it plainly when an idea conflicts with a goal, with what we left out, or with an earlier
+  decision.
+- Do not build on an open question below. Get it answered first.
+- Once the person has decided, build it, also when you would have chosen otherwise.
+
+A bug fix that brings back what the feature map describes needs no decision, and neither does
+work that the athlete cannot notice.
+
+**Write the decision down in the same change**: the goals and what we left out here, the
+reasons in the feature map, and what is still to build in [todo.md](todo.md).
+
+## Screens
+
+Today, Workouts, Timer and Library are the tabs. The others open from inside a screen. The
+clock has no tabs. The [feature map](features.md) says what each does and why.
+
+- **Today**, where the app starts: the workout of the day, and the history below it.
+- **Workout**, the briefing: every block before you start, and your changes to it.
+- **Clock**, full screen, one block at a time, and your score at the end. On other screens it
+  is a bar above the tabs.
+- **Workouts**: all of them, to search and filter. Leads to the blocks, and to making one.
+- **Blocks**: what workouts are made of, each with its pairings.
+- **Filters**, a sheet over Today and Workouts: your time, equipment, favourites and company.
+- **Timer**: the clock, set by hand.
+- **Library**: every exercise and every word of the wiki.
+- **Exercise**: how to do it, what prepares for it, and what can take its place.
+- **Wiki**: an illustrated introduction, and an article for every word.
+- **Editors**, for your own workouts, blocks and exercises. Their
+  [future is open](#open-questions).
+- **Settings**: light or dark, a theme, and which builds are running. Opens from the gear on
+  every other screen but the clock.
+
+The wiki explains the words used here. [language.md](language.md) says where to find it in the
+code.
 
 ## Not goals, for now
 
@@ -105,4 +104,16 @@ the web app looks like any other, and starts without a network.
 
 ## Open questions
 
+- **Do you make your own workouts?** Making one by hand from nothing seems to serve no goal,
+  and could go. But adapting a workout that is there, if it is very easy, could be a way to a
+  program that fits you. When would you adapt one yourself, rather than let Coach choose
+  better? What would you change, and does it count once or from then on? Before anything goes:
+  composing is on the same screen, a composed workout can only be done once it is saved,
+  correcting an import by hand needs an editor, and people have saved workouts of their own.
+- **How does Coach work towards a goal?** Is it one good choice a day, or a plan for the weeks
+  ahead, which we left out above? And what are the goals you can choose from?
+- **How does Coach know what you trained?** Exercises do not say yet which part of the body or
+  which quality they train, such as strength or agility.
+- **How does Coach know what you like?** Do you tell it, or does it learn from what you do and
+  skip? Now you can only star equipment.
 - Should import understand photos of a whiteboard?

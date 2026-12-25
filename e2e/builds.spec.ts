@@ -175,7 +175,6 @@ test("does not offer to restart while a clock runs", async ({ page }) => {
   await openInApp(page);
   const restart = page.getByRole("button", { name: "Restart now" });
   await restart.waitFor();
-  await page.getByRole("link", { name: "Start workout" }).click();
   await startWorkout(page);
   await expect(page.getByRole("timer")).toBeVisible();
   await page.goBack();
@@ -256,7 +255,6 @@ test("offers a new APK when the native code changed", async ({ page }) => {
     /main-latest\/coach\.apk$/,
   );
 
-  await page.getByRole("link", { name: "Start workout" }).click();
   await expect(
     page.getByRole("button", { name: "Start workout" }),
   ).toBeInViewport({ ratio: 1 });

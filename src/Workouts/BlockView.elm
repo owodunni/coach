@@ -1,4 +1,4 @@
-module Workouts.BlockView exposing (Heading, view, viewExplanation, viewInWorkout)
+module Workouts.BlockView exposing (Heading, view, viewInWorkout)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -21,14 +21,14 @@ type alias Heading msg =
 {-| On a screen that already has its name and its time.
 -}
 view : Links Route -> Html msg -> Block -> Html msg
-view links rounds block =
-    viewUnder links [] [ viewExplanation links block ] rounds block
+view links =
+    viewUnder links []
 
 
 {-| A block that is all of the workout often has the same name, which is then left out.
 -}
-viewInWorkout : Links Route -> { heading : Heading msg, isWholeWorkout : Bool, explanation : List (Html msg) } -> Html msg -> Block -> Html msg
-viewInWorkout links { heading, isWholeWorkout, explanation } rounds block =
+viewInWorkout : Links Route -> { heading : Heading msg, isWholeWorkout : Bool } -> Html msg -> Block -> Html msg
+viewInWorkout links { heading, isWholeWorkout } rounds block =
     viewUnder links
         (if isWholeWorkout then
             []
@@ -36,14 +36,8 @@ viewInWorkout links { heading, isWholeWorkout, explanation } rounds block =
          else
             [ viewNameAndTime heading block ]
         )
-        explanation
         rounds
         block
-
-
-viewExplanation : Links Route -> Block -> Html msg
-viewExplanation links { prescription } =
-    Html.p [ Attr.class "mt-2 text-detail text-ink-soft" ] (LinkedText.view links (Format.explain prescription.format))
 
 
 {-| The name leads to the block, with what goes well with it.
@@ -57,17 +51,18 @@ viewNameAndTime heading { id, name, prescription } =
         ]
 
 
-viewUnder : Links Route -> List (Html msg) -> List (Html msg) -> Html msg -> Block -> Html msg
-viewUnder links nameAndTime explanation rounds { kind, prescription } =
+viewUnder : Links Route -> List (Html msg) -> Html msg -> Block -> Html msg
+viewUnder links nameAndTime rounds { kind, prescription } =
     Html.div [ Attr.class "flex flex-col gap-1" ]
         [ Html.div [ Attr.class "flex flex-col" ]
             (nameAndTime
-                ++ Html.p [ Attr.class "text-ink-soft" ]
-                    [ LinkedText.viewWord links (WordFor.kind kind) (Block.kindName kind)
-                    , Html.text " · "
-                    , LinkedText.viewWord links (WordFor.format prescription.format) (Format.describeRounds prescription.format)
-                    ]
-                :: explanation
+                ++ [ Html.p [ Attr.class "text-ink-soft" ]
+                        [ LinkedText.viewWord links (WordFor.kind kind) (Block.kindName kind)
+                        , Html.text " · "
+                        , LinkedText.viewWord links (WordFor.format prescription.format) (Format.describeRounds prescription.format)
+                        ]
+                   , Html.p [ Attr.class "mt-2 text-detail text-ink-soft" ] (LinkedText.view links (Format.explain prescription.format))
+                   ]
             )
         , rounds
         , if Prescription.startsOver prescription then

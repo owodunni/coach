@@ -8,7 +8,7 @@ place, and give iOS its own look. Views say what a thing is, not how it looks.
 1. **Use a function from `UI/`** if one fits:
    - `Button`: `primary` for the one thing to do next, `secondary` for the running clock, notices and questions,
      `secondaryIcon` for one beside a button or a field, `quiet` (or `quietFor`, one of several that say the same) for a small one beside a
-     title or a text, `close`, `icon`, `iconWithCount`, `disabled`, and `link`,
+     title or a text, `close`, `icon`, `iconWithCount`, `disabled`, and
      `secondaryIconLink`, `quietLink` or `externalLink` for a link that looks like a button.
      `DeleteQuestion` asks before something is deleted, and `SaveButton` says why something
      cannot be saved yet

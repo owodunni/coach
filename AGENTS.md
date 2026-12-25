@@ -103,7 +103,7 @@ e2e/                what only a browser can show, one spec per feature;
   the workouts, exercises and wiki links they show. A library may use another library.
 - What two pages share belongs to `Main`, which hands it to both: `Workouts.FilterSheet`
   holds the filter for Today and for the list of workouts, and `Main` draws it over them.
-  Today gets the blocks of its workout from the briefing, with your changes.
+  Today gets the briefing of its workout from `Workouts.Page`, with your changes.
 - A page's `update` returns its own `Effect`, not a `Cmd`; `Main` turns it into
   one. This lets tests see what a page asked for. A page without effects returns
   only its model, and one without state is only a view.

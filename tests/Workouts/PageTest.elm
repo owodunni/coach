@@ -128,5 +128,5 @@ labelled label =
 
 view : Workout -> Model -> Query.Single Msg
 view workout model =
-    Page.viewBriefing (Links.fromNames []) Exercises.all workout model
+    Page.view (Links.fromNames []) Exercises.all workout model
         |> Query.fromHtml

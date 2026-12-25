@@ -13,7 +13,7 @@ view { title, options } =
 viewTitled : Html msg -> Html msg -> Html msg
 viewTitled title choices =
     Html.fieldset []
-        [ Html.legend [ Attr.class "mb-2 font-label" ] [ title ], choices ]
+        [ Html.legend [ Attr.class "mb-4 font-label" ] [ title ], choices ]
 
 
 {-| For choices that speak for themselves. The label is for screen readers.

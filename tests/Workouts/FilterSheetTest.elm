@@ -77,6 +77,8 @@ suite =
 scrollTo : Int -> Result String Msg
 scrollTo scrolled =
     view Nothing 3 []
+        |> Query.children []
+        |> Query.first
         |> Event.simulate
             (Event.custom "scroll"
                 (Encode.object

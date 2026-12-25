@@ -26,7 +26,7 @@ place, and give iOS its own look. Views say what a thing is, not how it looks.
      done. `view` takes any rows, such as a `fact`: a name and its value.
      `numbered` is for steps, and `labelled` for lines that start with a label
    - `Sheet`: what comes up from the bottom, over the screen, and goes when you swipe it
-     down at least a quarter of its height. Long content scrolls between the title and the
+     down at least a quarter of its height, in Safari half. Long content scrolls between the title and the
      button, and a swipe on it closes the sheet once it is at its top. `Main` opens it with
      an address of its own, so that Android's back button closes it
    - `CheckList`: a card that unfolds to rows you can check and star. The checkbox in its title

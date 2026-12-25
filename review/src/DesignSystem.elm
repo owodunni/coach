@@ -186,7 +186,7 @@ placing =
         , "snap-mandatory"
         , "snap-start"
         , "snap-end"
-        , "overscroll-contain"
+        , "overscroll-none"
         , "flex-row"
         , "flex-col"
         , "flex-col-reverse"

@@ -24,7 +24,12 @@
 
       // Settings/wear.ts saves what this reads.
       try {
-        for (const choice of ["appearance", "theme"]) {
+        const choices = ["appearance", "theme"];
+        // A release has no setting to undo it, and in the app it has the storage of its previews.
+        if (document.querySelector("meta[name=preview]") !== null) {
+          choices.push("platform");
+        }
+        for (const choice of choices) {
           const saved = localStorage.getItem(choice);
           if (saved !== null) {
             document.documentElement.dataset[choice] = saved;

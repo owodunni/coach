@@ -7,6 +7,7 @@ import Html.Attributes as Attr
 import Html.Events as Events
 import Route exposing (Route)
 import Settings.Look as Look exposing (Appearance(..), Look, Theme)
+import Settings.Platform as Platform exposing (Platform)
 import UI.Button as Button
 import UI.Choice as Choice
 import UI.Icon as Icon
@@ -19,18 +20,19 @@ import Wiki.Links exposing (Links)
 
 type alias Actions msg =
     { onChooseLook : Look -> msg
+    , onChoosePlatform : Platform -> msg
     , onLeavePreview : msg
     , onOpenPreview : String -> msg
     , onForgetPreview : String -> msg
     }
 
 
-view : Links Route -> Actions msg -> Look -> Maybe Running -> Html msg
-view links actions look running =
+view : Links Route -> Actions msg -> Look -> Platform -> Maybe Running -> Html msg
+view links actions look platform running =
     Screen.view (Html.text "Settings")
         (viewAppearances actions look
             :: viewThemes actions look
-            :: viewRunning links actions running
+            :: viewRunning links actions platform running
         )
 
 
@@ -118,23 +120,23 @@ viewSample { chosen, onPress } attributes =
         )
 
 
-viewRunning : Links Route -> Actions msg -> Maybe Running -> List (Html msg)
-viewRunning links actions running =
+viewRunning : Links Route -> Actions msg -> Platform -> Maybe Running -> List (Html msg)
+viewRunning links actions platform running =
     case running of
         Nothing ->
             [ Screen.message [ Html.text "This build does not know which commit it is from." ] ]
 
         Just { webApp, apk, preview, otherPreviews } ->
             List.filterMap identity
-                [ Maybe.map (viewPreview actions) preview
+                [ Maybe.map (viewPreview actions platform) preview
                 , viewOtherPreviews actions otherPreviews
                 , Just (viewBuild "Web app" (LinkedText.view links "The screens. They update by themselves, and so do the workouts.") webApp [])
                 , Maybe.map viewApk apk
                 ]
 
 
-viewPreview : Actions msg -> Preview -> Html msg
-viewPreview { onLeavePreview } preview =
+viewPreview : Actions msg -> Platform -> Preview -> Html msg
+viewPreview { onLeavePreview, onChoosePlatform } platform preview =
     Screen.card
         [ Html.div [ Attr.class "flex items-center justify-between gap-4" ]
             [ Html.h2 [ Attr.class "text-card-title" ] [ Html.text "Preview" ]
@@ -146,6 +148,13 @@ viewPreview { onLeavePreview } preview =
             ]
         , Html.p [ Attr.class "break-words" ] [ Html.text ("You are trying “" ++ preview.name ++ "”.") ]
         , Link.external { label = "Pull request", href = Running.pullRequestUrl preview }
+        , Choice.view
+            { title = Html.text "Look of"
+            , options =
+                List.map
+                    (\option -> { label = Platform.name option, chosen = option == platform, onPress = onChoosePlatform option })
+                    Platform.platforms
+            }
         ]
 
 

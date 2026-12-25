@@ -5,13 +5,17 @@ import { keepScreenOn } from "./Clock/screen.ts";
 import { connectSound } from "./Clock/sound.ts";
 import { connectStorage, loadSaved } from "./Library/storage.ts";
 import { Elm } from "./Main.elm";
-import { connectLook, lookAtStart } from "./Settings/wear.ts";
+import { connectLook, lookAtStart, platformAtStart } from "./Settings/wear.ts";
 import "./style.css";
-import { behaveLikeIos, isOnIos } from "./UI/ios.ts";
+import { behaveLikeIos } from "./UI/ios.ts";
 
 async function start(): Promise<void> {
   const app = Elm.Main.init({
-    flags: { look: lookAtStart(), saved: await loadSaved() },
+    flags: {
+      look: lookAtStart(),
+      platform: platformAtStart(),
+      saved: await loadSaved(),
+    },
   });
 
   if (isOnPhone) {
@@ -20,9 +24,7 @@ async function start(): Promise<void> {
     connectSound(app.ports);
     keepScreenOn(app.ports);
   }
-  if (isOnIos) {
-    behaveLikeIos();
-  }
+  behaveLikeIos();
   connectLook(app.ports);
   connectStorage(app.ports);
   keepUpToDate(app.ports);

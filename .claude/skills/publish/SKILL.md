@@ -65,7 +65,7 @@ mistake that nobody can have used yet, with a key that may: `DELETE` the same ad
   `curl -s 'https://www.youtube.com/oembed?format=json&url=https://youtu.be/<id>'`. A 401 means that it cannot play in the app.
 - `PUT` replaces the whole exercise, so send the video it already has along with it.
   The same goes for the video and the sources of a block and a workout.
-- Give a block or a workout that comes from an article its `sources`, each with the title of the page and its address
+- Give an exercise, a block or a workout that comes from an article its `sources`, each with the title of the page and its address
   without tracking (`?_gl=…`). A workout also shows the
   sources of its blocks, so do not repeat them on it. Write the workout in our own words all the same.
 

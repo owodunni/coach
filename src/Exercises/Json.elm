@@ -1,4 +1,4 @@
-module Exercises.Json exposing (Unlinked, decoder, encode, encodeEquipment, encodeMaybe, encodeVideo, equipmentDecoder, fieldOr, link, nameDecoder, oneOf, videoDecoder)
+module Exercises.Json exposing (Unlinked, decoder, encode, encodeEquipment, encodeMaybe, encodeSources, encodeVideo, equipmentDecoder, fieldOr, link, nameDecoder, oneOf, sourcesDecoder, videoDecoder)
 
 {-| An exercise as it is saved and sent. It names its equipment and skills by
 their id, so it needs the known equipment, and is only whole again once the skills are linked.
@@ -7,6 +7,7 @@ their id, so it needs the known equipment, and is only whole again once the skil
 import Dict exposing (Dict)
 import Exercises.Equipment as Equipment exposing (Equipment, Group(..))
 import Exercises.Exercise as Exercise exposing (Exercise, Skill(..), Substitute(..))
+import Exercises.Source as Source exposing (Source)
 import Exercises.Video as Video exposing (Video)
 import Json.Decode as Decode exposing (Decoder)
 import Json.Encode as Encode exposing (Value)
@@ -22,6 +23,7 @@ type alias Unlinked =
     , scalings : List String
     , substitutes : List Substitute
     , video : Maybe Video
+    , sources : List Source
     }
 
 
@@ -40,6 +42,7 @@ encode exercise =
         , ( "substitutes", Encode.list (\(Substitute _ id) -> Encode.string id) exercise.substitutes )
         , ( "timesAsMuch", Encode.object (List.map (\(Substitute timesAsMuch id) -> ( id, Encode.float timesAsMuch )) exercise.substitutes) )
         , ( "video", encodeVideo exercise.video )
+        , ( "sources", encodeSources exercise.sources )
         ]
 
 
@@ -65,6 +68,7 @@ decoder equipment =
         (Decode.field "scalings" (Decode.list Decode.string))
         substitutesDecoder
         |> Decode.map2 (|>) videoDecoder
+        |> Decode.map2 (|>) sourcesDecoder
 
 
 substitutesDecoder : Decoder (List Substitute)
@@ -82,6 +86,41 @@ substitutesDecoder =
 
                     others ->
                         Decode.fail ("Not among its substitutes: " ++ String.join ", " others ++ ".")
+            )
+
+
+encodeSources : List Source -> Value
+encodeSources =
+    Encode.list encodeSource
+
+
+encodeSource : Source -> Value
+encodeSource { title, address } =
+    Encode.object
+        [ ( "title", Encode.string title )
+        , ( "address", Encode.string (Source.href address) )
+        ]
+
+
+sourcesDecoder : Decoder (List Source)
+sourcesDecoder =
+    fieldOr [] "sources" (Decode.list sourceDecoder)
+
+
+sourceDecoder : Decoder Source
+sourceDecoder =
+    Decode.map2 Source
+        (Decode.field "title" nameDecoder)
+        (Decode.field "address" addressDecoder)
+
+
+addressDecoder : Decoder Source.Address
+addressDecoder =
+    Decode.string
+        |> Decode.andThen
+            (Source.addressFrom
+                >> Maybe.map Decode.succeed
+                >> Maybe.withDefault (Decode.fail "Expecting the address of a page, from “https://” on.")
             )
 
 
@@ -162,7 +201,7 @@ linkMore known waiting linked =
 
 
 linkOne : Dict String Exercise -> Unlinked -> Maybe ( String, Exercise )
-linkOne known { id, name, equipment, summary, steps, skills, scalings, substitutes, video } =
+linkOne known { id, name, equipment, summary, steps, skills, scalings, substitutes, video, sources } =
     findAll known skills
         |> Maybe.map
             (\foundSkills ->
@@ -176,6 +215,7 @@ linkOne known { id, name, equipment, summary, steps, skills, scalings, substitut
                   , scalings = scalings
                   , substitutes = substitutes
                   , video = video
+                  , sources = sources
                   }
                 )
             )

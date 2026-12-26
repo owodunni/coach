@@ -28,6 +28,15 @@ export const equipment = sqliteTable("equipment", {
   group: text("group", { enum: equipmentGroups }).notNull(),
 });
 
+const videoAndSources = {
+  /** The id of a video on YouTube. */
+  video: text("video"),
+  sources: text("sources", { mode: "json" })
+    .$type<{ title: string; address: string }[]>()
+    .notNull()
+    .default([]),
+};
+
 export const exercises = sqliteTable("exercises", {
   ...item,
   /** Ids of equipment. */
@@ -46,18 +55,8 @@ export const exercises = sqliteTable("exercises", {
     .$type<Record<string, number>>()
     .notNull()
     .default({}),
-  /** The id of a video on YouTube. */
-  video: text("video"),
+  ...videoAndSources,
 });
-
-const videoAndSources = {
-  /** The id of a video on YouTube. */
-  video: text("video"),
-  sources: text("sources", { mode: "json" })
-    .$type<{ title: string; address: string }[]>()
-    .notNull()
-    .default([]),
-};
 
 export const blocks = sqliteTable("blocks", {
   ...item,

@@ -50,8 +50,8 @@ the app's wiki explains the words used here. Remove a task when it is done.
   rings, wall ball, sandbag, sled and more. Only six pieces of equipment are used now. Running
   should perhaps need "Space to run", but then it is gone until you say that you have it.
 - **A video for the exercises that have none.**
-- **Fields for a video and for sources** in the editors of your own: a video for exercises, blocks and
-  workouts, and sources for blocks and workouts. A copy from the library keeps those it had.
+- **Fields for a video and for sources** in the editors of your own: for exercises, blocks
+  and workouts. A copy from the library keeps those it had.
 - **Keep a video playing when you turn a small tablet** while it fills the screen. The page moves to the
   other pane, which loads the video again.
 

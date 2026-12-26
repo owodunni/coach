@@ -1,0 +1,1 @@
+ALTER TABLE `exercises` ADD `sources` text DEFAULT '[]' NOT NULL;

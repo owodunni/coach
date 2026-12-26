@@ -6,6 +6,7 @@ import Exercises.Equipment as Equipment exposing (Equipment, Group(..))
 import Exercises.EquipmentLibrary as EquipmentLibrary
 import Exercises.Exercise exposing (Exercise, Skill(..), Substitute(..))
 import Exercises.Library as Exercises
+import Exercises.Source exposing (Source)
 import Timer.Format exposing (Format(..))
 import Wiki.Article as Article exposing (Article, Section)
 import Wiki.Contents exposing (Contents)
@@ -22,7 +23,6 @@ import Workouts.Library
 import Workouts.Prescription exposing (Prescription)
 import Workouts.Score exposing (Measure(..), Score(..))
 import Workouts.Set exposing (Load(..), Set, Target(..))
-import Workouts.Source exposing (Source)
 import Workouts.Workout exposing (Workout)
 
 
@@ -219,6 +219,7 @@ theExercise =
             |> field .scalings (anyNumber (one Glossary.scaling))
             |> field .substitutes (anyNumber (one Glossary.substitute))
             |> field .video (optional (called "Video"))
+            |> field .sources (anyNumber (one Glossary.source))
             |> endRecord
         )
     , Article.about Glossary.equipment

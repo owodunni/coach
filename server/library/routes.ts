@@ -18,9 +18,8 @@ import {
 const texts = z.array(z.string());
 const item = { name: z.string(), retired: z.boolean().default(false) };
 
-const video = z.string().nullable().default(null);
 const videoAndSources = {
-  video,
+  video: z.string().nullable().default(null),
   sources: z
     .array(z.strictObject({ title: z.string(), address: z.string() }))
     .default([]),
@@ -37,7 +36,7 @@ const exercise = z.strictObject({
   scalings: texts,
   substitutes: texts,
   timesAsMuch: z.record(z.string(), z.number()).default({}),
-  video,
+  ...videoAndSources,
 });
 const block = z.strictObject({
   ...item,

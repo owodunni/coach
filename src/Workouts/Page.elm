@@ -3,6 +3,7 @@ module Workouts.Page exposing (Effect(..), Model, Msg, Place, inBlock, init, upd
 import Dict exposing (Dict)
 import Distinct
 import Exercises.Exercise exposing (Exercise)
+import Exercises.SourcesView as SourcesView
 import Exercises.VideoView as VideoView
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -24,7 +25,6 @@ import Workouts.BlockView as BlockView
 import Workouts.Prescription exposing (Row)
 import Workouts.Rounds as Rounds
 import Workouts.Set as Set
-import Workouts.SourcesView as SourcesView
 import Workouts.Workout as Workout exposing (Workout)
 import Workouts.WorkoutView as WorkoutView
 

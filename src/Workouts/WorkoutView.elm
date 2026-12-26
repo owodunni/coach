@@ -1,9 +1,11 @@
-module Workouts.WorkoutView exposing (viewBlocks, viewOriginal, viewTimeAndNeeds)
+module Workouts.WorkoutView exposing (viewBlocks, viewList, viewSummary)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
+import Library.Own as Own
 import NonEmpty exposing (NonEmpty)
 import Route exposing (Route)
+import UI.RowList as RowList
 import Wiki.Glossary as Glossary
 import Wiki.LinkedText as LinkedText
 import Wiki.Links exposing (Links)
@@ -13,8 +15,17 @@ import Workouts.BlockView as BlockView
 import Workouts.Workout as Workout exposing (Workout)
 
 
-{-| Leads to nothing when the original is gone, and that page says so.
--}
+viewList : List Workout -> Html msg
+viewList =
+    List.map (\workout -> { title = workout.name, detail = Own.describeWorkout workout, href = Route.toHref (Route.Workout workout.id) })
+        >> RowList.links
+
+
+viewSummary : Links Route -> List (Html.Attribute msg) -> Workout -> Html msg
+viewSummary links attributes workout =
+    Html.div attributes [ Html.p [] (viewTimeAndNeeds links workout), viewOriginal links workout ]
+
+
 viewOriginal : Links Route -> Workout -> Html msg
 viewOriginal links { remix } =
     case remix of

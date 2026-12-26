@@ -3,7 +3,6 @@ module Workouts.ListPage exposing (Effect(..), Model, Msg, found, init, update, 
 import Exercises.Equipment exposing (Equipment)
 import Html exposing (Html)
 import Html.Attributes as Attr
-import Library.Own as Own
 import NonEmpty exposing (NonEmpty)
 import Route exposing (Route)
 import UI.Button as Button
@@ -18,6 +17,7 @@ import Wiki.Word as Word
 import Workouts.Filter as Filter exposing (Filter)
 import Workouts.Search as Search
 import Workouts.Workout as Workout exposing (Workout)
+import Workouts.WorkoutView as WorkoutView
 
 
 type alias Model =
@@ -84,9 +84,7 @@ view links equipment filter workouts model =
             Screen.message (LinkedText.view links (nothingFound filter model))
 
           else
-            shown
-                |> List.map (\workout -> { title = workout.name, detail = Own.describeWorkout workout, href = Route.toHref (Route.Workout workout.id) })
-                |> RowList.links
+            WorkoutView.viewList shown
         ]
 
 

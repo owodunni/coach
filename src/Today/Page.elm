@@ -42,24 +42,17 @@ update msg model =
             { model | skipped = model.skipped + 1 }
 
 
-{-| The one that you changed today, or else the one that is chosen.
--}
 recommended : Date -> Maybe Trained -> { sheet | filter : Maybe Filter, favourites : Favourites } -> { today | workouts : List Workout, changed : Maybe Workout } -> Model -> Maybe Workout
-recommended date trained sheet { workouts, changed } model =
+recommended date trained { filter, favourites } { workouts, changed } { skipped } =
     if changed == Nothing then
-        chosen date trained sheet workouts model
+        WorkoutOfTheDay.fitting filter workouts
+            |> WorkoutOfTheDay.spread
+            |> Steering.betterHalf trained
+            |> Tuple.mapBoth (Favourites.moreOften favourites) (Favourites.moreOften favourites)
+            |> WorkoutOfTheDay.choose date { skipped = skipped }
 
     else
         changed
-
-
-chosen : Date -> Maybe Trained -> { sheet | filter : Maybe Filter, favourites : Favourites } -> List Workout -> Model -> Maybe Workout
-chosen date trained { filter, favourites } workouts { skipped } =
-    WorkoutOfTheDay.fitting filter workouts
-        |> WorkoutOfTheDay.spread
-        |> Steering.betterHalf trained
-        |> Tuple.mapBoth (Favourites.moreOften favourites) (Favourites.moreOften favourites)
-        |> WorkoutOfTheDay.choose date { skipped = skipped }
 
 
 view : Links Route -> Date -> { sheet | filter : Maybe Filter, favourites : Favourites } -> { workouts : List Workout, changed : Maybe Workout, trained : Maybe Trained, history : History, findWorkout : String -> Maybe Workout, viewBriefing : Workout -> List (Html msg), viewStart : Workout -> Html msg, toMsg : Msg -> msg } -> Model -> Html msg
@@ -126,10 +119,7 @@ viewWorkout links { hasOthers, isDone, onAnother } workout briefing =
         (Html.div [ Attr.class "flex items-start justify-between gap-2" ]
             [ Html.div [ Attr.class "flex min-w-0 flex-col" ]
                 [ Html.h2 [ Attr.class "-my-2.5 text-heading" ] [ Link.name { name = workout.name, href = Route.toHref (Route.Workout workout.id) } ]
-                , Html.div [ Attr.class "text-ink-soft" ]
-                    [ Html.p [] (WorkoutView.viewTimeAndNeeds links workout)
-                    , WorkoutView.viewOriginal links workout
-                    ]
+                , WorkoutView.viewSummary links [ Attr.class "text-ink-soft" ] workout
                 , if isDone then
                     RowList.doneTag
 

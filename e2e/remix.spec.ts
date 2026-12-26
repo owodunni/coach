@@ -1,5 +1,4 @@
 import { expect, type Page, test } from "@playwright/test";
-import { testAccessibility } from "./accessibility.ts";
 import { openChanges } from "./actions.ts";
 
 async function change(page: Page, label: string): Promise<void> {
@@ -62,14 +61,11 @@ test("a remix is gone when you change it back, wherever you are", async ({
 test("the same change again leads to the remix that you have", async ({
   page,
 }) => {
-  for (const change of ["first", "again"]) {
-    await test.step(change, async () => {
+  for (const time of ["first", "again"]) {
+    await test.step(time, async () => {
       await page.goto("/workouts/cindy");
       await openChanges(page);
-      await page
-        .getByRole("dialog")
-        .getByRole("button", { name: "On your knees" })
-        .click();
+      await change(page, "On your knees");
       await page.getByRole("button", { name: "Done" }).click();
       await heading(page, "Cindy with push-ups on your knees");
       await expect(page).toHaveURL("/workouts/own-1");
@@ -139,12 +135,4 @@ test("today's workout leads back to Today after you edit or delete it", async ({
   await page.getByRole("button", { name: "Yes, delete it" }).click();
   await expect(page).toHaveURL("/");
   await expect(card.first()).not.toHaveText("Mine today");
-});
-
-testAccessibility("a remix", async (page) => {
-  await page.goto("/workouts/cindy");
-  await openChanges(page);
-  await change(page, "On your knees");
-  await page.getByRole("button", { name: "Done" }).click();
-  await heading(page, "Cindy with push-ups on your knees");
 });

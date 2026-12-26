@@ -165,6 +165,25 @@ test("saves and deletes your own with a page of the wiki open beside the editor"
   await expect(page.getByRole("link", { name: "Ring rows" })).toHaveCount(0);
 });
 
+test("deleting today's own workout with the wiki open beside the editor leads back to Today", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const edit = page.getByRole("link", { name: "Edit workout" });
+  await edit.click();
+  await page.getByLabel("Name").fill("Mine today");
+  await page.getByRole("button", { name: "Save" }).click();
+  await edit.click();
+  await page.getByRole("main").locator("a[href^='/wiki/']").first().click();
+  await expect(
+    page.getByRole("complementary", { name: "Side panel" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("button", { name: "Yes, delete it" }).click();
+  await expect(page).toHaveURL("/");
+  await expect(edit).toBeVisible();
+});
+
 test("shows what was beside the screen in full when the tablet is turned", async ({
   page,
 }) => {

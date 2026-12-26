@@ -122,7 +122,7 @@ planBlocks workout { picks } =
     let
         plan : Int -> Block -> Planned
         plan number block =
-            { attempt = Attempt.start (\options -> Dict.get (toPlace workout number options) picks) (Remix.inBlock number workout) block
+            { attempt = Attempt.start (\options -> Dict.get (toPlace workout number options) picks) (Workout.changesIn number workout) block
             , workout = workout
             , number = number
             }
@@ -173,10 +173,7 @@ view : Links Route -> List Exercise -> Workout -> Model -> Html Msg
 view links exercises workout model =
     Screen.viewWithActions [ viewStart workout model ]
         (Screen.titleBesideAction workout.name)
-        [ Html.div [ Attr.class "-mt-3 text-center text-ink-soft" ]
-            [ Html.p [] (WorkoutView.viewTimeAndNeeds links workout)
-            , WorkoutView.viewOriginal links workout
-            ]
+        [ WorkoutView.viewSummary links [ Attr.class "-mt-3 text-center text-ink-soft" ] workout
         , Screen.card (viewBriefing links Html.h2 exercises workout model)
         , VideoView.view workout
         , SourcesView.view links (Workout.allSources workout)

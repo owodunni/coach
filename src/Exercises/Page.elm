@@ -6,7 +6,6 @@ import Exercises.VideoView as VideoView
 import Exercises.Zones as Zones exposing (Zone)
 import Html exposing (Html)
 import Html.Attributes as Attr
-import Library.Own as Own
 import Route exposing (Route)
 import UI.Button as Button
 import UI.Link as Link
@@ -19,6 +18,7 @@ import Wiki.Links exposing (Links)
 import Wiki.Word as Word
 import Workouts.Attempt as Attempt exposing (Change(..), Choices)
 import Workouts.Workout as Workout exposing (Workout)
+import Workouts.WorkoutView as WorkoutView
 
 
 type alias InWorkout msg =
@@ -58,7 +58,7 @@ view links inWorkout { exercises, workouts } exercise =
         , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.skill) "Skills to practise first") viewLinks (Exercise.skills exercise)
         , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.scaling) "Make it easier") viewChanges scalings
         , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.substitute) "Do this instead") viewChanges substitutes
-        , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.workout) "Workouts with it") viewWorkouts (List.filter (Workout.uses exercise) workouts)
+        , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.workout) "Workouts with it") WorkoutView.viewList (List.filter (Workout.uses exercise) workouts)
         , SourcesView.view links exercise.sources
         ]
 
@@ -165,12 +165,6 @@ withChoice choices change row =
                         ( "Choose", Just change )
             in
             row |> RowList.withButton (Button.quietFor { label = label, for = Attempt.changeName change, onPress = choose choice })
-
-
-viewWorkouts : List Workout -> Html msg
-viewWorkouts =
-    List.map (\workout -> { title = workout.name, detail = Own.describeWorkout workout, href = Route.toHref (Route.Workout workout.id) })
-        >> RowList.links
 
 
 videoSearch : Exercise -> String

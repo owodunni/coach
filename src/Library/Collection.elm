@@ -62,8 +62,6 @@ findBlock id collection =
         |> List.head
 
 
-{-| The blocks that only this workout has.
--}
 changedBlocks : Workout -> List Block
 changedBlocks { blocks } =
     NonEmpty.toList blocks |> List.filter (.remixOf >> (/=) Nothing)

@@ -31,7 +31,7 @@ block =
     Word.define
         { title = "Block"
         , summary = "Some of the training in a workout, with its own prescription."
-        , details = [ "Heavy deadlifts and then a short AMRAP are two blocks. Each has a name, and a kind that says what it is for. The same block can be in many workouts. Its source says where it comes from." ]
+        , details = [ "Heavy deadlifts and then a short AMRAP are two blocks. Each has a name, and a kind that says what it is for. The same block can be in many workouts. It can have a video, and sources that say where it comes from." ]
         }
 
 
@@ -49,7 +49,7 @@ source =
     Word.define
         { title = "Source"
         , summary = "A page on the web that a block or a workout comes from."
-        , details = [ "Open it to read more, such as why a warm-up is put together as it is. It is below the block or the workout, which can also have a video." ]
+        , details = [ "Open it to read more, such as why a warm-up has the exercises it has. You find the sources at the end of the page of a block or a workout." ]
         }
 
 
@@ -67,7 +67,7 @@ warmUp =
     Word.define
         { title = "Warm-up"
         , summary = "Easy work that raises your heart rate and loosens you up."
-        , details = [ "A workout has at most one, and it comes first.", "A good one works your whole body: a stretch, a squat, something for your trunk, a push and a pull, each through its full range of motion. It challenges you without tiring you out, so it is also a place for practice.", "A general one fits any workout. A specific one prepares you for what comes next, such as squats, and its pairings say which blocks those are." ]
+        , details = [ "A workout has at most one, and it comes first.", "A general one fits any workout. A good one works your whole body: a stretch, a squat, something for your core, a push and a pull, each through its full range of motion.", "A specific one prepares you for what comes next, such as squats. Its pairings say which blocks those are.", "Neither should tire you out, which makes a warm-up a good place for practice." ]
         }
 
 
@@ -264,8 +264,8 @@ practice : Word Never
 practice =
     Word.define
         { title = "Practice"
-        , summary = "Doing an exercise often, and well below your limit, to get better at it."
-        , details = [ "A few good pull-ups in every warm-up add up, and one day ten of them are easy. Add a repetition when it no longer feels like work. A skill block is practice for the main block after it." ]
+        , summary = "Doing an exercise well below your limit, to get better at it."
+        , details = [ "Do it often: a few good pull-ups in every warm-up add up, and one day ten are easy. Add a repetition when it no longer feels like work. A skill block is practice for the main block after it." ]
         }
 
 

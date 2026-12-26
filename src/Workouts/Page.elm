@@ -3,7 +3,7 @@ module Workouts.Page exposing (Effect(..), Model, Msg, Place, inBlock, init, upd
 import Dict exposing (Dict)
 import Distinct
 import Exercises.Exercise exposing (Exercise)
-import Exercises.Video as Video
+import Exercises.VideoView as VideoView
 import Html exposing (Html)
 import Html.Attributes as Attr
 import NonEmpty exposing (NonEmpty)
@@ -14,7 +14,6 @@ import UI.Icon as Icon
 import UI.RowList exposing (AmountLink)
 import UI.Screen as Screen
 import UI.Sheet as Sheet
-import UI.VideoPlayer as VideoPlayer
 import Wiki.Glossary as Glossary
 import Wiki.LinkedText as LinkedText
 import Wiki.Links exposing (Links)
@@ -26,7 +25,7 @@ import Workouts.Prescription exposing (Row)
 import Workouts.Rounds as Rounds
 import Workouts.Set as Set
 import Workouts.SourcesView as SourcesView
-import Workouts.Workout exposing (Workout)
+import Workouts.Workout as Workout exposing (Workout)
 import Workouts.WorkoutView as WorkoutView
 
 
@@ -163,8 +162,8 @@ view links exercises workout model =
         (Screen.titleBesideAction workout.name)
         [ Html.p [ Attr.class "-mt-3 text-center text-ink-soft" ] (WorkoutView.viewTimeAndNeeds links workout)
         , Screen.card (viewBriefing links Html.h2 exercises workout model)
-        , workout.video |> Maybe.map (\video -> VideoPlayer.view { name = workout.name, address = Video.playerAddress video }) |> Maybe.withDefault (Html.text "")
-        , SourcesView.view links workout.sources
+        , VideoView.view workout
+        , SourcesView.view links (Workout.allSources workout)
         ]
 
 

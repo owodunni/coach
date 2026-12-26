@@ -85,8 +85,6 @@ substitutesDecoder =
             )
 
 
-{-| Of an exercise, a block or a workout. Those from before they could have one do not say so.
--}
 videoDecoder : Decoder (Maybe Video)
 videoDecoder =
     fieldOr Nothing "video" (Decode.nullable videoIdDecoder)

@@ -1,7 +1,7 @@
 module Exercises.Page exposing (InWorkout, view)
 
 import Exercises.Exercise as Exercise exposing (Exercise)
-import Exercises.Video as Video
+import Exercises.VideoView as VideoView
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Library.Own as Own
@@ -10,7 +10,6 @@ import UI.Button as Button
 import UI.Link as Link
 import UI.RowList as RowList
 import UI.Screen as Screen
-import UI.VideoPlayer as VideoPlayer
 import Url.Builder
 import Wiki.Glossary as Glossary
 import Wiki.LinkedText as LinkedText
@@ -51,7 +50,7 @@ view links inWorkout { exercises, workouts } exercise =
     Screen.view (Screen.titleBesideAction exercise.name)
         [ inWorkout |> Maybe.map (viewInWorkout exercise) |> Maybe.withDefault (Html.text "")
         , Html.p [] [ Html.text exercise.summary ]
-        , exercise.video |> Maybe.map (\video -> VideoPlayer.view { name = exercise.name, address = Video.playerAddress video }) |> Maybe.withDefault (Html.text "")
+        , VideoView.view exercise
         , RowList.numbered (List.map Html.text exercise.steps)
         , RowList.view (viewEquipment links exercise :: videoSearchUnlessVideo exercise)
         , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.skill) "Skills to practise first") viewLinks (Exercise.skills exercise)

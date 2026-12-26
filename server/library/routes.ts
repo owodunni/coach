@@ -19,7 +19,7 @@ const texts = z.array(z.string());
 const item = { name: z.string(), retired: z.boolean().default(false) };
 
 const video = z.string().nullable().default(null);
-const readMore = {
+const videoAndSources = {
   video,
   sources: z
     .array(z.strictObject({ title: z.string(), address: z.string() }))
@@ -45,9 +45,9 @@ const block = z.strictObject({
   company: z.enum(companies),
   prescription: z.record(z.string(), z.unknown()),
   pairings: texts,
-  ...readMore,
+  ...videoAndSources,
 });
-const workout = z.strictObject({ ...item, blocks: texts, ...readMore });
+const workout = z.strictObject({ ...item, blocks: texts, ...videoAndSources });
 
 /** The app has a page at `/workouts/new`, and names what its user makes `own-1`. */
 const address = z.object({

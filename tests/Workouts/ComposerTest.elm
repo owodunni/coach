@@ -74,7 +74,7 @@ suite =
             \() ->
                 composedFrom [ practiceFor Exercises.singleUnder [ "annie" ], practiceFor Exercises.jumpingJack [], annie ] [] 0
                     |> Expect.equal [ [ "Jumping jacks", "Annie with jumping jacks" ] ]
-        , Test.test "warms up for what comes next, or else in a way that fits any workout, and never for another block" <|
+        , Test.test "adds a warm-up paired with the main block, or else a general one, but never one paired only with another block" <|
             \() ->
                 [ [ warmUp "General" 5 [], warmUp "For Annie" 5 [ "annie" ], { annie | kind = Main Strength } ]
                 , [ warmUp "General" 5 [], warmUp "Too long for Annie" 25 [ "annie" ], { annie | kind = Main Strength } ]

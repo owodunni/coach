@@ -46,7 +46,7 @@ versions library filter block =
 
 
 {-| What matters most comes first, for as long as there is time: a warm-up, another main block, and
-then the skills. Only the warm-up can do without a pairing.
+then the skills. Only a warm-up that has no pairings at all can come without one.
 -}
 composeAround : Block -> Int -> Filter -> List Block -> List Block
 composeAround main number filter blocks =

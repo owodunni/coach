@@ -1,4 +1,4 @@
-module Workouts.Workout exposing (Workout, arrange, company, countName, describeWithNeeds, equipment, exercises, insert, sets, timeNeeded, totalSeconds, uses)
+module Workouts.Workout exposing (Workout, allSources, arrange, company, countName, describeWithNeeds, equipment, exercises, insert, sets, timeNeeded, totalSeconds, uses)
 
 import Distinct
 import Exercises.Equipment exposing (Equipment)
@@ -9,7 +9,7 @@ import Timer.Format as Format
 import Workouts.Block as Block exposing (Block, Company(..), Kind(..))
 import Workouts.Prescription as Prescription
 import Workouts.Set exposing (Set)
-import Workouts.Source exposing (Source)
+import Workouts.Source as Source exposing (Source)
 
 
 {-| `arrange` makes the list of blocks.
@@ -106,6 +106,11 @@ uses { id } workout =
 equipment : Workout -> List Equipment
 equipment =
     exercises >> List.concatMap .equipment >> Distinct.byId
+
+
+allSources : Workout -> List Source
+allSources { blocks, sources } =
+    sources ++ List.concatMap .sources (NonEmpty.toList blocks) |> Distinct.by (.address >> Source.href)
 
 
 {-| One block for partners is enough to need one.

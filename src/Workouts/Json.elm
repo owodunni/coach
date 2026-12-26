@@ -212,8 +212,6 @@ blockDecoder exercises =
         sourcesDecoder
 
 
-{-| Blocks and workouts from before they could have sources do not say so.
--}
 sourcesDecoder : Decoder (List Source)
 sourcesDecoder =
     Exercises.Json.fieldOr [] "sources" (Decode.list sourceDecoder)

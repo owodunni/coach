@@ -48,7 +48,7 @@ workout =
 workoutOf : Fuzzer Block -> Fuzzer Workout
 workoutOf someBlock =
     Fuzz.map5
-        (\warmUp others main video from ->
+        (\warmUp others main video sources ->
             { id = "test"
             , name = "Test workout"
             , blocks =
@@ -58,14 +58,14 @@ workoutOf someBlock =
                     |> Workout.arrange
                     |> Result.withDefault ( main, [] )
             , video = video
-            , sources = from
+            , sources = sources
             }
         )
         (Fuzz.maybe someBlock)
         (Fuzz.listOfLengthBetween 0 3 someBlock)
         someBlock
         someVideo
-        sources
+        someSources
 
 
 blocks : Fuzzer (List Block)
@@ -83,7 +83,7 @@ block someExercise =
         (prescription someExercise)
         (Fuzz.listOfLengthBetween 0 3 (Fuzz.intRange 0 8 |> Fuzz.map String.fromInt))
         someVideo
-        sources
+        someSources
 
 
 someVideo : Fuzzer (Maybe Video)
@@ -91,8 +91,8 @@ someVideo =
     Fuzz.oneOfValues [ Nothing, Video.fromId "82jNjDS19lg" ]
 
 
-sources : Fuzzer (List Source)
-sources =
+someSources : Fuzzer (List Source)
+someSources =
     Fuzz.oneOfValues [ "https://www.crossfit.com/250216", "https://example.com/a?b=c#d" ]
         |> Fuzz.map (Source.addressFrom >> Maybe.map (Source "A page"))
         |> Fuzz.listOfLengthBetween 0 2

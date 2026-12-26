@@ -247,19 +247,25 @@ void test("keeps a video, and refuses an address in its place", async () => {
 });
 
 void test("keeps the video and the sources of a block and a workout, and refuses a source that is no page", async () => {
-  const readMore = {
+  const videoAndSources = {
     video: "82jNjDS19lg",
     sources: [{ title: "Why", address: "https://example.com/why?a=b" }],
   };
   for (const path of ["blocks/cindy", "workouts/cindy"]) {
     const cindy = await read<Record<string, unknown>>(await send("GET", path));
-    for (const set of ["position", "id", "createdAt", "updatedAt"]) {
-      Reflect.deleteProperty(cindy, set);
+    for (const field of ["position", "id", "createdAt", "updatedAt"]) {
+      Reflect.deleteProperty(cindy, field);
     }
     assert.deepEqual([cindy["video"], cindy["sources"]], [null, []]);
-    assert.equal((await put(path, { ...cindy, ...readMore })).status, 200);
-    const saved = await read<typeof readMore>(await send("GET", path));
-    assert.deepEqual({ video: saved.video, sources: saved.sources }, readMore);
+    assert.equal(
+      (await put(path, { ...cindy, ...videoAndSources })).status,
+      200,
+    );
+    const saved = await read<typeof videoAndSources>(await send("GET", path));
+    assert.deepEqual(
+      { video: saved.video, sources: saved.sources },
+      videoAndSources,
+    );
     await assertProblem(
       await put(path, {
         ...cindy,

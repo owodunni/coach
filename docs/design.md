@@ -35,7 +35,6 @@ place, and give iOS its own look. Views say what a thing is, not how it looks.
      for more options than `Choice` has room for, and `Picker` to choose several
    - `Icon`, and `Link`: `icon` for an icon to tap, `external` for another site,
      `name` for a title in a card that leads to a screen of its own
-   - `VideoPlayer`: a video that plays inside the page
 2. **Otherwise combine a material, a shape and a size**, as in
    `material-card rounded-card p-5`. Markup used twice becomes a function in `UI/`.
 3. **If no role fits, add one**, as described below.

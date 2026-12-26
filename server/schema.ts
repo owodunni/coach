@@ -50,8 +50,7 @@ export const exercises = sqliteTable("exercises", {
   video: text("video"),
 });
 
-/** Where a block or a workout is shown, and where it comes from. */
-const readMore = {
+const videoAndSources = {
   /** The id of a video on YouTube. */
   video: text("video"),
   sources: text("sources", { mode: "json" })
@@ -70,14 +69,14 @@ export const blocks = sqliteTable("blocks", {
     .notNull(),
   /** Ids of the blocks it goes well with. */
   pairings: text("pairings", { mode: "json" }).$type<string[]>().notNull(),
-  ...readMore,
+  ...videoAndSources,
 });
 
 export const workouts = sqliteTable("workouts", {
   ...item,
   /** Ids of blocks, in the order you do them. */
   blocks: text("blocks", { mode: "json" }).$type<string[]>().notNull(),
-  ...readMore,
+  ...videoAndSources,
 });
 
 /** One row, which every write raises: `library/Library.tla` says why. */

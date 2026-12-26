@@ -184,7 +184,7 @@ targetName target =
             amountsName count ++ " cal"
 
         Seconds count ->
-            String.fromInt count ++ " s"
+            String.fromInt count ++ "s"
 
         AsManyAsYouCan ->
             "Max"

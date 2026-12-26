@@ -1,4 +1,4 @@
-module Workouts.Prescription exposing (Overview(..), Prescription, Round, Row, allSets, amountWithLoad, describeRow, mapSets, overview, overviewWith, roundRows, rowDetail, startsOver, takesSetsInTurn, timesOfSets)
+module Workouts.Prescription exposing (Overview(..), Prescription, Round, Row, allSets, amountWithLoad, describeRow, mapSets, overview, overviewWith, roundRows, rowDetail, secondsOfSetsInTurn, startsOver, takesSetsInTurn)
 
 import Exercises.Exercise exposing (Exercise)
 import NonEmpty exposing (NonEmpty)
@@ -75,19 +75,17 @@ sameButForReps one other =
         && List.all identity (List.map2 Set.differOnlyInReps one other)
 
 
-{-| In seconds, when they fill the work of an interval, so that the clock can take you from one to the next.
--}
-timesOfSets : Int -> Prescription -> Maybe (NonEmpty Int)
-timesOfSets number { format, rounds } =
+secondsOfSetsInTurn : Int -> Prescription -> Maybe (List Int)
+secondsOfSetsInTurn number { format, rounds } =
     case ( format, NonEmpty.getCycling (number - 1) rounds ) of
         ( Intervals { workSeconds }, ( first, second :: others ) ) ->
             let
-                times : List Int
-                times =
+                seconds : List Int
+                seconds =
                     List.filterMap Set.seconds (first :: second :: others)
             in
-            if List.length times == 2 + List.length others && List.sum times == workSeconds then
-                NonEmpty.fromList times
+            if List.length seconds == 2 + List.length others && List.sum seconds == workSeconds then
+                Just seconds
 
             else
                 Nothing
@@ -99,7 +97,7 @@ timesOfSets number { format, rounds } =
 takesSetsInTurn : Prescription -> Bool
 takesSetsInTurn prescription =
     List.range 1 (NonEmpty.length prescription.rounds)
-        |> List.any (\number -> timesOfSets number prescription /= Nothing)
+        |> List.all (\number -> secondsOfSetsInTurn number prescription /= Nothing)
 
 
 startsOver : Prescription -> Bool

@@ -23,7 +23,7 @@ suite =
             \() ->
                 ( ( Set.doing (Seconds 40) Exercises.plank, [] ), [ ( Set.doing (Seconds 40) Exercises.mountainClimber, [] ) ] )
                     |> amounts
-                    |> Expect.equal [ [ ( "40 s", "Plank", "" ) ], [ ( "40 s", "Mountain climbers", "" ) ] ]
+                    |> Expect.equal [ [ ( "40s", "Plank", "" ) ], [ ( "40s", "Mountain climbers", "" ) ] ]
         , Test.test "keeps rounds with a climbing load apart" <|
             \() ->
                 ( ( fiveDeadliftsAt 60 40, [] ), [ ( fiveDeadliftsAt 70 50, [] ) ] )

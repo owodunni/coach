@@ -574,8 +574,6 @@ viewCurrentOrNextSets segment model =
                 ]
 
 
-{-| Only when the clock ends the set, so that you know where to go.
--}
 viewAfterSet : Segment -> Model -> Html msg
 viewAfterSet segment model =
     case ( segment.set, Timeline.segmentAt segment.endMillis model.timeline ) of

@@ -349,7 +349,7 @@ dumbbellSnatch =
         ]
     , skills = [ Skill hipHinge ]
     , scalings = []
-    , substitutes = []
+    , substitutes = [ Substitute 1 kettlebellSwing.id ]
     , video = Nothing
     , sources = []
     , zones = Just (Zones.from { main = [ Hips, Push ], lesser = [ Thighs, Pull ] })
@@ -489,7 +489,7 @@ hangingKneeRaise =
         ]
     , skills = []
     , scalings = []
-    , substitutes = []
+    , substitutes = [ Substitute 1 sitUp.id ]
     , video = Nothing
     , sources = []
     , zones = Just (Zones.from { main = [ Core ], lesser = [ Pull ] })
@@ -509,7 +509,7 @@ singleUnder =
         ]
     , skills = []
     , scalings = []
-    , substitutes = []
+    , substitutes = [ Substitute 1 jumpingJack.id ]
     , video = Video.fromId "hCuXYrTOMxI"
     , sources = []
     , zones = Just (Zones.from { main = [ LowerLegs ], lesser = [] })
@@ -529,7 +529,7 @@ boxStepUp =
         ]
     , skills = []
     , scalings = []
-    , substitutes = []
+    , substitutes = [ Substitute 1 lunge.id ]
     , video = Video.fromId "5qjqDHOUh-A"
     , sources = []
     , zones = Just (Zones.from { main = [ Thighs ], lesser = [] })

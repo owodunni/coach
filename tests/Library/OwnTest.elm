@@ -73,6 +73,22 @@ suite =
                 saved
                     |> Maybe.map (\remix -> Own.none |> Own.saveWorkout remix |> restart |> Result.map (Own.read { library | blocks = Workouts.Library.blocks }))
                     |> Expect.equal (saved |> Maybe.map (\remix -> Ok { equipment = [], exercises = [], blocks = [], workouts = [ remix ] }))
+        , Test.fuzz (Fuzzers.block (Fuzz.constant ownExercise)) "a block that you changed stays with its workout, and leaves no block behind" <|
+            \block ->
+                let
+                    remix : Workout
+                    remix =
+                        { id = "own-2", name = "Mine", blocks = ( { block | id = "own-2-1", remixOf = Just "annie", kind = Main Metcon }, [] ), video = Nothing, sources = [], remix = Nothing }
+
+                    own : Own
+                    own =
+                        Own.none |> Own.saveExercise ownExercise |> Own.saveWorkout remix
+                in
+                Expect.all
+                    [ \() -> restart own |> Result.map (Own.read library >> (\{ blocks, workouts } -> ( blocks, workouts ))) |> Expect.equal (Ok ( [], [ remix ] ))
+                    , \() -> Collection.exerciseUsers ownExercise.id { equipment = [], exercises = [], blocks = [], workouts = [ remix ], retired = library } |> Expect.equal [ "Mine" ]
+                    ]
+                    ()
         , Test.fuzz (Fuzzers.block (Fuzz.oneOfValues Exercises.all)) "can still read a block with twice as much of the most there can be" <|
             \block ->
                 Own.none

@@ -77,6 +77,7 @@ thePlan =
             |> field .company (one Glossary.company)
             |> field .prescription (one Glossary.prescription)
             |> field .goal (optional (one Glossary.goal))
+            |> field .remixOf notShown
             |> field .pairings (anyNumber (one Glossary.pairing))
             |> field .video (optional (called "Video"))
             |> field .sources (anyNumber (one Glossary.source))

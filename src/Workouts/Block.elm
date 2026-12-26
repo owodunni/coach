@@ -11,7 +11,7 @@ import Workouts.Prescription as Prescription exposing (Prescription)
 import Workouts.Set as Set exposing (Set)
 
 
-{-| The pairings are the ids of other blocks.
+{-| The pairings are the ids of other blocks. A block that was changed for one workout says which it was.
 -}
 type alias Block =
     { id : String
@@ -20,6 +20,7 @@ type alias Block =
     , company : Company
     , prescription : Prescription
     , goal : Maybe String
+    , remixOf : Maybe String
     , pairings : List String
     , video : Maybe Video
     , sources : List Source
@@ -47,7 +48,7 @@ type Company
 -}
 unnamed : Kind -> Prescription -> Block
 unnamed kind prescription =
-    { id = "", name = kindName kind, kind = kind, company = Solo, prescription = prescription, goal = Nothing, pairings = [], video = Nothing, sources = [] }
+    { id = "", name = kindName kind, kind = kind, company = Solo, prescription = prescription, goal = Nothing, remixOf = Nothing, pairings = [], video = Nothing, sources = [] }
 
 
 isMain : Block -> Bool

@@ -1,5 +1,6 @@
 module Workouts.EditPageTest exposing (suite)
 
+import Exercises.Library as Exercises
 import Expect exposing (Expectation)
 import Fuzzers
 import Html.Attributes
@@ -19,14 +20,14 @@ suite =
     Test.describe "Workouts.EditPage"
         [ Test.fuzz Fuzzers.workout "saves what you see" <|
             \workout ->
-                Page.init { workout | name = " Mine " }
+                Page.init { original = Nothing } { workout | name = " Mine " }
                     |> press "Save"
                     |> Tuple.second
                     |> Expect.equal (Save { workout | name = "Mine" })
         , Test.test "cannot be saved without a name" <|
             \() ->
                 Library.heavyFives
-                    |> (\workout -> Page.init { workout | name = "" })
+                    |> (\workout -> Page.init { original = Nothing } { workout | name = "" })
                     |> view
                     |> Query.find [ Selector.tag "button", Selector.containing [ Selector.exactText "Save" ] ]
                     |> Query.has [ Selector.disabled True ]
@@ -120,5 +121,5 @@ pressOn which model =
 
 view : Page.Model -> Query.Single Msg
 view model =
-    Page.view (Links.fromNames []) { title = "New workout", composed = composed } Library.blocks model
+    Page.view (Links.fromNames []) { title = "New workout", composed = composed } { exercises = Exercises.all, blocks = Library.blocks } model
         |> Query.fromHtml

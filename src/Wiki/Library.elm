@@ -244,6 +244,10 @@ theExercise =
     , Article.idea Glossary.stretch
     , Article.idea Glossary.rangeOfMotion
     , Article.idea Glossary.workCapacity
+    , Article.idea Glossary.strict
+    , Article.idea Glossary.kipping
+    , Article.idea Glossary.hollow
+    , Article.idea Glossary.arch
     ]
 
 

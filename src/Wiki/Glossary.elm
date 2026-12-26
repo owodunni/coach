@@ -1,4 +1,4 @@
-module Wiki.Glossary exposing (amrap, athlete, attempt, block, box, briefing, cap, change, chipper, clock, company, composedWorkout, cue, emom, equipment, exercise, favourite, filter, forTime, format, history, intervals, kind, level, library, load, mainBlock, measure, metcon, note, option, ownWorkout, pairing, phase, practice, prescription, rangeOfMotion, rating, repScheme, rest, result, round, roundsWithRest, rx, scaled, scaling, score, set, skill, skillBlock, source, split, strength, stretch, substitute, target, timeline, timer, warmUp, wiki, workCapacity, workout, workoutOfTheDay)
+module Wiki.Glossary exposing (amrap, arch, athlete, attempt, block, box, briefing, cap, change, chipper, clock, company, composedWorkout, cue, emom, equipment, exercise, favourite, filter, format, forTime, history, hollow, intervals, kind, kipping, level, library, load, mainBlock, measure, metcon, note, option, ownWorkout, pairing, phase, practice, prescription, rangeOfMotion, rating, repScheme, rest, result, round, roundsWithRest, rx, scaled, scaling, score, set, skill, skillBlock, source, split, strength, stretch, strict, substitute, target, timeline, timer, warmUp, wiki, workCapacity, workout, workoutOfTheDay)
 
 import Clock.Timeline exposing (Cue, Phase, Timeline)
 import Exercises.Equipment exposing (Equipment)
@@ -76,7 +76,7 @@ skillBlock =
     Word.define
         { title = "Skill block"
         , summary = "Practice for an exercise in the main block that follows."
-        , details = [ "For example, single-unders before a metcon with double-unders." ]
+        , details = [ "For example, single-unders before a metcon with double-unders. Several can lead up to the same exercise, from easier to harder: pick the one that fits your level." ]
         }
 
 
@@ -229,7 +229,7 @@ skill =
     Word.define
         { title = "Skill"
         , summary = "A smaller exercise that prepares you for a bigger one."
-        , details = [ "Single-unders are a skill for double-unders. You practise them in a skill block." ]
+        , details = [ "Single-unders are a skill for double-unders. You practise them in a skill block.", "Often it is one part of the bigger one. Kipping pull-ups have two: the swing, and the strict pull-up. Practise both, and then put them together." ]
         }
 
 
@@ -256,7 +256,43 @@ level =
     Word.define
         { title = "Level"
         , summary = "How far you have come with an exercise."
-        , details = [ "You judge it yourself, and choose your scalings to match." ]
+        , details = [ "You judge it yourself, and choose your scalings, your substitutes and your skill blocks to match." ]
+        }
+
+
+strict : Word Never
+strict =
+    Word.define
+        { title = "Strict"
+        , summary = "With strength alone, without a swing or a push from your legs."
+        , details = [ "A prescription that says strict means it: with kipping, it is scaled. Get strong this way first, because a swing puts much more than your own weight on your shoulders." ]
+        }
+
+
+kipping : Word Never
+kipping =
+    Word.define
+        { title = "Kipping"
+        , summary = "Using a swing of your whole body to help you up."
+        , details = [ "You swing between the arch and the hollow, from your shoulders, and pull as the swing lifts you. It lets you do more in less time, as in pull-ups, toes-to-bar and muscle-ups.", "Unless the prescription says strict, kipping is Rx too. It is not a scaling for someone who has no strict pull-up yet." ]
+        }
+
+
+hollow : Word Never
+hollow =
+    Word.define
+        { title = "Hollow"
+        , summary = "A long, tight body, bent slightly forward: ribs down and stomach tight."
+        , details = [ "Learn it on your back, with your lower back pressed into the floor. It keeps you steady upside down, and is one end of the swing in kipping. The arch is the other." ]
+        }
+
+
+arch : Word Never
+arch =
+    Word.define
+        { title = "Arch"
+        , summary = "A long, tight body, bent slightly backward: chest forward and glutes tight."
+        , details = [ "Learn it on your stomach, with your chest and legs off the floor. It is the opposite of the hollow, and kipping gets its power from the change between them." ]
         }
 
 

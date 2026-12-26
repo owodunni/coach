@@ -255,7 +255,7 @@ fran =
 
 someWorkout : Workout
 someWorkout =
-    { id = "test", name = "Test workout", blocks = ( twentyOneFifteenNine.block, [] ) }
+    { id = "test", name = "Test workout", blocks = ( twentyOneFifteenNine.block, [] ), video = Nothing, sources = [] }
 
 
 twentyOneFifteenNine : Attempt

@@ -46,7 +46,7 @@ versions library filter block =
 
 
 {-| What matters most comes first, for as long as there is time: a warm-up, another main block, and
-then the skills. Only the warm-up can do without a pairing.
+then the skills. Only a warm-up that has no pairings at all can come without one.
 -}
 composeAround : Block -> Int -> Filter -> List Block -> List Block
 composeAround main number filter blocks =
@@ -69,9 +69,9 @@ composeAround main number filter blocks =
 
         withWarmUp : List Block
         withWarmUp =
-            case List.filter (Block.arePaired main) warmUps of
+            case List.filter (\warmUp -> Block.arePaired main warmUp && Filter.hasTimeFor filter [ warmUp, main ]) warmUps of
                 [] ->
-                    add warmUps [ main ]
+                    add (List.filter (.pairings >> List.isEmpty) warmUps) [ main ]
 
                 paired ->
                     add paired [ main ]
@@ -111,6 +111,8 @@ fromBlocks blocks =
                 { id = String.join separator ("" :: List.map .id blocks)
                 , name = List.filter Block.isMain blocks |> List.map .name |> String.join " and "
                 , blocks = arranged
+                , video = Nothing
+                , sources = []
                 }
             )
 

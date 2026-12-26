@@ -71,4 +71,6 @@ workoutWith id exercise =
     { id = id
     , name = id
     , blocks = ( unnamed (Main Metcon) { format = Amrap { seconds = 60 }, rounds = ( ( Set.reps 1 exercise, [] ), [] ) }, [] )
+    , video = Nothing
+    , sources = []
     }

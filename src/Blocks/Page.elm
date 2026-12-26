@@ -1,5 +1,6 @@
 module Blocks.Page exposing (viewBlock, viewList)
 
+import Exercises.VideoView as VideoView
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Library.Own as Own
@@ -16,6 +17,7 @@ import Workouts.Block as Block exposing (Block)
 import Workouts.BlockView as BlockView
 import Workouts.Prescription as Prescription
 import Workouts.Rounds as Rounds
+import Workouts.SourcesView as SourcesView
 import Workouts.Workout as Workout exposing (Workout)
 
 
@@ -48,8 +50,10 @@ viewBlock links { paired, workouts } block =
                 |> LinkedText.view links
             )
         , Screen.card [ BlockView.view links (Rounds.view (Rounds.toRows (.id >> Route.Exercise)) (Prescription.overview block.prescription)) block ]
+        , VideoView.view block
         , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.pairing) "Goes well with") (viewRows Block.describeWithNeeds) paired
         , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.workout) "Workouts with this block") viewWorkouts workouts
+        , SourcesView.view links block.sources
         ]
 
 

@@ -80,7 +80,7 @@ blocks =
 
 alone : Block -> Workout
 alone block =
-    { id = block.id, name = block.name, blocks = ( block, [] ) }
+    { id = block.id, name = block.name, blocks = ( block, [] ), video = block.video, sources = block.sources }
 
 
 heavyFives : Workout
@@ -88,6 +88,8 @@ heavyFives =
     { id = "heavy-fives"
     , name = "Heavy fives"
     , blocks = ( jacksAndSquats, [ hingePractice, heavyDeadlifts, burpeeEngine ] )
+    , video = Nothing
+    , sources = []
     }
 
 
@@ -96,6 +98,8 @@ barAndRope =
     { id = "bar-and-rope"
     , name = "Bar and rope"
     , blocks = ( squatAndClimb, [ scapPractice, slowPullUps, singleUnderPractice, ropeFinisher ] )
+    , video = Nothing
+    , sources = []
     }
 
 
@@ -121,6 +125,8 @@ jacksAndSquats =
                 )
         }
     , pairings = []
+    , video = Nothing
+    , sources = []
     }
 
 
@@ -141,6 +147,8 @@ squatAndClimb =
                 )
         }
     , pairings = []
+    , video = Nothing
+    , sources = []
     }
 
 
@@ -156,6 +164,8 @@ hingePractice =
             everyRound ( Set.reps 10 Exercises.hipHinge, [] )
         }
     , pairings = [ "heavy-deadlifts" ]
+    , video = Nothing
+    , sources = []
     }
 
 
@@ -171,6 +181,8 @@ scapPractice =
             everyRound ( Set.reps 8 Exercises.scapPullUp, [] )
         }
     , pairings = [ "slow-pull-ups" ]
+    , video = Nothing
+    , sources = []
     }
 
 
@@ -186,6 +198,8 @@ singleUnderPractice =
             everyRound ( Set.reps 40 Exercises.singleUnder, [] )
         }
     , pairings = [ "rope-finisher" ]
+    , video = Nothing
+    , sources = []
     }
 
 
@@ -201,6 +215,8 @@ heavyDeadlifts =
             everyRound ( Set.reps 5 Exercises.deadlift |> Set.lifting Heavy, [] )
         }
     , pairings = [ "burpee-engine" ]
+    , video = Nothing
+    , sources = []
     }
 
 
@@ -216,6 +232,8 @@ slowPullUps =
             everyRound ( Set.reps 5 Exercises.pullUp |> Set.withNote "slow", [] )
         }
     , pairings = [ "rope-finisher" ]
+    , video = Nothing
+    , sources = []
     }
 
 
@@ -231,6 +249,8 @@ slowPushUps =
             everyRound ( Set.reps 8 Exercises.pushUp |> Set.withNote "slow", [] )
         }
     , pairings = []
+    , video = Nothing
+    , sources = []
     }
 
 
@@ -246,6 +266,8 @@ gobletStrength =
             everyRound ( Set.reps 8 Exercises.gobletSquat |> Set.lifting Heavy, [] )
         }
     , pairings = []
+    , video = Nothing
+    , sources = []
     }
 
 
@@ -266,6 +288,8 @@ burpeeEngine =
                 )
         }
     , pairings = []
+    , video = Nothing
+    , sources = []
     }
 
 
@@ -286,6 +310,8 @@ ropeFinisher =
                 )
         }
     , pairings = []
+    , video = Nothing
+    , sources = []
     }
 
 
@@ -306,6 +332,8 @@ cindy =
                 )
         }
     , pairings = [ "scap-practice" ]
+    , video = Nothing
+    , sources = []
     }
 
 
@@ -327,6 +355,8 @@ livingRoom =
                 )
         }
     , pairings = [ "heavy-deadlifts" ]
+    , video = Nothing
+    , sources = []
     }
 
 
@@ -342,6 +372,8 @@ fran =
             NonEmpty.map (\reps -> ( Set.reps reps Exercises.thruster |> Set.lifting (Kilograms { men = 43, women = 30 }), [ Set.reps reps Exercises.pullUp ] )) ( 21, [ 15, 9 ] )
         }
     , pairings = [ "scap-practice" ]
+    , video = Nothing
+    , sources = []
     }
 
 
@@ -357,6 +389,8 @@ squatTabata =
             everyRound ( Set.doing AsManyAsYouCan Exercises.airSquat, [] )
         }
     , pairings = [ "slow-pull-ups", "slow-push-ups" ]
+    , video = Nothing
+    , sources = []
     }
 
 
@@ -377,6 +411,8 @@ helen =
                 )
         }
     , pairings = [ "scap-practice" ]
+    , video = Nothing
+    , sources = []
     }
 
 
@@ -397,6 +433,8 @@ outAndBack =
                 )
         }
     , pairings = [ "slow-push-ups", "goblet-strength" ]
+    , video = Nothing
+    , sources = []
     }
 
 
@@ -412,6 +450,8 @@ annie =
             NonEmpty.map (\reps -> ( Set.reps reps Exercises.doubleUnder, [ Set.reps reps Exercises.sitUp ] )) ( 50, [ 40, 30, 20, 10 ] )
         }
     , pairings = [ "single-under-practice" ]
+    , video = Nothing
+    , sources = []
     }
 
 
@@ -427,6 +467,8 @@ onTheMinute =
             everyRound ( Set.reps 6 Exercises.burpee, [ Set.reps 10 Exercises.airSquat ] )
         }
     , pairings = [ "goblet-strength" ]
+    , video = Nothing
+    , sources = []
     }
 
 
@@ -448,6 +490,8 @@ angie =
                 )
         }
     , pairings = [ "scap-practice" ]
+    , video = Nothing
+    , sources = []
     }
 
 
@@ -468,6 +512,8 @@ bellRinger =
                 )
         }
     , pairings = []
+    , video = Nothing
+    , sources = []
     }
 
 
@@ -488,6 +534,8 @@ chelsea =
                 )
         }
     , pairings = [ "scap-practice" ]
+    , video = Nothing
+    , sources = []
     }
 
 
@@ -503,6 +551,8 @@ coreForty =
             ( ( Set.doing (Seconds 40) Exercises.plank, [] ), [ ( Set.doing (Seconds 40) Exercises.mountainClimber, [] ) ] )
         }
     , pairings = [ "heavy-deadlifts", "slow-push-ups" ]
+    , video = Nothing
+    , sources = []
     }
 
 
@@ -518,6 +568,8 @@ grace =
             everyRound ( Set.reps 30 Exercises.cleanAndJerk |> Set.lifting (Kilograms { men = 61, women = 43 }), [] )
         }
     , pairings = []
+    , video = Nothing
+    , sources = []
     }
 
 
@@ -538,6 +590,8 @@ boxOffice =
                 )
         }
     , pairings = [ "heavy-deadlifts", "goblet-strength" ]
+    , video = Nothing
+    , sources = []
     }
 
 
@@ -558,6 +612,8 @@ dumbbellDevil =
                 )
         }
     , pairings = []
+    , video = Nothing
+    , sources = []
     }
 
 
@@ -573,6 +629,8 @@ heavyAir =
             everyRound ( Set.reps 5 Exercises.deadlift |> Set.lifting (Kilograms { men = 100, women = 70 }), [ Set.reps 5 Exercises.toesToBar ] )
         }
     , pairings = [ "hinge-practice" ]
+    , video = Nothing
+    , sources = []
     }
 
 
@@ -593,6 +651,8 @@ hotelHallway =
                 )
         }
     , pairings = [ "slow-push-ups", "slow-pull-ups" ]
+    , video = Nothing
+    , sources = []
     }
 
 
@@ -613,6 +673,8 @@ youGoIGo =
                 )
         }
     , pairings = []
+    , video = Nothing
+    , sources = []
     }
 
 
@@ -633,6 +695,8 @@ holdTheLine =
                 )
         }
     , pairings = []
+    , video = Nothing
+    , sources = []
     }
 
 
@@ -648,6 +712,8 @@ quickPair =
             everyRound ( Set.doing AsManyAsYouCan Exercises.burpee |> Set.withNote "partner rests", [] )
         }
     , pairings = []
+    , video = Nothing
+    , sources = []
     }
 
 
@@ -668,4 +734,6 @@ passTheBell =
                 )
         }
     , pairings = []
+    , video = Nothing
+    , sources = []
     }

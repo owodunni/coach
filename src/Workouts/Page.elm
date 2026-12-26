@@ -3,6 +3,7 @@ module Workouts.Page exposing (Effect(..), Model, Msg, Place, inBlock, init, upd
 import Dict exposing (Dict)
 import Distinct
 import Exercises.Exercise exposing (Exercise)
+import Exercises.VideoView as VideoView
 import Html exposing (Html)
 import Html.Attributes as Attr
 import NonEmpty exposing (NonEmpty)
@@ -23,7 +24,8 @@ import Workouts.BlockView as BlockView
 import Workouts.Prescription exposing (Row)
 import Workouts.Rounds as Rounds
 import Workouts.Set as Set
-import Workouts.Workout exposing (Workout)
+import Workouts.SourcesView as SourcesView
+import Workouts.Workout as Workout exposing (Workout)
 import Workouts.WorkoutView as WorkoutView
 
 
@@ -160,6 +162,8 @@ view links exercises workout model =
         (Screen.titleBesideAction workout.name)
         [ Html.p [ Attr.class "-mt-3 text-center text-ink-soft" ] (WorkoutView.viewTimeAndNeeds links workout)
         , Screen.card (viewBriefing links Html.h2 exercises workout model)
+        , VideoView.view workout
+        , SourcesView.view links (Workout.allSources workout)
         ]
 
 

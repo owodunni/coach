@@ -124,7 +124,9 @@ Content-Type: application/json
 - **Substitutes** are ids of other exercises. When one takes more or less of it, say so in
   `timesAsMuch`: `"substitutes": ["single-under"], "timesAsMuch": { "single-under": 2 }`.
 - **A video** is the `id` that YouTube gives it: the 11 characters after `v=` in its address, as in
-  `"video": "MiwAOXgZ8Qs"`. Leave it out when there is none.
+  `"video": "MiwAOXgZ8Qs"`. Leave it out when there is none. Exercises, blocks and workouts can have one.
+- **Sources** say where a block or a workout comes from:
+  `"sources": [{ "title": "The CrossFit Warm-Up", "address": "https://…" }]`. Only addresses that start with `https://`.
 - **To stop offering an item**, `PUT` it with `"retired": true`. It is still there for
   whatever uses it. Prefer this to deleting: the server cannot see who has the item in a
   workout of their own, and without it that workout is gone from their screen.

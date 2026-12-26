@@ -67,12 +67,12 @@ another =
 
 named : String -> NonEmpty Block -> Workout
 named name blocks =
-    { id = name, name = name, blocks = blocks }
+    { id = name, name = name, blocks = blocks, video = Nothing, sources = [] }
 
 
 metcon : String -> Prescription -> Block
 metcon name prescription =
-    { id = name, name = name, kind = Main Metcon, company = Solo, prescription = prescription, pairings = [] }
+    { id = name, name = name, kind = Main Metcon, company = Solo, prescription = prescription, pairings = [], video = Nothing, sources = [] }
 
 
 airSquats : Block

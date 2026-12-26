@@ -70,6 +70,8 @@ strengthInTwentyMinutes =
         ( Block.unnamed WarmUp { format = Amrap { seconds = 5 * 60 }, rounds = ( ( Set.reps 10 Exercises.airSquat, [] ), [] ) }
         , [ Block.unnamed (Main Strength) takingTurns ]
         )
+    , video = Nothing
+    , sources = []
     }
 
 

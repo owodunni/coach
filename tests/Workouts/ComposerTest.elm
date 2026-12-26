@@ -27,7 +27,7 @@ suite =
                         [ List.filter (Filter.matches chosen >> not) >> Expect.equal []
                         , \composed ->
                             blocks
-                                |> List.filter (\block -> Block.isMain block && Filter.matches chosen { id = "", name = "", blocks = ( block, [] ) })
+                                |> List.filter (\block -> Block.isMain block && Filter.matches chosen { id = "", name = "", blocks = ( block, [] ), video = Nothing, sources = [] })
                                 |> List.filter (\{ id } -> not (List.member id (List.concatMap originalIds composed)))
                                 |> Expect.equal []
                         ]
@@ -74,6 +74,18 @@ suite =
             \() ->
                 composedFrom [ practiceFor Exercises.singleUnder [ "annie" ], practiceFor Exercises.jumpingJack [], annie ] [] 0
                     |> Expect.equal [ [ "Jumping jacks", "Annie with jumping jacks" ] ]
+        , Test.test "adds a warm-up paired with the main block, or else a general one, but never one paired only with another block" <|
+            \() ->
+                [ [ warmUp "General" 5 [], warmUp "For Annie" 5 [ "annie" ], { annie | kind = Main Strength } ]
+                , [ warmUp "General" 5 [], warmUp "Too long for Annie" 25 [ "annie" ], { annie | kind = Main Strength } ]
+                , [ warmUp "For Fran" 5 [ "fran" ], { annie | kind = Main Strength } ]
+                ]
+                    |> List.concatMap
+                        (\blocks ->
+                            Composer.compose 0 { time = Just (Minutes 30), equipment = [ Equipment.jumpRope.id ], company = Solo } (libraryWith blocks)
+                                |> List.map (.blocks >> NonEmpty.toList >> List.map .name)
+                        )
+                    |> Expect.equal [ [ "For Annie", "Annie" ], [ "General", "Annie" ], [ "Annie" ] ]
         , Test.fuzz Fuzzers.workouts "goes through all of them, and starts over" <|
             \workouts ->
                 workouts
@@ -96,12 +108,19 @@ annie =
     , company = Solo
     , prescription = { format = Amrap { seconds = 600 }, rounds = ( ( Set.reps 50 Exercises.doubleUnder, [ Set.reps 50 Exercises.sitUp ] ), [] ) }
     , pairings = []
+    , video = Nothing
+    , sources = []
     }
 
 
 practiceFor : Exercise -> List String -> Block
 practiceFor exercise pairings =
     { annie | id = exercise.id, name = exercise.name, kind = SkillBlock, prescription = { format = Amrap { seconds = 60 }, rounds = ( ( Set.reps 10 exercise, [] ), [] ) }, pairings = pairings }
+
+
+warmUp : String -> Int -> List String -> Block
+warmUp name minutes pairings =
+    { annie | id = name, name = name, kind = WarmUp, prescription = { format = Amrap { seconds = minutes * 60 }, rounds = ( ( Set.reps 10 Exercises.airSquat, [] ), [] ) }, pairings = pairings }
 
 
 composedFrom : List Block -> List String -> Int -> List (List String)

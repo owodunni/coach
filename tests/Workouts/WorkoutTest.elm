@@ -59,8 +59,8 @@ suite =
 
 
 workout : NonEmpty Block -> Workout
-workout =
-    Workout "test" "Test"
+workout blocks =
+    { id = "test", name = "Test", blocks = blocks, video = Nothing, sources = [] }
 
 
 strength : Block
@@ -98,4 +98,6 @@ skill =
         , rounds = ( ( Set.reps 50 Exercises.singleUnder, [] ), [] )
         }
     , pairings = []
+    , video = Nothing
+    , sources = []
     }

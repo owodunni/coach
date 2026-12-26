@@ -37,8 +37,7 @@ the app's wiki explains the words used here. Remove a task when it is done.
   shown. The server cannot know, as your own workouts are only on your phone.
 - **Show in the editor of a block which others name it as a pairing.** Its page shows
   them, but you can only remove those it names itself.
-- **More blocks and pairings.** Composed workouts are only as good as these: there are
-  three skill blocks and two warm-ups. Most metcons have no skill block, and most partner
+- **More blocks and pairings.** Composed workouts are only as good as these. Most metcons have no skill block, and most partner
   metcons are not paired with anything.
 - **More substitutes.** The more of them, the more a composed metcon can vary. Strength
   blocks stay as they are, as a substitute has no load.
@@ -50,7 +49,9 @@ the app's wiki explains the words used here. Remove a task when it is done.
 - **Exercises for the equipment that has none**: rower and bike (which can count calories),
   rings, wall ball, sandbag, sled and more. Only six pieces of equipment are used now. Running
   should perhaps need "Space to run", but then it is gone until you say that you have it.
-- **A video for the exercises that have none**, and a field for it in the editor of your own.
+- **A video for the exercises that have none.**
+- **Fields for a video and for sources** in the editors of your own: a video for exercises, blocks and
+  workouts, and sources for blocks and workouts. A copy from the library keeps those it had.
 - **Keep a video playing when you turn a small tablet** while it fills the screen. The page moves to the
   other pane, which loads the video again.
 

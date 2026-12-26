@@ -50,6 +50,15 @@ export const exercises = sqliteTable("exercises", {
   video: text("video"),
 });
 
+const videoAndSources = {
+  /** The id of a video on YouTube. */
+  video: text("video"),
+  sources: text("sources", { mode: "json" })
+    .$type<{ title: string; address: string }[]>()
+    .notNull()
+    .default([]),
+};
+
 export const blocks = sqliteTable("blocks", {
   ...item,
   kind: text("kind", { enum: kinds }).notNull(),
@@ -60,12 +69,14 @@ export const blocks = sqliteTable("blocks", {
     .notNull(),
   /** Ids of the blocks it goes well with. */
   pairings: text("pairings", { mode: "json" }).$type<string[]>().notNull(),
+  ...videoAndSources,
 });
 
 export const workouts = sqliteTable("workouts", {
   ...item,
   /** Ids of blocks, in the order you do them. */
   blocks: text("blocks", { mode: "json" }).$type<string[]>().notNull(),
+  ...videoAndSources,
 });
 
 /** One row, which every write raises: `library/Library.tla` says why. */

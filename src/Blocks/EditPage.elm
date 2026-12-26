@@ -54,6 +54,8 @@ blank exercise =
     , company = Solo
     , prescription = { format = Amrap { seconds = 10 * 60 }, rounds = ( ( Set.reps 10 exercise, [] ), [] ) }
     , pairings = []
+    , video = Nothing
+    , sources = []
     }
 
 

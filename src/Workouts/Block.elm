@@ -3,10 +3,12 @@ module Workouts.Block exposing (Block, Company(..), Kind(..), MainKind(..), areP
 import Distinct
 import Exercises.Equipment exposing (Equipment)
 import Exercises.Exercise exposing (Exercise)
+import Exercises.Video exposing (Video)
 import NonEmpty
 import Timer.Format as Format
 import Workouts.Prescription as Prescription exposing (Prescription)
 import Workouts.Set as Set exposing (Set)
+import Workouts.Source exposing (Source)
 
 
 {-| The pairings are the ids of other blocks.
@@ -18,6 +20,8 @@ type alias Block =
     , company : Company
     , prescription : Prescription
     , pairings : List String
+    , video : Maybe Video
+    , sources : List Source
     }
 
 
@@ -41,7 +45,7 @@ type Company
 -}
 unnamed : Kind -> Prescription -> Block
 unnamed kind prescription =
-    { id = "", name = kindName kind, kind = kind, company = Solo, prescription = prescription, pairings = [] }
+    { id = "", name = kindName kind, kind = kind, company = Solo, prescription = prescription, pairings = [], video = Nothing, sources = [] }
 
 
 isMain : Block -> Bool

@@ -18,6 +18,14 @@ import {
 const texts = z.array(z.string());
 const item = { name: z.string(), retired: z.boolean().default(false) };
 
+const video = z.string().nullable().default(null);
+const videoAndSources = {
+  video,
+  sources: z
+    .array(z.strictObject({ title: z.string(), address: z.string() }))
+    .default([]),
+};
+
 const equipment = z.strictObject({ ...item, group: z.enum(equipmentGroups) });
 /** What is in a prescription, and whether the ids exist, is for `src/Library/Check.elm`. */
 const exercise = z.strictObject({
@@ -29,7 +37,7 @@ const exercise = z.strictObject({
   scalings: texts,
   substitutes: texts,
   timesAsMuch: z.record(z.string(), z.number()).default({}),
-  video: z.string().nullable().default(null),
+  video,
 });
 const block = z.strictObject({
   ...item,
@@ -37,8 +45,9 @@ const block = z.strictObject({
   company: z.enum(companies),
   prescription: z.record(z.string(), z.unknown()),
   pairings: texts,
+  ...videoAndSources,
 });
-const workout = z.strictObject({ ...item, blocks: texts });
+const workout = z.strictObject({ ...item, blocks: texts, ...videoAndSources });
 
 /** The app has a page at `/workouts/new`, and names what its user makes `own-1`. */
 const address = z.object({

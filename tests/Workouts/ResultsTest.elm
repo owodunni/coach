@@ -1,17 +1,20 @@
 module Workouts.ResultsTest exposing (suite)
 
 import Date exposing (Date)
+import Exercises.Exercise exposing (Exercise)
 import Exercises.Library as Exercises
 import Expect
 import Fuzz exposing (Fuzzer)
 import Fuzzers
 import Json.Decode as Decode
 import Json.Encode as Encode
+import NonEmpty
 import Test exposing (Test)
 import Time
 import Timer.Format exposing (Format(..))
-import Workouts.Attempt exposing (Change(..))
+import Workouts.Attempt as Attempt exposing (Change(..))
 import Workouts.Block as Block exposing (Kind(..), MainKind(..))
+import Workouts.Prescription as Prescription
 import Workouts.Results as Results exposing (DoneBlock, Results)
 import Workouts.Score exposing (Score(..))
 import Workouts.Set as Set exposing (Set)
@@ -46,6 +49,20 @@ suite =
                     |> Results.save tomorrow { more | startedAt = first.startedAt }
                     |> startsAndDates
                     |> Expect.equal before
+        , Test.fuzz readable "can be read again, but not those of another day" <|
+            \done ->
+                Results.save today done Results.none
+                    |> restart
+                    |> Result.map (\saved -> ( Results.on today Exercises.all saved, Results.on tomorrow Exercises.all saved ))
+                    |> Expect.equal (Ok ( [ done.result ], [] ))
+        , Test.test "can be read when an exercise is gone, which then has only its name" <|
+            \() ->
+                Results.save today everything Results.none
+                    |> Results.on today (List.filter ((/=) Exercises.singleUnder) Exercises.all)
+                    |> List.concatMap (.attempt >> Attempt.prescriptionToDo >> Prescription.allSets)
+                    |> List.concatMap (.options >> NonEmpty.toList)
+                    |> List.map (\{ name, zones } -> ( name, zones /= Nothing ))
+                    |> Expect.equal [ ( "Single-unders", False ), ( "Pull-ups", True ), ( "Run", True ) ]
         , Test.test "have all that is needed to read them later: phones have files like this" <|
             \() ->
                 Results.none
@@ -120,6 +137,29 @@ tomorrow =
     Date.add Date.Days 1 today
 
 
+restart : Results -> Result Decode.Error Results
+restart =
+    Results.encode >> Encode.encode 0 >> Decode.decodeString Results.decoder
+
+
+readable : Fuzzer DoneBlock
+readable =
+    Fuzz.map5
+        (\block change picks score splits ->
+            { everything | result = { attempt = { block = block, picks = picks, changes = [ change ] }, score = score }, splits = splits }
+        )
+        (Fuzzers.block anExercise)
+        (Fuzz.map2 Tuple.pair anExercise (Fuzz.oneOf [ Fuzz.map (SubstituteWith 0.5) anExercise, Fuzz.constant (Scale "lighter") ]))
+        (Fuzz.listOfLengthBetween 0 2 (Fuzz.map2 (\picked other -> ( ( other, [ picked ] ), picked )) anExercise anExercise))
+        someScore
+        (Fuzz.constant [])
+
+
+anExercise : Fuzzer Exercise
+anExercise =
+    Fuzz.oneOfValues Exercises.all
+
+
 results : Fuzzer Results
 results =
     Fuzz.list doneBlock |> Fuzz.map (List.foldl (Results.save today) Results.none)
@@ -131,5 +171,10 @@ doneBlock =
         (Fuzz.intRange 0 9)
         Fuzzers.workout
         Fuzzers.attempt
-        (Fuzz.oneOfValues [ Time 522, StoppedByCap { rounds = 2, extraReps = 5 }, StoppedEarly { seconds = 40, rounds = 0 }, RoundsAndReps { rounds = 7, extraReps = 14 }, HeaviestLoad 102.5, Completed ])
+        someScore
         (Fuzz.listOfLengthBetween 0 3 (Fuzz.intRange 1 300))
+
+
+someScore : Fuzzer Score
+someScore =
+    Fuzz.oneOfValues [ Time 522, StoppedByCap { rounds = 2, extraReps = 5 }, StoppedEarly { seconds = 40, rounds = 0 }, RoundsAndReps { rounds = 7, extraReps = 14 }, HeaviestLoad 102.5, Completed ]

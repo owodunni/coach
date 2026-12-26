@@ -1,12 +1,14 @@
-module Workouts.Results exposing (DoneBlock, Results, decoder, encode, none, save)
+module Workouts.Results exposing (DoneBlock, Results, decoder, encode, none, on, save)
 
 {-| What you did, one result for each block. `Results.tla` models how they are saved. They are kept as
 they were saved, so that one this version of the app cannot read is still there for the next.
 -}
 
+import ById
 import Date exposing (Date)
 import Dict
 import Exercises.Exercise exposing (Exercise)
+import Exercises.Json exposing (oneOf)
 import Json.Decode as Decode exposing (Decoder)
 import Json.Encode as Encode exposing (Value)
 import NonEmpty exposing (NonEmpty)
@@ -82,6 +84,105 @@ decoder =
         Decode.value
         |> Decode.list
         |> Decode.map Results
+
+
+{-| What you did on a day, the newest first. An exercise that is gone still has its name, and nothing
+else. A result that this version cannot read is left out.
+-}
+on : Date -> List Exercise -> Results -> List BlockResult
+on date exercises (Results results) =
+    results
+        |> List.filter (.about >> Maybe.map .date >> (==) (Just date))
+        |> List.filterMap (.content >> Decode.decodeValue (resultDecoder exercises) >> Result.toMaybe)
+
+
+resultDecoder : List Exercise -> Decoder BlockResult
+resultDecoder exercises =
+    Decode.map2 BlockResult
+        (Decode.field "exerciseNames" (Decode.dict Decode.string)
+            |> Decode.andThen
+                (Dict.toList
+                    >> List.filter (\( id, _ ) -> ById.find id exercises == Nothing)
+                    >> List.map goneExercise
+                    >> List.append exercises
+                    >> attemptDecoder
+                )
+        )
+        (Decode.field "score" scoreDecoder)
+
+
+goneExercise : ( String, String ) -> Exercise
+goneExercise ( id, name ) =
+    { id = id, name = name, equipment = [], summary = "", steps = [], skills = [], scalings = [], substitutes = [], video = Nothing, sources = [], zones = Nothing }
+
+
+attemptDecoder : List Exercise -> Decoder Attempt
+attemptDecoder exercises =
+    Decode.map3 Attempt
+        (Decode.field "block" (Workouts.Json.blockDecoder exercises))
+        (Decode.field "picks" (Decode.list (pickDecoder exercises)))
+        (Decode.field "changes" (Decode.list (changeDecoder exercises)))
+
+
+pickDecoder : List Exercise -> Decoder ( NonEmpty Exercise, Exercise )
+pickDecoder exercises =
+    Decode.map2 Tuple.pair
+        (Decode.field "options" (Workouts.Json.nonEmptyDecoder (oneOf "exercise" .id exercises)))
+        (Decode.field "picked" (oneOf "exercise" .id exercises))
+
+
+changeDecoder : List Exercise -> Decoder ( Exercise, Change )
+changeDecoder exercises =
+    Decode.map2 Tuple.pair
+        (Decode.field "exercise" (oneOf "exercise" .id exercises))
+        (Decode.field "type" Decode.string
+            |> Decode.andThen
+                (\change ->
+                    case change of
+                        "scaling" ->
+                            Decode.map Scale (Decode.field "how" Decode.string)
+
+                        "substitute" ->
+                            Decode.map2 SubstituteWith (Decode.field "timesAsMuch" Decode.float) (Decode.field "substitute" (oneOf "exercise" .id exercises))
+
+                        _ ->
+                            Decode.fail ("There is no change “" ++ change ++ "”.")
+                )
+        )
+
+
+scoreDecoder : Decoder Score
+scoreDecoder =
+    Decode.field "type" Decode.string
+        |> Decode.andThen
+            (\score ->
+                case score of
+                    "time" ->
+                        Decode.map Time (Decode.field "seconds" Decode.int)
+
+                    "stoppedByCap" ->
+                        Decode.map StoppedByCap progressDecoder
+
+                    "stoppedEarly" ->
+                        Decode.map2 (\seconds rounds -> StoppedEarly { seconds = seconds, rounds = rounds }) (Decode.field "seconds" Decode.int) (Decode.field "rounds" Decode.int)
+
+                    "roundsAndReps" ->
+                        Decode.map RoundsAndReps progressDecoder
+
+                    "heaviestLoad" ->
+                        Decode.map HeaviestLoad (Decode.field "kilograms" Decode.float)
+
+                    "completed" ->
+                        Decode.succeed Completed
+
+                    _ ->
+                        Decode.fail ("There is no score “" ++ score ++ "”.")
+            )
+
+
+progressDecoder : Decoder Progress
+progressDecoder =
+    Decode.map2 Progress (Decode.field "rounds" Decode.int) (Decode.field "extraReps" Decode.int)
 
 
 {-| With the block as it was, and the names of its exercises: both can change or be deleted later.

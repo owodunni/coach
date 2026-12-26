@@ -42,6 +42,7 @@ import Timer.Page as Timer
 import Today.Choices as Choices exposing (Choices)
 import Today.History as History exposing (History)
 import Today.Page as Today
+import Today.Steering as Steering exposing (Trained)
 import Today.WorkoutOfTheDay as WorkoutOfTheDay
 import UI.Button as Button
 import UI.Icon as Icon
@@ -1575,6 +1576,7 @@ viewScreen model route =
                             date
                             model.filterSheet
                             { workouts = workoutsForToday model
+                            , trained = trainedBefore date model
                             , history = Maybe.withDefault History.none model.history
                             , findWorkout = \id -> Collection.findWorkout id model.collection
                             , viewBriefing = \workout -> Briefing.viewBriefing model.links Html.h3 model.collection.exercises workout model.briefing |> List.map (Html.map BriefingMsg)
@@ -1668,7 +1670,12 @@ viewScreen model route =
 
 recommendedToday : Model -> Maybe Workout
 recommendedToday model =
-    model.date |> Maybe.andThen (\date -> Today.recommended date model.filterSheet (workoutsForToday model) model.today)
+    model.date |> Maybe.andThen (\date -> Today.recommended date (trainedBefore date model) model.filterSheet (workoutsForToday model) model.today)
+
+
+trainedBefore : Date -> Model -> Maybe Trained
+trainedBefore date { collection, results } =
+    results |> Maybe.andThen (Steering.trainedBefore date (Collection.known collection).exercises)
 
 
 workoutsForToday : Model -> List Workout

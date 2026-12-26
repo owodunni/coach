@@ -87,7 +87,7 @@ suite =
 everything : DoneBlock
 everything =
     { startedAt = Time.millisToPosix 1000
-    , workout = { id = "heavy", name = "Heavy", blocks = ( Block.unnamed (Main Metcon) prescription, [] ), video = Nothing, sources = [] }
+    , workout = { id = "heavy", name = "Heavy", blocks = ( Block.unnamed (Main Metcon) prescription, [] ), video = Nothing, sources = [], remix = Nothing }
     , result =
         { attempt =
             { block = Block.unnamed (Main Metcon) prescription

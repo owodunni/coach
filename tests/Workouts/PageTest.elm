@@ -2,7 +2,6 @@ module Workouts.PageTest exposing (suite)
 
 import Exercises.Library as Exercises
 import Expect
-import Fuzz
 import Fuzzers
 import Html.Attributes as Attr
 import NonEmpty
@@ -13,11 +12,11 @@ import Test.Html.Selector as Selector exposing (Selector)
 import Timer.Format exposing (Format(..))
 import UI.Sheet as Sheet
 import Wiki.Links as Links
-import Workouts.Attempt as Attempt
+import Workouts.Attempt as Attempt exposing (Change(..))
 import Workouts.Block as Block exposing (Kind(..), MainKind(..))
 import Workouts.Library
 import Workouts.Page as Page exposing (Effect(..), Model, Msg)
-import Workouts.Prescription as Prescription
+import Workouts.Remix as Remix
 import Workouts.Set as Set
 import Workouts.Workout exposing (Workout)
 
@@ -30,27 +29,33 @@ suite =
                 Page.init
                     |> press "Start workout" workout
                     |> Tuple.second
-                    |> Expect.equal (StartClock workout (workout.blocks |> NonEmpty.map (Attempt.start Exercises.all { option = \_ -> Nothing, change = \_ -> Nothing })))
-        , Test.fuzz (Fuzz.oneOfValues Workouts.Library.all) "a change in one workout leaves the others as they were" <|
-            \workout ->
-                if workout.id == cindy.id then
-                    Expect.pass
-
-                else
-                    withPushUpsOnYourKnees cindy
-                        |> press "Start workout" workout
-                        |> Tuple.second
-                        |> Expect.equal (press "Start workout" workout Page.init |> Tuple.second)
-        , Test.test "a change that is no longer offered is gone" <|
+                    |> Expect.equal (StartClock workout (workout.blocks |> NonEmpty.map (Attempt.start (always Nothing) [])))
+        , Test.test "a remix is done with its changes, and its original as prescribed" <|
             \() ->
                 let
-                    withoutScalings : Workout
-                    withoutScalings =
-                        { cindy | blocks = NonEmpty.map (\block -> { block | prescription = Prescription.mapSets (\set -> { set | options = NonEmpty.map (\exercise -> { exercise | scalings = [] }) set.options }) block.prescription }) cindy.blocks }
+                    remix : Workout
+                    remix =
+                        { cindy | id = "own-1", remix = Just { original = { id = cindy.id, name = cindy.name }, changes = pushUpsOnYourKnees } }
                 in
-                withPushUpsOnYourKnees cindy
-                    |> view withoutScalings
-                    |> Query.has [ Selector.text " as prescribed" ]
+                Expect.all
+                    [ \_ -> Page.init |> view remix |> Query.has [ Selector.text " with your changes" ]
+                    , \_ -> Page.init |> view cindy |> Query.has [ Selector.text " as prescribed" ]
+                    , \_ -> Page.init |> pressIn (view remix Page.init) (Selector.attribute (Attr.attribute "aria-label" "Do Push-ups as prescribed")) |> Tuple.second |> Expect.equal (SaveChanges remix [])
+                    ]
+                    ()
+        , Test.test "a change in the sheet is to be saved" <|
+            \() ->
+                Page.init
+                    |> pressInSheet cindy (labelled "On your knees")
+                    |> Expect.equal ( Page.init, SaveChanges cindy pushUpsOnYourKnees )
+        , Test.test "a remix keeps the options that you picked in its original" <|
+            \() ->
+                Page.init
+                    |> pressInSheet runOrRope (labelled "Double-unders")
+                    |> Tuple.first
+                    |> Page.becomes { from = runOrRope.id, to = "own-1" }
+                    |> view { runOrRope | id = "own-1" }
+                    |> Query.hasNot [ Selector.exactText "Run" ]
         , Test.test "an option that you pick is what you do, and still Rx" <|
             \() ->
                 Page.init
@@ -86,6 +91,7 @@ runOrRope =
         )
     , video = Nothing
     , sources = []
+    , remix = Nothing
     }
 
 
@@ -99,9 +105,9 @@ heavyFives =
     Workouts.Library.heavyFives
 
 
-withPushUpsOnYourKnees : Workout -> Model
-withPushUpsOnYourKnees workout =
-    pressInSheet workout (labelled "On your knees") Page.init |> Tuple.first
+pushUpsOnYourKnees : Remix.Changes
+pushUpsOnYourKnees =
+    [ ( 0, ( Exercises.pushUp, Scale "on your knees" ) ) ]
 
 
 press : String -> Workout -> Model -> ( Model, Effect )

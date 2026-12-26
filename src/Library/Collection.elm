@@ -70,7 +70,7 @@ findWorkout id collection =
 {-| The names of what would be incomplete without the exercise. What has it as a substitute can do without.
 -}
 exerciseUsers : String -> Collection -> List String
-exerciseUsers id { exercises, blocks } =
+exerciseUsers id { exercises, blocks, workouts } =
     let
         isIt : Exercise -> Bool
         isIt exercise =
@@ -78,6 +78,7 @@ exerciseUsers id { exercises, blocks } =
     in
     (exercises |> List.filter (\exercise -> List.any isIt (Exercise.skills exercise)) |> List.map .name)
         ++ (blocks |> List.filter (Block.uses id) |> List.map .name)
+        ++ (workouts |> List.filter (\workout -> workout.remix /= Nothing && List.any isIt (Workout.exercises workout)) |> List.map .name)
 
 
 {-| The workouts that would be incomplete without the block.
@@ -85,7 +86,7 @@ exerciseUsers id { exercises, blocks } =
 blockUsers : String -> Collection -> List Workout
 blockUsers id { workouts } =
     workouts
-        |> List.filter (.blocks >> NonEmpty.toList >> List.any (\block -> block.id == id))
+        |> List.filter (.blocks >> NonEmpty.toList >> List.any (WithSubstitutes.isOf id))
 
 
 {-| The workouts that would not be one any more if the block became this: it can say another kind.

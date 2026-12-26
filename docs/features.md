@@ -114,9 +114,9 @@ Each feature has:
   another time.
 - **How**: change a copy of any workout, block or exercise. It is for adapting what is there,
   and that should be the easy way. It is not yet: other repetitions take a copy of the block,
-  which you then put into a copy of the workout. You can also still start from nothing, which
-  is not what it is for: do not extend that. Some of it is
-  [still open](product.md#open-questions).
+  which you then put into a copy of the workout. Another exercise is easy: it makes a
+  [remix](#remixes), and the editor is to work on that too. You can also still start from
+  nothing, which is not what it is for: do not extend that.
 - **On purpose**: changing something from the library always makes a copy. Your own stay on
   your phone, so nobody's content needs moderating. You cannot delete what something else of
   yours uses, or turn a block into a kind that breaks a workout. What cannot be read is kept
@@ -169,12 +169,33 @@ Each feature has:
 - **Goal**: It fits your situation.
 - **Problem**: a prescription is the same for everyone, but your level and equipment are not.
 - **How**: in the briefing, or on the page of an exercise opened from it, pick an option, or
-  choose a scaling or a substitute. One tap changes it back.
+  choose a scaling or a substitute. A set can offer a smaller target, meant for that block. One
+  tap changes it back. A change makes a [remix](#remixes).
 - **On purpose**: an option is Rx, because the board lets you choose; any change is scaled. The
   rating is said of each block, never of the whole workout. A substitute can take more or less,
-  such as twice as many single-unders, but a time stays the same, and the load goes away. Your
-  changes belong to one block of one workout. A substitute need not work the other way round.
+  such as twice as many single-unders, but a time stays the same, and the load goes away. Only
+  similar exercises are offered, because they keep what the workout is for. A substitute need
+  not work the other way round.
 - **Check**: `tests/Workouts/AttemptTest.elm`, `tests/Workouts/PageTest.elm`
+
+### Remixes
+
+- **Goal**: It fits your situation.
+- **Problem**: what you changed was lost, and there were two ways to say that a workout is not
+  quite right: a change that counted once, and a copy of your own.
+- **How**: your first change to a workout saves a remix of it, with nothing to name or save. It
+  is named after your changes and leads back to its original. Changing it again saves in the
+  same remix, and changing everything back removes it.
+- **On purpose**: the original stays, and can have several remixes. They are workouts like any
+  other: in the list, and picked as the workout of the day, but spread out so that they do not
+  come on days in a row. You remove those you do not want. The name follows your changes until
+  you give it one. Making a change that you already have a remix with leads to that one.
+  Picking an option makes no remix. The workout that you changed stays today's, also when it no
+  longer fits the filter, until you ask for another. Going back leads to the remix where you
+  changed the original. What it needs and trains goes by the exercises you do. Results stay
+  when a remix is gone.
+- **Check**: `tests/Workouts/RemixTest.elm`, `tests/Today/WorkoutOfTheDayTest.elm`,
+  `e2e/remix.spec.ts`
 
 ### Clock
 
@@ -185,8 +206,8 @@ Each feature has:
   time, a colour for work and for rest, the round and its sets, and beeps before each phase
   ends.
 - **On purpose**: ten seconds to get ready. It says "Round 2 of 3" and not the rounds left,
-  which called the only round the last one. In rounds with rest, every round counts up from
-  zero, as its split does. You tap for a round only when the clock cannot know that it is done.
+  which called the only round the last one. At your own pace, every round counts up from zero,
+  as its split does. You tap for a round only when the clock cannot know that it is done.
   During a rest it shows the sets of the next round. You can skip a block only while paused,
   and a running clock has no links to the wiki, so that a stray tap does no harm. Its buttons
   are wide and stacked, unlike on any other screen. Work and rest have the same colours in

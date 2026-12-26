@@ -1,4 +1,4 @@
-module Library.Own exposing (Own, decoder, encode, isOwn, newId, none, read, removeBlock, removeExercise, removeWorkout, saveBlock, saveExercise, saveWorkout, sayWhenOwn)
+module Library.Own exposing (Own, decoder, describeWorkout, encode, isOwn, newId, none, read, removeBlock, removeExercise, removeWorkout, saveBlock, saveExercise, saveWorkout, sayWhenOwn)
 
 {-| The workouts, blocks and exercises that the athlete made. They are kept as they were saved, so that one
 this version of the app cannot read is still there for the next.
@@ -13,7 +13,7 @@ import NonEmpty
 import Workouts.Block exposing (Block)
 import Workouts.Json
 import Workouts.WithSubstitutes as WithSubstitutes
-import Workouts.Workout exposing (Workout)
+import Workouts.Workout as Workout exposing (Workout)
 
 
 {-| The last id is never given again, or an old pairing would mean another block.
@@ -71,7 +71,8 @@ saveBlock block (Own own) =
     Own { own | lastId = max own.lastId (numberIn block.id), blocks = put block.id (Workouts.Json.encodeBlock block) own.blocks }
 
 
-{-| A block with substitutes is in no library, so it becomes one of your own too.
+{-| A block with substitutes is in no library, so it becomes one of your own too. Not that of a remix, because it would
+stay behind when you change the remix back.
 -}
 saveWorkout : Workout -> Own -> Own
 saveWorkout workout (Own own) =
@@ -80,7 +81,7 @@ saveWorkout workout (Own own) =
         saved =
             Own { own | lastId = max own.lastId (numberIn workout.id), workouts = put workout.id (Workouts.Json.encode workout) own.workouts }
     in
-    case NonEmpty.toList workout.blocks |> List.filter WithSubstitutes.has of
+    case NonEmpty.toList workout.blocks |> List.filter (\block -> workout.remix == Nothing && WithSubstitutes.has block) of
         [] ->
             saved
 
@@ -138,7 +139,7 @@ read library (Own own) =
     { equipment = []
     , exercises = exercises
     , blocks = blocks
-    , workouts = readable (Workouts.Json.decoder (blocks ++ library.blocks)) own.workouts
+    , workouts = readable (Workouts.Json.ownDecoder { exercises = exercises ++ library.exercises, blocks = blocks ++ library.blocks }) own.workouts
     }
 
 
@@ -181,3 +182,12 @@ sayWhenOwn { id } detail =
 
     else
         detail
+
+
+describeWorkout : Workout -> String
+describeWorkout workout =
+    if workout.remix == Nothing then
+        sayWhenOwn workout (Workout.describeWithNeeds workout)
+
+    else
+        "Your remix · " ++ Workout.describeWithNeeds workout

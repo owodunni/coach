@@ -114,6 +114,7 @@ fromBlocks blocks =
                 , blocks = arranged
                 , video = Nothing
                 , sources = []
+                , remix = Nothing
                 }
             )
 

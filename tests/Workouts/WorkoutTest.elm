@@ -60,7 +60,7 @@ suite =
 
 workout : NonEmpty Block -> Workout
 workout blocks =
-    { id = "test", name = "Test", blocks = blocks, video = Nothing, sources = [] }
+    { id = "test", name = "Test", blocks = blocks, video = Nothing, sources = [], remix = Nothing }
 
 
 strength : Block

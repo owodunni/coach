@@ -7,6 +7,7 @@ import Fuzzers
 import Test exposing (Test)
 import Today.WorkoutOfTheDay as WorkoutOfTheDay
 import Workouts.Filter as Filter
+import Workouts.Workout exposing (Workout)
 
 
 suite : Test
@@ -27,4 +28,33 @@ suite =
             \first others today ->
                 WorkoutOfTheDay.choose (Date.fromRataDie (today + 1)) { skipped = 0 } ( first :: others, [] )
                     |> Expect.equal (WorkoutOfTheDay.choose (Date.fromRataDie today) { skipped = 1 } ( first :: others, [] ))
+        , Test.fuzz2 Fuzzers.workouts (Fuzz.intRange 1 6) "every remix gets its day, and none comes right after another of the same workout when others can go between" <|
+            \workouts count ->
+                let
+                    others : List Workout
+                    others =
+                        List.indexedMap (\index workout -> { workout | id = "other-" ++ String.fromInt index }) (workouts ++ workouts)
+
+                    remixes : List Workout
+                    remixes =
+                        List.head workouts
+                            |> Maybe.map (\workout -> List.range 1 count |> List.map (\number -> { workout | id = "own-" ++ String.fromInt number, remix = Just { original = { id = "cindy", name = "Cindy" }, changes = [] } }))
+                            |> Maybe.withDefault []
+
+                    days : List Workout
+                    days =
+                        WorkoutOfTheDay.spread (remixes ++ others)
+                in
+                Expect.all
+                    [ List.map .id >> List.sort >> Expect.equal (List.sort (List.map .id (remixes ++ others)))
+                    , \_ ->
+                        if List.length others < List.length remixes then
+                            Expect.pass
+
+                        else
+                            List.map2 (\one next -> one.remix /= Nothing && next.remix /= Nothing) days (List.drop 1 days)
+                                |> List.member True
+                                |> Expect.equal False
+                    ]
+                    days
         ]

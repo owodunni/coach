@@ -101,6 +101,7 @@ strengthInTwentyMinutes =
         )
     , video = Nothing
     , sources = []
+    , remix = Nothing
     }
 
 
@@ -170,26 +171,20 @@ triplet =
 
 asPrescribed : BlockResult
 asPrescribed =
-    resultOf { time = 8 * 60 + 42, chosen = \_ -> Nothing }
+    resultOf { time = 8 * 60 + 42, changes = [] }
 
 
 scaled : BlockResult
 scaled =
     resultOf
         { time = 9 * 60 + 15
-        , chosen =
-            \{ id, scalings } ->
-                if id == Exercises.thruster.id then
-                    Just (Scale "lighter")
-
-                else
-                    List.head scalings |> Maybe.map Scale
+        , changes = ( Exercises.thruster, Scale "lighter" ) :: (Exercises.toesToBar.scalings |> List.take 1 |> List.map (\how -> ( Exercises.toesToBar, Scale how )))
         }
 
 
-resultOf : { time : Int, chosen : Exercise -> Maybe Change } -> BlockResult
-resultOf { time, chosen } =
-    { attempt = Attempt.start Exercises.all { option = \_ -> Nothing, change = chosen } (Block.unnamed (Main Metcon) repScheme)
+resultOf : { time : Int, changes : List ( Exercise, Change ) } -> BlockResult
+resultOf { time, changes } =
+    { attempt = Attempt.start (always Nothing) changes (Block.unnamed (Main Metcon) repScheme)
     , score = Time time
     }
 

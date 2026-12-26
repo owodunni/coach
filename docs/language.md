@@ -47,6 +47,7 @@ The wiki links a word wherever it is mentioned, so use each word in one meaning 
 | Scaling, for another exercise     | Substitute         | A scaling is still the same exercise |
 | Alternative, for an exercise      | Option, substitute | Only an option is Rx                 |
 | Link, match, between blocks       | Pairing            | A link leads to another page         |
+| Copy, version, of a workout       | Remix              | It says what it was made from        |
 | Generated, random                 | Composed           | It follows the pairings              |
 | WOD                               | Workout of the day | Spell it out                         |
 | Box, for the equipment            | Plyo box           | A box is a gym                       |

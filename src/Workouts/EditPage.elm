@@ -20,6 +20,7 @@ import Wiki.Links exposing (Links)
 import Wiki.Word as Word
 import Workouts.Block as Block exposing (Block, Kind)
 import Workouts.Composer as Composer
+import Workouts.Remix as Remix
 import Workouts.Workout as Workout exposing (Workout)
 
 
@@ -31,6 +32,7 @@ type alias Model =
     , blocks : List Block
     , video : Maybe Video
     , sources : List Source
+    , before : Maybe Workout
     , composed : Maybe Workout
     , isAskingToDelete : Bool
     }
@@ -53,15 +55,15 @@ type Effect
 
 
 init : Workout -> Model
-init { id, name, blocks, video, sources } =
-    { id = id, name = name, blocks = NonEmpty.toList blocks, video = video, sources = sources, composed = Nothing, isAskingToDelete = False }
+init ({ id, name, blocks, video, sources } as workout) =
+    { id = id, name = name, blocks = NonEmpty.toList blocks, video = video, sources = sources, before = Just workout, composed = Nothing, isAskingToDelete = False }
 
 
 {-| Like a copy from the library, it gets an id of its own when it is saved.
 -}
 blank : Model
 blank =
-    { id = "new", name = "", blocks = [], video = Nothing, sources = [], composed = Nothing, isAskingToDelete = False }
+    { id = "new", name = "", blocks = [], video = Nothing, sources = [], before = Nothing, composed = Nothing, isAskingToDelete = False }
 
 
 update : Msg -> Model -> ( Model, Effect )
@@ -101,7 +103,7 @@ update msg model =
 
 
 finished : Model -> Result String Workout
-finished { id, name, blocks, video, sources } =
+finished { id, name, blocks, video, sources, before } =
     Workout.arrange blocks
         |> Result.andThen
             (\arranged ->
@@ -109,7 +111,7 @@ finished { id, name, blocks, video, sources } =
                     Err "Give it a name to save it."
 
                 else
-                    Ok { id = id, name = String.trim name, blocks = arranged, video = video, sources = sources }
+                    Ok { id = id, name = String.trim name, blocks = arranged, video = video, sources = sources, remix = before |> Maybe.andThen (Remix.editedTo blocks) }
             )
 
 

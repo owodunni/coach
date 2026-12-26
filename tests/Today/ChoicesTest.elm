@@ -19,13 +19,14 @@ suite =
                 Choices.forDay (Date.fromRataDie day) (libraryWith workouts)
                     |> Choices.among (libraryWith ({ new | id = "new" } :: workouts))
                     |> Expect.equal (libraryWith workouts)
-        , Test.fuzz2 (Fuzz.intRange 1 800000) Fuzzers.workouts "they are the same after a restart, until the day is over" <|
-            \day workouts ->
+        , Test.fuzz3 (Fuzz.intRange 1 800000) Fuzzers.workouts (Fuzz.oneOfValues [ identity, Choices.showChanged { workout = "own-1" } ]) "they are the same after a restart, until the day is over" <|
+            \day workouts change ->
                 Choices.forDay (Date.fromRataDie day) (libraryWith workouts)
+                    |> change
                     |> Choices.encode
                     |> Decode.decodeValue Choices.decoder
                     |> Expect.all
-                        [ Expect.equal (Ok (Choices.forDay (Date.fromRataDie day) (libraryWith workouts)))
+                        [ Expect.equal (Ok (Choices.forDay (Date.fromRataDie day) (libraryWith workouts) |> change))
                         , Result.map (Choices.isFor (Date.fromRataDie day)) >> Expect.equal (Ok True)
                         , Result.map (Choices.isFor (Date.fromRataDie (day + 1))) >> Expect.equal (Ok False)
                         ]

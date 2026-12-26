@@ -23,7 +23,7 @@ import Workouts.Filter exposing (Filter, TimeLimit(..))
 import Workouts.Prescription exposing (Prescription)
 import Workouts.Score exposing (Measure(..), Score(..))
 import Workouts.Set exposing (Load(..), Set, Target(..))
-import Workouts.Workout exposing (Workout)
+import Workouts.Workout exposing (Remix, Workout)
 
 
 all : List Article
@@ -65,6 +65,7 @@ thePlan =
             |> field .blocks (oneOrMore (one Glossary.block))
             |> field .video (optional (called "Video"))
             |> field .sources (anyNumber (one Glossary.source))
+            |> field .remix (optional (one Glossary.remix))
             |> endRecord
         )
         |> Article.withPicture (Zoom Examples.introduction.zoomedIn)
@@ -529,6 +530,12 @@ aroundTheWorkout =
         )
     , Article.idea Glossary.workoutOfTheDay
     , Article.idea Glossary.history
+    , Article.about Glossary.remix
+        (record Remix
+            |> field .original (called "The original workout")
+            |> field .changes (anyNumber (both notShown (both (one Glossary.exercise) (one Glossary.change))))
+            |> endRecord
+        )
     , Article.idea Glossary.composedWorkout
     , Article.idea Glossary.briefing
     , Article.idea Glossary.wiki

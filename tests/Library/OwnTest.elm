@@ -17,8 +17,11 @@ import NonEmpty
 import Set as SetOf
 import Test exposing (Test)
 import Timer.Format exposing (Format(..))
+import Workouts.Attempt exposing (Change(..))
 import Workouts.Block exposing (Block, Kind(..), MainKind(..))
-import Workouts.Set as Set
+import Workouts.Composer as Composer
+import Workouts.Library
+import Workouts.Set as Set exposing (Target(..))
 import Workouts.Workout exposing (Workout)
 
 
@@ -50,12 +53,26 @@ suite =
                         { block | id = "annie~double-under~" ++ substitute, name = substitute, kind = Main Metcon }
                 in
                 Own.none
-                    |> Own.saveWorkout { id = "own-1", name = "Mine", blocks = ( changed "single-under", [ changed "jumping-jack" ] ), video = Nothing, sources = [] }
+                    |> Own.saveWorkout { id = "own-1", name = "Mine", blocks = ( changed "single-under", [ changed "jumping-jack" ] ), video = Nothing, sources = [], remix = Nothing }
                     |> Own.read library
                     |> Expect.all
                         [ .blocks >> List.map .name >> Expect.equal [ "jumping-jack", "single-under" ]
                         , .workouts >> List.map (.blocks >> NonEmpty.toList >> List.map .name) >> Expect.equal [ [ "single-under", "jumping-jack" ] ]
                         ]
+        , Test.fuzz (Fuzz.listOfLengthBetween 1 3 (Fuzz.oneOfValues [ Scale "lighter", ScaleTo ( Reps 5, [] ), SubstituteWith 2 Exercises.singleUnder ])) "a remix of a composed workout is the same after a restart, and leaves no block behind" <|
+            \changes ->
+                let
+                    composed : Maybe Workout
+                    composed =
+                        Composer.find "_annie~double-under--single-under" { exercises = Exercises.all, blocks = Workouts.Library.blocks }
+
+                    saved : Maybe Workout
+                    saved =
+                        composed |> Maybe.map (\workout -> { workout | id = "own-1", remix = Just { original = { id = workout.id, name = workout.name }, changes = List.map (\change -> ( 0, ( Exercises.sitUp, change ) )) changes } })
+                in
+                saved
+                    |> Maybe.map (\remix -> Own.none |> Own.saveWorkout remix |> restart |> Result.map (Own.read { library | blocks = Workouts.Library.blocks }))
+                    |> Expect.equal (saved |> Maybe.map (\remix -> Ok { equipment = [], exercises = [], blocks = [], workouts = [ remix ] }))
         , Test.fuzz (Fuzzers.block (Fuzz.oneOfValues Exercises.all)) "can still read a block with twice as much of the most there can be" <|
             \block ->
                 Own.none
@@ -103,7 +120,7 @@ suite =
                 { equipment = []
                 , exercises = [ ownExercise ]
                 , blocks = [ { block | name = "Mine" } ]
-                , workouts = [ { id = "mine", name = "My workout", blocks = ( block, [] ), video = Nothing, sources = [] } ]
+                , workouts = [ { id = "mine", name = "My workout", blocks = ( block, [] ), video = Nothing, sources = [], remix = Nothing } ]
                 , retired = { equipment = [], exercises = [], blocks = [], workouts = [] }
                 }
                     |> Expect.all

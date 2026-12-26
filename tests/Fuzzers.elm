@@ -65,6 +65,7 @@ workoutOf someBlock =
                     |> Result.withDefault ( main, [] )
             , video = video
             , sources = sources
+            , remix = Nothing
             }
         )
         (Fuzz.maybe someBlock)

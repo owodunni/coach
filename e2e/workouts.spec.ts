@@ -108,7 +108,7 @@ test("a change on the page the app started on leads to the workout", async ({
 }) => {
   await page.goto("/workouts/bar-and-rope/4/double-under");
   await page.getByRole("button", { name: "Choose Single-unders (2×)" }).click();
-  await expect(page).toHaveURL("/workouts/bar-and-rope");
+  await expect(page).toHaveURL("/workouts/own-1");
   await expect(
     page.getByRole("link", { name: /Single-unders.*instead of/ }),
   ).toBeVisible();

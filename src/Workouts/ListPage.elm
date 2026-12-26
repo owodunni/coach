@@ -85,7 +85,7 @@ view links equipment filter workouts model =
 
           else
             shown
-                |> List.map (\workout -> { title = workout.name, detail = Own.sayWhenOwn workout (Workout.describeWithNeeds workout), href = Route.toHref (Route.Workout workout.id) })
+                |> List.map (\workout -> { title = workout.name, detail = Own.describeWorkout workout, href = Route.toHref (Route.Workout workout.id) })
                 |> RowList.links
         ]
 

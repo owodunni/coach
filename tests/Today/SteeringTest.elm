@@ -113,6 +113,7 @@ workout exercise =
     , blocks = ( Block.unnamed (Main Metcon) { format = Amrap { seconds = 600 }, rounds = ( [ Set.reps 10 exercise ], [] ) }, [] )
     , video = Nothing
     , sources = []
+    , remix = Nothing
     }
 
 

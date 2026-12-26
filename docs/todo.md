@@ -24,9 +24,6 @@ the app's wiki explains the words used here. Remove a task when it is done.
 
 Each needs a [product decision](product.md#open-questions) first.
 
-- **See which editors are still needed**, now that you change a workout in its own
-  [editor](features.md#remixes). Composing is on the screen that starts from nothing, and an
-  import that was misread needs one too.
 - **Pick today's workout from your goals**, and more of what you like. It already steers away from
   what you trained in the last days.
 - **A profile** that shows what you have trained, and what is due for your goals.
@@ -43,25 +40,16 @@ Each needs a [product decision](product.md#open-questions) first.
 - **Say so when your own item cannot be read.** A block in the library that becomes another
   kind can make your own workout with it impossible. It is still saved, but no longer
   shown. The server cannot know, as your own workouts are only on your phone.
-- **Show in the editor of a block which others name it as a pairing.** Its page shows
-  them, but you can only remove those it names itself.
 - **More blocks and pairings.** Composed workouts are only as good as these. Most metcons have no skill block, and most partner
   metcons are not paired with anything.
 - **More substitutes.** The more of them, the more a composed metcon can vary. Strength
   blocks stay as they are, as a substitute has no load.
-- **Choose what to compose around**: strength, a skill, or an exercise you want to do.
-- **Make a block while you make a workout**, and come back with it added. It now takes a
-  detour over the page of the new block.
 - **More workouts.** With no equipment and little time, the same ones soon come
   back, partner workouts most of all.
 - **Exercises for the equipment that has none**: rower and bike (which can count calories),
   rings, wall ball, sandbag, sled and more. Only six pieces of equipment are used now. Running
   should perhaps need "Space to run", but then it is gone until you say that you have it.
 - **A video for the exercises that have none.**
-- **Fields for a smaller target, and for a rest that differs between rounds**, in the editor of a block. It
-  can change the rests of a block that has several, but not start with them.
-- **Fields for a video and for sources** in the editors of your own: for exercises, blocks
-  and workouts. A copy from the library keeps those it had.
 - **Keep a video playing when you turn a small tablet** while it fills the screen. The page moves to the
   other pane, which loads the video again.
 
@@ -87,7 +75,7 @@ There is no screen for it yet.
   exercises it did not recognise; never swap one for something similar. Test it on
   boards in Swedish and English, with misspellings, and pasted as one long line. Do
   not commit a box's own text: the repository is public.
-- **Fix what was misread by hand** before starting or saving.
+- **Fix what was misread by hand** before starting or saving. The app has no editor for it.
 - **Offer to add an unknown exercise** instead of leaving it out.
 - **Share text to Coach** from another Android app.
 - **Import from a photo or a link.**

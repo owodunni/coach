@@ -1,4 +1,4 @@
-module Library.Own exposing (Own, decoder, describeWorkout, encode, idToSave, isOwn, newId, none, read, removeBlock, removeExercise, removeWorkout, saveBlock, saveExercise, saveWorkout, sayWhenOwn)
+module Library.Own exposing (Own, decoder, describeWorkout, encode, isOwn, newId, none, read, removeBlock, removeExercise, removeWorkout, saveBlock, saveExercise, saveWorkout, sayWhenOwn)
 
 {-| The workouts, blocks and exercises that the athlete made. They are kept as they were saved, so that one
 this version of the app cannot read is still there for the next.
@@ -54,15 +54,6 @@ isOwn =
 newId : Own -> String
 newId (Own { lastId }) =
     prefix ++ String.fromInt (lastId + 1)
-
-
-idToSave : { a | id : String } -> Own -> String
-idToSave { id } own =
-    if isOwn id then
-        id
-
-    else
-        newId own
 
 
 numberIn : String -> Int

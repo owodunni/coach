@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { openChanges } from "./actions.ts";
+import { answerWithLibrary, openChanges } from "./actions.ts";
 
 async function change(page: Page, label: string): Promise<void> {
   await page
@@ -96,43 +96,77 @@ test("today's workout stays today's when you change it, also after a restart", a
   await expect(card.first()).toHaveText(original);
 });
 
-test("editing a workout makes a remix, and editing it back leads to the original", async ({
+async function openExerciseOfToday(page: Page): Promise<void> {
+  await answerWithLibrary(page);
+  await page.goto("/workouts");
+  await expect(page.getByRole("link", { name: "Downloaded" })).toBeVisible();
+  // A download counts from the day after.
+  await page.clock.setFixedTime(Date.now() + 24 * 60 * 60 * 1000);
+  await page.goto("/");
+  await page.getByRole("link", { name: /^5 (Squats|Lunges)/ }).click();
+}
+
+async function chooseAnother(page: Page): Promise<void> {
+  await page
+    .getByRole("button", { name: /^Choose/ })
+    .last()
+    .click();
+  await expect(
+    page.getByRole("button", { name: /as prescribed$/ }),
+  ).toBeVisible();
+}
+
+test("another exercise chosen from Today leads back to Today", async ({
   page,
 }) => {
-  await page.goto("/workouts");
-  await page.getByRole("link", { name: "Cindy" }).click();
-  await page.getByRole("link", { name: "Edit" }).click();
-  const time = page.getByRole("group", { name: "Time", exact: true });
-  await time.getByRole("button", { name: "Less" }).click();
-  await expect(page.getByLabel("Name")).toHaveValue("Cindy in 19 min");
-  await page.getByRole("button", { name: "Save" }).click();
-  await heading(page, "Cindy in 19 min");
-  await expect(page).toHaveURL("/workouts/own-1");
-  await page.reload();
-  await expect(page.getByText("Scaled with your changes")).toBeVisible();
-
-  await page.getByRole("link", { name: "Edit" }).click();
-  await time.getByRole("button", { name: "More" }).click();
-  await page.getByRole("button", { name: "Save" }).click();
-  await heading(page, "Cindy");
-  await expect(page).toHaveURL("/workouts/cindy");
-  await page.goBack();
-  await expect(page.getByRole("link", { name: /^Cindy/ })).toHaveCount(1);
+  await openExerciseOfToday(page);
+  await chooseAnother(page);
+  await expect(page).toHaveURL("/");
 });
 
-test("today's workout leads back to Today after you edit or delete it", async ({
+test("another exercise chosen after a restart leads back to Today", async ({
   page,
 }) => {
-  await page.goto("/");
-  const card = page.getByRole("main").getByRole("heading", { level: 2 });
-  await page.getByRole("link", { name: "Edit workout" }).click();
-  await page.getByLabel("Name").fill("Mine today");
-  await page.getByRole("button", { name: "Save" }).click();
-  await expect(card.first()).toHaveText("Mine today");
+  await openExerciseOfToday(page);
+  await expect(page.getByText("Do this instead")).toBeVisible();
+  await page.reload();
+  await chooseAnother(page);
   await expect(page).toHaveURL("/");
-  await page.getByRole("link", { name: "Edit workout" }).click();
-  await page.getByRole("button", { name: "Delete" }).click();
+});
+
+test("a substitute chosen on its own page leads back to Today", async ({
+  page,
+}) => {
+  await openExerciseOfToday(page);
+  await page.getByRole("link", { name: /^About/ }).click();
+  await expect(page.getByText(/^Instead of/)).toBeVisible();
+  await chooseAnother(page);
+  await expect(page).toHaveURL("/");
+});
+
+test("tapping anywhere on a substitute chooses it", async ({ page }) => {
+  await page.goto("/workouts/bar-and-rope");
+  await page.getByRole("link", { name: "Double-unders" }).click();
+  await page.getByText("Single-unders (2×)", { exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Bar and rope with single-unders" }),
+  ).toBeVisible();
+});
+
+test("a remix that you delete is gone, and Today has its original again", async ({
+  page,
+}) => {
+  await openExerciseOfToday(page);
+  await chooseAnother(page);
+  const remixed = page.getByRole("main").getByRole("heading", { level: 2 });
+  await expect(remixed.first()).toHaveText(/ with /);
+  await remixed.first().getByRole("link").click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await page.getByRole("button", { name: "Keep it" }).click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
   await page.getByRole("button", { name: "Yes, delete it" }).click();
   await expect(page).toHaveURL("/");
-  await expect(card.first()).not.toHaveText("Mine today");
+  await expect(
+    page.getByRole("button", { name: /as prescribed$/ }),
+  ).toHaveCount(0);
 });

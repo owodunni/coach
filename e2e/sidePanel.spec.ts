@@ -136,52 +136,20 @@ test("a change chosen in the panel leads back to the workout there", async ({
   await expect(page).toHaveURL(/^[^#]*\/workouts#1/);
 });
 
-test("saves and deletes your own with a page of the wiki open beside the editor", async ({
-  page,
-}) => {
+test("deletes a remix in the panel", async ({ page }) => {
+  await page.goto("/workouts");
   const panel = page.getByRole("complementary", { name: "Side panel" });
-  const openWord = async (): Promise<void> => {
-    await page.getByRole("main").locator("a[href^='/wiki/']").first().click();
-    await expect(panel).toBeVisible();
-  };
-  await page.goto("/library");
-  await page.getByRole("link", { name: "New exercise" }).click();
-  await page.getByLabel("Name").fill("Ring rows");
-  await page.getByLabel("Steps").fill("Hang.");
-  await openWord();
-  await expect(page.getByLabel("Name")).toHaveValue("Ring rows");
-  await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("heading", { name: "Ring rows" })).toBeVisible();
-  await expect(page.getByLabel("Name")).toBeHidden();
-  await page.goBack();
-  await expect(page).toHaveURL("/library");
-
-  await page.getByRole("link", { name: "Ring rows" }).click();
-  await panel.getByRole("link", { name: "Edit" }).click();
-  await openWord();
-  await page.getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("link", { name: "Cindy" }).click();
+  await panel.getByRole("link", { name: "Pull-ups" }).click();
+  await panel
+    .getByRole("button", { name: /^Choose/ })
+    .first()
+    .click();
+  await panel.getByRole("button", { name: "Delete" }).click();
   await page.getByRole("button", { name: "Yes, delete it" }).click();
-  await expect(page).toHaveURL("/library");
-  await expect(page.getByRole("link", { name: "Ring rows" })).toHaveCount(0);
-});
-
-test("deleting today's own workout with the wiki open beside the editor leads back to Today", async ({
-  page,
-}) => {
-  await page.goto("/");
-  const edit = page.getByRole("link", { name: "Edit workout" });
-  await edit.click();
-  await page.getByLabel("Name").fill("Mine today");
-  await page.getByRole("button", { name: "Save" }).click();
-  await edit.click();
-  await page.getByRole("main").locator("a[href^='/wiki/']").first().click();
-  await expect(
-    page.getByRole("complementary", { name: "Side panel" }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Delete" }).click();
-  await page.getByRole("button", { name: "Yes, delete it" }).click();
-  await expect(page).toHaveURL("/");
-  await expect(edit).toBeVisible();
+  await expect(panel).toBeHidden();
+  await expect(page).toHaveURL("/workouts");
+  await expect(page.getByRole("link", { name: /^Cindy/ })).toHaveCount(1);
 });
 
 test("shows what was beside the screen in full when the tablet is turned", async ({

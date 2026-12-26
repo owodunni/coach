@@ -47,7 +47,7 @@ The APK comes with a copy of the web app, so it always starts, also without a ne
 1. At every start, and when you come back to it, the app looks for a newer build of
    main, and downloads its `bundle.signed` in the background.
 2. Rust checks its signature and saves it (`src-tauri/src/builds.rs`).
-3. The app offers to restart, but not while a clock is running or an editor is open,
+3. The app offers to restart, but not while a clock is running,
    because a restart would lose them.
 4. The restart, or else the next start, shows it. A restart comes back to the screen you
    were on. If the build does not get going, the start after that goes back to the one

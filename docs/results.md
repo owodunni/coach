@@ -16,7 +16,7 @@ A result for each block, in the file `results`, by `Workouts/Results.elm`:
 | When the block started     | Tells results apart, also when you do a workout twice in a day   |
 | The date on the phone      | "Yesterday" is by your own calendar. Travelling must not move it |
 | The workout: id and name   | To show it in the history, also when it is gone                  |
-| The block, as it was       | The library changes, and you can edit or delete your own         |
+| The block, as it was       | The library changes, and you can delete your own                 |
 | The names of its exercises | You can delete your own, and then the id says nothing            |
 | Your picks and changes     | Rx or scaled, and what you really did                            |
 | The score, and the splits  | Your best, and your pace                                         |

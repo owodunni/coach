@@ -1,7 +1,6 @@
 module Main exposing (Closing, Flags, Left, Model, Msg, Panes, SaveProblem, Window, main)
 
 import Address exposing (Address, Beside(..), Move(..))
-import Blocks.EditPage as BlockEditor
 import Blocks.Page as Blocks
 import Browser
 import Browser.Dom as Dom
@@ -16,9 +15,7 @@ import Clock.Page as Clock
 import Clock.Phone as Phone
 import Clock.Sound as Sound
 import Date exposing (Date)
-import Exercises.EditPage as ExerciseEditor
 import Exercises.EquipmentLibrary
-import Exercises.Exercise as Exercise
 import Exercises.Library
 import Exercises.Page as Exercises
 import Html exposing (Html)
@@ -45,6 +42,7 @@ import Today.Page as Today
 import Today.Steering as Steering exposing (Trained)
 import Today.WorkoutOfTheDay as WorkoutOfTheDay
 import UI.Button as Button
+import UI.DeleteQuestion as DeleteQuestion
 import UI.Icon as Icon
 import UI.Link as Link
 import UI.Screen as Screen
@@ -55,9 +53,6 @@ import Wiki.Library
 import Wiki.Links exposing (Links)
 import Wiki.Page as Wiki
 import Workouts.Block as Block exposing (Block)
-import Workouts.Composer as Composer
-import Workouts.EditPage as WorkoutEditor
-import Workouts.Favourites as Favourites
 import Workouts.Filter as Filter
 import Workouts.FilterSheet as FilterSheet
 import Workouts.Library
@@ -75,15 +70,12 @@ type alias Model =
     , window : Window
     , scrolledTo : Panes Float
     , leftAt : List Left
-    , isLeavingEditor : Bool
+    , askingToDelete : Maybe Route
     , closing : Closing
     , downloaded : Collection
     , own : Maybe Own
     , collection : Collection
     , links : Links Route
-    , workoutEditor : Maybe ( Route, WorkoutEditor.Model )
-    , blockEditor : Maybe ( Route, BlockEditor.Model )
-    , exerciseEditor : Maybe ( Route, ExerciseEditor.Model )
     , saveProblem : Maybe SaveProblem
     , date : Maybe Date
     , choices : Maybe Choices
@@ -167,9 +159,9 @@ type Msg
     | LibraryDownloaded Value
     | SaveFailed
     | SaveFailureClosed
-    | WorkoutEditorMsg WorkoutEditor.Msg
-    | BlockEditorMsg BlockEditor.Msg
-    | ExerciseEditorMsg ExerciseEditor.Msg
+    | DeletePressed Route
+    | DeleteCancelled
+    | DeleteConfirmed Route
 
 
 main : Program Flags Model Msg
@@ -222,15 +214,12 @@ init flags url key =
                 , window = flags.window
                 , scrolledTo = { screen = 0, panel = 0 }
                 , leftAt = []
-                , isLeavingEditor = False
+                , askingToDelete = Nothing
                 , closing = NotClosing
                 , downloaded = library
                 , own = saved.own
                 , collection = withOwn saved.own library
                 , links = Contents.links (wiki library)
-                , workoutEditor = Nothing
-                , blockEditor = Nothing
-                , exerciseEditor = Nothing
                 , saveProblem =
                     if saved.results == Nothing then
                         Just ResultsCannotBeRead
@@ -434,7 +423,7 @@ update msg model =
         LibraryDownloaded download ->
             case Storage.readDownload Exercises.EquipmentLibrary.all download of
                 Just library ->
-                    ( { model | downloaded = library, links = Contents.links (wiki library) } |> withCollection (withOwn model.own library)
+                    ( { model | downloaded = library, links = Contents.links (wiki library), collection = withOwn model.own library }
                     , Storage.saveLibrary download
                     )
                         |> recordToday
@@ -448,41 +437,14 @@ update msg model =
         SaveFailureClosed ->
             ( { model | saveProblem = Nothing }, Cmd.none )
 
-        WorkoutEditorMsg editorMsg ->
-            case model.workoutEditor of
-                Just ( route, editor ) ->
-                    let
-                        ( changed, effect ) =
-                            WorkoutEditor.update editorMsg editor
-                    in
-                    performWorkoutEditor effect { model | workoutEditor = Just ( route, changed ) }
+        DeletePressed route ->
+            ( { model | askingToDelete = Just route }, Cmd.none )
 
-                Nothing ->
-                    ( model, Cmd.none )
+        DeleteCancelled ->
+            ( { model | askingToDelete = Nothing }, Cmd.none )
 
-        BlockEditorMsg editorMsg ->
-            case model.blockEditor of
-                Just ( route, editor ) ->
-                    let
-                        ( changed, effect ) =
-                            BlockEditor.update editorMsg editor
-                    in
-                    performBlockEditor effect { model | blockEditor = Just ( route, changed ) }
-
-                Nothing ->
-                    ( model, Cmd.none )
-
-        ExerciseEditorMsg editorMsg ->
-            case model.exerciseEditor of
-                Just ( route, editor ) ->
-                    let
-                        ( changed, effect ) =
-                            ExerciseEditor.update editorMsg editor
-                    in
-                    performExerciseEditor effect { model | exerciseEditor = Just ( route, changed ) }
-
-                Nothing ->
-                    ( model, Cmd.none )
+        DeleteConfirmed route ->
+            deleteOwn route model
 
 
 tellPhone : ( Model, Cmd Msg ) -> ( Model, Cmd Msg )
@@ -613,7 +575,7 @@ arriveAt : Address -> Model -> ( Model, Cmd Msg )
 arriveAt address model =
     let
         ( shown, cmd ) =
-            show address (closeLeftEditor address.screen model)
+            show address model
                 |> scrollBackFrom model
     in
     ( shown
@@ -731,29 +693,6 @@ paneId pane =
             "panel"
 
 
-closeLeftEditor : Route -> Model -> Model
-closeLeftEditor next model =
-    let
-        close : Maybe ( Route, editor ) -> Maybe ( Route, editor )
-        close editor =
-            if Maybe.map Tuple.first editor == Just model.address.screen then
-                Nothing
-
-            else
-                editor
-    in
-    if model.isLeavingEditor && next /= model.address.screen then
-        { model
-            | isLeavingEditor = False
-            , workoutEditor = close model.workoutEditor
-            , blockEditor = close model.blockEditor
-            , exerciseEditor = close model.exerciseEditor
-        }
-
-    else
-        model
-
-
 isDeleted : Route -> Model -> Bool
 isDeleted route { own, collection } =
     let
@@ -768,84 +707,14 @@ isDeleted route { own, collection } =
         Route.WorkoutExercise { workout, exercise } ->
             isMissing Collection.findWorkout workout || isMissing Collection.findExercise exercise
 
-        Route.EditWorkout id ->
-            isMissing Collection.findWorkout id
-
         Route.Block id ->
-            isMissing Collection.findBlock id
-
-        Route.EditBlock id ->
             isMissing Collection.findBlock id
 
         Route.Exercise id ->
             isMissing Collection.findExercise id
 
-        Route.EditExercise id ->
-            isMissing Collection.findExercise id
-
         _ ->
             False
-
-
-{-| What you typed is still there when you come back from another screen, such as the wiki.
--}
-openEditor : Route -> Model -> Model
-openEditor route model =
-    let
-        reopen : (a -> { editor | isAskingToDelete : Bool }) -> Maybe ( Route, { editor | isAskingToDelete : Bool } ) -> Maybe a -> Maybe ( Route, { editor | isAskingToDelete : Bool } )
-        reopen toEditor open item =
-            if Maybe.map Tuple.first open == Just route then
-                open |> Maybe.map (Tuple.mapSecond (\editor -> { editor | isAskingToDelete = False }))
-
-            else
-                item |> Maybe.map (\found -> ( route, toEditor found ))
-    in
-    case route of
-        Route.NewWorkout ->
-            { model | workoutEditor = Just WorkoutEditor.blank |> reopen identity model.workoutEditor }
-
-        Route.EditWorkout id ->
-            { model | workoutEditor = Collection.findWorkout id model.collection |> reopen (\workout -> WorkoutEditor.init { original = originalOf workout model.collection } workout) model.workoutEditor }
-
-        Route.NewBlock ->
-            { model | blockEditor = List.head model.collection.exercises |> reopen (BlockEditor.blank >> BlockEditor.init) model.blockEditor }
-
-        Route.EditBlock id ->
-            { model | blockEditor = Collection.findBlock id model.collection |> reopen (withAllPairings model.collection >> BlockEditor.init) model.blockEditor }
-
-        Route.NewExercise ->
-            { model | exerciseEditor = Just ExerciseEditor.blank |> reopen ExerciseEditor.init model.exerciseEditor }
-
-        Route.EditExercise id ->
-            { model | exerciseEditor = Collection.findExercise id model.collection |> reopen ExerciseEditor.init model.exerciseEditor }
-
-        _ ->
-            model
-
-
-originalOf : Workout -> Collection -> Maybe Workout
-originalOf workout collection =
-    case workout.remix of
-        Just { original } ->
-            Collection.findWorkout original.id collection
-
-        Nothing ->
-            if Own.isOwn workout.id then
-                Nothing
-
-            else
-                Just workout
-
-
-{-| A copy also goes well with the blocks that name the original.
--}
-withAllPairings : Collection -> Block -> Block
-withAllPairings { blocks } block =
-    if Own.isOwn block.id then
-        block
-
-    else
-        { block | pairings = block.pairings ++ (blocks |> List.filter (\other -> List.member block.id other.pairings && not (List.member other.id block.pairings)) |> List.map .id) }
 
 
 {-| Another filter, or another favourite, starts from the day's own workout again.
@@ -873,7 +742,7 @@ show address before =
     let
         model : Model
         model =
-            openEditor address.screen before
+            { before | askingToDelete = Nothing }
     in
     if address.screen /= Route.Clock then
         ( { model | address = address, stoppedClock = Nothing }, Cmd.none )
@@ -1007,18 +876,33 @@ unlessClosing model changed =
         ( model, Cmd.none )
 
 
+{-| Back to where the workout is, also when you looked at a substitute first. After a restart, nothing says where
+you came from.
+-}
 leaveExercise : String -> Model -> ( Model, Cmd Msg )
 leaveExercise workout model =
-    case Address.beside model.address of
-        Just (Page (Route.WorkoutExercise _)) ->
-            move (GoBack 1) model
+    let
+        isTodays : Bool
+        isTodays =
+            Maybe.map .id (recommendedToday model) == Just workout
 
-        _ ->
-            if model.startedAt == model.address.screen then
-                replaceScreen (Route.Workout workout) model
+        hasWorkout : Left -> Bool
+        hasWorkout { became } =
+            Address.front became == Route.Workout workout || (isTodays && Address.front became == Route.Today)
+    in
+    case model.leftAt |> List.indexedMap (\index left -> ( index + 1, hasWorkout left )) |> List.filter Tuple.second of
+        ( steps, _ ) :: _ ->
+            move (GoBack steps) model
 
-            else
-                move (GoBack (Address.stepsToScreen model.address + 1)) model
+        [] ->
+            replaceScreen
+                (if isTodays then
+                    Route.Today
+
+                 else
+                    Route.Workout workout
+                )
+                model
 
 
 saveChanges : Workout -> Remix.Changes -> Model -> ( String, ( Model, Cmd Msg ) )
@@ -1050,9 +934,7 @@ putInPlace : { from : String, to : String } -> Own -> Model -> ( String, ( Model
 putInPlace change own model =
     ( change.to
     , ( { model
-            | own = Just own
-            , saveProblem = Nothing
-            , leftAt = List.map (\left -> { left | became = Address.map (withWorkout change) left.became }) model.leftAt
+            | leftAt = List.map (\left -> { left | became = Address.map (withWorkout change) left.became }) model.leftAt
             , briefing = Briefing.becomes change model.briefing
             , startedAt =
                 if model.startedAt == model.address.screen then
@@ -1061,7 +943,7 @@ putInPlace change own model =
                 else
                     withWorkout change model.startedAt
         }
-            |> withCollection (withOwn (Just own) model.downloaded)
+            |> withSaved own
       , Storage.saveOwn own
       )
         |> (if Maybe.map .id (recommendedToday model) == Just change.from then
@@ -1167,194 +1049,51 @@ mergeTwin ( id, ( model, cmd ) ) =
             ( id, ( model, cmd ) )
 
 
-performWorkoutEditor : WorkoutEditor.Effect -> Model -> ( Model, Cmd Msg )
-performWorkoutEditor effect model =
-    case effect of
-        WorkoutEditor.NoEffect ->
-            ( model, Cmd.none )
+deleteOwn : Route -> Model -> ( Model, Cmd Msg )
+deleteOwn route model =
+    let
+        delete : (Own -> Own) -> Route -> ( Model, Cmd Msg )
+        delete remove list =
+            case model.own |> Maybe.map remove of
+                Just own ->
+                    ( withSaved own { model | askingToDelete = Nothing }, Storage.saveOwn own )
+                        |> andThen (leaveDeleted route { list = list })
+                        |> recordToday
 
-        WorkoutEditor.Save workout ->
-            saveWorkout workout model
+                Nothing ->
+                    ( model, Cmd.none )
+    in
+    case route of
+        Route.Workout id ->
+            delete (Own.removeWorkout id) Route.Workouts
 
-        WorkoutEditor.Delete id ->
-            deleteOwn Own.removeWorkout Route.Workout Route.Workouts id model
+        Route.Block id ->
+            delete (Own.removeBlock id) Route.Blocks
 
-
-{-| You open the editor from the page of a workout or from Today. Going back there leads to what you saved.
--}
-saveWorkout : Workout -> Model -> ( Model, Cmd Msg )
-saveWorkout workout model =
-    case ( model.isLeavingEditor, model.own ) of
-        ( False, Just own ) ->
-            let
-                ( id, saved ) =
-                    putOutcome own
-                        { from = workout.id }
-                        (Remix.save
-                            { id = Own.idToSave workout own
-                            , before = Collection.findWorkout workout.id model.collection
-                            , findWorkout = \other -> Collection.findWorkout other model.collection
-                            , findBlock = \block -> Collection.findBlock block model.collection
-                            }
-                            workout
-                        )
-                        { model | isLeavingEditor = True }
-                        |> mergeTwin
-            in
-            saved
-                |> andThen
-                    (if model.address.screen == Route.NewWorkout || model.startedAt == model.address.screen then
-                        replaceScreen (Route.Workout id)
-
-                     else
-                        goBack (Address.stepsToScreen model.address + 1)
-                    )
+        Route.Exercise id ->
+            delete (Own.removeExercise id) Route.Library
 
         _ ->
             ( model, Cmd.none )
 
 
-performBlockEditor : BlockEditor.Effect -> Model -> ( Model, Cmd Msg )
-performBlockEditor effect model =
-    case effect of
-        BlockEditor.NoEffect ->
-            ( model, Cmd.none )
-
-        BlockEditor.Save block ->
-            saveOwn Own.saveBlock Route.Block block model
-
-        BlockEditor.Delete id ->
-            deleteOwn Own.removeBlock Route.Block Route.Blocks id model
-
-
-performExerciseEditor : ExerciseEditor.Effect -> Model -> ( Model, Cmd Msg )
-performExerciseEditor effect model =
-    case effect of
-        ExerciseEditor.NoEffect ->
-            ( model, Cmd.none )
-
-        ExerciseEditor.Save exercise ->
-            saveOwn Own.saveExercise Route.Exercise exercise model
-
-        ExerciseEditor.Delete id ->
-            deleteOwn Own.removeExercise Route.Exercise Route.Library id (withoutExercise id model)
-
-
-saveOwn : ({ a | id : String } -> Own -> Own) -> (String -> Route) -> { a | id : String } -> Model -> ( Model, Cmd Msg )
-saveOwn save toPage item =
-    changeOwn
-        (\own ->
-            let
-                id : String
-                id =
-                    Own.idToSave item own
-            in
-            ( save { item | id = id } own, SavedAs (toPage id) )
-        )
-
-
-deleteOwn : (String -> Own -> Own) -> (String -> Route) -> Route -> String -> Model -> ( Model, Cmd Msg )
-deleteOwn remove toPage list id =
-    changeOwn (\own -> ( remove id own, Deleted { page = toPage id, list = list } ))
-
-
-{-| What is not saved yet follows the blocks as they are now. An old copy could make a workout that cannot be
-read once it is saved.
+{-| Only when the app started on the page, there may be nothing to go back to.
 -}
-withCollection : Collection -> Model -> Model
-withCollection collection model =
-    { model
-        | collection = collection
-        , workoutEditor = model.workoutEditor |> Maybe.map (Tuple.mapSecond (\editor -> { editor | blocks = List.filterMap (refreshUnlessEdited { before = model.collection, now = collection }) editor.blocks }))
-    }
+leaveDeleted : Route -> { list : Route } -> Model -> ( Model, Cmd Msg )
+leaveDeleted route { list } model =
+    if model.address.screen /= route then
+        move (GoBack 1) model
+
+    else if model.startedAt == route then
+        replaceScreen list model
+
+    else
+        move (GoBack (Address.stepsToScreen model.address + 1)) model
 
 
-refreshUnlessEdited : { before : Collection, now : Collection } -> Block -> Maybe Block
-refreshUnlessEdited { before, now } block =
-    Collection.findBlock block.id now
-        |> Maybe.map
-            (\found ->
-                if Collection.findBlock block.id before == Just block then
-                    found
-
-                else
-                    block
-            )
-
-
-withoutExercise : String -> Model -> Model
-withoutExercise id model =
-    let
-        unless : (editor -> Bool) -> ( Route, editor ) -> Maybe ( Route, editor )
-        unless uses ( route, editor ) =
-            if route /= model.address.screen && uses editor then
-                Nothing
-
-            else
-                Just ( route, editor )
-    in
-    { model
-        | workoutEditor = model.workoutEditor |> Maybe.andThen (unless (.blocks >> List.any (Block.uses id)))
-        , blockEditor = model.blockEditor |> Maybe.andThen (unless (.block >> Block.uses id))
-        , exerciseEditor = model.exerciseEditor |> Maybe.andThen (unless (.exercise >> Exercise.needs id))
-    }
-
-
-type Change
-    = SavedAs Route
-    | Deleted { page : Route, list : Route }
-
-
-{-| The editor closes once its address is gone. Until then a second tap does nothing.
--}
-changeOwn : (Own -> ( Own, Change )) -> Model -> ( Model, Cmd Msg )
-changeOwn change model =
-    case ( model.isLeavingEditor, Maybe.map change model.own ) of
-        ( False, Just ( own, made ) ) ->
-            let
-                ( left, leave ) =
-                    leaveEditor made { model | isLeavingEditor = True }
-            in
-            ( { left | own = Just own, saveProblem = Nothing } |> withCollection (withOwn (Just own) model.downloaded)
-            , Cmd.batch [ Storage.saveOwn own, leave ]
-            )
-                |> recordToday
-
-        _ ->
-            ( model, Cmd.none )
-
-
-{-| You open the editor from the page of what you edit, so that page is the one before it. Only when the app
-started on one of the two, there may be nothing to go back to. What is open beside the editor goes first.
--}
-leaveEditor : Change -> Model -> ( Model, Cmd Msg )
-leaveEditor change ({ startedAt, address } as model) =
-    let
-        toEditor : Int
-        toEditor =
-            Address.stepsToScreen address
-    in
-    case change of
-        SavedAs page ->
-            if startedAt /= address.screen && isEditorOf page address.screen then
-                goBack (toEditor + 1) model
-
-            else
-                replaceScreen page model
-
-        Deleted { page, list } ->
-            if startedAt /= address.screen && startedAt /= page then
-                goBack
-                    (if List.drop toEditor model.leftAt |> List.head |> Maybe.map (.address >> .screen) |> (==) (Just Route.Today) then
-                        toEditor + 1
-
-                     else
-                        toEditor + 2
-                    )
-                    model
-
-            else
-                replaceScreen list model
+withSaved : Own -> Model -> Model
+withSaved own model =
+    { model | own = Just own, saveProblem = Nothing, collection = withOwn (Just own) model.downloaded }
 
 
 replaceScreen : Route -> Model -> ( Model, Cmd Msg )
@@ -1374,19 +1113,6 @@ replaceScreen next ({ address } as model) =
 
         steps ->
             goBack steps { started | closing = ClosingToReplaceScreen next }
-
-
-isEditorOf : Route -> Route -> Bool
-isEditorOf page editor =
-    case editor of
-        Route.EditBlock id ->
-            page == Route.Block id
-
-        Route.EditExercise id ->
-            page == Route.Exercise id
-
-        _ ->
-            False
 
 
 performTimer : Timer.Effect -> Model -> ( Model, Cmd Msg )
@@ -1491,6 +1217,7 @@ view model =
                     )
                 ]
                 [ viewSaveProblem model.saveProblem
+                , model.askingToDelete |> Maybe.andThen (viewDeleteQuestion model.collection) |> Maybe.withDefault (Html.text "")
                 , Banner.view { onClose = NoticeClosed, onUpdate = UpdateAccepted } (noticeToShow model)
                 , model.clock |> Maybe.map (Clock.viewBar >> Html.map ClockMsg) |> Maybe.withDefault (Html.text "")
                 , around.tabs
@@ -1499,11 +1226,11 @@ view model =
     }
 
 
-{-| A restart would lose a clock, and what you typed in an editor.
+{-| A restart would lose a clock.
 -}
 noticeToShow : Model -> Maybe Notice
-noticeToShow ({ workoutEditor, blockEditor, exerciseEditor } as model) =
-    if model.notice == Just WaitsForRestart && (model.clock /= Nothing || workoutEditor /= Nothing || blockEditor /= Nothing || exerciseEditor /= Nothing) then
+noticeToShow model =
+    if model.notice == Just WaitsForRestart && model.clock /= Nothing then
         Nothing
 
     else
@@ -1768,50 +1495,25 @@ viewInCorners route left right =
 
 
 viewScreenAction : Model -> Route -> Html Msg
-viewScreenAction { collection, own } route =
+viewScreenAction { own } route =
     let
-        viewEdit : String -> (String -> Collection -> Maybe a) -> (String -> Route) -> String -> Html Msg
-        viewEdit label find toEditor id =
-            find id collection
-                |> Maybe.map (\_ -> Link.icon { label = label, icon = Icon.edit, href = Route.toHref (toEditor id) })
-                |> Maybe.withDefault (Html.text "")
-
-        viewDelete : Msg -> String -> Html Msg
-        viewDelete onPress id =
+        viewDelete : String -> Html Msg
+        viewDelete id =
             if own /= Nothing && Own.isOwn id then
-                Button.icon { label = "Delete", icon = Icon.delete, onPress = onPress }
+                Button.icon { label = "Delete", icon = Icon.delete, onPress = DeletePressed route }
 
             else
                 Html.text ""
     in
     case route of
         Route.Workout id ->
-            viewEdit "Edit" Collection.findWorkout Route.EditWorkout id
+            viewDelete id
 
         Route.Block id ->
-            if (Collection.findBlock id collection |> Maybe.andThen .remixOf) == Nothing then
-                viewEdit (editLabel id) Collection.findBlock Route.EditBlock id
-
-            else
-                Html.text ""
+            viewDelete id
 
         Route.Exercise id ->
-            viewEdit (editLabel id) Collection.findExercise Route.EditExercise id
-
-        Route.WorkoutExercise { exercise } ->
-            viewEdit (editLabel exercise) Collection.findExercise Route.EditExercise exercise
-
-        Route.EditWorkout id ->
-            viewDelete (WorkoutEditorMsg WorkoutEditor.DeletePressed) id
-
-        Route.EditBlock id ->
-            viewDelete (BlockEditorMsg BlockEditor.DeletePressed) id
-
-        Route.EditExercise id ->
-            viewDelete (ExerciseEditorMsg ExerciseEditor.DeletePressed) id
-
-        Route.Blocks ->
-            Link.icon { label = "New block", icon = Icon.plus, href = Route.toHref Route.NewBlock }
+            viewDelete id
 
         _ ->
             Html.text ""
@@ -1890,12 +1592,6 @@ viewScreen model route =
                     )
                 |> Maybe.withDefault viewNotFound
 
-        Route.NewWorkout ->
-            viewWorkoutEditor { title = "New workout", composed = composedWorkouts model } model
-
-        Route.EditWorkout _ ->
-            viewWorkoutEditor { title = "Edit workout", composed = [] } model
-
         Route.Blocks ->
             Blocks.viewList model.links model.collection.blocks
 
@@ -1903,18 +1599,6 @@ viewScreen model route =
             Collection.findBlock id model.collection
                 |> Maybe.map (viewBlock model)
                 |> Maybe.withDefault viewNotFound
-
-        Route.NewBlock ->
-            viewBlockEditor { title = "New block", usedBy = [], breaks = always [] } model
-
-        Route.EditBlock id ->
-            viewBlockEditor { title = editorTitle "block" id, usedBy = Collection.blockUsers id model.collection |> List.map .name, breaks = brokenByOwn id model.collection } model
-
-        Route.NewExercise ->
-            viewExerciseEditor { title = "New exercise", usedBy = [] } model
-
-        Route.EditExercise id ->
-            viewExerciseEditor { title = editorTitle "exercise" id, usedBy = Collection.exerciseUsers id model.collection } model
 
         Route.Library ->
             Library.view (wiki model.downloaded) model.collection.exercises model.library |> Html.map LibraryMsg
@@ -1972,45 +1656,6 @@ workoutsForToday { date, choices, collection, filterSheet } =
         |> Maybe.withDefault []
 
 
-composedWorkouts : Model -> List Workout
-composedWorkouts { date, filterSheet, collection } =
-    case date of
-        Just day ->
-            Composer.compose (Date.toRataDie day) (Maybe.withDefault Filter.init filterSheet.filter) collection
-                |> Favourites.first filterSheet.favourites
-
-        Nothing ->
-            []
-
-
-editorTitle : String -> String -> String
-editorTitle thing id =
-    if Own.isOwn id then
-        "Edit " ++ thing
-
-    else
-        "Your own version"
-
-
-{-| What is in the library stays as it is: you change a copy.
--}
-editLabel : String -> String
-editLabel id =
-    if Own.isOwn id then
-        "Edit"
-
-    else
-        "Make my own version"
-
-
-viewWorkoutEditor : { title : String, composed : List Workout } -> Model -> Html Msg
-viewWorkoutEditor options model =
-    viewEditor model
-        (model.workoutEditor
-            |> Maybe.map (\( _, editor ) -> WorkoutEditor.view model.links options model.collection editor |> Html.map WorkoutEditorMsg)
-        )
-
-
 viewBlock : Model -> Block -> Html msg
 viewBlock { links, collection } block =
     Blocks.viewBlock links
@@ -2020,50 +1665,31 @@ viewBlock { links, collection } block =
         block
 
 
-{-| A block from the library stays as it is, because you change a copy.
--}
-brokenByOwn : String -> Collection -> Block -> List String
-brokenByOwn id collection block =
-    if Own.isOwn id then
-        Collection.brokenBy block collection |> List.map .name
-
-    else
-        []
-
-
-viewBlockEditor : { title : String, usedBy : List String, breaks : Block -> List String } -> Model -> Html Msg
-viewBlockEditor options model =
-    viewEditor model
-        (model.blockEditor
-            |> Maybe.map
-                (\( _, editor ) ->
-                    BlockEditor.view model.links options { exercises = model.collection.exercises, blocks = model.collection.blocks } editor
-                        |> Html.map BlockEditorMsg
-                )
-        )
-
-
-viewExerciseEditor : { title : String, usedBy : List String } -> Model -> Html Msg
-viewExerciseEditor options model =
-    viewEditor model
-        (model.exerciseEditor
-            |> Maybe.map (\( _, editor ) -> ExerciseEditor.view model.links options { equipment = model.collection.equipment, offered = model.collection.exercises, known = (Collection.known model.collection).exercises } editor |> Html.map ExerciseEditorMsg)
-        )
-
-
-viewEditor : Model -> Maybe (Html Msg) -> Html Msg
-viewEditor model editor =
-    if model.own == Nothing then
-        Screen.view (Html.text "Your own")
-            [ Screen.message [ Html.text ownCannotBeRead ] ]
-
-    else
-        Maybe.withDefault viewNotFound editor
-
-
 ownCannotBeRead : String
 ownCannotBeRead =
     "What you saved before cannot be read. Nothing is saved now, so that it is not lost. Start the app again."
+
+
+viewDeleteQuestion : Collection -> Route -> Maybe (Html Msg)
+viewDeleteQuestion collection route =
+    let
+        ask : List String -> { a | name : String } -> Html Msg
+        ask usedBy { name } =
+            Html.div [ Attr.class "flex flex-col gap-3 material-floating rounded-floating p-4" ]
+                (DeleteQuestion.view { name = name, usedBy = usedBy, onConfirm = DeleteConfirmed route, onCancel = DeleteCancelled })
+    in
+    case route of
+        Route.Workout id ->
+            Collection.findWorkout id collection |> Maybe.map (ask [])
+
+        Route.Block id ->
+            Collection.findBlock id collection |> Maybe.map (ask (Collection.blockUsers id collection |> List.map .name))
+
+        Route.Exercise id ->
+            Collection.findExercise id collection |> Maybe.map (ask (Collection.exerciseUsers id collection))
+
+        _ ->
+            Nothing
 
 
 viewSaveProblem : Maybe SaveProblem -> Html Msg
@@ -2199,22 +1825,10 @@ tabOf route =
         Route.WorkoutExercise _ ->
             Just Route.Workouts
 
-        Route.NewWorkout ->
-            Just Route.Workouts
-
-        Route.EditWorkout _ ->
-            Just Route.Workouts
-
         Route.Blocks ->
             Just Route.Workouts
 
         Route.Block _ ->
-            Just Route.Workouts
-
-        Route.NewBlock ->
-            Just Route.Workouts
-
-        Route.EditBlock _ ->
             Just Route.Workouts
 
         Route.Timer ->
@@ -2224,12 +1838,6 @@ tabOf route =
             Just Route.Library
 
         Route.Exercise _ ->
-            Just Route.Library
-
-        Route.NewExercise ->
-            Just Route.Library
-
-        Route.EditExercise _ ->
             Just Route.Library
 
         Route.Wiki ->

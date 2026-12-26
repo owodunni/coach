@@ -52,9 +52,6 @@
   [data-icon="down"] {
     --icon-image: url("../../node_modules/framework7-icons/svg/arrow_down.svg");
   }
-  [data-icon="edit"] {
-    --icon-image: url("../../node_modules/framework7-icons/svg/pencil.svg");
-  }
   [data-icon="filter"] {
     --icon-image: url("../../node_modules/framework7-icons/svg/line_horizontal_3_decrease.svg");
   }
@@ -76,7 +73,7 @@
   [data-icon="play"] {
     --icon-image: url("../../node_modules/framework7-icons/svg/play_fill.svg");
   }
-  :is([data-icon="more"], [data-icon="plus"]) {
+  [data-icon="more"] {
     --icon-image: url("../../node_modules/framework7-icons/svg/plus.svg");
   }
   [data-icon="shuffle"] {
@@ -96,9 +93,6 @@
   }
   [data-icon="unfold"] {
     --icon-image: url("../../node_modules/framework7-icons/svg/chevron_down.svg");
-  }
-  [data-icon="up"] {
-    --icon-image: url("../../node_modules/framework7-icons/svg/arrow_up.svg");
   }
 
   /* Filled in the tab you are on. */

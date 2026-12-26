@@ -1,4 +1,4 @@
-module Workouts.Block exposing (Block, Company(..), Kind(..), MainKind(..), arePaired, companyName, describe, describeWithNeeds, describeWork, equipmentNames, isMain, kindName, kinds, needs, unnamed, uses)
+module Workouts.Block exposing (Block, Company(..), Kind(..), MainKind(..), arePaired, companyName, describeWithNeeds, describeWork, equipmentNames, isMain, kindName, kinds, needs, unnamed, uses)
 
 import Distinct
 import Exercises.Equipment exposing (Equipment)
@@ -11,7 +11,7 @@ import Workouts.Prescription as Prescription exposing (Prescription)
 import Workouts.Set as Set exposing (Set)
 
 
-{-| The pairings are the ids of other blocks. A block that was changed for one workout says which it was.
+{-| The pairings are the ids of other blocks.
 -}
 type alias Block =
     { id : String
@@ -20,7 +20,6 @@ type alias Block =
     , company : Company
     , prescription : Prescription
     , goal : Maybe String
-    , remixOf : Maybe String
     , pairings : List String
     , video : Maybe Video
     , sources : List Source
@@ -48,7 +47,7 @@ type Company
 -}
 unnamed : Kind -> Prescription -> Block
 unnamed kind prescription =
-    { id = "", name = kindName kind, kind = kind, company = Solo, prescription = prescription, goal = Nothing, remixOf = Nothing, pairings = [], video = Nothing, sources = [] }
+    { id = "", name = kindName kind, kind = kind, company = Solo, prescription = prescription, goal = Nothing, pairings = [], video = Nothing, sources = [] }
 
 
 isMain : Block -> Bool
@@ -131,11 +130,6 @@ describeWork block =
     Format.describe block.prescription.format
         :: needs { sets = Prescription.allSets block.prescription, company = block.company }
         |> String.join " · "
-
-
-describe : Block -> String
-describe { kind, prescription } =
-    kindName kind ++ " · " ++ Format.describe prescription.format
 
 
 kinds : List Kind

@@ -7,7 +7,7 @@ import Exercises.Zones as Zones exposing (Zone)
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Route exposing (Route)
-import UI.Button as Button
+import UI.Icon as Icon
 import UI.Link as Link
 import UI.RowList as RowList
 import UI.Screen as Screen
@@ -43,7 +43,7 @@ view links inWorkout { exercises, workouts } exercise =
 
         viewChanges : List Change -> Html msg
         viewChanges =
-            List.map (\change -> viewChange toRoute change |> withChoice choices change) >> RowList.view
+            List.map (viewChange toRoute choices) >> RowList.view
 
         toRoute : Exercise -> Route
         toRoute =
@@ -129,8 +129,7 @@ viewInWorkout exercise { place, choices, toRoute } =
 
 viewInsteadOf : (Exercise -> Route) -> Choices msg -> Change -> Html msg
 viewInsteadOf toRoute found change =
-    RowList.link { title = "Instead of " ++ found.exercise.name, detail = Attempt.changeName change, href = Route.toHref (toRoute found.exercise) }
-        |> withChoice (Just found) change
+    viewChoice toRoute found { title = "Instead of " ++ found.exercise.name, detail = Attempt.changeName change, about = Just found.exercise } change
 
 
 viewLinks : List Exercise -> Html msg
@@ -139,32 +138,44 @@ viewLinks =
         >> RowList.links
 
 
-viewChange : (Exercise -> Route) -> Change -> Html msg
-viewChange toRoute change =
-    case Attempt.substituteIn change of
+viewChange : (Exercise -> Route) -> Maybe (Choices msg) -> Change -> Html msg
+viewChange toRoute choices change =
+    let
+        name : String
+        name =
+            Attempt.changeName change
+    in
+    case ( choices, Attempt.substituteIn change ) of
+        ( Just found, substitute ) ->
+            viewChoice toRoute found { title = name, detail = substitute |> Maybe.map .summary |> Maybe.withDefault "", about = substitute } change
+
+        ( Nothing, Just exercise ) ->
+            RowList.link { title = name, detail = exercise.summary, href = Route.toHref (toRoute exercise) }
+
+        ( Nothing, Nothing ) ->
+            Html.p [ Attr.class "px-4 py-3" ] [ Html.text name ]
+
+
+viewChoice : (Exercise -> Route) -> Choices msg -> { title : String, detail : String, about : Maybe Exercise } -> Change -> Html msg
+viewChoice toRoute { chosen, choose } { title, detail, about } change =
+    let
+        ( action, choice ) =
+            if chosen == Just change then
+                ( "Undo", Nothing )
+
+            else
+                ( "Choose", Just change )
+
+        row : Html msg
+        row =
+            RowList.button { title = title, detail = detail, action = action, for = Attempt.changeName change, onPress = choose choice }
+    in
+    case about of
         Just exercise ->
-            RowList.link { title = Attempt.changeName change, detail = exercise.summary, href = Route.toHref (toRoute exercise) }
+            row |> RowList.withButton (Link.icon { label = "About " ++ exercise.name, icon = Icon.book, href = Route.toHref (toRoute exercise) })
 
-        Nothing ->
-            Html.p [ Attr.class "px-4 py-3" ] [ Html.text (Attempt.changeName change) ]
-
-
-withChoice : Maybe (Choices msg) -> Change -> Html msg -> Html msg
-withChoice choices change row =
-    case choices of
         Nothing ->
             row
-
-        Just { chosen, choose } ->
-            let
-                ( label, choice ) =
-                    if chosen == Just change then
-                        ( "Undo", Nothing )
-
-                    else
-                        ( "Choose", Just change )
-            in
-            row |> RowList.withButton (Button.quietFor { label = label, for = Attempt.changeName change, onPress = choose choice })
 
 
 videoSearch : Exercise -> String

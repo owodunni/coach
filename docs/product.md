@@ -84,8 +84,7 @@ does and why.
   changes to it.
 - **Clock**, full screen, one block at a time, and your score at the end. On other screens it
   is a bar above the tabs.
-- **Workouts**: all of them with your remixes, to search and filter. Leads to the blocks, and
-  to making one.
+- **Workouts**: all of them with your remixes, to search and filter. Leads to the blocks.
 - **Blocks**: what workouts are made of, each with its pairings.
 - **Filters**, a sheet over Today and Workouts: your time, equipment, favourites and company.
 - **Timer**: the clock, set by hand.
@@ -93,7 +92,6 @@ does and why.
 - **Exercise**: how to do it, the zones it trains, what prepares for it, and what can take its
   place.
 - **Wiki**: an illustrated introduction, and an article for every word.
-- **Editors**, for your own workouts, blocks and exercises.
 - **Settings**: light or dark, a theme, and which builds are running. Opens from the gear on
   every other screen but the clock.
 
@@ -102,7 +100,7 @@ code.
 
 ## Not goals, for now
 
-- Building a workout from nothing. You adapt one that is there.
+- Editing a workout, or building one from nothing. You swap or scale its exercises.
 - Sharing your own workouts with everyone.
 - A social network, leaderboards, or class booking.
 - Multi-week strength programmes.

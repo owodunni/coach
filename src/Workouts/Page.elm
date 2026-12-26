@@ -49,7 +49,7 @@ type alias Planned =
 type Msg
     = OptionPicked Workout Int (NonEmpty Exercise) (Maybe Exercise)
     | ChangeChosen Workout Int Exercise (Maybe Change)
-    | ChangeChosenOnExercisePage Workout Int Exercise Change
+    | ChangeChosenOnExercisePage Workout Int Exercise (Maybe Change)
     | ChangePressed Workout
     | ChangingDone
     | StartPressed Workout (NonEmpty Attempt)
@@ -81,7 +81,7 @@ update msg model =
             ( model, SaveChanges workout (Remix.set number exercise change (Remix.changes workout)) )
 
         ChangeChosenOnExercisePage workout number exercise change ->
-            ( model, SaveChangesAndLeaveExercise workout (Remix.set number exercise (Just change) (Remix.changes workout)) )
+            ( model, SaveChangesAndLeaveExercise workout (Remix.set number exercise change (Remix.changes workout)) )
 
         ChangePressed workout ->
             ( model, OpenSheet workout )
@@ -138,14 +138,8 @@ inBlock exercises blockNumber workout model =
         |> List.head
         |> Maybe.map
             (\({ attempt } as planned) ->
-                let
-                    choose : Exercise -> Maybe Change -> Msg
-                    choose exercise =
-                        Maybe.map (ChangeChosenOnExercisePage workout blockNumber exercise)
-                            >> Maybe.withDefault (ChangeChosen workout blockNumber exercise Nothing)
-                in
                 { place = Distinct.by identity [ attempt.block.name, workout.name ] |> String.join ", "
-                , choices = choicesOf exercises planned |> List.map (\choices -> { choices | choose = choose choices.exercise })
+                , choices = choicesOf exercises planned |> List.map (\choices -> { choices | choose = ChangeChosenOnExercisePage workout blockNumber choices.exercise })
                 , toRoute = toRoute planned
                 }
             )

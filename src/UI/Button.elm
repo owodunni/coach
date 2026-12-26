@@ -1,4 +1,4 @@
-module UI.Button exposing (close, disabled, externalLink, icon, opener, primary, quiet, quietFor, quietLink, secondary, secondaryIcon, secondaryIconLink)
+module UI.Button exposing (close, disabled, externalLink, icon, opener, primary, quiet, secondary, secondaryIcon)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -19,33 +19,11 @@ secondary =
 {-| A small one that stands back, beside a title or a text.
 -}
 quiet : { label : String, onPress : msg } -> Html msg
-quiet =
-    quietWith []
-
-
-{-| One of several that say the same, so that a screen reader needs to hear what it is for.
--}
-quietFor : { label : String, for : String, onPress : msg } -> Html msg
-quietFor { label, for, onPress } =
-    quietWith [ Attr.attribute "aria-label" (label ++ " " ++ for) ] { label = label, onPress = onPress }
-
-
-quietWith : List (Html.Attribute msg) -> { label : String, onPress : msg } -> Html msg
-quietWith attributes { label, onPress } =
+quiet { label, onPress } =
     Html.button
-        (Attr.type_ "button"
-            :: Attr.class "min-h-11 min-w-11 shrink-0 cursor-pointer rounded-button px-2 text-button text-accent"
-            :: Events.onClick onPress
-            :: attributes
-        )
-        [ Html.text label ]
-
-
-quietLink : { label : String, href : String } -> Html msg
-quietLink { label, href } =
-    Html.a
-        [ Attr.href href
-        , Attr.class "flex min-h-11 shrink-0 items-center rounded-button px-2 text-button text-accent"
+        [ Attr.type_ "button"
+        , Attr.class "min-h-11 min-w-11 shrink-0 cursor-pointer rounded-button px-2 text-button text-accent"
+        , Events.onClick onPress
         ]
         [ Html.text label ]
 
@@ -53,16 +31,6 @@ quietLink { label, href } =
 secondaryIcon : { label : String, icon : Html msg, onPress : msg } -> Html msg
 secondaryIcon options =
     iconButton [ Attr.class "size-control material-control" ] options.label options.onPress [ options.icon ]
-
-
-secondaryIconLink : { label : String, icon : Html msg, href : String } -> Html msg
-secondaryIconLink options =
-    Html.a
-        [ Attr.href options.href
-        , Attr.attribute "aria-label" options.label
-        , Attr.class "flex size-control shrink-0 items-center justify-center material-control rounded-button"
-        ]
-        [ options.icon ]
 
 
 close : { label : String, onPress : msg } -> Html msg

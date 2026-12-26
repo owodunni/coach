@@ -34,7 +34,7 @@ fitting filter =
     List.filter (Filter.matches (Maybe.withDefault Filter.init filter))
 
 
-{-| So that the remixes of a workout do not come on days in a row: they are as far apart as they can be, going round.
+{-| So that the remixes of a workout do not come on days in a row.
 -}
 spread : List Workout -> List Workout
 spread workouts =

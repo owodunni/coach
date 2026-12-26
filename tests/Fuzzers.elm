@@ -83,7 +83,7 @@ blocks =
 
 block : Fuzzer Exercise -> Fuzzer Block
 block someExercise =
-    Fuzz.map8 (\name itsKind company itsPrescription goal pairings video sources -> { id = "test", name = name, kind = itsKind, company = company, prescription = itsPrescription, goal = goal, remixOf = Nothing, pairings = pairings, video = video, sources = sources })
+    Fuzz.map8 (\name itsKind company itsPrescription goal -> Block "test" name itsKind company itsPrescription goal Nothing)
         (Fuzz.constant "Test block")
         kind
         (Fuzz.oneOfValues [ Solo, WithPartner ])

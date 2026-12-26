@@ -223,8 +223,7 @@ decoder blocks =
     decoderWith (Exercises.Json.oneOf "block" .id blocks) (Decode.succeed Nothing)
 
 
-{-| Your own can be a remix, also of a composed workout that has a block with substitutes. It brings along the
-blocks that were changed for it.
+{-| A remix brings along the blocks that were changed for it.
 -}
 ownDecoder : { library | exercises : List Exercise, blocks : List Block } -> Decoder Workout
 ownDecoder library =
@@ -237,8 +236,7 @@ ownDecoder library =
                         [ ById.find id changed, WithSubstitutes.find id library ]
                             |> List.filterMap identity
                             |> List.head
-                            |> Maybe.map Decode.succeed
-                            |> Maybe.withDefault (Decode.fail ("There is no block “" ++ id ++ "”."))
+                            |> Exercises.Json.orFail ("There is no block “" ++ id ++ "”.")
                     )
     in
     Exercises.Json.fieldOr [] "changedBlocks" (Decode.list (blockDecoder library.exercises))

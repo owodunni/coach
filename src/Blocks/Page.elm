@@ -19,6 +19,7 @@ import Workouts.BlockView as BlockView
 import Workouts.Prescription as Prescription
 import Workouts.Rounds as Rounds
 import Workouts.Workout exposing (Workout)
+import Workouts.WorkoutView as WorkoutView
 
 
 viewList : Links Route -> List Block -> Html msg
@@ -52,12 +53,6 @@ viewBlock links { paired, workouts } block =
         , Screen.card [ BlockView.view links (Rounds.view (Rounds.toRows (.id >> Route.Exercise)) (Prescription.overview block.prescription)) block ]
         , VideoView.view block
         , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.pairing) "Goes well with") (viewRows Block.describeWithNeeds) paired
-        , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.workout) "Workouts with this block") viewWorkouts workouts
+        , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.workout) "Workouts with this block") WorkoutView.viewList workouts
         , SourcesView.view links block.sources
         ]
-
-
-viewWorkouts : List Workout -> Html msg
-viewWorkouts =
-    List.map (\workout -> { title = workout.name, detail = Own.describeWorkout workout, href = Route.toHref (Route.Workout workout.id) })
-        >> RowList.links

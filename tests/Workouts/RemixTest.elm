@@ -1,5 +1,6 @@
 module Workouts.RemixTest exposing (suite)
 
+import ById
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Library as Exercises
 import Expect
@@ -117,7 +118,7 @@ suite =
                 , withRound (List.map (\set -> { set | target = Reps 3 }))
                 , withRound (List.map (\set -> { set | options = ( Exercises.burpee, [] ) }))
                 ]
-                    |> List.map (\blocks -> Remix.nameOf cindy { cindy | blocks = blocks })
+                    |> List.map (\blocks -> Remix.nameAfter (Just cindy) cindy { cindy | blocks = blocks })
                     |> Expect.equal [ "Cindy in 15 min", "Cindy without pull-ups", "Cindy with other repetitions", "Cindy with burpees" ]
         ]
 
@@ -133,7 +134,7 @@ edit toBlocks workout =
                 { id = "own-1"
                 , before = Just workout
                 , findWorkout = always (Just cindy)
-                , findBlock = \id -> List.filter (.id >> (==) id) (NonEmpty.toList cindy.blocks) |> List.head
+                , findBlock = \id -> ById.find id (NonEmpty.toList cindy.blocks)
                 }
             )
 
@@ -175,7 +176,7 @@ change ( exercise, chosen ) workout =
 
 cindy : Workout
 cindy =
-    Workouts.Library.all |> List.filter (.id >> (==) "cindy") |> List.head |> Maybe.withDefault heavyFives
+    Workouts.Library.all |> ById.find "cindy" |> Maybe.withDefault heavyFives
 
 
 heavyFives : Workout

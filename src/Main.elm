@@ -582,23 +582,31 @@ changeAddress address model =
                 ( { model | address = address, closing = NotClosing, leftAt = List.drop 1 model.leftAt }, Nav.replaceUrl model.key (Route.toHref next) )
 
             _ ->
-                let
-                    ( merged, mergeCmd ) =
-                        mergeTwinOnClosing { next = address } { model | closing = NotClosing }
-                in
-                case merged.leftAt of
-                    left :: others ->
-                        -- Whatever is pushed puts the address it leaves on top, so only going back finds its own there.
-                        if left.address == address && left.became /= address then
-                            { merged | leftAt = { left | address = left.became } :: others }
-                                |> arriveAt left.became
-                                |> Tuple.mapSecond (\cmd -> Cmd.batch [ mergeCmd, cmd, Nav.replaceUrl model.key (Address.toHref left.became) ])
+                { model | closing = NotClosing }
+                    |> mergeTwinOnClosing { next = address }
+                    |> andThen (arriveWhereItIsNow address)
 
-                        else
-                            arriveAt address merged |> Tuple.mapSecond (\cmd -> Cmd.batch [ mergeCmd, cmd ])
 
-                    [] ->
-                        arriveAt address merged |> Tuple.mapSecond (\cmd -> Cmd.batch [ mergeCmd, cmd ])
+andThen : (Model -> ( Model, Cmd Msg )) -> ( Model, Cmd Msg ) -> ( Model, Cmd Msg )
+andThen next ( model, cmd ) =
+    next model |> Tuple.mapSecond (\nextCmd -> Cmd.batch [ cmd, nextCmd ])
+
+
+{-| Whatever is pushed puts the address it leaves on top, so only going back finds its own there.
+-}
+arriveWhereItIsNow : Address -> Model -> ( Model, Cmd Msg )
+arriveWhereItIsNow address model =
+    case model.leftAt of
+        left :: others ->
+            if left.address == address && left.became /= address then
+                arriveAt left.became { model | leftAt = { left | address = left.became } :: others }
+                    |> andThen (\arrived -> ( arrived, Nav.replaceUrl model.key (Address.toHref left.became) ))
+
+            else
+                arriveAt address model
+
+        [] ->
+            arriveAt address model
 
 
 arriveAt : Address -> Model -> ( Model, Cmd Msg )
@@ -815,8 +823,6 @@ openEditor route model =
             model
 
 
-{-| What is in the library is its own original, until you change it.
--}
 originalOf : Workout -> Collection -> Maybe Workout
 originalOf workout collection =
     case workout.remix of
@@ -849,27 +855,13 @@ updateFilter msg model =
     let
         ( filterSheet, effect ) =
             FilterSheet.update msg model.filterSheet
-
-        isSame : Bool
-        isSame =
-            filterSheet.filter == model.filterSheet.filter && filterSheet.favourites == model.filterSheet.favourites
     in
-    performFilter effect
-        { model
-            | filterSheet = filterSheet
-            , today =
-                if isSame then
-                    model.today
+    (if filterSheet.filter == model.filterSheet.filter && filterSheet.favourites == model.filterSheet.favourites then
+        performFilter effect { model | filterSheet = filterSheet }
 
-                else
-                    Today.init
-        }
-        |> (if isSame then
-                identity
-
-            else
-                changeChoices Choices.forgetChanged
-           )
+     else
+        performFilter effect { model | filterSheet = filterSheet, today = Today.init } |> changeChoices Choices.forgetChanged
+    )
         |> recordToday
 
 
@@ -929,11 +921,7 @@ move to model =
             ( model, Nav.replaceUrl model.key (Address.toHref address) )
 
         GoBack steps ->
-            if model.closing == NotClosing then
-                goBack steps { model | closing = Closing }
-
-            else
-                ( model, Cmd.none )
+            goBack steps { model | closing = Closing } |> unlessClosing model
 
 
 goBack : Int -> Model -> ( Model, Cmd Msg )
@@ -991,32 +979,32 @@ performBriefing effect model =
             closeWhatIsOpen model
 
         Briefing.SaveChanges workout changes ->
-            if model.closing == NotClosing then
+            unlessClosing model <|
                 let
-                    ( remixed, saved, cmd ) =
+                    ( remixed, saved ) =
                         saveChanges workout changes model
                 in
-                stayWith { from = workout.id, to = remixed } saved |> Tuple.mapSecond (\stay -> Cmd.batch [ cmd, stay ])
-
-            else
-                ( model, Cmd.none )
+                saved |> andThen (stayWith { from = workout.id, to = remixed })
 
         Briefing.SaveChangesAndLeaveExercise workout changes ->
-            if model.closing == NotClosing then
+            unlessClosing model <|
                 let
-                    ( remixed, saved, cmd ) =
-                        saveChanges workout changes model
-
-                    ( id, merged, mergeCmd ) =
-                        mergeTwin remixed saved
+                    ( remixed, saved ) =
+                        saveChanges workout changes model |> mergeTwin
                 in
-                leaveExercise id merged |> Tuple.mapSecond (\leave -> Cmd.batch [ cmd, mergeCmd, leave ])
-
-            else
-                ( model, Cmd.none )
+                saved |> andThen (leaveExercise remixed)
 
         Briefing.StartClock workout attempts ->
             startClock (Clock.runBlocks workout attempts) model
+
+
+unlessClosing : Model -> ( Model, Cmd Msg ) -> ( Model, Cmd Msg )
+unlessClosing model changed =
+    if model.closing == NotClosing then
+        changed
+
+    else
+        ( model, Cmd.none )
 
 
 leaveExercise : String -> Model -> ( Model, Cmd Msg )
@@ -1033,23 +1021,21 @@ leaveExercise workout model =
                 move (GoBack (Address.stepsToScreen model.address + 1)) model
 
 
-{-| Says which workout has the changes now.
--}
-saveChanges : Workout -> Remix.Changes -> Model -> ( String, Model, Cmd Msg )
+saveChanges : Workout -> Remix.Changes -> Model -> ( String, ( Model, Cmd Msg ) )
 saveChanges workout changes model =
     case model.own of
         Just own ->
             putOutcome own { from = workout.id } (Remix.apply { newId = Own.newId own, findWorkout = \id -> Collection.findWorkout id model.collection } changes workout) model
 
         Nothing ->
-            ( workout.id, { model | saveProblem = Just OwnCannotBeRead }, Cmd.none )
+            ( workout.id, ( { model | saveProblem = Just OwnCannotBeRead }, Cmd.none ) )
 
 
-putOutcome : Own -> { from : String } -> Remix.Outcome -> Model -> ( String, Model, Cmd Msg )
+putOutcome : Own -> { from : String } -> Remix.Outcome -> Model -> ( String, ( Model, Cmd Msg ) )
 putOutcome own { from } outcome model =
     case outcome of
         Remix.Unchanged ->
-            ( from, model, Cmd.none )
+            ( from, ( model, Cmd.none ) )
 
         Remix.Saved workout ->
             putInPlace { from = from, to = workout.id } (Own.saveWorkout workout own) model
@@ -1060,34 +1046,32 @@ putOutcome own { from } outcome model =
 
 {-| Wherever you go back to, and on Today, there is now the other workout.
 -}
-putInPlace : { from : String, to : String } -> Own -> Model -> ( String, Model, Cmd Msg )
+putInPlace : { from : String, to : String } -> Own -> Model -> ( String, ( Model, Cmd Msg ) )
 putInPlace change own model =
-    let
-        ( changed, cmd ) =
-            ( { model
-                | own = Just own
-                , saveProblem = Nothing
-                , leftAt = List.map (\left -> { left | became = Address.map (withWorkout change) left.became }) model.leftAt
-                , briefing = Briefing.becomes change model.briefing
-                , startedAt =
-                    if model.startedAt == model.address.screen then
-                        model.startedAt
+    ( change.to
+    , ( { model
+            | own = Just own
+            , saveProblem = Nothing
+            , leftAt = List.map (\left -> { left | became = Address.map (withWorkout change) left.became }) model.leftAt
+            , briefing = Briefing.becomes change model.briefing
+            , startedAt =
+                if model.startedAt == model.address.screen then
+                    model.startedAt
 
-                    else
-                        withWorkout change model.startedAt
-              }
-                |> withCollection (withOwn (Just own) model.downloaded)
-            , Storage.saveOwn own
-            )
-                |> (if Maybe.map .id (recommendedToday model) == Just change.from then
-                        changeChoices (Choices.showChanged { workout = change.to })
+                else
+                    withWorkout change model.startedAt
+        }
+            |> withCollection (withOwn (Just own) model.downloaded)
+      , Storage.saveOwn own
+      )
+        |> (if Maybe.map .id (recommendedToday model) == Just change.from then
+                changeChoices (Choices.showChanged { workout = change.to })
 
-                    else
-                        identity
-                   )
-                |> recordToday
-    in
-    ( change.to, changed, cmd )
+            else
+                identity
+           )
+        |> recordToday
+    )
 
 
 withWorkout : { from : String, to : String } -> Route -> Route
@@ -1141,48 +1125,46 @@ that you have.
 mergeTwinOnClosing : { next : Address } -> Model -> ( Model, Cmd Msg )
 mergeTwinOnClosing { next } model =
     let
-        changedOn : Route -> Maybe Workout
+        changedOn : Route -> Maybe String
         changedOn route =
             case route of
                 Route.Today ->
-                    recommendedToday model
+                    recommendedToday model |> Maybe.map .id
 
                 Route.Workout id ->
-                    Collection.findWorkout id model.collection
+                    Just id
+
+                _ ->
+                    Nothing
+
+        changed : Maybe String
+        changed =
+            case Address.beside model.address of
+                Just (SheetOfScreen Address.ChangeSheet) ->
+                    changedOn model.address.screen
+
+                Just (SheetOfPage route Address.ChangeSheet) ->
+                    changedOn route
 
                 _ ->
                     Nothing
     in
-    if Address.beside next == Address.beside model.address then
-        ( model, Cmd.none )
+    case ( Address.beside next == Address.beside model.address, changed ) of
+        ( False, Just id ) ->
+            mergeTwin ( id, ( model, Cmd.none ) ) |> Tuple.second
 
-    else
-        let
-            changing : Maybe Workout
-            changing =
-                case Address.beside model.address of
-                    Just (SheetOfScreen Address.ChangeSheet) ->
-                        changedOn model.address.screen
-
-                    Just (SheetOfPage route Address.ChangeSheet) ->
-                        changedOn route
-
-                    _ ->
-                        Nothing
-        in
-        changing
-            |> Maybe.map (\{ id } -> mergeTwin id model |> (\( _, merged, cmd ) -> ( merged, cmd )))
-            |> Maybe.withDefault ( model, Cmd.none )
+        _ ->
+            ( model, Cmd.none )
 
 
-mergeTwin : String -> Model -> ( String, Model, Cmd Msg )
-mergeTwin id model =
+mergeTwin : ( String, ( Model, Cmd Msg ) ) -> ( String, ( Model, Cmd Msg ) )
+mergeTwin ( id, ( model, cmd ) ) =
     case Maybe.map2 Tuple.pair model.own (Collection.findWorkout id model.collection |> Maybe.andThen (Remix.twin model.collection.workouts)) of
         Just ( own, twin ) ->
-            putInPlace { from = id, to = twin.id } (Own.removeWorkout id own) model
+            ( twin.id, ( model, cmd ) |> andThen (putInPlace { from = id, to = twin.id } (Own.removeWorkout id own) >> Tuple.second) )
 
         Nothing ->
-            ( id, model, Cmd.none )
+            ( id, ( model, cmd ) )
 
 
 performWorkoutEditor : WorkoutEditor.Effect -> Model -> ( Model, Cmd Msg )
@@ -1205,42 +1187,28 @@ saveWorkout workout model =
     case ( model.isLeavingEditor, model.own ) of
         ( False, Just own ) ->
             let
-                id : String
-                id =
-                    if Own.isOwn workout.id then
-                        workout.id
-
-                    else
-                        Own.newId own
-
-                outcome : Remix.Outcome
-                outcome =
-                    Remix.save
-                        { id = id
-                        , before = Collection.findWorkout workout.id model.collection
-                        , findWorkout = \other -> Collection.findWorkout other model.collection
-                        , findBlock = \block -> Collection.findBlock block model.collection
-                        }
-                        workout
-
-                ( changed, put, savePut ) =
-                    putOutcome own { from = workout.id } outcome { model | isLeavingEditor = True }
-
-                ( saved, left, saveMerged ) =
-                    mergeTwin changed put
+                ( id, saved ) =
+                    putOutcome own
+                        { from = workout.id }
+                        (Remix.save
+                            { id = Own.idToSave workout own
+                            , before = Collection.findWorkout workout.id model.collection
+                            , findWorkout = \other -> Collection.findWorkout other model.collection
+                            , findBlock = \block -> Collection.findBlock block model.collection
+                            }
+                            workout
+                        )
+                        { model | isLeavingEditor = True }
+                        |> mergeTwin
             in
-            (if model.address.screen == Route.NewWorkout || model.startedAt == model.address.screen then
-                let
-                    page : Route
-                    page =
-                        Route.Workout saved
-                in
-                replaceScreen page left
+            saved
+                |> andThen
+                    (if model.address.screen == Route.NewWorkout || model.startedAt == model.address.screen then
+                        replaceScreen (Route.Workout id)
 
-             else
-                goBack (Address.stepsToScreen model.address + 1) left
-            )
-                |> Tuple.mapSecond (\leave -> Cmd.batch [ savePut, saveMerged, leave ])
+                     else
+                        goBack (Address.stepsToScreen model.address + 1)
+                    )
 
         _ ->
             ( model, Cmd.none )
@@ -1279,11 +1247,7 @@ saveOwn save toPage item =
             let
                 id : String
                 id =
-                    if Own.isOwn item.id then
-                        item.id
-
-                    else
-                        Own.newId own
+                    Own.idToSave item own
             in
             ( save { item | id = id } own, SavedAs (toPage id) )
         )
@@ -1301,14 +1265,12 @@ withCollection : Collection -> Model -> Model
 withCollection collection model =
     { model
         | collection = collection
-        , workoutEditor = model.workoutEditor |> Maybe.map (Tuple.mapSecond (\editor -> { editor | blocks = List.filterMap (refresh { before = model.collection, now = collection }) editor.blocks }))
+        , workoutEditor = model.workoutEditor |> Maybe.map (Tuple.mapSecond (\editor -> { editor | blocks = List.filterMap (refreshUnlessEdited { before = model.collection, now = collection }) editor.blocks }))
     }
 
 
-{-| Not what you are editing.
--}
-refresh : { before : Collection, now : Collection } -> Block -> Maybe Block
-refresh { before, now } block =
+refreshUnlessEdited : { before : Collection, now : Collection } -> Block -> Maybe Block
+refreshUnlessEdited { before, now } block =
     Collection.findBlock block.id now
         |> Maybe.map
             (\found ->
@@ -1383,7 +1345,7 @@ leaveEditor change ({ startedAt, address } as model) =
         Deleted { page, list } ->
             if startedAt /= address.screen && startedAt /= page then
                 goBack
-                    (if List.head model.leftAt |> Maybe.map (.address >> .screen) |> (==) (Just Route.Today) then
+                    (if List.drop toEditor model.leftAt |> List.head |> Maybe.map (.address >> .screen) |> (==) (Just Route.Today) then
                         toEditor + 1
 
                      else
@@ -1417,9 +1379,6 @@ replaceScreen next ({ address } as model) =
 isEditorOf : Route -> Route -> Bool
 isEditorOf page editor =
     case editor of
-        Route.EditWorkout id ->
-            page == Route.Workout id
-
         Route.EditBlock id ->
             page == Route.Block id
 
@@ -1830,11 +1789,10 @@ viewScreenAction { collection, own } route =
             viewEdit "Edit" Collection.findWorkout Route.EditWorkout id
 
         Route.Block id ->
-            if (Collection.known collection).blocks |> List.any (.id >> (==) id) then
+            if (Collection.findBlock id collection |> Maybe.andThen .remixOf) == Nothing then
                 viewEdit (editLabel id) Collection.findBlock Route.EditBlock id
 
             else
-                -- You edit a block that only one workout has in the editor of that workout.
                 Html.text ""
 
         Route.Exercise id ->

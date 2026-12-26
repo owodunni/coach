@@ -51,21 +51,27 @@ start pickedOf changes block =
 
         pickFrom : NonEmpty Exercise -> Maybe Exercise
         pickFrom options =
-            NonEmpty.toList options
-                |> List.filter (\option -> pickedOf options == Just option)
-                |> List.append (NonEmpty.toList options |> List.filter (\option -> pickedOf options == Nothing && List.any (Tuple.first >> hasSameId option) changes))
-                |> List.head
+            let
+                isPicked : Exercise -> Bool
+                isPicked option =
+                    case pickedOf options of
+                        Just picked ->
+                            option == picked
+
+                        Nothing ->
+                            changeOf option /= Nothing
+            in
+            NonEmpty.toList options |> List.filter isPicked |> List.head
+
+        changeOf : Exercise -> Maybe Change
+        changeOf { id } =
+            changes |> List.filter (Tuple.first >> .id >> (==) id) |> List.head |> Maybe.map Tuple.second
 
         withPicks : Attempt
         withPicks =
             { block = block, picks = picks, changes = [] }
     in
-    { withPicks | changes = exercisesToDo withPicks |> List.filterMap (\( exercise, itsSets ) -> changes |> List.filter (Tuple.first >> hasSameId exercise) |> List.head |> Maybe.andThen (Tuple.second >> forSets itsSets) |> Maybe.map (Tuple.pair exercise)) }
-
-
-hasSameId : Exercise -> Exercise -> Bool
-hasSameId one other =
-    one.id == other.id
+    { withPicks | changes = exercisesToDo withPicks |> List.filterMap (\( exercise, itsSets ) -> changeOf exercise |> Maybe.andThen (forSets itsSets) |> Maybe.map (Tuple.pair exercise)) }
 
 
 forSets : List Set -> Change -> Maybe Change
@@ -151,25 +157,15 @@ apply change set =
 
 changeableExercises : List Exercise -> Attempt -> List ( Exercise, List Change )
 changeableExercises exercises attempt =
+    let
+        -- A remix can have a change that is not offered any more.
+        chosen : Exercise -> List Change
+        chosen exercise =
+            chosenFor exercise attempt.changes |> Maybe.map List.singleton |> Maybe.withDefault []
+    in
     exercisesToDo attempt
-        |> List.map (\( exercise, itsSets ) -> ( exercise, changesFor exercises exercise itsSets attempt.block |> withChosen (chosenFor exercise attempt.changes) ))
+        |> List.map (\( exercise, itsSets ) -> ( exercise, changesFor exercises exercise itsSets attempt.block ++ chosen exercise |> Distinct.by identity ))
         |> List.filter (\( _, changes ) -> not (List.isEmpty changes))
-
-
-{-| A remix can have a change that is not offered any more.
--}
-withChosen : Maybe Change -> List Change -> List Change
-withChosen chosen offered =
-    case chosen of
-        Just change ->
-            if List.member change offered then
-                offered
-
-            else
-                offered ++ [ change ]
-
-        Nothing ->
-            offered
 
 
 changesFor : List Exercise -> Exercise -> List Set -> Block -> List Change

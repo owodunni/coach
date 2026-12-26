@@ -1,4 +1,4 @@
-module Workouts.Workout exposing (Remix, Workout, allSources, arrange, blocksToDo, company, countName, describeWithNeeds, equipment, exercises, insert, sets, timeNeeded, totalSeconds, uses)
+module Workouts.Workout exposing (Remix, Workout, allSources, arrange, blocksToDo, changesIn, company, countName, describeWithNeeds, equipment, exercises, insert, sets, timeNeeded, totalSeconds, uses)
 
 import Distinct
 import Exercises.Equipment exposing (Equipment)
@@ -120,26 +120,18 @@ sets workout =
     NonEmpty.toList (blocksToDo workout) |> List.concatMap (.prescription >> Prescription.allSets)
 
 
-{-| With the changes of a remix.
--}
 blocksToDo : Workout -> NonEmpty Block
-blocksToDo { blocks, remix } =
-    let
-        change : List ( Int, ( Exercise, Change ) ) -> Int -> Block -> Block
-        change changes number block =
-            { block
-                | prescription =
-                    block
-                        |> Attempt.start (always Nothing) (changes |> List.filter (Tuple.first >> (==) number) |> List.map Tuple.second)
-                        |> Attempt.prescriptionToDo
-            }
-    in
-    case remix of
-        Just { changes } ->
-            NonEmpty.indexedMap (change changes) blocks
+blocksToDo workout =
+    if workout.remix == Nothing then
+        workout.blocks
 
-        Nothing ->
-            blocks
+    else
+        NonEmpty.indexedMap (\number block -> { block | prescription = Attempt.start (always Nothing) (changesIn number workout) block |> Attempt.prescriptionToDo }) workout.blocks
+
+
+changesIn : Int -> Workout -> List ( Exercise, Change )
+changesIn number { remix } =
+    remix |> Maybe.map .changes |> Maybe.withDefault [] |> List.filter (Tuple.first >> (==) number) |> List.map Tuple.second
 
 
 uses : Exercise -> Workout -> Bool

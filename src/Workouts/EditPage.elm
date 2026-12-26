@@ -2,8 +2,6 @@ module Workouts.EditPage exposing (Effect(..), Model, Msg(..), blank, init, upda
 
 import Blocks.PrescriptionField as PrescriptionField
 import Exercises.Exercise exposing (Exercise)
-import Exercises.Source exposing (Source)
-import Exercises.Video exposing (Video)
 import Html exposing (Html)
 import Html.Attributes as Attr
 import NonEmpty
@@ -30,11 +28,8 @@ import Workouts.Workout as Workout exposing (Workout)
 {-| Until it is saved, the blocks can be in an order that is not a workout.
 -}
 type alias Model =
-    { id : String
-    , name : String
+    { name : String
     , blocks : List Block
-    , video : Maybe Video
-    , sources : List Source
     , before : Maybe Workout
     , original : Maybe Workout
     , editing : Maybe Int
@@ -47,8 +42,7 @@ type Msg
     = NameTyped String
     | BlocksChanged (List Block)
     | BlockEdited Int Prescription
-    | BlockOpened Int
-    | BlockClosed
+    | EditPressed Int
     | Composed Workout
     | Saved Workout
     | DeletePressed
@@ -65,30 +59,24 @@ type Effect
 {-| A single block is open to edit at once.
 -}
 init : { original : Maybe Workout } -> Workout -> Model
-init { original } ({ id, name, blocks, video, sources } as workout) =
-    { id = id
-    , name = name
-    , blocks = NonEmpty.toList (Workout.blocksToDo workout)
-    , video = video
-    , sources = sources
-    , before = Just workout
-    , original = original
-    , editing =
-        if NonEmpty.length blocks == 1 then
-            Just 0
+init { original } workout =
+    { blank
+        | name = workout.name
+        , blocks = NonEmpty.toList (Workout.blocksToDo workout)
+        , before = Just workout
+        , original = original
+        , editing =
+            if NonEmpty.length workout.blocks == 1 then
+                Just 0
 
-        else
-            Nothing
-    , composed = Nothing
-    , isAskingToDelete = False
+            else
+                Nothing
     }
 
 
-{-| Like a copy from the library, it gets an id of its own when it is saved.
--}
 blank : Model
 blank =
-    { id = "new", name = "", blocks = [], video = Nothing, sources = [], before = Nothing, original = Nothing, editing = Nothing, composed = Nothing, isAskingToDelete = False }
+    { name = "", blocks = [], before = Nothing, original = Nothing, editing = Nothing, composed = Nothing, isAskingToDelete = False }
 
 
 update : Msg -> Model -> ( Model, Effect )
@@ -116,11 +104,17 @@ update msg model =
             , NoEffect
             )
 
-        BlockOpened index ->
-            ( { model | editing = Just index }, NoEffect )
+        EditPressed index ->
+            ( { model
+                | editing =
+                    if model.editing == Just index then
+                        Nothing
 
-        BlockClosed ->
-            ( { model | editing = Nothing }, NoEffect )
+                    else
+                        Just index
+              }
+            , NoEffect
+            )
 
         Composed workout ->
             ( { model
@@ -146,44 +140,36 @@ update msg model =
             ( { model | isAskingToDelete = False }, NoEffect )
 
         DeleteConfirmed ->
-            ( model, Delete model.id )
+            ( model, model.before |> Maybe.map (.id >> Delete) |> Maybe.withDefault NoEffect )
 
 
-{-| The name follows what you change, until you give it one yourself.
--}
 withBlocks : List Block -> Model -> Model
 withBlocks blocks model =
     { model
         | blocks = blocks
         , name =
-            if Just model.name == nameFor model.blocks model then
-                nameFor blocks model |> Maybe.withDefault model.name
-
-            else
-                model.name
+            Maybe.map2 (Remix.nameAfter model.original) (edited model) (edited { model | blocks = blocks })
+                |> Maybe.withDefault model.name
     }
 
 
-nameFor : List Block -> Model -> Maybe String
-nameFor blocks { before, original } =
-    Maybe.map2 Remix.nameOf original (before |> Maybe.andThen (\found -> Remix.fromEditor found blocks))
+edited : Model -> Maybe Workout
+edited { before, name, blocks } =
+    before |> Maybe.andThen (\workout -> Remix.fromEditor { workout | name = name } blocks)
 
 
 finished : Model -> Result String Workout
-finished { id, name, blocks, video, sources, before } =
-    Workout.arrange blocks
+finished ({ name } as model) =
+    Workout.arrange model.blocks
         |> Result.andThen
             (\arranged ->
                 if String.length (String.trim name) < 2 then
                     Err "Give it a name to save it."
 
                 else
-                    case before |> Maybe.andThen (\found -> Remix.fromEditor found blocks) of
-                        Just workout ->
-                            Ok { workout | name = String.trim name }
-
-                        Nothing ->
-                            Ok { id = id, name = String.trim name, blocks = arranged, video = video, sources = sources, remix = Nothing }
+                    edited model
+                        |> Maybe.withDefault { id = "new", name = name, blocks = arranged, video = Nothing, sources = [], remix = Nothing }
+                        |> (\workout -> Ok { workout | name = String.trim name })
             )
 
 
@@ -255,7 +241,7 @@ viewBlocks links { blocks, editing } next =
                 )
 
             else
-                ( "Compose another", List.indexedMap (viewBlock { isEditing = \index -> editing == Just index } blocks) blocks |> RowList.view )
+                ( "Compose another", List.indexedMap (viewBlock editing blocks) blocks |> RowList.view )
     in
     Screen.sectionWithAction (LinkedText.viewTitle links (Word.definition Glossary.block) "Blocks")
         (next |> Maybe.map (\workout -> Button.quiet { label = compose, onPress = Composed workout }) |> Maybe.withDefault (Html.text ""))
@@ -274,8 +260,8 @@ hasSameId one other =
     one.id == other.id
 
 
-viewBlock : { isEditing : Int -> Bool } -> List Block -> Int -> Block -> Html Msg
-viewBlock { isEditing } blocks index block =
+viewBlock : Maybe Int -> List Block -> Int -> Block -> Html Msg
+viewBlock editing blocks index block =
     let
         withoutIt : List Block
         withoutIt =
@@ -295,13 +281,8 @@ viewBlock { isEditing } blocks index block =
             { label = "Edit " ++ block.name
             , icon = Icon.edit
             , count = 0
-            , isOpen = isEditing index
-            , onPress =
-                if isEditing index then
-                    BlockClosed
-
-                else
-                    BlockOpened index
+            , isOpen = editing == Just index
+            , onPress = EditPressed index
             }
         , Button.close { label = "Remove " ++ block.name, onPress = BlocksChanged withoutIt }
         ]

@@ -1,4 +1,4 @@
-module Workouts.Remix exposing (Changes, Outcome(..), apply, changes, clearOptions, fromEditor, inBlock, nameOf, save, set, twin)
+module Workouts.Remix exposing (Changes, Outcome(..), apply, changes, clearOptions, fromEditor, nameAfter, save, set, twin)
 
 {-| A workout with your changes, saved as one of your own. It exists for as long as it differs from its original.
 -}
@@ -8,7 +8,7 @@ import Exercises.Exercise exposing (Exercise)
 import NonEmpty exposing (NonEmpty)
 import Timer.Format as Format
 import Workouts.Attempt exposing (Change(..))
-import Workouts.Block exposing (Block)
+import Workouts.Block as Block exposing (Block)
 import Workouts.Prescription as Prescription
 import Workouts.Set as Set
 import Workouts.Workout as Workout exposing (Workout)
@@ -61,12 +61,13 @@ set number exercise chosen before =
 {-| A change to an option goes when you pick another.
 -}
 clearOptions : Int -> NonEmpty Exercise -> Maybe Exercise -> Changes -> Changes
-clearOptions number options picked =
-    List.filter (\change -> NonEmpty.toList options |> List.all (\option -> Just option == picked || not (isFor number option change)))
+clearOptions number options picked before =
+    NonEmpty.toList options
+        |> List.filter (Just >> (/=) picked)
+        |> List.foldl (\option -> set number option Nothing) before
 
 
-{-| A change to an original makes a new remix, and a change to a remix is saved in it. One that is the same as
-its original again is gone.
+{-| A remix that is the same as its original again is gone.
 -}
 apply : { newId : String, findWorkout : String -> Maybe Workout } -> Changes -> Workout -> Outcome
 apply { newId, findWorkout } changed workout =
@@ -74,21 +75,24 @@ apply { newId, findWorkout } changed workout =
         Unchanged
 
     else
-        case workout.remix of
-            Nothing ->
-                Saved (renamed (Just workout) workout { workout | id = newId, remix = Just { original = { id = workout.id, name = workout.name }, changes = changed } })
+        let
+            ( id, original ) =
+                case workout.remix of
+                    Just remix ->
+                        ( workout.id, remix.original )
 
-            Just { original } ->
-                let
-                    after : Workout
-                    after =
-                        { workout | remix = Just { original = original, changes = changed } }
-                in
-                if isLike (findWorkout original.id) after then
-                    BackTo { original = original.id }
+                    Nothing ->
+                        ( newId, { id = workout.id, name = workout.name } )
 
-                else
-                    Saved (renamed (findWorkout original.id) workout after)
+            after : Workout
+            after =
+                { workout | id = id, remix = Just { original = original, changes = changed } }
+        in
+        if isLike (findWorkout original.id) after then
+            BackTo { original = original.id }
+
+        else
+            Saved { after | name = nameAfter (findWorkout original.id) workout after }
 
 
 isLike : Maybe Workout -> Workout -> Bool
@@ -98,18 +102,18 @@ isLike original workout =
 
 {-| The name follows what you change, until you give it one yourself.
 -}
-renamed : Maybe Workout -> Workout -> Workout -> Workout
-renamed original before after =
+nameAfter : Maybe Workout -> Workout -> Workout -> String
+nameAfter original before after =
     case original of
         Just found ->
             if after.name == nameOf found before then
-                { after | name = nameOf found after }
+                nameOf found after
 
             else
-                after
+                after.name
 
         Nothing ->
-            after
+            after.name
 
 
 blockIds : Workout -> List String
@@ -135,48 +139,27 @@ nameOf original workout =
         after =
             NonEmpty.toList workout.blocks
 
-        inOriginal : Block -> Maybe Block
-        inOriginal block =
-            before |> List.filter (\other -> idBefore other == idBefore block) |> List.head
-
         with : List String
         with =
             List.map (Tuple.second >> describe) (changes workout)
-                ++ List.concatMap (\block -> inOriginal block |> Maybe.map (\found -> describeEdit found block) |> Maybe.withDefault [ String.toLower block.name ]) after
+                ++ List.concatMap (\block -> versionIn before block |> Maybe.map (\found -> describeEdit found block) |> Maybe.withDefault [ String.toLower block.name ]) after
                 |> Distinct.by identity
 
         without : List String
         without =
-            before
-                |> List.concatMap
-                    (\block ->
-                        case List.filter (\other -> idBefore other == idBefore block) after of
-                            [] ->
-                                [ String.toLower block.name ]
-
-                            found :: _ ->
-                                if List.isEmpty (newIn block found) then
-                                    newIn found block
-
-                                else
-                                    []
-                    )
+            List.concatMap (\block -> versionIn after block |> Maybe.map (describeRemoved block) |> Maybe.withDefault [ String.toLower block.name ]) before
     in
     String.concat
         [ original.name
-        , if List.isEmpty with then
-            ""
+        , listed
+            (if String.contains " with " original.name then
+                ", "
 
-          else if String.contains " with " original.name then
-            ", " ++ listed with
-
-          else
-            " with " ++ listed with
-        , if List.isEmpty without then
-            ""
-
-          else
-            " without " ++ listed without
+             else
+                " with "
+            )
+            with
+        , listed " without " without
         , if List.length before == List.length after && Workout.timeNeeded original /= Workout.timeNeeded workout then
             " in " ++ Workout.timeNeeded workout
 
@@ -185,52 +168,63 @@ nameOf original workout =
         ]
 
 
-listed : List String -> String
-listed words =
+versionIn : List Block -> Block -> Maybe Block
+versionIn blocks block =
+    List.filter (idBefore >> (==) (idBefore block)) blocks |> List.head
+
+
+listed : String -> List String -> String
+listed preposition words =
     case List.reverse words of
         [] ->
             ""
 
         [ only ] ->
-            only
+            preposition ++ only
 
         final :: others ->
-            String.join ", " (List.reverse others) ++ " and " ++ final
+            preposition ++ String.join ", " (List.reverse others) ++ " and " ++ final
 
 
 describeEdit : Block -> Block -> List String
 describeEdit before after =
-    if before.prescription.rounds == after.prescription.rounds then
-        if before.prescription.format == after.prescription.format || Format.totalSeconds before.prescription.format /= Format.totalSeconds after.prescription.format then
-            []
-
-        else
+    let
+        ( old, new ) =
+            ( before.prescription, after.prescription )
+    in
+    if old.rounds == new.rounds then
+        if old.format /= new.format && Format.totalSeconds old.format == Format.totalSeconds new.format then
             [ "other rounds" ]
 
-    else if not (List.isEmpty (newIn before after)) then
-        newIn before after
+        else
+            []
 
-    else if not (List.isEmpty (newIn after before)) then
-        []
+    else if List.isEmpty (exercisesOnlyInSecond before after ++ exercisesOnlyInSecond after before) then
+        if List.map .target (Prescription.allSets old) /= List.map .target (Prescription.allSets new) then
+            [ "other repetitions" ]
 
-    else if List.map .target (Prescription.allSets before.prescription) /= List.map .target (Prescription.allSets after.prescription) then
-        [ "other repetitions" ]
+        else
+            [ "other sets" ]
 
     else
-        [ "other sets" ]
+        exercisesOnlyInSecond before after
 
 
-{-| The names of the exercises that only the second block has.
--}
-newIn : Block -> Block -> List String
-newIn before after =
-    let
-        exercises : Block -> List Exercise
-        exercises =
-            .prescription >> Prescription.allSets >> List.concatMap (.options >> NonEmpty.toList) >> Distinct.byId
-    in
-    exercises after
-        |> List.filter (\{ id } -> not (List.any (\exercise -> exercise.id == id) (exercises before)))
+describeRemoved : Block -> Block -> List String
+describeRemoved before after =
+    if List.isEmpty (exercisesOnlyInSecond before after) then
+        exercisesOnlyInSecond after before
+
+    else
+        []
+
+
+exercisesOnlyInSecond : Block -> Block -> List String
+exercisesOnlyInSecond before after =
+    Prescription.allSets after.prescription
+        |> List.concatMap (.options >> NonEmpty.toList)
+        |> Distinct.byId
+        |> List.filter (\{ id } -> not (Block.uses id before))
         |> List.map (.name >> String.toLower)
 
 
@@ -260,63 +254,47 @@ undo in the briefing.
 fromEditor : Workout -> List Block -> Maybe Workout
 fromEditor before after =
     let
-        shown : List ( Int, Block )
+        shown : List ( Block, ( Block, List ( Exercise, Change ) ) )
         shown =
-            NonEmpty.toList (Workout.blocksToDo before) |> List.indexedMap Tuple.pair
-
-        numberBefore : Int -> Block -> Maybe Int
-        numberBefore number block =
-            case List.filter (Tuple.second >> (==) block) shown |> List.map Tuple.first of
-                [] ->
-                    Nothing
-
-                numbers ->
-                    if List.member number numbers then
-                        Just number
-
-                    else
-                        List.head numbers
+            NonEmpty.indexedMap (\number block -> ( block, Workout.changesIn number before )) before.blocks
+                |> NonEmpty.toList
+                |> List.map2 Tuple.pair (NonEmpty.toList (Workout.blocksToDo before))
 
         restore : Int -> Block -> ( Block, List ( Exercise, Change ) )
         restore number block =
-            numberBefore number block
-                |> Maybe.andThen (\found -> NonEmpty.toList before.blocks |> List.drop found |> List.head |> Maybe.map (\untouched -> ( untouched, inBlock found before )))
+            List.take 1 (List.drop number shown)
+                ++ shown
+                |> List.filter (Tuple.first >> (==) block)
+                |> List.head
+                |> Maybe.map Tuple.second
                 |> Maybe.withDefault ( block, [] )
 
-        restored : List ( Block, List ( Exercise, Change ) )
-        restored =
-            List.indexedMap restore after
+        withBlocks : NonEmpty ( Block, List ( Exercise, Change ) ) -> Workout
+        withBlocks restored =
+            { before
+                | blocks = NonEmpty.map Tuple.first restored
+                , remix = before.remix |> Maybe.map (\remix -> { remix | changes = NonEmpty.indexedMap (\number -> Tuple.second >> List.map (Tuple.pair number)) restored |> NonEmpty.toList |> List.concat })
+            }
     in
-    NonEmpty.fromList (List.map Tuple.first restored)
-        |> Maybe.map
-            (\blocks ->
-                { before
-                    | blocks = blocks
-                    , remix =
-                        before.remix
-                            |> Maybe.map
-                                (\remix -> { remix | changes = restored |> List.indexedMap (\number ( _, changed ) -> List.map (Tuple.pair number) changed) |> List.concat })
-                }
-            )
+    NonEmpty.fromList after |> Maybe.map (NonEmpty.indexedMap restore >> withBlocks)
 
 
-{-| What you made in the editor of a workout. The id is that of your own, a new one if it is not your own yet.
+{-| The id is a new one if the workout is not your own yet.
 -}
 save : { id : String, before : Maybe Workout, findWorkout : String -> Maybe Workout, findBlock : String -> Maybe Block } -> Workout -> Outcome
 save { id, before, findWorkout, findBlock } workout =
     let
         original : Maybe { id : String, name : String }
         original =
-            case before of
-                Just found ->
-                    if found.id == id then
-                        Maybe.map .original found.remix
+            before
+                |> Maybe.andThen
+                    (\found ->
+                        if found.id == id then
+                            Maybe.map .original found.remix
 
-                    else
-                        Just { id = found.id, name = found.name }
-
-                Nothing ->
-                    Nothing
+                        else
+                            Just { id = found.id, name = found.name }
+                    )
 
         settled : Workout
         settled =
@@ -385,17 +363,10 @@ twin workouts workout =
 
     else
         workouts
-            |> List.filter (\other -> other.id /= workout.id && withoutIds { other | id = workout.id } == withoutIds workout)
+            |> List.filter (\other -> other.id /= workout.id && withOriginalBlockIds { other | id = workout.id } == withOriginalBlockIds workout)
             |> List.head
 
 
-{-| Each remix has ids of its own for the blocks that you changed.
--}
-withoutIds : Workout -> Workout
-withoutIds workout =
+withOriginalBlockIds : Workout -> Workout
+withOriginalBlockIds workout =
     { workout | blocks = NonEmpty.map (\block -> { block | id = idBefore block }) workout.blocks }
-
-
-inBlock : Int -> Workout -> List ( Exercise, Change )
-inBlock number =
-    changes >> List.filter (Tuple.first >> (==) number) >> List.map Tuple.second

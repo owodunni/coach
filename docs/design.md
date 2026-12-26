@@ -208,9 +208,8 @@ On an iPhone or an iPad, in Safari or in the web view of another app, `index.htm
   | `toolbar`, `toolbar-group` | the icons beside the title float in glass             |
   | `screen-title`             | leaves more room for those icons                      |
   | `screen-actions`           | the wide button floats above the tabs                 |
-  | `tab-bar`, `tab`           | a pill of glass, which the screen scrolls behind      |
+  | `tab-bar`                  | a pill of glass, which the screen scrolls behind      |
   | `tab-rail`                 | on a tablet, a card of glass beside the screen        |
-  | `tab-label`                | the name below the icon, hidden elsewhere             |
   | `segments`                 | a segmented control, for a few short choices          |
   | `separated-rows`           | lines that start in from the edge                     |
   | `search-field`             | a magnifier inside it                                 |

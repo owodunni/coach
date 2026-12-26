@@ -707,17 +707,6 @@
   display: flex;
 }
 
-@utility tab {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 0.375rem 1.25rem;
-}
-
-@utility tab-label {
-  display: none;
-}
-
 /* A few short choices, which fit on one line. */
 @utility segments {
   display: flex;
@@ -725,7 +714,7 @@
   gap: 0.5rem;
 }
 
-/* Behind the icon of the tab you are on. */
+/* Behind the tab you are on. */
 @utility tab-chosen {
   background: var(--tab-chosen-fill);
   color: var(--color-accent);

@@ -1847,8 +1847,8 @@ viewTab current tab =
         ( look, state ) =
             lookOfTab current tab
     in
-    Html.a (Attr.href (Route.toHref tab.route) :: Attr.class "flex min-h-tab flex-1 items-center justify-center" :: Attr.attribute "aria-label" tab.label :: state)
-        [ Html.span [ Attr.class "tab rounded-tab", look ] [ tab.icon, Html.span [ Attr.class "tab-label text-tab" ] [ Html.text tab.label ] ] ]
+    Html.a (Attr.href (Route.toHref tab.route) :: Attr.class "flex min-h-tab flex-1 items-center justify-center" :: state)
+        [ Html.span [ Attr.class "flex w-full flex-col items-center py-1.5 rounded-tab", look ] [ tab.icon, Html.span [ Attr.class "text-tab" ] [ Html.text tab.label ] ] ]
 
 
 viewRailTab : Route -> Tab -> Html Msg

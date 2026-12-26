@@ -105,6 +105,7 @@ would be wrong too often.
   rotation. Always the least gave only 13 different workouts in 90 days, and the better half 40 or more of 58.
 - None is hidden: "Another workout" goes through the better half first, and then through the others.
 - It stays the same all day, also after you did it, so it goes by the days before today only.
+  It can still change when a download corrects the zones of an exercise, or when you finish a block after midnight.
 - When you did nothing in three days, nothing steers it.
 
 The weights are a first guess, tried in a simulation and not yet by an athlete. After a day without training, it can

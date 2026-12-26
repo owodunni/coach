@@ -29,8 +29,7 @@ fitting filter =
     List.filter (Filter.matches (Maybe.withDefault Filter.init filter))
 
 
-{-| Skipping one gives the next, and after the last one the first. The others come up once you have
-skipped every one of the better half.
+{-| Skipping one gives the next, and after the last one the first.
 -}
 choose : Date -> { skipped : Int } -> ( List Workout, List Workout ) -> Maybe Workout
 choose date { skipped } ( better, others ) =

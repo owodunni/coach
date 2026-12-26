@@ -52,9 +52,10 @@ suite =
         , Test.fuzz readable "can be read again, but not those of another day" <|
             \done ->
                 Results.save today done Results.none
-                    |> restart
-                    |> Result.map (\saved -> ( Results.on today Exercises.all saved, Results.on tomorrow Exercises.all saved ))
-                    |> Expect.equal (Ok ( [ done.result ], [] ))
+                    |> Results.encode
+                    |> Decode.decodeValue Results.decoder
+                    |> Result.map (\saved -> [ today, tomorrow ] |> List.map (\date -> Results.on date Exercises.all saved))
+                    |> Expect.equal (Ok [ [ done.result ], [] ])
         , Test.test "can be read when an exercise is gone, which then has only its name" <|
             \() ->
                 Results.save today everything Results.none
@@ -137,22 +138,14 @@ tomorrow =
     Date.add Date.Days 1 today
 
 
-restart : Results -> Result Decode.Error Results
-restart =
-    Results.encode >> Encode.encode 0 >> Decode.decodeString Results.decoder
-
-
 readable : Fuzzer DoneBlock
 readable =
-    Fuzz.map5
-        (\block change picks score splits ->
-            { everything | result = { attempt = { block = block, picks = picks, changes = [ change ] }, score = score }, splits = splits }
-        )
+    Fuzz.map4
+        (\block change picks score -> { everything | result = { attempt = { block = block, picks = picks, changes = [ change ] }, score = score } })
         (Fuzzers.block anExercise)
         (Fuzz.map2 Tuple.pair anExercise (Fuzz.oneOf [ Fuzz.map (SubstituteWith 0.5) anExercise, Fuzz.constant (Scale "lighter") ]))
         (Fuzz.listOfLengthBetween 0 2 (Fuzz.map2 (\picked other -> ( ( other, [ picked ] ), picked )) anExercise anExercise))
         someScore
-        (Fuzz.constant [])
 
 
 anExercise : Fuzzer Exercise

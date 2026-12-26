@@ -1,4 +1,4 @@
-module Workouts.Json exposing (blockDecoder, companyDecoder, companyId, decoder, encode, encodeBlock, nonEmptyDecoder)
+module Workouts.Json exposing (blockDecoder, companyDecoder, companyId, decoder, encode, encodeBlock, encodeVariant, named, nonEmptyDecoder)
 
 {-| Blocks and workouts as they are saved and sent. A block names its exercises by their id, and a
 workout its blocks.

@@ -75,15 +75,21 @@ such as an old one of your own, is unknown: it neither helps nor hurts a workout
 What we do **not** need:
 
 - **Muscles.** The functions say enough to avoid two days of the same.
-- **How hard it is, or seconds per repetition.** Your own results say it better.
-- **Volume, or whether a load is heavy.** The first follows from the prescription and the score, the
-  second is a guess from the prescription, unless it was strength.
+- **How hard it is, or seconds per repetition.** We only steer, so it is enough to know what it trains.
+- **Volume, or whether a load is heavy.** We do not judge how hard you trained.
 
-## What it gives
+## How it steers the next workout
 
-For each of the last days: its functions, modalities, volume, duration and load. The workout of the day is then
-the one, among those that fit your filter, that differs most from them. The last day counts the most.
-It has to stay the same all day, also after you did it, so it goes by the days before today only.
+**We steer, we do not program.** What you trained is enough to suggest something else. How hard it
+was is not ours to judge: that takes more questions than we want to ask, and a guess
+would be wrong too often.
+
+- It goes by the functions and modalities of the blocks you did in the last days, and the last day
+  counts the most. How long you worked says whether a block counts at all.
+- It does not go by load, intensity or how a block felt.
+- Among the workouts that fit your filter, those that train something else come up first. None is hidden,
+  and "Another workout" still gives you the others.
+- It stays the same all day, also after you did it, so it goes by the days before today only.
 
 ## Steps
 
@@ -93,6 +99,4 @@ Each fits in one session.
 2. Give exercises a modality and functions: the types, the server's table, the editor, the
    publish skill, and all 91 exercises. Rewrite the articles of the two words in the wiki.
 3. Show results in the history, and your best one on a workout.
-4. Pick a workout of the day that differs from the days before.
-
-Maybe later: ask with one tap how a block felt, to suggest a scaling.
+4. Let what you trained in the last days steer the workout of the day.

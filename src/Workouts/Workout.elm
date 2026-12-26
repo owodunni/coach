@@ -3,11 +3,13 @@ module Workouts.Workout exposing (Workout, arrange, company, countName, describe
 import Distinct
 import Exercises.Equipment exposing (Equipment)
 import Exercises.Exercise exposing (Exercise)
+import Exercises.Video exposing (Video)
 import NonEmpty exposing (NonEmpty)
 import Timer.Format as Format
 import Workouts.Block as Block exposing (Block, Company(..), Kind(..))
 import Workouts.Prescription as Prescription
 import Workouts.Set exposing (Set)
+import Workouts.Source exposing (Source)
 
 
 {-| `arrange` makes the list of blocks.
@@ -16,6 +18,8 @@ type alias Workout =
     { id : String
     , name : String
     , blocks : NonEmpty Block
+    , video : Maybe Video
+    , sources : List Source
     }
 
 

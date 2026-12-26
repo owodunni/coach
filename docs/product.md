@@ -57,7 +57,8 @@ their panel is open, and closes it when you press it again.
   one by putting blocks together: the app suggests what goes well with those you have, or
   composes one that fits your filter, with a substitute in a metcon now and then.
 - **Blocks**: warm-ups, skill blocks, strength and metcons to make workouts from. Each
-  has its pairings, the blocks it goes well with. Opens from Workouts.
+  has its pairings, the blocks it goes well with. Opens from Workouts. A block or a workout can have
+  a video, and links to the pages it comes from.
 - **Filters**, a sheet that the button at the top left of Today and Workouts (top right on a tablet) opens: the time
   you have, your equipment and your company. Star your favourite equipment, and it comes up more often.
   Both screens share one filter, and it is still there the next day. Until you

@@ -84,6 +84,8 @@ runOrRope =
             }
         , []
         )
+    , video = Nothing
+    , sources = []
     }
 
 

@@ -1,4 +1,4 @@
-module Exercises.Json exposing (Unlinked, decoder, encode, encodeEquipment, encodeMaybe, equipmentDecoder, fieldOr, link, nameDecoder, oneOf)
+module Exercises.Json exposing (Unlinked, decoder, encode, encodeEquipment, encodeMaybe, encodeVideo, equipmentDecoder, fieldOr, link, nameDecoder, oneOf, videoDecoder)
 
 {-| An exercise as it is saved and sent. It names its equipment and skills by
 their id, so it needs the known equipment, and is only whole again once the skills are linked.
@@ -39,8 +39,13 @@ encode exercise =
         , ( "scalings", Encode.list Encode.string exercise.scalings )
         , ( "substitutes", Encode.list (\(Substitute _ id) -> Encode.string id) exercise.substitutes )
         , ( "timesAsMuch", Encode.object (List.map (\(Substitute timesAsMuch id) -> ( id, Encode.float timesAsMuch )) exercise.substitutes) )
-        , ( "video", encodeMaybe (Video.id >> Encode.string) exercise.video )
+        , ( "video", encodeVideo exercise.video )
         ]
+
+
+encodeVideo : Maybe Video -> Value
+encodeVideo =
+    encodeMaybe (Video.id >> Encode.string)
 
 
 encodeMaybe : (a -> Value) -> Maybe a -> Value
@@ -59,7 +64,7 @@ decoder equipment =
         (Decode.field "skills" (Decode.list Decode.string))
         (Decode.field "scalings" (Decode.list Decode.string))
         substitutesDecoder
-        |> Decode.map2 (|>) (fieldOr Nothing "video" (Decode.nullable videoDecoder))
+        |> Decode.map2 (|>) videoDecoder
 
 
 substitutesDecoder : Decoder (List Substitute)
@@ -80,8 +85,15 @@ substitutesDecoder =
             )
 
 
-videoDecoder : Decoder Video
+{-| Of an exercise, a block or a workout. Those from before they could have one do not say so.
+-}
+videoDecoder : Decoder (Maybe Video)
 videoDecoder =
+    fieldOr Nothing "video" (Decode.nullable videoIdDecoder)
+
+
+videoIdDecoder : Decoder Video
+videoIdDecoder =
     Decode.string
         |> Decode.andThen
             (Video.fromId

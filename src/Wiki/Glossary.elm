@@ -1,4 +1,4 @@
-module Wiki.Glossary exposing (amrap, athlete, attempt, block, box, briefing, cap, change, chipper, clock, company, composedWorkout, cue, emom, equipment, exercise, favourite, filter, forTime, format, history, intervals, kind, level, library, load, mainBlock, measure, metcon, note, option, ownWorkout, pairing, phase, prescription, rating, repScheme, rest, result, round, roundsWithRest, rx, scaled, scaling, score, set, skill, skillBlock, split, strength, substitute, target, timeline, timer, warmUp, wiki, workout, workoutOfTheDay)
+module Wiki.Glossary exposing (amrap, athlete, attempt, block, box, briefing, cap, change, chipper, clock, company, composedWorkout, cue, emom, equipment, exercise, favourite, filter, forTime, format, history, intervals, kind, level, library, load, mainBlock, measure, metcon, note, option, ownWorkout, pairing, phase, practice, prescription, rangeOfMotion, rating, repScheme, rest, result, round, roundsWithRest, rx, scaled, scaling, score, set, skill, skillBlock, source, split, strength, stretch, substitute, target, timeline, timer, warmUp, wiki, workCapacity, workout, workoutOfTheDay)
 
 import Clock.Timeline exposing (Cue, Phase, Timeline)
 import Exercises.Equipment exposing (Equipment)
@@ -13,6 +13,7 @@ import Workouts.Filter exposing (Filter)
 import Workouts.Prescription exposing (Prescription, Round)
 import Workouts.Score exposing (Measure, Score)
 import Workouts.Set exposing (Load, Set, Target)
+import Workouts.Source exposing (Source)
 import Workouts.Workout exposing (Workout)
 
 
@@ -29,8 +30,8 @@ block : Word Block
 block =
     Word.define
         { title = "Block"
-        , summary = "A stretch of a workout, with its own prescription."
-        , details = [ "Heavy deadlifts and then a short AMRAP are two blocks. Each has a name, and a kind that says what it is for. The same block can be in many workouts." ]
+        , summary = "Some of the training in a workout, with its own prescription."
+        , details = [ "Heavy deadlifts and then a short AMRAP are two blocks. Each has a name, and a kind that says what it is for. The same block can be in many workouts. Its source says where it comes from." ]
         }
 
 
@@ -40,6 +41,15 @@ pairing =
         { title = "Pairing"
         , summary = "Two blocks that go well together."
         , details = [ "Such as practising the hinge, and then heavy deadlifts. The app suggests them when you make a workout, and follows them when it composes one." ]
+        }
+
+
+source : Word Source
+source =
+    Word.define
+        { title = "Source"
+        , summary = "A page on the web that a block or a workout comes from."
+        , details = [ "Open it to read more, such as why a warm-up is put together as it is. It is below the block or the workout, which can also have a video." ]
         }
 
 
@@ -57,7 +67,7 @@ warmUp =
     Word.define
         { title = "Warm-up"
         , summary = "Easy work that raises your heart rate and loosens you up."
-        , details = [ "A workout has at most one, and it comes first." ]
+        , details = [ "A workout has at most one, and it comes first.", "A good one works your whole body: a stretch, a squat, something for your trunk, a push and a pull, each through its full range of motion. It challenges you without tiring you out, so it is also a place for practice.", "A general one fits any workout. A specific one prepares you for what comes next, such as squats, and its pairings say which blocks those are." ]
         }
 
 
@@ -93,7 +103,7 @@ metcon =
     Word.define
         { title = "Metcon"
         , summary = "Work that keeps your heart rate high."
-        , details = [ "Short for metabolic conditioning. Often an AMRAP or for time." ]
+        , details = [ "Short for metabolic conditioning. Often an AMRAP or for time. It builds your work capacity." ]
         }
 
 
@@ -247,6 +257,42 @@ level =
         { title = "Level"
         , summary = "How far you have come with an exercise."
         , details = [ "You judge it yourself, and choose your scalings to match." ]
+        }
+
+
+practice : Word Never
+practice =
+    Word.define
+        { title = "Practice"
+        , summary = "Doing an exercise often, and well below your limit, to get better at it."
+        , details = [ "A few good pull-ups in every warm-up add up, and one day ten of them are easy. Add a repetition when it no longer feels like work. A skill block is practice for the main block after it." ]
+        }
+
+
+stretch : Word Never
+stretch =
+    Word.define
+        { title = "Stretch"
+        , summary = "An exercise that takes your muscles to their full length."
+        , details = [ "The Samson stretch opens your hips and shoulders before you squat. It helps you reach your full range of motion.", "Hold it, or keep moving in and out of it. In a warm-up, keep moving or hold it only briefly, and leave the long holds for after the workout." ]
+        }
+
+
+rangeOfMotion : Word Never
+rangeOfMotion =
+    Word.define
+        { title = "Range of motion"
+        , summary = "How far a joint moves in an exercise."
+        , details = [ "The full range is what makes a repetition count: below parallel in a squat, and from straight arms to your chin over the bar in a pull-up. When you cannot reach it yet, choose a scaling that lets you." ]
+        }
+
+
+workCapacity : Word Never
+workCapacity =
+    Word.define
+        { title = "Work capacity"
+        , summary = "How much work you can do in a given time."
+        , details = [ "It has grown when the same workout takes you less time, or feels easier. Metcons build it, and so does a warm-up that you do often." ]
         }
 
 

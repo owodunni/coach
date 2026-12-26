@@ -48,7 +48,7 @@ suite =
                         { block | id = "annie~double-under~" ++ substitute, name = substitute, kind = Main Metcon }
                 in
                 Own.none
-                    |> Own.saveWorkout { id = "own-1", name = "Mine", blocks = ( changed "single-under", [ changed "jumping-jack" ] ) }
+                    |> Own.saveWorkout { id = "own-1", name = "Mine", blocks = ( changed "single-under", [ changed "jumping-jack" ] ), video = Nothing, sources = [] }
                     |> Own.read library
                     |> Expect.all
                         [ .blocks >> List.map .name >> Expect.equal [ "jumping-jack", "single-under" ]
@@ -101,7 +101,7 @@ suite =
                 { equipment = []
                 , exercises = [ ownExercise ]
                 , blocks = [ { block | name = "Mine" } ]
-                , workouts = [ { id = "mine", name = "My workout", blocks = ( block, [] ) } ]
+                , workouts = [ { id = "mine", name = "My workout", blocks = ( block, [] ), video = Nothing, sources = [] } ]
                 , retired = { equipment = [], exercises = [], blocks = [], workouts = [] }
                 }
                     |> Expect.all

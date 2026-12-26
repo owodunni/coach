@@ -22,6 +22,7 @@ import Workouts.Library
 import Workouts.Prescription exposing (Prescription)
 import Workouts.Score exposing (Measure(..), Score(..))
 import Workouts.Set exposing (Load(..), Set, Target(..))
+import Workouts.Source exposing (Source)
 import Workouts.Workout exposing (Workout)
 
 
@@ -61,6 +62,8 @@ thePlan =
             |> field .id notShown
             |> field .name (called "Name")
             |> field .blocks (oneOrMore (one Glossary.block))
+            |> field .video (optional (called "Video"))
+            |> field .sources (anyNumber (one Glossary.source))
             |> endRecord
         )
         |> Article.withPicture (Zoom Examples.introduction.zoomedIn)
@@ -72,11 +75,19 @@ thePlan =
             |> field .company (one Glossary.company)
             |> field .prescription (one Glossary.prescription)
             |> field .pairings (anyNumber (one Glossary.pairing))
+            |> field .video (optional (called "Video"))
+            |> field .sources (anyNumber (one Glossary.source))
             |> endRecord
         )
         |> Article.withPicture (Blocks Workouts.Library.heavyFives)
     , Article.about Glossary.pairing
         inWords
+    , Article.about Glossary.source
+        (record Source
+            |> field .title (called "Title")
+            |> field .address (called "Address on the web")
+            |> endRecord
+        )
     , Article.about Glossary.kind
         (oneOf
             (\warmUp skillBlock main value ->
@@ -229,6 +240,10 @@ theExercise =
         (madeWith Substitute |> with (called "How many times as much of it to do") |> with exerciseById)
         |> Article.withPicture (WaysToFit Exercises.toesToBar)
     , Article.idea Glossary.level
+    , Article.idea Glossary.practice
+    , Article.idea Glossary.stretch
+    , Article.idea Glossary.rangeOfMotion
+    , Article.idea Glossary.workCapacity
     ]
 
 

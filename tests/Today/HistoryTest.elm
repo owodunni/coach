@@ -62,7 +62,7 @@ today =
 
 named : String -> Workout
 named id =
-    { id = id, name = id, blocks = Workouts.heavyFives.blocks }
+    { id = id, name = id, blocks = Workouts.heavyFives.blocks, video = Nothing, sources = [] }
 
 
 workout : Fuzzer Workout

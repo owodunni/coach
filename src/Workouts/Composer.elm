@@ -69,9 +69,9 @@ composeAround main number filter blocks =
 
         withWarmUp : List Block
         withWarmUp =
-            case List.filter (Block.arePaired main) warmUps of
+            case List.filter (\warmUp -> Block.arePaired main warmUp && Filter.hasTimeFor filter [ warmUp, main ]) warmUps of
                 [] ->
-                    add warmUps [ main ]
+                    add (List.filter (.pairings >> List.isEmpty) warmUps) [ main ]
 
                 paired ->
                     add paired [ main ]
@@ -111,6 +111,8 @@ fromBlocks blocks =
                 { id = String.join separator ("" :: List.map .id blocks)
                 , name = List.filter Block.isMain blocks |> List.map .name |> String.join " and "
                 , blocks = arranged
+                , video = Nothing
+                , sources = []
                 }
             )
 

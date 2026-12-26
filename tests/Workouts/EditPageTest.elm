@@ -78,7 +78,7 @@ composed =
 
 justWarmUp : Workout
 justWarmUp =
-    { id = "warm-up", name = "Just the warm-up", blocks = ( Tuple.first Library.heavyFives.blocks, [] ) }
+    { id = "warm-up", name = "Just the warm-up", blocks = ( Tuple.first Library.heavyFives.blocks, [] ), video = Nothing, sources = [] }
 
 
 blank : Page.Model

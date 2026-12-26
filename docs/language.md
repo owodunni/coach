@@ -31,6 +31,8 @@ The wiki links a word wherever it is mentioned, so use each word in one meaning 
 | Dose                          | Target, load       | They are two things                  |
 | Scheme                        | Format             | A rep scheme is something else       |
 | Set, for all the exercises    | Round              | A set is one exercise                |
+| Circuit                       | Round              | A round is one pass through the sets |
+| Reference, credit             | Source             | One word is enough                   |
 | Modified                      | Scaled             | The change itself says why           |
 | Performance log               | Result             | Plainer                              |
 | Skill level                   | Level              | A skill is a small exercise          |
@@ -43,6 +45,8 @@ The wiki links a word wherever it is mentioned, so use each word in one meaning 
 
 ## Left out
 
+- **General** and **specific** warm-ups are not kinds of their own. The pairings of a warm-up say what it
+  prepares for, and one without pairings fits any workout.
 - **Cool-down** and **accessory** work are not kinds of blocks. Real boards have
   them, so importing may bring them back.
 - **Session** and **track**, for a gym with several classes or versions of a day.

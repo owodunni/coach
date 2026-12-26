@@ -47,6 +47,8 @@ mistake that nobody can have used yet, with a key that may: `DELETE` the same ad
 - `pairings` has the ids of blocks it goes well with. One side is enough. Pair a skill
   block with the blocks that need its skill, and strength with a metcon that leaves its
   muscles alone. The app composes workouts from these.
+- A warm-up without pairings is a general one, for any workout. Give a specific one its pairings itself, not only
+  the blocks it goes with: the app adds it to those alone.
 
 ## Substitutes
 
@@ -57,11 +59,15 @@ mistake that nobody can have used yet, with a key that may: `DELETE` the same ad
   Add the second exercise first without it, because each must be there before the other names it.
 - Skills cannot go around: an app leaves out exercises that need each other.
 
-## Videos
+## Videos and sources
 
 - Give an exercise a `video` that shows that exercise, and not one like it. Look up its title and channel first:
   `curl -s 'https://www.youtube.com/oembed?format=json&url=https://youtu.be/<id>'`. A 401 means that it cannot play in the app.
 - `PUT` replaces the whole exercise, so send the video it already has along with it.
+  The same goes for the video and the sources of a block and a workout.
+- Give a block or a workout that comes from an article its `sources`, each with the title of the page and its address
+  without tracking (`?_gl=…`). A workout that is only one block shows its own, not those of the block, so put
+  them on both. Write the workout in our own words all the same.
 
 ## Import a board
 

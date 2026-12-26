@@ -3,6 +3,7 @@ module Fuzzers exposing (attempt, block, blocks, exercise, favourites, filter, f
 import Exercises.EquipmentLibrary as Equipment
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Library
+import Exercises.Video as Video exposing (Video)
 import Fuzz exposing (Fuzzer)
 import NonEmpty exposing (NonEmpty)
 import Timer.Format exposing (Format(..))
@@ -12,6 +13,7 @@ import Workouts.Favourites as Favourites exposing (Favourites)
 import Workouts.Filter exposing (Filter, TimeLimit(..))
 import Workouts.Prescription exposing (Prescription, Round)
 import Workouts.Set as Set exposing (Amounts, Load(..), Set, Target(..))
+import Workouts.Source as Source exposing (Source)
 import Workouts.Workout as Workout exposing (Workout)
 
 
@@ -45,8 +47,8 @@ workout =
 -}
 workoutOf : Fuzzer Block -> Fuzzer Workout
 workoutOf someBlock =
-    Fuzz.map3
-        (\warmUp others main ->
+    Fuzz.map5
+        (\warmUp others main video from ->
             { id = "test"
             , name = "Test workout"
             , blocks =
@@ -55,11 +57,15 @@ workoutOf someBlock =
                     |> List.append (warmUp |> Maybe.map (\found -> [ { found | kind = WarmUp } ]) |> Maybe.withDefault [])
                     |> Workout.arrange
                     |> Result.withDefault ( main, [] )
+            , video = video
+            , sources = from
             }
         )
         (Fuzz.maybe someBlock)
         (Fuzz.listOfLengthBetween 0 3 someBlock)
         someBlock
+        someVideo
+        sources
 
 
 blocks : Fuzzer (List Block)
@@ -70,12 +76,27 @@ blocks =
 
 block : Fuzzer Exercise -> Fuzzer Block
 block someExercise =
-    Fuzz.map5 (Block "test")
+    Fuzz.map7 (Block "test")
         (Fuzz.constant "Test block")
         kind
         (Fuzz.oneOfValues [ Solo, WithPartner ])
         (prescription someExercise)
         (Fuzz.listOfLengthBetween 0 3 (Fuzz.intRange 0 8 |> Fuzz.map String.fromInt))
+        someVideo
+        sources
+
+
+someVideo : Fuzzer (Maybe Video)
+someVideo =
+    Fuzz.oneOfValues [ Nothing, Video.fromId "82jNjDS19lg" ]
+
+
+sources : Fuzzer (List Source)
+sources =
+    Fuzz.oneOfValues [ "https://www.crossfit.com/250216", "https://example.com/a?b=c#d" ]
+        |> Fuzz.map (Source.addressFrom >> Maybe.map (Source "A page"))
+        |> Fuzz.listOfLengthBetween 0 2
+        |> Fuzz.map (List.filterMap identity)
 
 
 kind : Fuzzer Kind

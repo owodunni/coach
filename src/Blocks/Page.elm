@@ -1,5 +1,6 @@
 module Blocks.Page exposing (viewBlock, viewList)
 
+import Exercises.Video as Video
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Library.Own as Own
@@ -7,6 +8,7 @@ import Route exposing (Route)
 import Timer.Format as Format
 import UI.RowList as RowList
 import UI.Screen as Screen
+import UI.VideoPlayer as VideoPlayer
 import Wiki.Glossary as Glossary
 import Wiki.LinkedText as LinkedText
 import Wiki.Links exposing (Links)
@@ -16,6 +18,7 @@ import Workouts.Block as Block exposing (Block)
 import Workouts.BlockView as BlockView
 import Workouts.Prescription as Prescription
 import Workouts.Rounds as Rounds
+import Workouts.SourcesView as SourcesView
 import Workouts.Workout as Workout exposing (Workout)
 
 
@@ -48,8 +51,10 @@ viewBlock links { paired, workouts } block =
                 |> LinkedText.view links
             )
         , Screen.card [ BlockView.view links (Rounds.view (Rounds.toRows (.id >> Route.Exercise)) (Prescription.overview block.prescription)) block ]
+        , block.video |> Maybe.map (\video -> VideoPlayer.view { name = block.name, address = Video.playerAddress video }) |> Maybe.withDefault (Html.text "")
         , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.pairing) "Goes well with") (viewRows Block.describeWithNeeds) paired
         , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.workout) "Workouts with this block") viewWorkouts workouts
+        , SourcesView.view links block.sources
         ]
 
 

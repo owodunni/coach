@@ -106,7 +106,7 @@ annie =
     , name = "Annie"
     , kind = Main Metcon
     , company = Solo
-    , prescription = { format = Amrap { seconds = 600 }, rounds = ( ( Set.reps 50 Exercises.doubleUnder, [ Set.reps 50 Exercises.sitUp ] ), [] ) }
+    , prescription = { format = Amrap { seconds = 600 }, rounds = ( [ Set.reps 50 Exercises.doubleUnder, Set.reps 50 Exercises.sitUp ], [] ) }
     , pairings = []
     , video = Nothing
     , sources = []
@@ -115,12 +115,12 @@ annie =
 
 practiceFor : Exercise -> List String -> Block
 practiceFor exercise pairings =
-    { annie | id = exercise.id, name = exercise.name, kind = SkillBlock, prescription = { format = Amrap { seconds = 60 }, rounds = ( ( Set.reps 10 exercise, [] ), [] ) }, pairings = pairings }
+    { annie | id = exercise.id, name = exercise.name, kind = SkillBlock, prescription = { format = Amrap { seconds = 60 }, rounds = ( [ Set.reps 10 exercise ], [] ) }, pairings = pairings }
 
 
 warmUp : String -> Int -> List String -> Block
 warmUp name minutes pairings =
-    { annie | id = name, name = name, kind = WarmUp, prescription = { format = Amrap { seconds = minutes * 60 }, rounds = ( ( Set.reps 10 Exercises.airSquat, [] ), [] ) }, pairings = pairings }
+    { annie | id = name, name = name, kind = WarmUp, prescription = { format = Amrap { seconds = minutes * 60 }, rounds = ( [ Set.reps 10 Exercises.airSquat ], [] ) }, pairings = pairings }
 
 
 composedFrom : List Block -> List String -> Int -> List (List String)

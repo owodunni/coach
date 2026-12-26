@@ -52,7 +52,7 @@ blank exercise =
     , name = ""
     , kind = Main Metcon
     , company = Solo
-    , prescription = { format = Amrap { seconds = 10 * 60 }, rounds = ( ( Set.reps 10 exercise, [] ), [] ) }
+    , prescription = { format = Amrap { seconds = 10 * 60 }, rounds = ( [ Set.reps 10 exercise ], [] ) }
     , pairings = []
     , video = Nothing
     , sources = []

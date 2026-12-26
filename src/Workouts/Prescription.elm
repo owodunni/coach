@@ -1,4 +1,4 @@
-module Workouts.Prescription exposing (Overview(..), Prescription, Round, Row, allSets, amountWithLoad, describeRow, mapSets, overview, overviewWith, roundRows, rowDetail, secondsOfSetsInTurn, startsOver, takesSetsInTurn)
+module Workouts.Prescription exposing (Overview(..), Prescription, Round, Row, allSets, amountWithLoad, describeRow, mapSets, overview, overviewWith, roundRows, rowDetail, startsOver, withoutStrayRest)
 
 import Exercises.Exercise exposing (Exercise)
 import NonEmpty exposing (NonEmpty)
@@ -12,8 +12,10 @@ type alias Prescription =
     }
 
 
+{-| Without sets, it is a rest round.
+-}
 type alias Round =
-    NonEmpty Set
+    List Set
 
 
 type alias Row =
@@ -27,17 +29,29 @@ type alias Row =
 
 roundRows : Int -> Prescription -> List Row
 roundRows number { rounds } =
-    NonEmpty.getCycling (number - 1) rounds |> NonEmpty.toList |> List.map (\set -> row identity set [ set ])
+    NonEmpty.getCycling (number - 1) rounds |> List.map (\set -> row identity set [ set ])
 
 
 allSets : Prescription -> List Set
 allSets { rounds } =
-    NonEmpty.toList rounds |> List.concatMap NonEmpty.toList
+    NonEmpty.toList rounds |> List.concat
 
 
 mapSets : (Set -> Set) -> Prescription -> Prescription
 mapSets change prescription =
-    { prescription | rounds = NonEmpty.map (NonEmpty.map change) prescription.rounds }
+    { prescription | rounds = NonEmpty.map (List.map change) prescription.rounds }
+
+
+{-| Only an EMOM ends a rest round by itself. Nothing when no round has a set.
+-}
+withoutStrayRest : Prescription -> Maybe Prescription
+withoutStrayRest prescription =
+    case ( prescription.format, NonEmpty.toList prescription.rounds |> List.filter ((/=) []) |> NonEmpty.fromList ) of
+        ( Emom _, Just _ ) ->
+            Just prescription
+
+        ( _, withSets ) ->
+            Maybe.map (\rounds -> { prescription | rounds = rounds }) withSets
 
 
 {-| Rounds that differ only in their repetitions, a rep scheme, are written as one: 21-15-9.
@@ -58,7 +72,7 @@ overviewWith : (Set -> Set) -> Prescription -> Overview
 overviewWith change { rounds } =
     let
         ( first, others ) =
-            NonEmpty.map NonEmpty.toList rounds
+            rounds
     in
     if List.all (sameButForReps first) others then
         first
@@ -73,31 +87,6 @@ sameButForReps : List Set -> List Set -> Bool
 sameButForReps one other =
     (List.length one == List.length other)
         && List.all identity (List.map2 Set.differOnlyInReps one other)
-
-
-secondsOfSetsInTurn : Int -> Prescription -> Maybe (List Int)
-secondsOfSetsInTurn number { format, rounds } =
-    case ( format, NonEmpty.getCycling (number - 1) rounds ) of
-        ( Intervals { workSeconds }, ( first, second :: others ) ) ->
-            let
-                seconds : List Int
-                seconds =
-                    List.filterMap Set.seconds (first :: second :: others)
-            in
-            if List.length seconds == 2 + List.length others && List.sum seconds == workSeconds then
-                Just seconds
-
-            else
-                Nothing
-
-        _ ->
-            Nothing
-
-
-takesSetsInTurn : Prescription -> Bool
-takesSetsInTurn prescription =
-    List.range 1 (NonEmpty.length prescription.rounds)
-        |> List.all (\number -> secondsOfSetsInTurn number prescription /= Nothing)
 
 
 startsOver : Prescription -> Bool

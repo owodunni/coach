@@ -130,7 +130,7 @@ thePlan =
         )
         |> Article.withPicture (Rounds Examples.takingTurns)
     , Article.about Glossary.round
-        (oneOrMore (one Glossary.set))
+        (anyNumber (one Glossary.set))
         |> Article.withPicture (Rounds Examples.takingTurns)
     , Article.about Glossary.set
         (record Set

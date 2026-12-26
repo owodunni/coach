@@ -1,7 +1,8 @@
 module Clock.Timeline exposing (Cue(..), Phase(..), Segment, Timeline, cues, durationMillis, endRound, finish, fromFormat, fromPrescription, getReadyMillis, latestCueBetween, segmentAt, segments)
 
+import NonEmpty
 import Timer.Format exposing (Format(..))
-import Workouts.Prescription as Prescription exposing (Prescription)
+import Workouts.Prescription exposing (Prescription)
 
 
 type Timeline
@@ -11,7 +12,6 @@ type Timeline
 type alias Segment =
     { phase : Phase
     , round : Int
-    , set : Maybe Int
     , startMillis : Int
     , endMillis : Int
     }
@@ -49,26 +49,17 @@ fromFormat format =
 
 
 fromPrescription : Prescription -> Timeline
-fromPrescription prescription =
-    let
-        split : Segment -> List Segment
-        split segment =
-            case ( segment.phase, Prescription.secondsOfSetsInTurn segment.round prescription ) of
-                ( Work, Just seconds ) ->
-                    List.indexedMap
-                        (\index _ ->
-                            { segment
-                                | set = Just (index + 1)
-                                , startMillis = segment.startMillis + 1000 * List.sum (List.take index seconds)
-                                , endMillis = segment.startMillis + 1000 * List.sum (List.take (index + 1) seconds)
-                            }
-                        )
-                        seconds
+fromPrescription { format, rounds } =
+    segments (fromFormat format)
+        |> List.map
+            (\segment ->
+                if segment.phase == Work && List.isEmpty (NonEmpty.getCycling (segment.round - 1) rounds) then
+                    { segment | phase = Rest }
 
-                _ ->
-                    [ segment ]
-    in
-    ConsecutiveSegments (List.concatMap split (segments (fromFormat prescription.format)))
+                else
+                    segment
+            )
+        |> ConsecutiveSegments
 
 
 work : Format -> List ( Phase, Int, Int )
@@ -99,7 +90,7 @@ append ( phase, round, seconds ) before =
         startMillis =
             before |> List.head |> Maybe.map .endMillis |> Maybe.withDefault 0
     in
-    { phase = phase, round = round, set = Nothing, startMillis = startMillis, endMillis = startMillis + seconds * 1000 } :: before
+    { phase = phase, round = round, startMillis = startMillis, endMillis = startMillis + seconds * 1000 } :: before
 
 
 endRound : { atMillis : Int, restSeconds : Int } -> Timeline -> Timeline

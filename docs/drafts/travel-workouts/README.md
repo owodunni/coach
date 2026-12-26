@@ -15,5 +15,6 @@ What the article does not say, and we chose:
   Kilometres and rope
 - hip hinges for its good mornings without a load, as ours need a barbell
 
-Park bench scores repetitions in the article. With us, intervals are only completed.
-The clock tells you when to go from the step-ups to the jumping squats, as each has a time.
+Park bench is an EMOM of 11 rounds: step-ups, jumping squats, a rest round, and start over. The
+article does that four times, and we leave out the rest at the end. It scores repetitions there; with us, an EMOM
+is only completed. The server has to know rest rounds before it takes this block.

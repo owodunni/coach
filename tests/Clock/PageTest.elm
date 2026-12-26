@@ -237,18 +237,18 @@ suite =
                             |> pausedShows [ "Paused · Work", "15 Thrusters · Round 2 of 3", "0:20" ]
                     ]
                     ()
-        , Test.test "shows one set at a time when each has its own time, and what comes after it" <|
+        , Test.test "an EMOM can have rest rounds, and says what the next round is" <|
             \() ->
                 let
                     at : Int -> Model
                     at second =
-                        Page.runBlocks someWorkout ( squatsAndPushUps, [] ) |> press (tickAt 0) |> press (tickAt second)
+                        Page.runBlocks someWorkout ( squatsPushUpsAndRest, [] ) |> press (tickAt 0) |> press (tickAt second)
                 in
                 Expect.all
-                    [ \() -> at 5 |> shows [ "Get ready", "Air squats", "Push-ups" ]
-                    , \() -> at 30 |> shows [ "Work", "0:40", "Round 1 of 2 · Set 1 of 2", "Air squats", "Then 30s Push-ups" ]
-                    , \() -> at 80 |> shows [ "Work", "0:20", "Round 1 of 2 · Set 2 of 2", "Push-ups", "Then rest" ]
-                    , \() -> at 200 |> Page.view (Links.fromNames []) |> Query.fromHtml |> Query.hasNot [ Selector.containing [ Selector.text "Then" ] ]
+                    [ \() -> at 30 |> shows [ "Work", "0:40", "Round 1 of 6", "Air squats", "Next: Max Push-ups" ]
+                    , \() -> at 80 |> shows [ "Work", "0:50", "Round 2 of 6", "Push-ups", "Next: rest" ]
+                    , \() -> at 140 |> shows [ "Rest", "0:50", "Round 4 of 6 is next", "Air squats" ]
+                    , \() -> at 320 |> Page.view (Links.fromNames []) |> Query.fromHtml |> Query.hasNot [ Selector.containing [ Selector.text "ext" ] ]
                     ]
                     ()
         , Test.test "the phone keeps what it shows until the first tick" <|
@@ -320,19 +320,19 @@ twentyOneFifteenNine =
     { block =
         Block.unnamed (Main Metcon)
             { format = fran
-            , rounds = ( ( Set.reps 21 Exercises.thruster, [] ), [ ( Set.reps 15 Exercises.thruster, [] ), ( Set.reps 9 Exercises.thruster, [] ) ] )
+            , rounds = ( [ Set.reps 21 Exercises.thruster ], [ [ Set.reps 15 Exercises.thruster ], [ Set.reps 9 Exercises.thruster ] ] )
             }
     , picks = []
     , changes = []
     }
 
 
-squatsAndPushUps : Attempt
-squatsAndPushUps =
+squatsPushUpsAndRest : Attempt
+squatsPushUpsAndRest =
     { block =
         Block.unnamed (Main Metcon)
-            { format = Intervals { rounds = 2, workSeconds = 90, restSeconds = 30 }
-            , rounds = ( ( Set.doing (Seconds 60) Exercises.airSquat, [ Set.doing (Seconds 30) Exercises.pushUp ] ), [] )
+            { format = Emom { rounds = 6, everySeconds = 60 }
+            , rounds = ( [ Set.doing AsManyAsYouCan Exercises.airSquat ], [ [ Set.doing AsManyAsYouCan Exercises.pushUp ], [] ] )
             }
     , picks = []
     , changes = []
@@ -344,7 +344,7 @@ strengthWithRest set =
     { block =
         Block.unnamed (Main Strength)
             { format = RoundsWithRest { rounds = 4, restSeconds = 90, capSeconds = 480 }
-            , rounds = ( ( set, [] ), [] )
+            , rounds = ( [ set ], [] )
             }
     , picks = []
     , changes = []
@@ -356,7 +356,7 @@ heavyDeadlifts =
     { block =
         Block.unnamed (Main Strength)
             { format = Emom { rounds = 5, everySeconds = 120 }
-            , rounds = ( ( Set.reps 5 Exercises.deadlift |> Set.lifting Heavy, [] ), [] )
+            , rounds = ( [ Set.reps 5 Exercises.deadlift |> Set.lifting Heavy ], [] )
             }
     , picks = []
     , changes = [ ( Exercises.deadlift, Scale "lighter" ) ]

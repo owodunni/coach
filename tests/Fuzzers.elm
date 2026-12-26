@@ -13,7 +13,7 @@ import Workouts.Attempt exposing (Attempt, Change(..))
 import Workouts.Block as Block exposing (Block, Company(..), Kind(..), MainKind(..))
 import Workouts.Favourites as Favourites exposing (Favourites)
 import Workouts.Filter exposing (Filter, TimeLimit(..))
-import Workouts.Prescription exposing (Prescription, Round)
+import Workouts.Prescription as Prescription exposing (Prescription, Round)
 import Workouts.Set as Set exposing (Amounts, Load(..), Set, Target(..))
 import Workouts.Workout as Workout exposing (Workout)
 
@@ -119,12 +119,16 @@ attempt =
 
 prescription : Fuzzer Exercise -> Fuzzer Prescription
 prescription someExercise =
-    Fuzz.map2 Prescription format (nonEmpty (round someExercise))
+    Fuzz.map3 (\someFormat ( first, others ) rests -> Prescription someFormat ( first, others ++ rests ))
+        format
+        (nonEmpty (round someExercise))
+        (Fuzz.oneOfValues [ [], [ [] ] ])
+        |> Fuzz.filterMap Prescription.withoutStrayRest
 
 
 round : Fuzzer Exercise -> Fuzzer Round
 round someExercise =
-    nonEmpty (set someExercise)
+    Fuzz.listOfLengthBetween 1 3 (set someExercise)
 
 
 set : Fuzzer Exercise -> Fuzzer Set

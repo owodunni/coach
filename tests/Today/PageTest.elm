@@ -77,7 +77,7 @@ metcon name prescription =
 
 airSquats : Block
 airSquats =
-    metcon "Air squats" { format = Amrap { seconds = 60 }, rounds = ( ( Set.reps 10 Exercises.airSquat, [] ), [] ) }
+    metcon "Air squats" { format = Amrap { seconds = 60 }, rounds = ( [ Set.reps 10 Exercises.airSquat ], [] ) }
 
 
 view : Maybe Filter -> List Workout -> Page.Model -> Query.Single Page.Msg

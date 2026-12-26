@@ -1,14 +1,11 @@
 module Clock.TimelineTest exposing (suite)
 
 import Clock.Timeline as Timeline exposing (Cue(..), Phase(..), Timeline)
-import Exercises.Library as Exercises
 import Expect
 import Fuzz
 import Fuzzers
-import NonEmpty exposing (NonEmpty)
 import Test exposing (Test)
 import Timer.Format as Format exposing (Format(..))
-import Workouts.Set as Set exposing (Target(..))
 
 
 suite : Test
@@ -83,22 +80,6 @@ suite =
                             , countdown 3 60 ++ [ ( 60, Finished ) ]
                             ]
                         )
-        , Test.test "goes from set to set only when their times fill the work" <|
-            \() ->
-                let
-                    setsInTurn : NonEmpty Target -> List (Maybe Int)
-                    setsInTurn targets =
-                        { format = Intervals { rounds = 1, workSeconds = 90, restSeconds = 30 }
-                        , rounds = ( NonEmpty.map (\target -> Set.doing target Exercises.airSquat) targets, [] )
-                        }
-                            |> Timeline.fromPrescription
-                            |> Timeline.segments
-                            |> List.filter (\{ phase } -> phase == Work)
-                            |> List.map .set
-                in
-                [ ( Seconds 60, [ Seconds 30 ] ), ( Seconds 60, [ Seconds 20 ] ), ( Seconds 90, [ AsManyAsYouCan ] ), ( Seconds 90, [] ) ]
-                    |> List.map setsInTurn
-                    |> Expect.equal [ [ Just 1, Just 2 ], [ Nothing ], [ Nothing ], [ Nothing ] ]
         , Test.test "an EMOM starts its rounds at a fixed time, and cannot know when the rest begins" <|
             \() ->
                 [ 10, 129, 130, 249 ]

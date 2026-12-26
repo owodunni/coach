@@ -13,8 +13,12 @@ view : (Row -> List (AmountLink msg)) -> Overview -> Html msg
 view rowLinks overview =
     let
         viewRows : List Row -> Html msg
-        viewRows =
-            List.concatMap rowLinks >> RowList.amountLinks
+        viewRows rows =
+            if List.isEmpty rows then
+                Html.text "Rest"
+
+            else
+                List.concatMap rowLinks rows |> RowList.amountLinks
     in
     case overview of
         EveryRound rows ->

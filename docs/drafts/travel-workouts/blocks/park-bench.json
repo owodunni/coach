@@ -4,32 +4,32 @@
   "company": "solo",
   "prescription": {
     "format": {
-      "type": "intervals",
-      "rounds": 4,
-      "workSeconds": 120,
-      "restSeconds": 60
+      "type": "emom",
+      "rounds": 11,
+      "everySeconds": 60
     },
     "rounds": [
       [
         {
           "target": {
-            "type": "seconds",
-            "count": 60
+            "type": "asManyAsYouCan"
           },
           "load": null,
           "exercise": "step-up",
-          "note": "as many as you can"
-        },
+          "note": null
+        }
+      ],
+      [
         {
           "target": {
-            "type": "seconds",
-            "count": 60
+            "type": "asManyAsYouCan"
           },
           "load": null,
           "exercise": "jumping-squat",
-          "note": "as many as you can"
+          "note": null
         }
-      ]
+      ],
+      []
     ]
   },
   "pairings": ["slow-pull-ups", "slow-push-ups"],

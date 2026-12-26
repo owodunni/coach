@@ -80,7 +80,7 @@ runOrRope =
     , blocks =
         ( Block.unnamed (Main Metcon)
             { format = Amrap { seconds = 600 }
-            , rounds = ( ( Set.reps 50 Exercises.run |> Set.withOption Exercises.doubleUnder, [] ), [] )
+            , rounds = ( [ Set.reps 50 Exercises.run |> Set.withOption Exercises.doubleUnder ], [] )
             }
         , []
         )

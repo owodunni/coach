@@ -110,8 +110,8 @@ There is no screen for it yet.
 
 ## Look back
 
-- **Save your repetitions in intervals.** When you do as many as you can in each, the score is now only
-  that you completed it.
+- **Save your repetitions in an EMOM.** When you do as many as you can in each round, the score is
+  now only that you completed it.
 - **Show your changes in the result.** It now says "Scaled", but not what you
   changed. `Wiki.Drawing` already draws it.
 - **Do not ask for a load that is gone.** After a substitute, the clock still asks for

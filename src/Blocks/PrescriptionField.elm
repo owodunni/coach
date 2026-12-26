@@ -13,7 +13,6 @@ import Timer.FormatField as FormatField
 import UI.Button as Button
 import UI.Select as Select
 import UI.TextField as TextField
-import Wiki.LinkedText as LinkedText
 import Wiki.Links exposing (Links)
 import Workouts.Prescription as Prescription exposing (Prescription, Round)
 import Workouts.Set as Set exposing (Amounts, Load(..), Set, Target(..))
@@ -24,11 +23,17 @@ view links exercises onChange prescription =
     let
         change : Prescription -> msg
         change changed =
-            onChange { changed | format = Format.withAtLeast (NonEmpty.length changed.rounds) changed.format }
+            Prescription.withoutStrayRest changed
+                |> Maybe.withDefault prescription
+                |> (\{ format, rounds } -> onChange { format = Format.withAtLeast (NonEmpty.length rounds) format, rounds = rounds })
 
         changeFormat : Format -> msg
         changeFormat format =
             change { prescription | format = format }
+
+        addRound : Round -> msg
+        addRound round =
+            change { prescription | rounds = NonEmpty.add round prescription.rounds }
 
         isOnlyRound : Bool
         isOnlyRound =
@@ -47,58 +52,47 @@ view links exercises onChange prescription =
                                     else
                                         "Round " ++ String.fromInt (index + 1)
                                 , onChange = \changed -> change { prescription | rounds = NonEmpty.updateAt index changed prescription.rounds }
-                                , onRemove = NonEmpty.removeAt index prescription.rounds |> Maybe.map (\rounds -> change { prescription | rounds = rounds })
+                                , onRemove = NonEmpty.removeAt index prescription.rounds |> Maybe.andThen (\rounds -> Prescription.withoutStrayRest { prescription | rounds = rounds }) |> Maybe.map change
                                 }
                                 round
                         )
                )
-            ++ [ viewSetsInTurn links prescription
-               , if NonEmpty.length prescription.rounds >= Format.highestRoundCount then
-                    Html.text ""
+            ++ (if NonEmpty.length prescription.rounds >= Format.highestRoundCount then
+                    []
 
-                 else
-                    viewAdd
-                        { label = "Add a different round"
-                        , onPress = change { prescription | rounds = NonEmpty.add (NonEmpty.getCycling (NonEmpty.length prescription.rounds - 1) prescription.rounds) prescription.rounds }
-                        }
-               ]
+                else
+                    viewAdd { label = "Add a different round", onPress = addRound (NonEmpty.toList prescription.rounds |> List.filter ((/=) []) |> List.reverse |> List.head |> Maybe.withDefault []) }
+                        :: (case prescription.format of
+                                Emom _ ->
+                                    [ viewAdd { label = "Add a rest round", onPress = addRound [] } ]
+
+                                _ ->
+                                    []
+                           )
+               )
         )
-
-
-viewSetsInTurn : Links Route -> Prescription -> Html msg
-viewSetsInTurn links prescription =
-    case ( prescription.format, NonEmpty.toList prescription.rounds |> List.any (\round -> NonEmpty.length round > 1) ) of
-        ( Intervals { workSeconds }, True ) ->
-            Html.p [ Attr.class "text-ink-soft" ]
-                (LinkedText.view links
-                    (if Prescription.takesSetsInTurn prescription then
-                        "The clock tells you when to go to the next set."
-
-                     else
-                        "Want the clock to tell you when to go to the next set? Give every set a time as its target, together " ++ Format.clockTime workSeconds ++ "."
-                    )
-                )
-
-        _ ->
-            Html.text ""
 
 
 viewRound : List Exercise -> { title : String, onChange : Round -> msg, onRemove : Maybe msg } -> Round -> Html msg
 viewRound exercises { title, onChange, onRemove } round =
     viewGroup (Attr.class "separated material-card rounded-card px-4")
         { title = title, onRemove = onRemove }
-        ((NonEmpty.toList round
-            |> List.indexedMap
-                (\index set ->
-                    viewSet exercises
-                        { title = "Set " ++ String.fromInt (index + 1)
-                        , onChange = \changed -> onChange (NonEmpty.updateAt index changed round)
-                        , onRemove = NonEmpty.removeAt index round |> Maybe.map onChange
-                        }
-                        set
-                )
-         )
-            ++ [ Html.div [ Attr.class "py-1" ] [ viewAdd { label = "Add a set", onPress = onChange (NonEmpty.add (NonEmpty.getCycling (NonEmpty.length round - 1) round) round) } ] ]
+        (case NonEmpty.fromList round of
+            Nothing ->
+                [ Html.p [ Attr.class "py-3" ] [ Html.text "Rest" ] ]
+
+            Just sets ->
+                List.indexedMap
+                    (\index set ->
+                        viewSet exercises
+                            { title = "Set " ++ String.fromInt (index + 1)
+                            , onChange = \changed -> onChange (NonEmpty.updateAt index changed sets |> NonEmpty.toList)
+                            , onRemove = NonEmpty.removeAt index sets |> Maybe.map (NonEmpty.toList >> onChange)
+                            }
+                            set
+                    )
+                    round
+                    ++ [ Html.div [ Attr.class "py-1" ] [ viewAdd { label = "Add a set", onPress = onChange (round ++ [ NonEmpty.last sets ]) } ] ]
         )
 
 

@@ -70,7 +70,7 @@ strength =
         , kind = Main Strength
         , prescription =
             { format = Emom { rounds = 5, everySeconds = 120 }
-            , rounds = ( ( Set.reps 5 Exercises.deadlift, [] ), [] )
+            , rounds = ( [ Set.reps 5 Exercises.deadlift ], [] )
             }
     }
 
@@ -82,7 +82,7 @@ metcon =
         , kind = Main Metcon
         , prescription =
             { format = Amrap { seconds = 600 }
-            , rounds = ( ( Set.reps 50 Exercises.doubleUnder, [] ), [] )
+            , rounds = ( [ Set.reps 50 Exercises.doubleUnder ], [] )
             }
     }
 
@@ -95,7 +95,7 @@ skill =
     , company = Solo
     , prescription =
         { format = Amrap { seconds = 60 }
-        , rounds = ( ( Set.reps 50 Exercises.singleUnder, [] ), [] )
+        , rounds = ( [ Set.reps 50 Exercises.singleUnder ], [] )
         }
     , pairings = []
     , video = Nothing

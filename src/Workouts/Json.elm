@@ -12,7 +12,7 @@ import Json.Encode as Encode exposing (Value)
 import NonEmpty exposing (NonEmpty)
 import Timer.Format as Format exposing (Format(..))
 import Workouts.Block as Block exposing (Block, Company(..), Kind(..), MainKind(..))
-import Workouts.Prescription exposing (Prescription)
+import Workouts.Prescription as Prescription exposing (Prescription)
 import Workouts.Set as Set exposing (Amounts, Load(..), Set, Target(..))
 import Workouts.Workout as Workout exposing (Workout)
 
@@ -72,7 +72,7 @@ encodePrescription : Prescription -> Value
 encodePrescription { format, rounds } =
     Encode.object
         [ ( "format", encodeFormat format )
-        , ( "rounds", encodeNonEmpty (encodeNonEmpty encodeSet) rounds )
+        , ( "rounds", encodeNonEmpty (Encode.list encodeSet) rounds )
         ]
 
 
@@ -217,7 +217,15 @@ prescriptionDecoder : List Exercise -> Decoder Prescription
 prescriptionDecoder exercises =
     Decode.map2 Prescription
         (Decode.field "format" formatDecoder)
-        (Decode.field "rounds" (nonEmptyDecoder (nonEmptyDecoder (setDecoder exercises))))
+        (Decode.field "rounds" (nonEmptyDecoder (Decode.list (setDecoder exercises))))
+        |> Decode.andThen
+            (\prescription ->
+                if Prescription.withoutStrayRest prescription == Just prescription then
+                    Decode.succeed prescription
+
+                else
+                    Decode.fail "Expecting sets in every round. Only an EMOM can have rest rounds, beside those with sets."
+            )
 
 
 formatDecoder : Decoder Format

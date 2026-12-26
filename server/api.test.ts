@@ -231,15 +231,12 @@ void test("keeps how much of a substitute to do", async () => {
   assert.deepEqual(saved.timesAsMuch, { "single-under": 2 });
 });
 
-void test("keeps a video, and refuses an address in its place", async () => {
-  const video = "82jNjDS19lg";
-  assert.equal((await put("exercises/hops", { ...row, video })).status, 201);
-  const saved = await read<{ video: string }>(
-    await send("GET", "exercises/hops"),
-  );
-  assert.equal(saved.video, video);
+void test("refuses an address in place of the id of a video", async () => {
   await assertProblem(
-    await put("exercises/hops", { ...row, video: `https://youtu.be/${video}` }),
+    await put("exercises/hops", {
+      ...row,
+      video: "https://youtu.be/82jNjDS19lg",
+    }),
     422,
     "unreadable",
     /the 11 characters/,

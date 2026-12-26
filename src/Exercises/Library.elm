@@ -234,7 +234,7 @@ toesToBar =
     , steps =
         [ "Hang with active shoulders."
         , "Pull your toes up until both touch the bar."
-        , "Lower your legs with control, without swinging."
+        , "Lower your legs with control, back into the swing if you are kipping."
         ]
     , skills = [ Skill hangingKneeRaise ]
     , scalings = [ "only knees to chest" ]

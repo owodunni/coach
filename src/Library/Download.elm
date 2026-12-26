@@ -104,14 +104,14 @@ isRetiredIn items { id } =
 
 
 unlinkedProblem : List Exercise -> Unlinked -> Maybe Problem
-unlinkedProblem linked { id } =
-    if List.any (\exercise -> exercise.id == id) linked then
+unlinkedProblem linked { exercise } =
+    if List.any (.id >> (==) exercise.id) linked then
         Nothing
 
     else
         Just
             { collection = "exercises"
-            , id = id
+            , id = exercise.id
             , detail = "One of its skills is missing, or needs this exercise itself."
             }
 

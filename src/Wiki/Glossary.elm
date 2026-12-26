@@ -76,7 +76,7 @@ skillBlock =
     Word.define
         { title = "Skill block"
         , summary = "Practice for an exercise in the main block that follows."
-        , details = [ "For example, single-unders before a metcon with double-unders. Several can lead up to the same exercise, from easier to harder: pick the one that fits your level." ]
+        , details = [ "For example, single-unders before a metcon with double-unders. Several skill blocks can lead up to the same exercise, some easier and some harder: pick the one that fits your level." ]
         }
 
 
@@ -202,7 +202,7 @@ exercise =
     Word.define
         { title = "Exercise"
         , summary = "Something you can learn to do, such as a thruster."
-        , details = [ "Its page shows how to do it, with a video if there is one, the skills that prepare for it, its scalings and substitutes, the workouts with it and its sources." ]
+        , details = [ "Its page shows how to do it, with a video if there is one, the skills that prepare for it, its scalings, substitutes and sources, and the workouts with it." ]
         }
 
 
@@ -265,7 +265,7 @@ strict =
     Word.define
         { title = "Strict"
         , summary = "With strength alone, without a swing or a push from your legs."
-        , details = [ "A prescription that says strict means it: with kipping, it is scaled. Get strong this way first, because a swing puts much more than your own weight on your shoulders." ]
+        , details = [ "A prescription that says strict means it: with kipping, you have not done it Rx. Get strong this way first, because a swing puts much more than your own weight on your shoulders." ]
         }
 
 
@@ -301,7 +301,7 @@ practice =
     Word.define
         { title = "Practice"
         , summary = "Doing an exercise well below your limit, to get better at it."
-        , details = [ "Do it often: a few good pull-ups in every warm-up add up, and one day ten are easy. Add a repetition when it no longer feels like work. A skill block is practice for the main block after it." ]
+        , details = [ "Do it often: a few good pull-ups in every warm-up add up, and one day ten are easy. Add a repetition when it no longer feels like work. A skill block is practice for the main block after it. When it asks for as many as you can, stop before they get sloppy." ]
         }
 
 

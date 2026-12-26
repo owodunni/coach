@@ -14,16 +14,8 @@ import Json.Encode as Encode exposing (Value)
 
 
 type alias Unlinked =
-    { id : String
-    , name : String
-    , equipment : List Equipment
-    , summary : String
-    , steps : List String
+    { exercise : Exercise
     , skills : List String
-    , scalings : List String
-    , substitutes : List Substitute
-    , video : Maybe Video
-    , sources : List Source
     }
 
 
@@ -58,13 +50,20 @@ encodeMaybe encodeItem =
 
 decoder : List Equipment -> Decoder Unlinked
 decoder equipment =
-    Decode.map8 Unlinked
+    Decode.map2 Unlinked
+        (withoutSkillsDecoder equipment)
+        (Decode.field "skills" (Decode.list Decode.string))
+
+
+withoutSkillsDecoder : List Equipment -> Decoder Exercise
+withoutSkillsDecoder equipment =
+    Decode.map8 Exercise
         (Decode.field "id" Decode.string)
         (Decode.field "name" nameDecoder)
         (Decode.field "equipment" (Decode.list (oneOf "equipment" .id equipment)))
         (Decode.field "summary" Decode.string)
         (Decode.field "steps" (Decode.list Decode.string))
-        (Decode.field "skills" (Decode.list Decode.string))
+        (Decode.succeed [])
         (Decode.field "scalings" (Decode.list Decode.string))
         substitutesDecoder
         |> Decode.map2 (|>) videoDecoder
@@ -91,15 +90,13 @@ substitutesDecoder =
 
 encodeSources : List Source -> Value
 encodeSources =
-    Encode.list encodeSource
-
-
-encodeSource : Source -> Value
-encodeSource { title, address } =
-    Encode.object
-        [ ( "title", Encode.string title )
-        , ( "address", Encode.string (Source.href address) )
-        ]
+    Encode.list
+        (\{ title, address } ->
+            Encode.object
+                [ ( "title", Encode.string title )
+                , ( "address", Encode.string (Source.href address) )
+                ]
+        )
 
 
 sourcesDecoder : Decoder (List Source)
@@ -118,10 +115,7 @@ addressDecoder : Decoder Source.Address
 addressDecoder =
     Decode.string
         |> Decode.andThen
-            (Source.addressFrom
-                >> Maybe.map Decode.succeed
-                >> Maybe.withDefault (Decode.fail "Expecting the address of a page, from “https://” on.")
-            )
+            (Source.addressFrom >> orFail "Expecting the address of a page, from “https://” on.")
 
 
 videoDecoder : Decoder (Maybe Video)
@@ -133,10 +127,12 @@ videoIdDecoder : Decoder Video
 videoIdDecoder =
     Decode.string
         |> Decode.andThen
-            (Video.fromId
-                >> Maybe.map Decode.succeed
-                >> Maybe.withDefault (Decode.fail "Expecting the id of a video on YouTube: the 11 characters after “v=” in its address.")
-            )
+            (Video.fromId >> orFail "Expecting the id of a video on YouTube: the 11 characters after “v=” in its address.")
+
+
+orFail : String -> Maybe a -> Decoder a
+orFail problem =
+    Maybe.map Decode.succeed >> Maybe.withDefault (Decode.fail problem)
 
 
 timesAsMuchDecoder : Decoder Float
@@ -196,29 +192,14 @@ linkMore known waiting linked =
     else
         linkMore
             (Dict.union (Dict.fromList ready) known)
-            (List.filter (\{ id } -> List.all (Tuple.first >> (/=) id) ready) waiting)
+            (List.filter (\{ exercise } -> List.all (Tuple.first >> (/=) exercise.id) ready) waiting)
             (linked ++ ready)
 
 
 linkOne : Dict String Exercise -> Unlinked -> Maybe ( String, Exercise )
-linkOne known { id, name, equipment, summary, steps, skills, scalings, substitutes, video, sources } =
+linkOne known { exercise, skills } =
     findAll known skills
-        |> Maybe.map
-            (\foundSkills ->
-                ( id
-                , { id = id
-                  , name = name
-                  , equipment = equipment
-                  , summary = summary
-                  , steps = steps
-                  , skills = List.map Skill foundSkills
-                  , scalings = scalings
-                  , substitutes = substitutes
-                  , video = video
-                  , sources = sources
-                  }
-                )
-            )
+        |> Maybe.map (\found -> ( exercise.id, { exercise | skills = List.map Skill found } ))
 
 
 findAll : Dict String Exercise -> List String -> Maybe (List Exercise)
@@ -272,6 +253,5 @@ oneOf what toId items =
                 items
                     |> List.filter (\item -> toId item == id)
                     |> List.head
-                    |> Maybe.map Decode.succeed
-                    |> Maybe.withDefault (Decode.fail ("There is no " ++ what ++ " “" ++ id ++ "”."))
+                    |> orFail ("There is no " ++ what ++ " “" ++ id ++ "”.")
             )

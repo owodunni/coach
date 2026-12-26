@@ -16,3 +16,4 @@ What the article does not say, and we chose:
 - hip hinges for its good mornings without a load, as ours need a barbell
 
 Park bench scores repetitions in the article. With us, intervals are only completed.
+The clock tells you when to go from the step-ups to the jumping squats, as each has a time.

@@ -1,15 +1,20 @@
-module Clock.Timeline exposing (Cue(..), Phase(..), Segment, Timeline, cues, durationMillis, endRound, finish, fromFormat, getReadyMillis, latestCueBetween, segmentAt, segments)
+module Clock.Timeline exposing (Cue(..), Phase(..), Segment, Timeline, cues, durationMillis, endRound, finish, fromFormat, fromPrescription, getReadyMillis, latestCueBetween, segmentAt, segments)
 
+import NonEmpty
 import Timer.Format exposing (Format(..))
+import Workouts.Prescription as Prescription exposing (Prescription)
 
 
 type Timeline
     = ConsecutiveSegments (List Segment)
 
 
+{-| With the number of a set when it has the segment to itself.
+-}
 type alias Segment =
     { phase : Phase
     , round : Int
+    , set : Maybe Int
     , startMillis : Int
     , endMillis : Int
     }
@@ -40,7 +45,37 @@ getReadyMillis =
 
 fromFormat : Format -> Timeline
 fromFormat format =
-    (( GetReady, 1, getReadySeconds ) :: work format)
+    work format |> List.map withoutSet |> afterGetReady
+
+
+fromPrescription : Prescription -> Timeline
+fromPrescription prescription =
+    work prescription.format |> List.concatMap (setsInTurn prescription) |> afterGetReady
+
+
+type alias Stretch =
+    { phase : Phase, round : Int, set : Maybe Int, seconds : Int }
+
+
+withoutSet : ( Phase, Int, Int ) -> Stretch
+withoutSet ( phase, round, seconds ) =
+    { phase = phase, round = round, set = Nothing, seconds = seconds }
+
+
+setsInTurn : Prescription -> ( Phase, Int, Int ) -> List Stretch
+setsInTurn prescription (( phase, round, _ ) as whole) =
+    case ( phase, Prescription.timesOfSets round prescription ) of
+        ( Work, Just times ) ->
+            NonEmpty.toList times
+                |> List.indexedMap (\index seconds -> { phase = Work, round = round, set = Just (index + 1), seconds = seconds })
+
+        _ ->
+            [ withoutSet whole ]
+
+
+afterGetReady : List Stretch -> Timeline
+afterGetReady stretches =
+    (withoutSet ( GetReady, 1, getReadySeconds ) :: stretches)
         |> List.foldl append []
         |> List.reverse
         |> ConsecutiveSegments
@@ -67,14 +102,14 @@ work format =
                 |> List.drop 1
 
 
-append : ( Phase, Int, Int ) -> List Segment -> List Segment
-append ( phase, round, seconds ) before =
+append : Stretch -> List Segment -> List Segment
+append { phase, round, set, seconds } before =
     let
         startMillis : Int
         startMillis =
             before |> List.head |> Maybe.map .endMillis |> Maybe.withDefault 0
     in
-    { phase = phase, round = round, startMillis = startMillis, endMillis = startMillis + seconds * 1000 } :: before
+    { phase = phase, round = round, set = set, startMillis = startMillis, endMillis = startMillis + seconds * 1000 } :: before
 
 
 endRound : { atMillis : Int, restSeconds : Int } -> Timeline -> Timeline

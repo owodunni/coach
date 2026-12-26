@@ -8,13 +8,14 @@ import Html exposing (Html)
 import Html.Attributes as Attr
 import NonEmpty exposing (NonEmpty)
 import Route exposing (Route)
-import Timer.Format as Format exposing (Format)
+import Timer.Format as Format exposing (Format(..))
 import Timer.FormatField as FormatField
 import UI.Button as Button
 import UI.Select as Select
 import UI.TextField as TextField
+import Wiki.LinkedText as LinkedText
 import Wiki.Links exposing (Links)
-import Workouts.Prescription exposing (Prescription, Round)
+import Workouts.Prescription as Prescription exposing (Prescription, Round)
 import Workouts.Set as Set exposing (Amounts, Load(..), Set, Target(..))
 
 
@@ -51,7 +52,8 @@ view links exercises onChange prescription =
                                 round
                         )
                )
-            ++ [ if NonEmpty.length prescription.rounds >= Format.highestRoundCount then
+            ++ [ viewSetsInTurn links prescription
+               , if NonEmpty.length prescription.rounds >= Format.highestRoundCount then
                     Html.text ""
 
                  else
@@ -61,6 +63,28 @@ view links exercises onChange prescription =
                         }
                ]
         )
+
+
+viewSetsInTurn : Links Route -> Prescription -> Html msg
+viewSetsInTurn links prescription =
+    let
+        explanation : String -> Html msg
+        explanation text =
+            Html.p [ Attr.class "text-ink-soft" ] (LinkedText.view links text)
+    in
+    case prescription.format of
+        Intervals { workSeconds } ->
+            if Prescription.takesSetsInTurn prescription then
+                explanation "The clock tells you when to go to the next set."
+
+            else if NonEmpty.toList prescription.rounds |> List.any (\round -> NonEmpty.length round > 1) then
+                explanation ("Want the clock to tell you when to go to the next set? Give every set a time as its target, together " ++ Format.clockTime workSeconds ++ ".")
+
+            else
+                Html.text ""
+
+        _ ->
+            Html.text ""
 
 
 viewRound : List Exercise -> { title : String, onChange : Round -> msg, onRemove : Maybe msg } -> Round -> Html msg

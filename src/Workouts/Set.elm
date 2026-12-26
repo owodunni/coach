@@ -1,4 +1,4 @@
-module Workouts.Set exposing (Amounts, Load(..), Set, Target(..), canBeDoneWith, differOnlyInReps, doing, forEveryone, hasOption, highestAmount, isWeighed, lifting, loadName, name, onlyExercise, optionsName, reps, targetName, withNote, withOption, withSubstitute)
+module Workouts.Set exposing (Amounts, Load(..), Set, Target(..), canBeDoneWith, differOnlyInReps, doing, forEveryone, hasOption, highestAmount, isWeighed, lifting, loadName, name, onlyExercise, optionsName, reps, seconds, targetName, withNote, withOption, withSubstitute)
 
 import Exercises.Exercise exposing (Exercise)
 import NonEmpty exposing (NonEmpty)
@@ -111,6 +111,16 @@ differOnlyInReps one other =
         && (one.target == other.target || (isReps one.target && isReps other.target))
 
 
+seconds : Set -> Maybe Int
+seconds { target } =
+    case target of
+        Seconds count ->
+            Just count
+
+        _ ->
+            Nothing
+
+
 isReps : Target -> Bool
 isReps target =
     case target of
@@ -173,8 +183,8 @@ targetName target =
         Calories count ->
             amountsName count ++ " cal"
 
-        Seconds seconds ->
-            String.fromInt seconds ++ " s"
+        Seconds count ->
+            String.fromInt count ++ " s"
 
         AsManyAsYouCan ->
             "Max"

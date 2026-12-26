@@ -9,7 +9,7 @@ import Wiki.LinkedText as LinkedText
 import Wiki.Links exposing (Links)
 import Wiki.WordFor as WordFor
 import Workouts.Block as Block exposing (Block)
-import Workouts.Prescription as Prescription
+import Workouts.Prescription as Prescription exposing (Prescription)
 
 
 {-| Html.h2 or Html.h3, for the place of the blocks on the screen.
@@ -61,7 +61,7 @@ viewUnder links nameAndTime rounds { kind, prescription } =
                         , Html.text " · "
                         , LinkedText.viewWord links (WordFor.format prescription.format) (Format.describeRounds prescription.format)
                         ]
-                   , Html.p [ Attr.class "mt-2 text-detail text-ink-soft" ] (LinkedText.view links (Format.explain prescription.format))
+                   , Html.p [ Attr.class "mt-2 text-detail text-ink-soft" ] (LinkedText.view links (explain prescription))
                    ]
             )
         , rounds
@@ -71,3 +71,12 @@ viewUnder links nameAndTime rounds { kind, prescription } =
           else
             Html.text ""
         ]
+
+
+explain : Prescription -> String
+explain prescription =
+    if Prescription.takesSetsInTurn prescription then
+        "The clock tells you when to go to the next set, and when to rest."
+
+    else
+        Format.explain prescription.format

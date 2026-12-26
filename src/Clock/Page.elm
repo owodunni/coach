@@ -71,7 +71,7 @@ type Effect
 
 runTimer : Format -> Model
 runTimer format =
-    init format (SetByHand format)
+    init (Timeline.fromFormat format) (SetByHand format)
 
 
 runBlocks : Workout -> NonEmpty Attempt -> Model
@@ -81,13 +81,13 @@ runBlocks workout ( first, later ) =
 
 runBlock : Workout -> Attempt -> List Attempt -> List BlockResult -> Model
 runBlock workout current later results =
-    init current.block.prescription.format (Blocks { workout = workout, current = current, later = later, results = results })
+    init (Timeline.fromPrescription current.block.prescription) (Blocks { workout = workout, current = current, later = later, results = results })
 
 
-init : Format -> Subject -> Model
-init format subject =
+init : Timeline -> Subject -> Model
+init timeline subject =
     { subject = subject
-    , timeline = Timeline.fromFormat format
+    , timeline = timeline
     , startedAt = Nothing
     , elapsedMillis = 0
     , state = WaitingForFirstTick
@@ -456,7 +456,7 @@ reading moment segment model =
 -}
 setsText : Segment -> Model -> List String
 setsText segment model =
-    case currentOrNextRound model |> List.map Prescription.describeRow of
+    case currentOrNextSets segment model |> List.map Prescription.describeRow of
         [] ->
             []
 
@@ -521,7 +521,7 @@ viewSegment segment model =
         , cap = capText model
         , progress = viewProgress model
         }
-        [ viewCurrentOrNextRound segment model
+        [ viewCurrentOrNextSets segment model
         , Html.div [ Attr.class "flex w-full flex-col gap-3" ]
             [ if canCountRound model then
                 Button.secondary
@@ -548,9 +548,9 @@ viewSegment segment model =
         ]
 
 
-viewCurrentOrNextRound : Segment -> Model -> Html msg
-viewCurrentOrNextRound segment model =
-    case currentOrNextRound model of
+viewCurrentOrNextSets : Segment -> Model -> Html msg
+viewCurrentOrNextSets segment model =
+    case currentOrNextSets segment model of
         [] ->
             Html.text ""
 
@@ -570,7 +570,40 @@ viewCurrentOrNextRound segment model =
                          else
                             Attr.class "text-clock-many-sets"
                         )
+                , viewAfterSet segment model
                 ]
+
+
+{-| Only when the clock ends the set, so that you know where to go.
+-}
+viewAfterSet : Segment -> Model -> Html msg
+viewAfterSet segment model =
+    case ( segment.set, Timeline.segmentAt segment.endMillis model.timeline ) of
+        ( Just _, Just next ) ->
+            Html.p [ Attr.class "text-lead" ]
+                [ Html.text
+                    ("Then "
+                        ++ (if next.phase == Rest then
+                                "rest"
+
+                            else
+                                currentOrNextSets next model |> List.map (\row -> Prescription.amountWithLoad row ++ " " ++ Set.optionsName row.options) |> String.join ", "
+                           )
+                    )
+                ]
+
+        _ ->
+            Html.text ""
+
+
+currentOrNextSets : Segment -> Model -> List Prescription.Row
+currentOrNextSets segment model =
+    case segment.set of
+        Just number ->
+            currentOrNextRound model |> List.drop (number - 1) |> List.take 1
+
+        Nothing ->
+            currentOrNextRound model
 
 
 currentOrNextRound : Model -> List Prescription.Row
@@ -768,16 +801,22 @@ roundText segment model =
         round : String
         round =
             "Round " ++ String.fromInt (roundsDone model + 1)
+
+        set : List String
+        set =
+            segment.set
+                |> Maybe.map (\number -> [ "Set " ++ String.fromInt number ++ " of " ++ String.fromInt (List.length (currentOrNextRound model)) ])
+                |> Maybe.withDefault []
     in
     case ( Format.fixedRoundCount (formatOf model), segment.phase ) of
         ( Just 1, _ ) ->
-            []
+            set
 
         ( Just rounds, Rest ) ->
             [ round ++ " of " ++ String.fromInt rounds ++ " is next" ]
 
         ( Just rounds, _ ) ->
-            [ round ++ " of " ++ String.fromInt rounds ]
+            [ (round ++ " of " ++ String.fromInt rounds) :: set |> String.join " · " ]
 
         ( Nothing, _ ) ->
             [ round ]

@@ -1,8 +1,8 @@
-module Workouts.Prescription exposing (Overview(..), Prescription, Round, Row, allSets, amountWithLoad, describeRow, mapSets, overview, overviewWith, roundRows, rowDetail, startsOver)
+module Workouts.Prescription exposing (Overview(..), Prescription, Round, Row, allSets, amountWithLoad, describeRow, mapSets, overview, overviewWith, roundRows, rowDetail, startsOver, takesSetsInTurn, timesOfSets)
 
 import Exercises.Exercise exposing (Exercise)
 import NonEmpty exposing (NonEmpty)
-import Timer.Format as Format exposing (Format)
+import Timer.Format as Format exposing (Format(..))
 import Workouts.Set as Set exposing (Load(..), Set)
 
 
@@ -73,6 +73,33 @@ sameButForReps : List Set -> List Set -> Bool
 sameButForReps one other =
     (List.length one == List.length other)
         && List.all identity (List.map2 Set.differOnlyInReps one other)
+
+
+{-| In seconds, when they fill the work of an interval, so that the clock can take you from one to the next.
+-}
+timesOfSets : Int -> Prescription -> Maybe (NonEmpty Int)
+timesOfSets number { format, rounds } =
+    case ( format, NonEmpty.getCycling (number - 1) rounds ) of
+        ( Intervals { workSeconds }, ( first, second :: others ) ) ->
+            let
+                times : List Int
+                times =
+                    List.filterMap Set.seconds (first :: second :: others)
+            in
+            if List.length times == 2 + List.length others && List.sum times == workSeconds then
+                NonEmpty.fromList times
+
+            else
+                Nothing
+
+        _ ->
+            Nothing
+
+
+takesSetsInTurn : Prescription -> Bool
+takesSetsInTurn prescription =
+    List.range 1 (NonEmpty.length prescription.rounds)
+        |> List.any (\number -> timesOfSets number prescription /= Nothing)
 
 
 startsOver : Prescription -> Bool

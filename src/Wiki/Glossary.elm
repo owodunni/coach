@@ -563,7 +563,7 @@ intervals =
     Word.define
         { title = "Intervals"
         , summary = "Work and rest in turn, both of a fixed length."
-        , details = [ "Tabata is eight times 20 seconds of work and 10 of rest." ]
+        , details = [ "Tabata is eight times 20 seconds of work and 10 of rest.", "When every set in a round has a time as its target, and together they fill the work, the clock takes you from one set to the next. Then you rest." ]
         }
 
 
@@ -662,7 +662,7 @@ timeline =
     Word.define
         { title = "Timeline"
         , summary = "A whole format laid out in time."
-        , details = [ "It has every phase of every round, in order." ]
+        , details = [ "It has every phase of every round, in order. When the clock takes you from set to set, each has a phase of its own." ]
         }
 
 

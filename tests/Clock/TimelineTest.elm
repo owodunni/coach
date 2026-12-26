@@ -1,11 +1,14 @@
 module Clock.TimelineTest exposing (suite)
 
 import Clock.Timeline as Timeline exposing (Cue(..), Phase(..), Timeline)
+import Exercises.Library as Exercises
 import Expect
 import Fuzz
 import Fuzzers
+import NonEmpty
 import Test exposing (Test)
 import Timer.Format as Format exposing (Format(..))
+import Workouts.Set as Set exposing (Target(..))
 
 
 suite : Test
@@ -80,6 +83,26 @@ suite =
                             , countdown 3 60 ++ [ ( 60, Finished ) ]
                             ]
                         )
+        , Test.test "goes from set to set when their times fill the work, and does not otherwise" <|
+            \() ->
+                let
+                    phases : List Target -> List ( Phase, Maybe Int, Int )
+                    phases targets =
+                        { format = Intervals { rounds = 2, workSeconds = 90, restSeconds = 30 }
+                        , rounds = targets |> List.map (\target -> Set.doing target Exercises.airSquat) |> NonEmpty.fromList |> Maybe.withDefault ( Set.reps 1 Exercises.airSquat, [] ) |> (\round -> ( round, [] ))
+                        }
+                            |> Timeline.fromPrescription
+                            |> Timeline.segments
+                            |> List.drop 1
+                            |> List.map (\{ phase, set, startMillis, endMillis } -> ( phase, set, (endMillis - startMillis) // 1000 ))
+
+                    whole : List ( Phase, Maybe Int, Int )
+                    whole =
+                        [ ( Work, Nothing, 90 ), ( Rest, Nothing, 30 ), ( Work, Nothing, 90 ) ]
+                in
+                [ phases [ Seconds 60, Seconds 30 ], phases [ Seconds 60, Seconds 20 ], phases [ Seconds 90, AsManyAsYouCan ], phases [ Seconds 90 ] ]
+                    |> Expect.equal
+                        [ [ ( Work, Just 1, 60 ), ( Work, Just 2, 30 ), ( Rest, Nothing, 30 ), ( Work, Just 1, 60 ), ( Work, Just 2, 30 ) ], whole, whole, whole ]
         , Test.test "an EMOM starts its rounds at a fixed time, and cannot know when the rest begins" <|
             \() ->
                 [ 10, 129, 130, 249 ]

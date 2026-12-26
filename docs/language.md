@@ -35,6 +35,12 @@ The wiki links a word wherever it is mentioned, so use each word in one meaning 
 | Reference, credit             | Source             | One word is enough                   |
 | Modified                      | Scaled             | The change itself says why           |
 | Performance log               | Result             | Plainer                              |
+| Movement function, pattern    | Function           | An exercise has it                   |
+| Format, for a couplet         | Couplet, triplet   | A format is how a block is timed     |
+| Pairing, for exercises        | Couplet, functions | A pairing is of two blocks           |
+| Time domain                   | Duration           | One word is enough                   |
+| Cardio                        | Monostructural     | It names the modality                |
+| Programme, for one workout    | Prescription       | Programming is over many days        |
 | Skill level                   | Level              | A skill is a small exercise          |
 | Scaling, for another exercise | Substitute         | A scaling is still the same exercise |
 | Alternative, for an exercise  | Option, substitute | Only an option is Rx                 |
@@ -60,3 +66,11 @@ The wiki links a word wherever it is mentioned, so use each word in one meaning 
   but a workout cannot be practice alone: it ends with a main block.
 - **Accumulate**, for a time filled in as many goes as you need. Intervals that add up to it
   come close.
+- **Periodisation** and **deload weeks**, for programmes of many weeks. We go for
+  variance instead.
+
+## Not in the types yet
+
+The words from "Programming Basics: Part 1", by Eric O’Connor for CrossFit,
+such as function, modality, volume and stimulus, are only in the wiki. When the app starts
+to use one, give it a type and say in `Library.elm` what it is made of.

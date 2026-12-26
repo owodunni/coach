@@ -1,4 +1,4 @@
-module Wiki.Glossary exposing (amrap, arch, athlete, attempt, block, box, briefing, cap, change, chipper, clock, company, composedWorkout, cue, emom, equipment, exercise, favourite, filter, forTime, format, history, hollow, intervals, kind, kipping, level, library, load, mainBlock, measure, metcon, note, option, ownWorkout, pairing, phase, practice, prescription, rangeOfMotion, rating, repScheme, rest, result, round, roundsWithRest, rx, scaled, scaling, score, set, skill, skillBlock, source, split, strength, stretch, strict, substitute, target, timeline, timer, warmUp, wiki, workCapacity, workout, workoutOfTheDay)
+module Wiki.Glossary exposing (amrap, arch, athlete, attempt, block, box, briefing, cap, change, chipper, clock, company, composedWorkout, compoundExercise, couplet, cue, duration, emom, equipment, exercise, favourite, filter, fitness, forTime, format, function, gymnastics, heavyDay, history, hollow, intensity, intervals, kind, kipping, level, library, load, mainBlock, measure, metcon, modality, monostructural, note, option, ownWorkout, pairing, phase, practice, prescription, programming, rangeOfMotion, rating, repScheme, rest, result, round, roundsWithRest, rx, scaled, scaling, score, set, skill, skillBlock, source, split, stimulus, strength, stretch, strict, substitute, target, taskPriority, timePriority, timeline, timer, transition, triplet, unbroken, variance, volume, warmUp, weightlifting, wiki, workCapacity, workout, workoutOfTheDay)
 
 import Clock.Timeline exposing (Cue, Phase, Timeline)
 import Exercises.Equipment exposing (Equipment)
@@ -157,7 +157,7 @@ load =
     Word.define
         { title = "Load"
         , summary = "The weight in a set."
-        , details = [ "43/30 kg means 43 for men and 30 for women. “Heavy” leaves the weight to you." ]
+        , details = [ "43/30 kg means 43 for men and 30 for women. “Heavy” leaves the weight to you.", "As a guide, a load is light when you can do more than 20 repetitions unbroken, moderate for 6 to 20, and heavy for 5 or fewer. So what is light for one athlete is heavy for another." ]
         }
 
 
@@ -188,6 +188,51 @@ chipper =
         }
 
 
+couplet : Word Never
+couplet =
+    Word.define
+        { title = "Couplet"
+        , summary = "A block with two exercises."
+        , details = [ "Fran is one: thrusters and pull-ups. While you do one exercise, you recover from the other, and that keeps the intensity high." ]
+        }
+
+
+triplet : Word Never
+triplet =
+    Word.define
+        { title = "Triplet"
+        , summary = "A block with three exercises."
+        , details = [ "Often one of each modality. Most metcons are a couplet or a triplet, and a chipper has more exercises." ]
+        }
+
+
+volume : Word Never
+volume =
+    Word.define
+        { title = "Volume"
+        , summary = "How much there is to do in a block, counted in repetitions or distance."
+        , details = [ "As a guide, fewer than 50 repetitions in a main block is low, up to 200 is medium, and more is high. For a distance, less than 800 m is low, up to 3200 m is medium, and more is high.", "Look at the exercises too: 100 air squats are far less than 100 thrusters." ]
+        }
+
+
+unbroken : Word Never
+unbroken =
+    Word.define
+        { title = "Unbroken"
+        , summary = "All the repetitions of a set in one go, without a pause."
+        , details = [ "It also tells you which load to choose. If the first round should be unbroken and you have to stop, it is too heavy." ]
+        }
+
+
+heavyDay : Word Never
+heavyDay =
+    Word.define
+        { title = "Heavy day"
+        , summary = "A workout that is about lifting a heavy load, not about time."
+        , details = [ "Its main block is strength, such as five times five deadlifts, with plenty of rest." ]
+        }
+
+
 company : Word Company
 company =
     Word.define
@@ -203,6 +248,60 @@ exercise =
         { title = "Exercise"
         , summary = "Something you can learn to do, such as a thruster."
         , details = [ "Its page shows how to do it, with a video if there is one, the skills that prepare for it, its scalings, substitutes and sources, and the workouts with it." ]
+        }
+
+
+function : Word Never
+function =
+    Word.define
+        { title = "Function"
+        , summary = "What your body does in an exercise."
+        , details = [ "Such as push or pull, upwards or forwards, hinge at the hips, squat, or bend and straighten your trunk. A thruster is a squat and a push, and a pull-up is a pull.", "Exercises with different functions go well together in one block, as one part of you recovers while another works." ]
+        }
+
+
+modality : Word Never
+modality =
+    Word.define
+        { title = "Modality"
+        , summary = "What sort of work an exercise is: weightlifting, gymnastics or monostructural."
+        , details = [ "Helen has all three: running, kettlebell swings and pull-ups." ]
+        }
+
+
+weightlifting : Word Never
+weightlifting =
+    Word.define
+        { title = "Weightlifting"
+        , summary = "The modality of moving a load, such as a barbell."
+        , details = [ "Deadlifts, thrusters and kettlebell swings, for example. The load decides how hard it is." ]
+        }
+
+
+gymnastics : Word Never
+gymnastics =
+    Word.define
+        { title = "Gymnastics"
+        , summary = "The modality of moving your own body."
+        , details = [ "Push-ups, pull-ups and air squats belong to it, not only what you see gymnasts do. It needs no load." ]
+        }
+
+
+monostructural : Word Never
+monostructural =
+    Word.define
+        { title = "Monostructural"
+        , summary = "The modality of repeating one motion, to raise your heart rate."
+        , details = [ "Such as running, rowing, cycling or jumping rope. Many call it cardio." ]
+        }
+
+
+compoundExercise : Word Never
+compoundExercise =
+    Word.define
+        { title = "Compound exercise"
+        , summary = "An exercise that uses several joints and many muscles at once."
+        , details = [ "A thruster takes a load from a squat to over your head, so you do much work in little time. Its opposite is an isolation exercise, such as a biceps curl, which has little place outside a warm-up." ]
         }
 
 
@@ -238,7 +337,7 @@ scaling =
     Word.define
         { title = "Scaling"
         , summary = "An easier way to do an exercise."
-        , details = [ "Push-ups on your knees, or a lighter load. It fits your level, and is still the same exercise. To do another one, choose a substitute." ]
+        , details = [ "Push-ups on your knees, a lighter load or fewer repetitions. It fits your level and keeps the stimulus, and is still the same exercise. To do another one, choose a substitute." ]
         }
 
 
@@ -247,7 +346,7 @@ substitute =
     Word.define
         { title = "Substitute"
         , summary = "Another exercise that can take the place of this one."
-        , details = [ "It does a similar job. Choose it when you lack the equipment, when the exercise is too hard, or to do something else for once.", "You may have to do more or less of it. “Single-unders (2×)” means two for each double-under, so 30 become 60. A time stays the same." ]
+        , details = [ "It does a similar job, at best with the same function. Choose it when you lack the equipment, when the exercise is too hard, or to do something else for once.", "You may have to do more or less of it. “Single-unders (2×)” means two for each double-under, so 30 become 60. A time stays the same." ]
         }
 
 
@@ -458,6 +557,42 @@ intervals =
         }
 
 
+taskPriority : Word Never
+taskPriority =
+    Word.define
+        { title = "Task priority"
+        , summary = "The work is fixed, and how long it takes is up to you."
+        , details = [ "For time and rounds with rest have it. Getting it done pushes you, so most CrossFit workouts are like this. Choose your scalings so that you finish in about the duration it is meant to have." ]
+        }
+
+
+timePriority : Word Never
+timePriority =
+    Word.define
+        { title = "Time priority"
+        , summary = "The time is fixed, and how much you do in it is up to you."
+        , details = [ "An AMRAP has it, and so do intervals. An EMOM fixes both. The opposite is task priority." ]
+        }
+
+
+duration : Word Never
+duration =
+    Word.define
+        { title = "Duration"
+        , summary = "How long a block takes."
+        , details = [ "As a guide, a main block is very short under 5 minutes, short up to 10, moderate up to 20, and long after that. Most metcons take 8 to 15 minutes: short enough for a high intensity, and long enough for some volume.", "To estimate it with task priority, add up the time for each set in a round and the transitions, and multiply by the number of rounds. Add some more, because you get tired. With time priority, divide the time by that of one round, and you know about how many rounds to expect." ]
+        }
+
+
+transition : Word Never
+transition =
+    Word.define
+        { title = "Transition"
+        , summary = "The time it takes to get from one exercise to the next."
+        , details = [ "Often 10 to 15 seconds. Put your equipment close together to keep it short." ]
+        }
+
+
 rest : Word Phase
 rest =
     Word.define
@@ -530,6 +665,51 @@ cue =
         }
 
 
+programming : Word Never
+programming =
+    Word.define
+        { title = "Programming"
+        , summary = "Deciding what to train, day after day."
+        , details = [ "A coach begins with the goals of a workout: its duration, functions, load and volume, whether it is a couplet, a triplet or a chipper, and whether it has task priority or time priority or is a heavy day. Then come the rounds and the rep scheme, a check that they meet the goals, and the scalings.", "Good programming has variance and intensity, and together they build fitness. In this app you do not start from nothing: you take a workout that exists, and adapt it to you." ]
+        }
+
+
+fitness : Word Never
+fitness =
+    Word.define
+        { title = "Fitness"
+        , summary = "How much work you can do, whatever the work is and however long it takes."
+        , details = [ "You can lift something heavy, and also run ten kilometres. CrossFit defines it as work capacity across broad time and modal domains: any duration, and every modality. The goal is to build as much as you can, and to keep it all your life." ]
+        }
+
+
+variance : Word Never
+variance =
+    Word.define
+        { title = "Variance"
+        , summary = "Training something else than on the days before."
+        , details = [ "Vary the load, the volume, the duration, the functions and the modality. After a day with running, deadlifts and push-ups, you could squat or pull, lift heavy, or do something very short or very long. It is chosen with care, not random." ]
+        }
+
+
+intensity : Word Never
+intensity =
+    Word.define
+        { title = "Intensity"
+        , summary = "How much work you do in how little time, compared with what you are capable of."
+        , details = [ "Work divided by time is power. Most of what you gain from a metcon comes from a high intensity, and what is high for you can be low for another athlete.", "A short duration, compound exercises, and a couplet or a triplet whose exercises have different functions all help to keep it high." ]
+        }
+
+
+stimulus : Word Never
+stimulus =
+    Word.define
+        { title = "Stimulus"
+        , summary = "What a block is meant to do to you."
+        , details = [ "It comes from the load, the volume, the duration and the functions. Fran should be fast and leave you out of breath. If the load makes it slow, you did the same work but missed the stimulus.", "When you adapt a block, keep its stimulus: with the right scaling, two athletes with other loads are done at about the same time." ]
+        }
+
+
 athlete : Word Never
 athlete =
     Word.define
@@ -544,7 +724,7 @@ box =
     Word.define
         { title = "Box"
         , summary = "A CrossFit gym."
-        , details = [ "It writes its workouts on the board, a whiteboard that everyone can see." ]
+        , details = [ "It does its own programming, and writes its workouts on the board, a whiteboard that everyone can see." ]
         }
 
 

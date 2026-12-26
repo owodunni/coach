@@ -1,4 +1,4 @@
-module Wiki.Examples exposing (amrap, asPrescribed, chipper, emom, forTime, heavySet, intervals, introduction, repScheme, roundsWithRest, scaled, scores, takingTurns)
+module Wiki.Examples exposing (amrap, asPrescribed, chipper, emom, forTime, heavySet, intervals, introduction, repScheme, roundsWithRest, scaled, scores, takingTurns, triplet)
 
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Library as Exercises
@@ -12,7 +12,7 @@ import Workouts.BlockResult exposing (BlockResult)
 import Workouts.Library
 import Workouts.Prescription exposing (Prescription)
 import Workouts.Score exposing (Score(..))
-import Workouts.Set as Set exposing (Load(..), Set)
+import Workouts.Set as Set exposing (Load(..), Set, Target(..))
 import Workouts.Workout exposing (Workout)
 
 
@@ -115,6 +115,20 @@ chipper =
             , Set.reps 30 Exercises.pushUp
             , Set.reps 20 Exercises.boxJump
             , Set.reps 10 Exercises.burpee
+            ]
+          )
+        , []
+        )
+    }
+
+
+triplet : Prescription
+triplet =
+    { format = forTime
+    , rounds =
+        ( ( Set.doing (Meters (Set.forEveryone 400)) Exercises.run
+          , [ Set.reps 21 Exercises.kettlebellSwing |> Set.lifting (Kilograms { men = 24, women = 16 })
+            , Set.reps 12 Exercises.pullUp
             ]
           )
         , []

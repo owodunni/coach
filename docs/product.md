@@ -47,7 +47,8 @@ their panel is open, and closes it when you press it again.
   last three seconds of every phase, and the last five of getting ready.
   You tap when a round is done if the clock cannot
   know. Ends with your score, asking only for what the clock cannot know, and goes on to
-  the next block. Pause to skip a block. It goes on while you look around in the app, in a
+  the next block. Pause to skip a block. What you did is saved on your phone, also of a block that you
+  stop halfway. It goes on while you look around in the app, in a
   bar above the tabs with the sets of this round, until you stop it. The screen stays on while it runs. In the
   Android app, a notification shows it in another app or with the phone locked, with a button
   to pause. Your music gets quieter for the beeps, and pauses with the clock. The web app

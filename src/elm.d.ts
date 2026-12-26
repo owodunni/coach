@@ -51,6 +51,7 @@ declare module "*.elm" {
     readonly own: unknown;
     readonly choices: unknown;
     readonly history: unknown;
+    readonly results: unknown;
     readonly filter: unknown;
   }
 

@@ -30,6 +30,36 @@ test("takes you through every block of a workout", async ({ page }) => {
   await expect(page.getByText("Round 1 of 5")).toBeVisible();
 });
 
+test("saves what you did of a block when you stop halfway, beside what was saved before", async ({
+  page,
+}) => {
+  const blocksAndScores = (): Promise<unknown[]> =>
+    page.evaluate(() =>
+      (
+        JSON.parse(localStorage.getItem("saved-results") ?? "[]") as {
+          block: { id: string };
+          score: unknown;
+        }[]
+      ).map(({ block, score }) => [block.id, score]),
+    );
+  const cindy = ["cindy", { type: "stoppedEarly", seconds: 90, rounds: 1 }];
+  await page.clock.install();
+  await page.goto("/workouts/cindy");
+  await startWorkout(page);
+  await skip(page, 40_000);
+  await page.getByRole("button", { name: "Round done" }).click();
+  await skip(page, 60_000);
+  await page.getByRole("button", { name: "Stop" }).click();
+  await expect.poll(blocksAndScores).toEqual([cindy]);
+
+  await page.goto("/workouts/heavy-air");
+  await startWorkout(page);
+  await skip(page, 731_000);
+  await expect
+    .poll(blocksAndScores)
+    .toEqual([["heavy-air", { type: "completed" }], cindy]);
+});
+
 test("scales a block and ends with its score", async ({ page }) => {
   await page.clock.install();
   await page.goto("/workouts/heavy-air");

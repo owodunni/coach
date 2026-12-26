@@ -27,8 +27,6 @@ Each needs a [product decision](product.md#open-questions) first.
 - **See which editors are still needed**, now that you change a workout in its own
   [editor](features.md#remixes). Composing is on the screen that starts from nothing, and an
   import that was misread needs one too.
-- **Fill in the missing substitutes on the server.** Many exercises there have none, such as
-  push-ups and air squats, so there is nothing to choose in the briefing.
 - **Pick today's workout from your goals**, and more of what you like. It already steers away from
   what you trained in the last days.
 - **A profile** that shows what you have trained, and what is due for your goals.

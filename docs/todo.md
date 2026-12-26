@@ -28,9 +28,8 @@ Each needs a [product decision](product.md#open-questions) first.
   another time, without a detour over the editor of a block. Then see which of
   the editors are still needed. Composing is on the screen that starts from
   nothing, and an import that was misread needs an editor too.
-- **Say what each exercise trains**, such as the part of the body, strength or agility. The
-  choice of a workout and the profile both need it.
-- **Pick today's workout from what you did before**, what you like and your goals.
+- **Pick today's workout from your goals**, and more of what you like. It already steers away from
+  what you trained in the last days.
 - **A profile** that shows what you have trained, and what is due for your goals.
 
 ## Coach more

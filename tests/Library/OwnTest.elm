@@ -134,5 +134,5 @@ ownExercise =
     , scalings = [ "not as low" ]
     , substitutes = []
     , video = Video.fromId "MiwAOXgZ8Qs"
-    , sources = Source.addressFrom "https://example.com/squats?a=b" |> Maybe.map (Source "Why squat") |> Maybe.map List.singleton |> Maybe.withDefault []
+    , sources = [ "https://example.com/squats?a=b" ] |> List.filterMap (Source.addressFrom >> Maybe.map (Source "Why squat"))
     }

@@ -5,6 +5,7 @@ import Exercises.Exercise exposing (Exercise, Skill(..))
 import Exercises.Library as Exercises
 import Exercises.Source as Source exposing (Source)
 import Exercises.Video as Video
+import Exercises.Zones as Zones exposing (Zone(..))
 import Expect
 import Fuzz
 import Fuzzers
@@ -135,4 +136,5 @@ ownExercise =
     , substitutes = []
     , video = Video.fromId "MiwAOXgZ8Qs"
     , sources = [ "https://example.com/squats?a=b" ] |> List.filterMap (Source.addressFrom >> Maybe.map (Source "Why squat"))
+    , zones = Just (Zones.from { main = [ Thighs ], lesser = [ Hips ] })
     }

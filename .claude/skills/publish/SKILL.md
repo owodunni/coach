@@ -59,6 +59,12 @@ mistake that nobody can have used yet, with a key that may: `DELETE` the same ad
   Add the second exercise first without it, because each must be there before the other names it.
 - Skills cannot go around: an app leaves out exercises that need each other.
 
+## Zones
+
+- Every exercise says which `zones` work: `"zones": {"main": ["push"], "lesser": ["core"]}`. `docs/results.md`
+  says what each means and has the rules. A stretch has two empty lists.
+- Look at how a similar exercise has them, and show the zones to the user along with the rest.
+
 ## Videos and sources
 
 - Give an exercise a `video` that shows that exercise, and not one like it. Look up its title and channel first:

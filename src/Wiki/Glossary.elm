@@ -1,9 +1,10 @@
-module Wiki.Glossary exposing (amrap, arch, athlete, attempt, block, box, briefing, cap, change, chipper, clock, company, composedWorkout, compoundExercise, couplet, cue, duration, emom, equipment, exercise, favourite, filter, fitness, forTime, format, function, gymnastics, heavyDay, history, hollow, intensity, intervals, kind, kipping, level, library, load, mainBlock, measure, metcon, modality, monostructural, note, option, ownWorkout, pairing, phase, practice, prescription, programming, rangeOfMotion, rating, repScheme, rest, result, round, roundsWithRest, rx, scaled, scaling, score, set, skill, skillBlock, source, split, stimulus, strength, stretch, strict, substitute, target, taskPriority, timePriority, timeline, timer, transition, triplet, unbroken, variance, volume, warmUp, weightlifting, wiki, workCapacity, workout, workoutOfTheDay)
+module Wiki.Glossary exposing (amrap, arch, athlete, attempt, block, box, briefing, cap, change, chipper, clock, company, composedWorkout, compoundExercise, couplet, cue, duration, emom, equipment, exercise, favourite, filter, fitness, forTime, format, function, gymnastics, heavyDay, history, hollow, intensity, intervals, kind, kipping, level, library, load, mainBlock, measure, metcon, modality, monostructural, note, option, ownWorkout, pairing, phase, practice, prescription, programming, rangeOfMotion, rating, repScheme, rest, result, round, roundsWithRest, rx, scaled, scaling, score, set, skill, skillBlock, source, split, stimulus, strength, stretch, strict, substitute, target, taskPriority, timePriority, timeline, timer, transition, triplet, unbroken, variance, volume, warmUp, weightlifting, wiki, workCapacity, workout, workoutOfTheDay, zone)
 
 import Clock.Timeline exposing (Cue, Phase, Timeline)
 import Exercises.Equipment exposing (Equipment)
 import Exercises.Exercise exposing (Exercise, Skill, Substitute)
 import Exercises.Source exposing (Source)
+import Exercises.Zones exposing (Zone)
 import Timer.Format exposing (Format)
 import Wiki.Word as Word exposing (Word)
 import Workouts.Attempt exposing (Attempt, Change, Rating)
@@ -256,7 +257,16 @@ function =
     Word.define
         { title = "Function"
         , summary = "What your body does in an exercise."
-        , details = [ "Such as push or pull, upwards or forwards, hinge at the hips, squat, or bend and straighten your core. A thruster is a squat and a push, and a pull-up is a pull.", "Exercises with different functions go well together in one block, as one part of you recovers while another works." ]
+        , details = [ "Such as push or pull, upwards or forwards, hinge at the hips, squat, or bend and straighten your core. A thruster is a squat and a push, and a pull-up is a pull. We do not write it down for each exercise: its zones say enough.", "Exercises with different functions go well together in one block, as one part of you recovers while another works." ]
+        }
+
+
+zone : Word Zone
+zone =
+    Word.define
+        { title = "Zone"
+        , summary = "A part of the body that works in an exercise."
+        , details = [ "Thighs bend and straighten your knees, as in a squat. Hips fold and straighten you at the hips, as in a deadlift, and count your lower back too. Lower legs are for running and hopping. Push is your arms pressing or holding you up, and pull is your arms pulling or holding on, with your grip. Core bends your trunk or keeps it straight.", "The main zones are what the exercise is for, and the lesser ones only help. Rowing is for your thighs and hips, and your arms pull a little. A stretch has no zones." ]
         }
 
 
@@ -346,7 +356,7 @@ substitute =
     Word.define
         { title = "Substitute"
         , summary = "Another exercise that can take the place of this one."
-        , details = [ "It does a similar job, at best with the same function. Choose it when you lack the equipment, when the exercise is too hard, or to do something else for once.", "You may have to do more or less of it. “Single-unders (2×)” means two for each double-under, so 30 become 60. A time stays the same." ]
+        , details = [ "It does a similar job, at best with the same zones. Choose it when you lack the equipment, when the exercise is too hard, or to do something else for once.", "You may have to do more or less of it. “Single-unders (2×)” means two for each double-under, so 30 become 60. A time stays the same." ]
         }
 
 
@@ -688,7 +698,7 @@ variance =
     Word.define
         { title = "Variance"
         , summary = "Training something else than on the days before."
-        , details = [ "Vary the load, the volume, the duration, the functions and the modality. After a day with running, deadlifts and push-ups, you could squat or pull, lift heavy, or do something very short or very long. It is chosen with care, not random." ]
+        , details = [ "Vary the load, the volume, the duration, the zones and the modality. After a day with running, deadlifts and push-ups, you could squat or pull, lift heavy, or do something very short or very long. It is chosen with care, not random." ]
         }
 
 

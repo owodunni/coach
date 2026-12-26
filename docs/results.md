@@ -21,7 +21,7 @@ A result for each block, in the file `results`, by `Workouts/Results.elm`:
 | Your picks and changes     | Rx or scaled, and what you really did                            |
 | The score, and the splits  | Your best, and your pace                                         |
 
-The functions and modality of its exercises are _not_ saved, but looked up by id. When we
+The zones of its exercises are _not_ saved, but looked up by id. When we
 correct an exercise, every older result is right too.
 
 The app does not ask for the load you used, except after strength, where it is the score. So we only know
@@ -58,30 +58,33 @@ again, so a backup and an export become more important.
 
 ## What an exercise needs
 
-Two fields, and no more:
+Its **zones**: the parts of the body that work, in `Exercises/Zones.elm`. The main zones are what the exercise is
+for, and the lesser ones only help.
 
-- **Modality**: weightlifting, gymnastics or monostructural. Exactly one.
-- **Functions**: any number of these. A thruster has two, and running has none.
+| Zone       | It counts when                          | Such as                       |
+| ---------- | --------------------------------------- | ----------------------------- |
+| Thighs     | Your knees bend and straighten          | Squats, lunges, box jumps     |
+| Hips       | You fold at the hips and straighten     | Deadlifts, kettlebell swings  |
+| Lower legs | You run or hop                          | Running, double-unders        |
+| Push       | Your arms press or hold you up          | Push-ups, presses, handstands |
+| Pull       | Your arms pull, or you hang             | Pull-ups, rows, rope climbs   |
+| Core       | Your trunk bends, or must stay straight | Sit-ups, toes-to-bar, plank   |
 
-| Function      | Such as                            |
-| ------------- | ---------------------------------- |
-| Squat         | Air squats, lunges, box jumps      |
-| Hinge         | Deadlifts, kettlebell swings       |
-| Push upwards  | Shoulder press, handstand push-ups |
-| Push forwards | Push-ups, bench press              |
-| Pull down     | Pull-ups, rope climbs              |
-| Pull back     | Rows, ring rows                    |
-| Trunk         | Sit-ups, toes-to-bar, plank        |
+To give the same exercise the same zones every time:
 
-They cannot be worked out from the equipment: goblet squats and swings both need a
-kettlebell. They have to be filled in once for the 104 exercises in the library. An exercise without them,
-such as an old one of your own, is unknown: it neither helps nor hurts a workout.
+- A squat or a lunge with a load also has hips as a lesser zone. A load that hangs from your hands adds pull.
+- An exercise that is made of two has the main zones of both: a thruster has thighs and push, and so does a burpee.
+- A stretch or mobility has no zones, and says so. An exercise that does not say, such as an old one of your
+  own, is unknown: it neither helps nor hurts a workout.
 
 What we do **not** need:
 
-- **Muscles.** The functions say enough to avoid two days of the same.
-- **How hard it is, or seconds per repetition.** We only steer, so it is enough to know what it trains.
-- **Volume, or whether a load is heavy.** We do not judge how hard you trained.
+- **Functions and modality.** They stay words in the wiki. By functions, rowing and running looked like rest, and in a
+  simulation with 58 workouts a day left 11 others tied for the best next one. With zones it was one.
+- **Counters for strength, stamina and agility.** Whether a block is heavy and how long it takes say enough about the first
+  two, and both follow from the prescription. Few repetitions do not make strength: Cindy has sets of five. Agility cannot be
+  seen in a prescription, so it would need a tag on the exercise.
+- **How hard it is, seconds per repetition, or volume.** We only steer, so it is enough to know what it trains.
 
 ## How it steers the next workout
 
@@ -89,19 +92,23 @@ What we do **not** need:
 was is not ours to judge: that takes more questions than we want to ask, and a guess
 would be wrong too often.
 
-- It goes by the functions and modalities of the blocks you did in the last days, and the last day
-  counts the most. How long you worked says whether a block counts at all.
-- It does not go by load, intensity or how a block felt.
-- Among the workouts that fit your filter, those that train something else come up first. None is hidden,
-  and "Another workout" still gives you the others.
+- It goes by the zones of the strength and metcon blocks you did in the last three days. A main zone counts for
+  one and a lesser one for half, and the days for one, a half and a quarter. Each zone keeps the highest.
+- The overlap of a workout is the average of that over its exercises. It is a little higher when it is as heavy
+  as the last one, or takes about as long: up to 10 minutes, up to 20, or more.
+- A block is **heavy** when its prescription says so, not when you say so. It does not go by how a block felt.
+- Among the workouts that fit your filter, it picks from the half with the least overlap, by today's
+  rotation. Always the least gave only 13 different workouts in 90 days, and the better half 47.
+- None is hidden, and "Another workout" still gives you the others.
 - It stays the same all day, also after you did it, so it goes by the days before today only.
+
+The weights are a first guess, tried in a simulation and not yet by an athlete.
 
 ## Steps
 
 Each fits in one session.
 
 1. ~~Save results.~~ Done.
-2. Give exercises a modality and functions: the types, the server's table, the editor, the
-   publish skill, and all 104 exercises. Rewrite the articles of the two words in the wiki.
+2. ~~Give exercises their zones.~~ Done.
 3. Show results in the history, and your best one on a workout.
 4. Let what you trained in the last days steer the workout of the day.

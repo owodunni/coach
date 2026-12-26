@@ -13,6 +13,7 @@ import {
   type Draft,
   equipmentGroups,
   kinds,
+  zones,
 } from "./logic.ts";
 
 const texts = z.array(z.string());
@@ -37,6 +38,10 @@ const exercise = z.strictObject({
   substitutes: texts,
   timesAsMuch: z.record(z.string(), z.number()).default({}),
   ...videoAndSources,
+  zones: z.strictObject({
+    main: z.array(z.enum(zones)),
+    lesser: z.array(z.enum(zones)),
+  }),
 });
 const block = z.strictObject({
   ...item,

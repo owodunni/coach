@@ -36,15 +36,15 @@ suite =
                 view [] (Page.init Exercises.hipHinge)
                     |> Query.findAll [ Selector.tag "select" ]
                     |> Expect.all
-                        [ Query.index 1 >> Query.hasNot [ Selector.tag "option", Selector.exactText Exercises.deadlift.name ]
-                        , Query.index 1 >> Query.has [ Selector.tag "option", Selector.exactText Exercises.airSquat.name ]
-                        , Query.index 2 >> Query.has [ Selector.tag "option", Selector.exactText Exercises.deadlift.name ]
+                        [ Query.index 3 >> Query.hasNot [ Selector.tag "option", Selector.exactText Exercises.deadlift.name ]
+                        , Query.index 3 >> Query.has [ Selector.tag "option", Selector.exactText Exercises.airSquat.name ]
+                        , Query.index 4 >> Query.has [ Selector.tag "option", Selector.exactText Exercises.deadlift.name ]
                         ]
         , Test.test "shows a skill that is no longer offered, and keeps it beside a new one" <|
             \() ->
                 view [] (Page.init Exercises.doubleUnder)
                     |> Query.findAll [ Selector.tag "select" ]
-                    |> Query.index 1
+                    |> Query.index 3
                     |> Event.simulate (Event.custom "change" (Encode.object [ ( "target", Encode.object [ ( "value", Encode.string "1" ) ] ) ]))
                     |> Event.toResult
                     |> Result.map

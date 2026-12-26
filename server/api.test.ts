@@ -162,6 +162,7 @@ const row = {
   skills: [],
   scalings: [],
   substitutes: [],
+  zones: { main: ["pull"], lesser: [] },
 };
 
 function block(exercise: string, change: object = {}, rounds = 1): object {
@@ -383,6 +384,7 @@ void test("refuses what the app could not read or run", async () => {
     ["exercises/Ring-row", row, "invalid", /lower-case/],
     ["exercises/ring-row", { ...row, setps: [] }, "invalid", /setps/],
     ["exercises/ring-row", { ...row, name: 1 }, "invalid", /name/],
+    ["exercises/ring-row", { ...row, zones: undefined }, "invalid", /zones/],
     ["exercises/ring-row", { ...row, skills: ["ring-row"] }, "unreadable", /./],
     ["blocks/rows", block("air-squat", { kind: "wod" }), "invalid", /kind/],
     ["blocks/rows", block("ring-roww"), "unreadable", /“ring-roww”/],

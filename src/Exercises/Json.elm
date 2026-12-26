@@ -9,6 +9,7 @@ import Exercises.Equipment as Equipment exposing (Equipment, Group(..))
 import Exercises.Exercise as Exercise exposing (Exercise, Skill(..), Substitute(..))
 import Exercises.Source as Source exposing (Source)
 import Exercises.Video as Video exposing (Video)
+import Exercises.Zones as Zones exposing (Zone(..), Zones)
 import Json.Decode as Decode exposing (Decoder)
 import Json.Encode as Encode exposing (Value)
 
@@ -35,6 +36,7 @@ encode exercise =
         , ( "timesAsMuch", Encode.object (List.map (\(Substitute timesAsMuch id) -> ( id, Encode.float timesAsMuch )) exercise.substitutes) )
         , ( "video", encodeVideo exercise.video )
         , ( "sources", encodeSources exercise.sources )
+        , ( "zones", encodeMaybe encodeZones exercise.zones )
         ]
 
 
@@ -68,6 +70,49 @@ withoutSkillsDecoder equipment =
         substitutesDecoder
         |> Decode.map2 (|>) videoDecoder
         |> Decode.map2 (|>) sourcesDecoder
+        |> Decode.map2 (|>) (fieldOr Nothing "zones" (Decode.nullable zonesDecoder))
+
+
+encodeZones : Zones -> Value
+encodeZones zones =
+    Encode.object
+        [ ( "main", Encode.list (zoneId >> Encode.string) (Zones.mainZones zones) )
+        , ( "lesser", Encode.list (zoneId >> Encode.string) (Zones.lesserZones zones) )
+        ]
+
+
+zonesDecoder : Decoder Zones
+zonesDecoder =
+    Decode.map2 (\main lesser -> Zones.from { main = main, lesser = lesser })
+        (Decode.field "main" (Decode.list zoneDecoder))
+        (Decode.field "lesser" (Decode.list zoneDecoder))
+
+
+zoneDecoder : Decoder Zone
+zoneDecoder =
+    oneOf "zone" zoneId Zones.all
+
+
+zoneId : Zone -> String
+zoneId zone =
+    case zone of
+        Thighs ->
+            "thighs"
+
+        Hips ->
+            "hips"
+
+        LowerLegs ->
+            "lowerLegs"
+
+        Push ->
+            "push"
+
+        Pull ->
+            "pull"
+
+        Core ->
+            "core"
 
 
 substitutesDecoder : Decoder (List Substitute)

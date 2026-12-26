@@ -123,6 +123,9 @@ Content-Type: application/json
   the block. To delete, go the other way.
 - **Substitutes** are ids of other exercises. When one takes more or less of it, say so in
   `timesAsMuch`: `"substitutes": ["single-under"], "timesAsMuch": { "single-under": 2 }`.
+- **Zones** say which parts of the body an exercise is for, and which only help:
+  `"zones": { "main": ["push"], "lesser": ["core"] }`. Every exercise needs them, and a stretch has two empty lists. The
+  others are `thighs`, `hips`, `lowerLegs` and `pull`. A new zone needs a new version of the app first.
 - **A video** is the `id` that YouTube gives it: the 11 characters after `v=` in its address, as in
   `"video": "MiwAOXgZ8Qs"`. Leave it out when there is none. Exercises, blocks and workouts can have one.
 - **Sources** say where an exercise, a block or a workout comes from:

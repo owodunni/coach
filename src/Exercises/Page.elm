@@ -3,6 +3,7 @@ module Exercises.Page exposing (InWorkout, view)
 import Exercises.Exercise as Exercise exposing (Exercise)
 import Exercises.SourcesView as SourcesView
 import Exercises.VideoView as VideoView
+import Exercises.Zones as Zones exposing (Zone)
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Library.Own as Own
@@ -53,7 +54,7 @@ view links inWorkout { exercises, workouts } exercise =
         , Html.p [] [ Html.text exercise.summary ]
         , VideoView.view exercise
         , RowList.numbered (List.map Html.text exercise.steps)
-        , RowList.view (viewEquipment links exercise :: videoSearchUnlessVideo exercise)
+        , RowList.view (viewEquipment links exercise :: viewZones links exercise ++ videoSearchUnlessVideo exercise)
         , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.skill) "Skills to practise first") viewLinks (Exercise.skills exercise)
         , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.scaling) "Make it easier") viewChanges scalings
         , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.substitute) "Do this instead") viewChanges substitutes
@@ -76,6 +77,29 @@ viewEquipment links { equipment } =
                         needed |> List.map .name |> String.join ", "
                 )
         }
+
+
+viewZones : Links Route -> Exercise -> List (Html msg)
+viewZones links { zones } =
+    let
+        viewUnlessEmpty : String -> List Zone -> Maybe (Html msg)
+        viewUnlessEmpty title shown =
+            case shown of
+                [] ->
+                    Nothing
+
+                _ ->
+                    Just
+                        (RowList.fact
+                            { name = LinkedText.viewTitle links (Word.definition Glossary.zone) title
+                            , value = Html.text (shown |> List.map Zones.name |> String.join ", ")
+                            }
+                        )
+    in
+    [ zones |> Maybe.map Zones.mainZones |> Maybe.withDefault [] |> viewUnlessEmpty "Main zones"
+    , zones |> Maybe.map Zones.lesserZones |> Maybe.withDefault [] |> viewUnlessEmpty "Lesser zones"
+    ]
+        |> List.filterMap identity
 
 
 videoSearchUnlessVideo : Exercise -> List (Html msg)

@@ -2,6 +2,7 @@ module Exercises.EditPage exposing (Effect(..), Model, Msg(..), blank, init, upd
 
 import Exercises.Equipment exposing (Equipment)
 import Exercises.Exercise as Exercise exposing (Exercise, Skill(..), Substitute(..))
+import Exercises.Zones as Zones exposing (Zone, Zones)
 import Html exposing (Html)
 import Route exposing (Route)
 import UI.DeleteQuestion as DeleteQuestion
@@ -55,7 +56,7 @@ init exercise =
 -}
 blank : Exercise
 blank =
-    { id = "new", name = "", equipment = [], summary = "", steps = [], skills = [], scalings = [], substitutes = [], video = Nothing, sources = [] }
+    { id = "new", name = "", equipment = [], summary = "", steps = [], skills = [], scalings = [], substitutes = [], video = Nothing, sources = [], zones = Nothing }
 
 
 update : Msg -> Model -> ( Model, Effect )
@@ -118,6 +119,18 @@ view links { title, usedBy } { equipment, offered, known } { exercise, steps, sc
         withIds : List String -> List Exercise
         withIds ids =
             List.filter (\{ id } -> List.member id ids) known
+
+        mainZones : List Zone
+        mainZones =
+            exercise.zones |> Maybe.map Zones.mainZones |> Maybe.withDefault []
+
+        lesserZones : List Zone
+        lesserZones =
+            exercise.zones |> Maybe.map Zones.lesserZones |> Maybe.withDefault []
+
+        changeZones : { main : List Zone, lesser : List Zone } -> Msg
+        changeZones chosen =
+            Changed { exercise | zones = zonesFrom chosen }
     in
     Screen.viewWithActions
         (if isAskingToDelete then
@@ -141,6 +154,8 @@ view links { title, usedBy } { equipment, offered, known } { exercise, steps, sc
             , onChange = \chosen -> Changed { exercise | equipment = List.filter (\{ id } -> List.member id chosen) equipmentToChooseFrom }
             }
             { chosen = List.map .id exercise.equipment, options = List.map toOption equipmentToChooseFrom }
+        , viewZones links { title = "Main zones", label = "Add a main zone", onChange = \main -> changeZones { main = main, lesser = lesserZones } } mainZones Zones.all
+        , viewZones links { title = "Lesser zones", label = "Add a lesser zone", onChange = \lesser -> changeZones { main = mainZones, lesser = lesser } } lesserZones (Zones.all |> List.filter (\zone -> not (List.member zone mainZones)))
         , TextField.viewLines { label = "Steps", value = steps, onInput = StepsTyped }
         , TextField.viewLines { label = "Scalings", value = scalings, onInput = ScalingsTyped }
         , Picker.view
@@ -156,6 +171,27 @@ view links { title, usedBy } { equipment, offered, known } { exercise, steps, sc
             }
             { chosen = List.map .id substitutes, options = List.map toOption (including substitutes others) }
         ]
+
+
+{-| Without any it says that you did not choose them, not that nothing works.
+-}
+zonesFrom : { main : List Zone, lesser : List Zone } -> Maybe Zones
+zonesFrom chosen =
+    if List.isEmpty chosen.main && List.isEmpty chosen.lesser then
+        Nothing
+
+    else
+        Just (Zones.from chosen)
+
+
+viewZones : Links Route -> { title : String, label : String, onChange : List Zone -> Msg } -> List Zone -> List Zone -> Html Msg
+viewZones links { title, label, onChange } chosen offered =
+    Picker.view
+        { title = LinkedText.viewTitle links (Word.definition Glossary.zone) title
+        , label = label
+        , onChange = \names -> Zones.all |> List.filter (\zone -> List.member (Zones.name zone) names) |> onChange
+        }
+        { chosen = List.map Zones.name chosen, options = offered |> List.map (\zone -> { id = Zones.name zone, name = Zones.name zone }) }
 
 
 substituteIn : Exercise -> String -> Substitute

@@ -123,7 +123,7 @@ e2e/                what only a browser can show, one spec per feature;
   module in `Workouts/`. Many workouts can have the same block. `Workout.arrange` says
   which blocks make a workout, `Workouts.Composer` makes new ones, and `Workouts.WithSubstitutes` changes the exercises of a block for it. A prescription is the plan and never changes; what the
   athlete does with a block is an `Attempt`, and how it went a `BlockResult`. `Workouts.Remix` keeps the
-  changes to a workout: use `Workout.blocksToDo` for what the athlete does, and `blocks` for what is prescribed.
+  changes to a workout, and gives a block that you edited for it a `remixOf`: use `Workout.blocksToDo` for what the athlete does, and `blocks` for what is prescribed.
 - `Main` draws the `main` landmark around the screen, and the side panel of a wide one. A page
   can be in either, so it brings no landmark of its own.
 - `Main` keeps the clock on every screen, until the athlete stops it. Android only follows it:

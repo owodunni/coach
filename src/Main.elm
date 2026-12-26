@@ -797,7 +797,7 @@ openEditor route model =
             { model | workoutEditor = Just WorkoutEditor.blank |> reopen identity model.workoutEditor }
 
         Route.EditWorkout id ->
-            { model | workoutEditor = Collection.findWorkout id model.collection |> reopen WorkoutEditor.init model.workoutEditor }
+            { model | workoutEditor = Collection.findWorkout id model.collection |> reopen (\workout -> WorkoutEditor.init { original = originalOf workout model.collection } workout) model.workoutEditor }
 
         Route.NewBlock ->
             { model | blockEditor = List.head model.collection.exercises |> reopen (BlockEditor.blank >> BlockEditor.init) model.blockEditor }
@@ -813,6 +813,22 @@ openEditor route model =
 
         _ ->
             model
+
+
+{-| What is in the library is its own original, until you change it.
+-}
+originalOf : Workout -> Collection -> Maybe Workout
+originalOf workout collection =
+    case workout.remix of
+        Just { original } ->
+            Collection.findWorkout original.id collection
+
+        Nothing ->
+            if Own.isOwn workout.id then
+                Nothing
+
+            else
+                Just workout
 
 
 {-| A copy also goes well with the blocks that name the original.
@@ -1023,18 +1039,23 @@ saveChanges : Workout -> Remix.Changes -> Model -> ( String, Model, Cmd Msg )
 saveChanges workout changes model =
     case model.own of
         Just own ->
-            case Remix.apply { newId = Own.newId own, findWorkout = \id -> Collection.findWorkout id model.collection } changes workout of
-                Remix.Unchanged ->
-                    ( workout.id, model, Cmd.none )
-
-                Remix.Saved remix ->
-                    putInPlace { from = workout.id, to = remix.id } (Own.saveWorkout remix own) model
-
-                Remix.BackTo { original } ->
-                    putInPlace { from = workout.id, to = original } (Own.removeWorkout workout.id own) model
+            putOutcome own { from = workout.id } (Remix.apply { newId = Own.newId own, findWorkout = \id -> Collection.findWorkout id model.collection } changes workout) model
 
         Nothing ->
             ( workout.id, { model | saveProblem = Just OwnCannotBeRead }, Cmd.none )
+
+
+putOutcome : Own -> { from : String } -> Remix.Outcome -> Model -> ( String, Model, Cmd Msg )
+putOutcome own { from } outcome model =
+    case outcome of
+        Remix.Unchanged ->
+            ( from, model, Cmd.none )
+
+        Remix.Saved workout ->
+            putInPlace { from = from, to = workout.id } (Own.saveWorkout workout own) model
+
+        Remix.BackTo { original } ->
+            putInPlace { from = from, to = original } (Own.removeWorkout from own) model
 
 
 {-| Wherever you go back to, and on Today, there is now the other workout.
@@ -1171,10 +1192,58 @@ performWorkoutEditor effect model =
             ( model, Cmd.none )
 
         WorkoutEditor.Save workout ->
-            saveOwn Own.saveWorkout Route.Workout workout model
+            saveWorkout workout model
 
         WorkoutEditor.Delete id ->
             deleteOwn Own.removeWorkout Route.Workout Route.Workouts id model
+
+
+{-| You open the editor from the page of a workout or from Today. Going back there leads to what you saved.
+-}
+saveWorkout : Workout -> Model -> ( Model, Cmd Msg )
+saveWorkout workout model =
+    case ( model.isLeavingEditor, model.own ) of
+        ( False, Just own ) ->
+            let
+                id : String
+                id =
+                    if Own.isOwn workout.id then
+                        workout.id
+
+                    else
+                        Own.newId own
+
+                outcome : Remix.Outcome
+                outcome =
+                    Remix.save
+                        { id = id
+                        , before = Collection.findWorkout workout.id model.collection
+                        , findWorkout = \other -> Collection.findWorkout other model.collection
+                        , findBlock = \block -> Collection.findBlock block model.collection
+                        }
+                        workout
+
+                ( changed, put, savePut ) =
+                    putOutcome own { from = workout.id } outcome { model | isLeavingEditor = True }
+
+                ( saved, left, saveMerged ) =
+                    mergeTwin changed put
+            in
+            (if model.address.screen == Route.NewWorkout || model.startedAt == model.address.screen then
+                let
+                    page : Route
+                    page =
+                        Route.Workout saved
+                in
+                replaceScreen page left
+
+             else
+                goBack (Address.stepsToScreen model.address + 1) left
+            )
+                |> Tuple.mapSecond (\leave -> Cmd.batch [ savePut, saveMerged, leave ])
+
+        _ ->
+            ( model, Cmd.none )
 
 
 performBlockEditor : BlockEditor.Effect -> Model -> ( Model, Cmd Msg )
@@ -1232,8 +1301,23 @@ withCollection : Collection -> Model -> Model
 withCollection collection model =
     { model
         | collection = collection
-        , workoutEditor = model.workoutEditor |> Maybe.map (Tuple.mapSecond (\editor -> { editor | blocks = List.filterMap (\{ id } -> Collection.findBlock id collection) editor.blocks }))
+        , workoutEditor = model.workoutEditor |> Maybe.map (Tuple.mapSecond (\editor -> { editor | blocks = List.filterMap (refresh { before = model.collection, now = collection }) editor.blocks }))
     }
+
+
+{-| Not what you are editing.
+-}
+refresh : { before : Collection, now : Collection } -> Block -> Maybe Block
+refresh { before, now } block =
+    Collection.findBlock block.id now
+        |> Maybe.map
+            (\found ->
+                if Collection.findBlock block.id before == Just block then
+                    found
+
+                else
+                    block
+            )
 
 
 withoutExercise : String -> Model -> Model
@@ -1298,7 +1382,14 @@ leaveEditor change ({ startedAt, address } as model) =
 
         Deleted { page, list } ->
             if startedAt /= address.screen && startedAt /= page then
-                goBack (toEditor + 2) model
+                goBack
+                    (if List.head model.leftAt |> Maybe.map (.address >> .screen) |> (==) (Just Route.Today) then
+                        toEditor + 1
+
+                     else
+                        toEditor + 2
+                    )
+                    model
 
             else
                 replaceScreen list model
@@ -1720,10 +1811,10 @@ viewInCorners route left right =
 viewScreenAction : Model -> Route -> Html Msg
 viewScreenAction { collection, own } route =
     let
-        viewEdit : (String -> Collection -> Maybe a) -> (String -> Route) -> String -> Html Msg
-        viewEdit find toEditor id =
+        viewEdit : String -> (String -> Collection -> Maybe a) -> (String -> Route) -> String -> Html Msg
+        viewEdit label find toEditor id =
             find id collection
-                |> Maybe.map (\_ -> Link.icon { label = editLabel id, icon = Icon.edit, href = Route.toHref (toEditor id) })
+                |> Maybe.map (\_ -> Link.icon { label = label, icon = Icon.edit, href = Route.toHref (toEditor id) })
                 |> Maybe.withDefault (Html.text "")
 
         viewDelete : Msg -> String -> Html Msg
@@ -1736,16 +1827,21 @@ viewScreenAction { collection, own } route =
     in
     case route of
         Route.Workout id ->
-            viewEdit Collection.findWorkout Route.EditWorkout id
+            viewEdit "Edit" Collection.findWorkout Route.EditWorkout id
 
         Route.Block id ->
-            viewEdit Collection.findBlock Route.EditBlock id
+            if (Collection.known collection).blocks |> List.any (.id >> (==) id) then
+                viewEdit (editLabel id) Collection.findBlock Route.EditBlock id
+
+            else
+                -- You edit a block that only one workout has in the editor of that workout.
+                Html.text ""
 
         Route.Exercise id ->
-            viewEdit Collection.findExercise Route.EditExercise id
+            viewEdit (editLabel id) Collection.findExercise Route.EditExercise id
 
         Route.WorkoutExercise { exercise } ->
-            viewEdit Collection.findExercise Route.EditExercise exercise
+            viewEdit (editLabel exercise) Collection.findExercise Route.EditExercise exercise
 
         Route.EditWorkout id ->
             viewDelete (WorkoutEditorMsg WorkoutEditor.DeletePressed) id
@@ -1839,8 +1935,8 @@ viewScreen model route =
         Route.NewWorkout ->
             viewWorkoutEditor { title = "New workout", composed = composedWorkouts model } model
 
-        Route.EditWorkout id ->
-            viewWorkoutEditor { title = editorTitle "workout" id, composed = [] } model
+        Route.EditWorkout _ ->
+            viewWorkoutEditor { title = "Edit workout", composed = [] } model
 
         Route.Blocks ->
             Blocks.viewList model.links model.collection.blocks
@@ -1953,7 +2049,7 @@ viewWorkoutEditor : { title : String, composed : List Workout } -> Model -> Html
 viewWorkoutEditor options model =
     viewEditor model
         (model.workoutEditor
-            |> Maybe.map (\( _, editor ) -> WorkoutEditor.view model.links options model.collection.blocks editor |> Html.map WorkoutEditorMsg)
+            |> Maybe.map (\( _, editor ) -> WorkoutEditor.view model.links options model.collection editor |> Html.map WorkoutEditorMsg)
         )
 
 

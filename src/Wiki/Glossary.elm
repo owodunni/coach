@@ -779,7 +779,7 @@ remix =
     Word.define
         { title = "Remix"
         , summary = "A workout with your changes, saved as one of your own."
-        , details = [ "Change one exercise of Cindy, and you have a remix of Cindy, named after what you changed. It leads back to its original, which stays as it was. A workout can have several, and any of them can be the workout of the day.", "What you change in a remix is saved in it. Change everything back, and the remix is gone. Picking an option makes none, because the workout offers it." ]
+        , details = [ "Change one exercise of Cindy, and you have a remix of Cindy, named after what you changed. It leads back to its original, which stays as it was. A workout can have several, and any of them can be the workout of the day.", "For bigger changes, edit the workout: any exercise, the repetitions, the time and the blocks. A block that you edited is scaled, and only this remix has it.", "What you change in a remix is saved in it. Change everything back, and the remix is gone. Picking an option makes none, because the workout offers it." ]
         }
 
 

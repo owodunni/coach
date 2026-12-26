@@ -56,8 +56,17 @@ findExercise id =
 
 
 findBlock : String -> Collection -> Maybe Block
-findBlock id =
-    known >> WithSubstitutes.find id
+findBlock id collection =
+    [ WithSubstitutes.find id (known collection), ById.find id (List.concatMap changedBlocks collection.workouts) ]
+        |> List.filterMap identity
+        |> List.head
+
+
+{-| The blocks that only this workout has.
+-}
+changedBlocks : Workout -> List Block
+changedBlocks { blocks } =
+    NonEmpty.toList blocks |> List.filter (.remixOf >> (/=) Nothing)
 
 
 findWorkout : String -> Collection -> Maybe Workout
@@ -78,7 +87,7 @@ exerciseUsers id { exercises, blocks, workouts } =
     in
     (exercises |> List.filter (\exercise -> List.any isIt (Exercise.skills exercise)) |> List.map .name)
         ++ (blocks |> List.filter (Block.uses id) |> List.map .name)
-        ++ (workouts |> List.filter (\workout -> workout.remix /= Nothing && List.any isIt (Workout.exercises workout)) |> List.map .name)
+        ++ (workouts |> List.filter (\workout -> (workout.remix /= Nothing || not (List.isEmpty (changedBlocks workout))) && List.any isIt (Workout.exercises workout)) |> List.map .name)
 
 
 {-| The workouts that would be incomplete without the block.

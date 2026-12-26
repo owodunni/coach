@@ -108,6 +108,7 @@ annie =
     , company = Solo
     , prescription = { format = Amrap { seconds = 600 }, rounds = ( [ Set.reps 50 Exercises.doubleUnder, Set.reps 50 Exercises.sitUp ], [] ) }
     , goal = Nothing
+    , remixOf = Nothing
     , pairings = []
     , video = Nothing
     , sources = []

@@ -4,6 +4,7 @@ module Workouts.Json exposing (blockDecoder, changeDecoder, companyDecoder, comp
 workout its blocks.
 -}
 
+import ById
 import Distinct
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Json
@@ -28,6 +29,13 @@ encode workout =
          , ( "video", Exercises.Json.encodeVideo workout.video )
          , ( "sources", Exercises.Json.encodeSources workout.sources )
          ]
+            ++ (case NonEmpty.toList workout.blocks |> List.filter (.remixOf >> (/=) Nothing) of
+                    [] ->
+                        []
+
+                    changed ->
+                        [ ( "changedBlocks", Encode.list encodeBlock changed ) ]
+               )
             ++ (workout.remix |> Maybe.map (\remix -> [ ( "remix", encodeRemix remix ) ]) |> Maybe.withDefault [])
         )
 
@@ -67,7 +75,7 @@ encodeBlock block =
          , ( "video", Exercises.Json.encodeVideo block.video )
          , ( "sources", Exercises.Json.encodeSources block.sources )
          ]
-            ++ (block.goal |> Maybe.map (\goal -> [ ( "goal", Encode.string goal ) ]) |> Maybe.withDefault [])
+            ++ ([ ( "goal", block.goal ), ( "remixOf", block.remixOf ) ] |> List.filterMap (\( name, value ) -> value |> Maybe.map (Encode.string >> Tuple.pair name)))
         )
 
 
@@ -215,15 +223,27 @@ decoder blocks =
     decoderWith (Exercises.Json.oneOf "block" .id blocks) (Decode.succeed Nothing)
 
 
-{-| Your own can be a remix, also of a composed workout that has a block with substitutes.
+{-| Your own can be a remix, also of a composed workout that has a block with substitutes. It brings along the
+blocks that were changed for it.
 -}
 ownDecoder : { library | exercises : List Exercise, blocks : List Block } -> Decoder Workout
 ownDecoder library =
-    decoderWith
-        (Decode.string
-            |> Decode.andThen (\id -> WithSubstitutes.find id library |> Maybe.map Decode.succeed |> Maybe.withDefault (Decode.fail ("There is no block “" ++ id ++ "”.")))
-        )
-        (Exercises.Json.fieldOr Nothing "remix" (Decode.nullable (remixDecoder library.exercises)))
+    let
+        blockAmong : List Block -> Decoder Block
+        blockAmong changed =
+            Decode.string
+                |> Decode.andThen
+                    (\id ->
+                        [ ById.find id changed, WithSubstitutes.find id library ]
+                            |> List.filterMap identity
+                            |> List.head
+                            |> Maybe.map Decode.succeed
+                            |> Maybe.withDefault (Decode.fail ("There is no block “" ++ id ++ "”."))
+                    )
+    in
+    Exercises.Json.fieldOr [] "changedBlocks" (Decode.list (blockDecoder library.exercises))
+        |> Decode.andThen
+            (\changed -> decoderWith (blockAmong changed) (Exercises.Json.fieldOr Nothing "remix" (Decode.nullable (remixDecoder library.exercises))))
 
 
 decoderWith : Decoder Block -> Decoder (Maybe Remix) -> Decoder Workout
@@ -288,13 +308,14 @@ arrangedDecoder blocks =
 
 blockDecoder : List Exercise -> Decoder Block
 blockDecoder exercises =
-    Decode.map6 Block
+    Decode.map7 Block
         (Decode.field "id" Decode.string)
         (Decode.field "name" Exercises.Json.nameDecoder)
         (Decode.field "kind" kindDecoder)
         (Decode.field "company" companyDecoder)
         (Decode.field "prescription" (prescriptionDecoder exercises))
         (Exercises.Json.fieldOr Nothing "goal" (Decode.nullable Decode.string))
+        (Exercises.Json.fieldOr Nothing "remixOf" (Decode.nullable Decode.string))
         |> Decode.map2 (|>) (Decode.field "pairings" (Decode.list Decode.string))
         |> Decode.map2 (|>) Exercises.Json.videoDecoder
         |> Decode.map2 (|>) Exercises.Json.sourcesDecoder

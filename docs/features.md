@@ -113,10 +113,8 @@ Each feature has:
 - **Problem**: a workout is nearly right, but you want another exercise, other repetitions or
   another time.
 - **How**: change a copy of any workout, block or exercise. It is for adapting what is there,
-  and that should be the easy way. It is not yet: other repetitions take a copy of the block,
-  which you then put into a copy of the workout. Another exercise is easy: it makes a
-  [remix](#remixes), and the editor is to work on that too. You can also still start from
-  nothing, which is not what it is for: do not extend that.
+  and the easy way is a [remix](#remixes). You can also still start from nothing, which is not
+  what it is for: do not extend that.
 - **On purpose**: changing something from the library always makes a copy. Your own stay on
   your phone, so nobody's content needs moderating. You cannot delete what something else of
   yours uses, or turn a block into a kind that breaks a workout. What cannot be read is kept
@@ -185,15 +183,21 @@ Each feature has:
   quite right: a change that counted once, and a copy of your own.
 - **How**: your first change to a workout saves a remix of it, with nothing to name or save. It
   is named after your changes and leads back to its original. Changing it again saves in the
-  same remix, and changing everything back removes it.
+  same remix, and changing everything back removes it. For bigger changes, the edit icon on
+  Today and on a workout opens its editor: any exercise, the repetitions, the time and the
+  blocks.
 - **On purpose**: the original stays, and can have several remixes. They are workouts like any
   other: in the list, and picked as the workout of the day, but spread out so that they do not
   come on days in a row. You remove those you do not want. The name follows your changes until
   you give it one. Making a change that you already have a remix with leads to that one.
   Picking an option makes no remix. The workout that you changed stays today's, also when it no
   longer fits the filter, until you ask for another. Going back leads to the remix where you
-  changed the original. What it needs and trains goes by the exercises you do. Results stay
-  when a remix is gone.
+  changed the original. The two ways to change a workout differ on purpose: the briefing offers
+  only similar exercises, which keep what the workout is for, and saves at once. The editor has
+  every exercise, and saves when you say so. It is not on Today itself, to keep that screen
+  calm. A block that you edited is scaled, and belongs to that workout only: it is not in the
+  list of blocks, and goes with the remix. What it needs and trains goes by the exercises you
+  do. Results stay when a remix is gone.
 - **Check**: `tests/Workouts/RemixTest.elm`, `tests/Today/WorkoutOfTheDayTest.elm`,
   `e2e/remix.spec.ts`
 

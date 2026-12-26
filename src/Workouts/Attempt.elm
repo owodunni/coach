@@ -229,8 +229,8 @@ changeName change =
 
 
 rating : Attempt -> Rating
-rating { changes } =
-    if List.isEmpty changes then
+rating { block, changes } =
+    if List.isEmpty changes && block.remixOf == Nothing then
         Rx
 
     else

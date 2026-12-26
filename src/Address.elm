@@ -128,7 +128,7 @@ canStartClock route =
             False
 
 
-{-| The tabs, the editors and the clock are only ever the screen.
+{-| The tabs and the clock are only ever the screen.
 -}
 opensBeside : Route -> Bool
 opensBeside route =
@@ -163,25 +163,7 @@ opensBeside route =
         Route.Workouts ->
             False
 
-        Route.NewWorkout ->
-            False
-
-        Route.EditWorkout _ ->
-            False
-
-        Route.NewBlock ->
-            False
-
-        Route.EditBlock _ ->
-            False
-
         Route.Library ->
-            False
-
-        Route.NewExercise ->
-            False
-
-        Route.EditExercise _ ->
             False
 
         Route.Timer ->

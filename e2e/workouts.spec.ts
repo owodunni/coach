@@ -95,7 +95,6 @@ test("swaps an exercise on its page, and back on the page of the easier one", as
   await expect(swapped).toBeInViewport({ ratio: 1 });
   await swapped.click();
   await page.getByRole("button", { name: "Undo Single-unders (2×)" }).click();
-  await page.goBack();
   await expect(prescribed).toBeInViewport({ ratio: 1 });
   await page.getByRole("link", { name: "Today" }).click();
   await expect(

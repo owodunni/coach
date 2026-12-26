@@ -1,4 +1,4 @@
-module UI.Icon exposing (another, back, book, calendar, check, clipboard, close, delete, down, edit, filter, fold, forward, gear, less, more, pause, play, plus, shuffle, star, starred, stopwatch, undo, unfold, up)
+module UI.Icon exposing (another, back, book, calendar, check, clipboard, close, delete, down, filter, fold, forward, gear, less, more, pause, play, shuffle, star, starred, stopwatch, undo, unfold)
 
 import Html exposing (Html)
 import Html.Attributes as Attributes
@@ -57,16 +57,6 @@ play =
 delete : Html msg
 delete =
     view "delete" [ line "M4.5 7h15M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5" ]
-
-
-edit : Html msg
-edit =
-    view "edit" [ line "M4.5 19.5l1-4.5L16 4.5l3.5 3.5L9 18.5zM13.5 7l3.5 3.5" ]
-
-
-plus : Html msg
-plus =
-    view "plus" [ line "M12 6v12M6 12h12" ]
 
 
 shuffle : Html msg
@@ -149,11 +139,6 @@ undo =
 unfold : Html msg
 unfold =
     view "unfold" [ line "M7.5 9.5L12 14l4.5-4.5" ]
-
-
-up : Html msg
-up =
-    view "up" [ line "M12 18.5v-13M6.5 11L12 5.5l5.5 5.5" ]
 
 
 {-| The style sheet says which character, so that a platform can have its own.

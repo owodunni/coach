@@ -1,4 +1,4 @@
-module UI.Screen exposing (card, message, section, sectionUnlessEmpty, sectionWithAction, titleBesideAction, view, viewHeroTitle, viewWithActions)
+module UI.Screen exposing (card, message, section, sectionUnlessEmpty, titleBesideAction, view, viewHeroTitle, viewWithActions)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -51,15 +51,6 @@ section : Html msg -> Html msg -> Html msg
 section title content =
     Html.section [ Attr.class "flex flex-col gap-2" ]
         [ Html.h2 [ Attr.class "text-section" ] [ title ]
-        , content
-        ]
-
-
-sectionWithAction : Html msg -> Html msg -> Html msg -> Html msg
-sectionWithAction title action content =
-    Html.section [ Attr.class "flex flex-col gap-2" ]
-        [ Html.div [ Attr.class "-mr-2 flex items-center justify-between gap-2" ]
-            [ Html.h2 [ Attr.class "text-section" ] [ title ], action ]
         , content
         ]
 

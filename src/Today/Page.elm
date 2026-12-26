@@ -126,14 +126,11 @@ viewWorkout links { hasOthers, isDone, onAnother } workout briefing =
                   else
                     Html.text ""
                 ]
-            , Html.div [ Attr.class "flex gap-2" ]
-                [ Button.secondaryIconLink { label = "Edit workout", icon = Icon.edit, href = Route.toHref (Route.EditWorkout workout.id) }
-                , if hasOthers then
-                    Button.secondaryIcon { label = "Another workout", icon = Icon.another, onPress = onAnother }
+            , if hasOthers then
+                Button.secondaryIcon { label = "Another workout", icon = Icon.another, onPress = onAnother }
 
-                  else
-                    Html.text ""
-                ]
+              else
+                Html.text ""
             ]
             :: briefing
         )

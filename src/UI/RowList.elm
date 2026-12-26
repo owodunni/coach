@@ -1,7 +1,8 @@
-module UI.RowList exposing (AmountLink, amountLinks, card, doneTag, fact, labelled, link, links, numbered, shortLink, view, withButton)
+module UI.RowList exposing (AmountLink, amountLinks, button, card, doneTag, fact, labelled, link, links, numbered, shortLink, view, withButton)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
+import Html.Events as Events
 import UI.Button as Button
 import UI.Icon as Icon
 
@@ -94,10 +95,26 @@ view rows =
         (List.map (\row -> Html.li [] [ row ]) rows)
 
 
+{-| The whole row does what the word at its end says.
+-}
+button : { title : String, detail : String, action : String, for : String, onPress : msg } -> Html msg
+button { title, detail, action, for, onPress } =
+    Html.button
+        [ Attr.type_ "button"
+        , Events.onClick onPress
+        , Attr.attribute "aria-label" (action ++ " " ++ for)
+        , rowPlace
+        , Attr.class "w-full cursor-pointer pr-4 text-left"
+        ]
+        [ viewTexts [ viewName title detail ]
+        , Html.span [ Attr.class "shrink-0 text-button text-accent" ] [ Html.text action ]
+        ]
+
+
 withButton : Html msg -> Html msg -> Html msg
-withButton button row =
+withButton small row =
     Html.div [ Attr.class "flex items-center gap-1 pr-2" ]
-        [ Html.div [ Attr.class "min-w-0 flex-1" ] [ row ], button ]
+        [ Html.div [ Attr.class "min-w-0 flex-1" ] [ row ], small ]
 
 
 {-| The action is an icon to tap, in the place of the arrow.
@@ -121,10 +138,10 @@ amountLinks rows =
             (\{ amount, name, detail, href, action } ->
                 Html.li [ Attr.class "amount-row items-center" ]
                     (case action of
-                        Just button ->
+                        Just { label, icon, onPress } ->
                             [ Html.a [ Attr.href href, Attr.class "amount-row-link min-h-12 items-center py-1.5 pl-2" ]
                                 [ viewAmount amount, viewName name detail ]
-                            , Button.icon button
+                            , Button.icon { label = label, icon = icon, onPress = onPress }
                             ]
 
                         Nothing ->

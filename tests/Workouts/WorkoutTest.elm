@@ -98,7 +98,6 @@ skill =
         , rounds = ( [ Set.reps 50 Exercises.singleUnder ], [] )
         }
     , goal = Nothing
-    , remixOf = Nothing
     , pairings = []
     , video = Nothing
     , sources = []

@@ -80,8 +80,7 @@ mistake that nobody can have used yet, with a key that may: `DELETE` the same ad
 
 ## Import a board
 
-- Ask whether the box agrees that its workout is published. If not, stop: the user can
-  make it as their own workout in the app.
+- Ask whether the box agrees that its workout is published. If not, stop.
 - Use our own words and names. Do not copy the box's text, and do not commit it.
 - Never swap an exercise for a similar one. If the library lacks one, propose to add it,
   with its steps, scalings and substitutes.

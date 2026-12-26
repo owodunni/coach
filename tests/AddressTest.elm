@@ -63,7 +63,7 @@ tap =
     Fuzz.oneOf
         [ Fuzz.map2 (\isWide route -> Address.follow { isWide = isWide } route)
             Fuzz.bool
-            (Fuzz.oneOfValues [ Today, Workouts, Workout "fran", Workout "cindy", EditWorkout "fran", Exercise "burpee", Article "rx", Settings, Clock ])
+            (Fuzz.oneOfValues [ Today, Workouts, Workout "fran", Workout "cindy", Exercise "burpee", Article "rx", Settings, Clock ])
         , Fuzz.constant Address.close
         , sheet |> Fuzz.map (\opened address -> Address.openSheet opened address.screen address)
         , sheet |> Fuzz.map (\opened address -> Address.openSheet opened (Address.front address) address)

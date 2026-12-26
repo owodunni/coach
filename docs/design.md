@@ -7,18 +7,16 @@ place, and give iOS its own look. Views say what a thing is, not how it looks.
 
 1. **Use a function from `UI/`** if one fits:
    - `Button`: `primary` for the one thing to do next, `secondary` for the running clock, notices and questions,
-     `secondaryIcon` for one beside a button or a field, `quiet` (or `quietFor`, one of several that say the same) for a small one beside a
+     `secondaryIcon` for one beside a button or a field, `quiet` for a small one beside a
      title or a text, `close`, `icon`, `opener` for an icon that opens a sheet or the side panel and shows that it is open, `disabled`, and
-     `secondaryIconLink`, `quietLink` or `externalLink` for a link that looks like a button.
-     `DeleteQuestion` asks before something is deleted, and `SaveButton` says why something
-     cannot be saved yet
+     `externalLink` for a link that looks like a button.
+     `DeleteQuestion` asks before something is deleted
    - `Screen`: `view` for a page with its title, `viewWithActions` for one that ends in a
      wide button, which stays at the bottom, `viewHeroTitle` for a page of the wiki, which draws the rest
      itself, `section`, `sectionUnlessEmpty`, `card` and `message`. `Main` puts the way
-     back or the filters, and the gear, beside the title. Both stay at the top, and on the first screen of a tab the title starts large and shrinks into the bar. `sectionWithAction` has a small
-     button beside the title of a section.
-   - `RowList`: rows that link somewhere, together in one card. `withButton` puts a button
-     beside a row. `shortLink` is for a long
+     back or the filters, and the gear, beside the title. Both stay at the top, and on the first screen of a tab the title starts large and shrinks into the bar.
+   - `RowList`: rows that link somewhere, together in one card. `button` is a row that does
+     something, with the word for it at its end. `withButton` puts a small button or link beside a row. `shortLink` is for a long
      list: one line for each text, and a tag at the end. `amountLinks`,
      inside a card, puts the amount of each in a badge, all as wide as the widest; each can end in an icon to tap instead of the arrow. `card` is a
      row that is a card of its own, highlighted when it is
@@ -31,8 +29,7 @@ place, and give iOS its own look. Views say what a thing is, not how it looks.
      the side panel instead, with a cross to close it
    - `CheckList`: a card that unfolds to rows you can check and star. The checkbox in its title
      checks them all
-   - `Choice`, `Stepper`, `NumberField`, `TextField` and `SearchField` for input, `Select`
-     for more options than `Choice` has room for, and `Picker` to choose several
+   - `Choice`, `Stepper`, `NumberField` and `SearchField` for input
    - `Icon`, and `Link`: `icon` for an icon to tap, `external` for another site,
      `name` for a title in a card that leads to a screen of its own
 2. **Otherwise combine a material, a shape and a size**, as in
@@ -69,7 +66,7 @@ the height keeps a phone on its side as it is upright. An iPad has the same rail
 Apple would put the tabs along the top: one layout is enough.
 
 The screen takes the room there is, and the panel is always as wide as a phone. So a page needs no look
-of its own for a tablet. The four tabs, the editors and the clock are only ever the screen: `Address.elm`
+of its own for a tablet. The four tabs and the clock are only ever the screen: `Address.elm`
 says which pages open in the panel. A page does not know where it is shown:
 do not use Tailwind's `md:` or `lg:` in one, because those look at the whole window.
 

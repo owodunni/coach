@@ -27,3 +27,59 @@ export async function comeBackToApp(page: Page): Promise<void> {
     document.dispatchEvent(new Event("visibilitychange")),
   );
 }
+
+/** One workout with five squats. Lunges are their substitute, and the other way round. */
+export async function answerWithLibrary(page: Page): Promise<void> {
+  const offered = (id: string, content: object): object => ({
+    id,
+    retired: false,
+    ...content,
+  });
+  const set = {
+    target: { type: "reps", count: 5 },
+    load: null,
+    exercise: "squat",
+    note: null,
+  };
+  await page.route("**/v1/library", (route) =>
+    route.fulfill({
+      json: {
+        exercises: [
+          offered("squat", {
+            name: "Squats",
+            equipment: [],
+            summary: "",
+            steps: [],
+            skills: [],
+            scalings: [],
+            substitutes: ["lunge"],
+          }),
+          offered("lunge", {
+            name: "Lunges",
+            equipment: [],
+            summary: "",
+            steps: [],
+            skills: [],
+            scalings: [],
+            substitutes: ["squat"],
+          }),
+        ],
+        blocks: [
+          offered("squats", {
+            name: "Squats",
+            kind: "metcon",
+            company: "solo",
+            prescription: {
+              format: { type: "amrap", seconds: 600 },
+              rounds: [[set]],
+            },
+            pairings: [],
+          }),
+        ],
+        workouts: [
+          offered("downloaded", { name: "Downloaded", blocks: ["squats"] }),
+        ],
+      },
+    }),
+  );
+}

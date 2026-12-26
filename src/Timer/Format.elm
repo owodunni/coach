@@ -1,4 +1,4 @@
-module Timer.Format exposing (CappedRounds, Format(..), Rests, athleteEndsRounds, clockTime, describe, describeRounds, explain, fixedRoundCount, highestRoundCount, name, noRest, restAfter, restsVary, tabata, timeNeeded, totalSeconds, withAtLeast)
+module Timer.Format exposing (CappedRounds, Format(..), Rests, athleteEndsRounds, clockTime, describe, describeRounds, explain, fixedRoundCount, highestRoundCount, name, noRest, restAfter, restsVary, tabata, timeNeeded, totalSeconds)
 
 import Distinct
 import NonEmpty exposing (NonEmpty)
@@ -113,27 +113,6 @@ fixedRoundCount format =
 
         Intervals { rounds } ->
             Just rounds
-
-
-{-| For a prescription with that many different rounds, which the clock should all reach.
--}
-withAtLeast : Int -> Format -> Format
-withAtLeast count format =
-    case format of
-        ForTime settings ->
-            ForTime { settings | rounds = max count settings.rounds }
-
-        Amrap _ ->
-            format
-
-        OwnPace settings ->
-            OwnPace { settings | rounds = max count settings.rounds }
-
-        Emom settings ->
-            Emom { settings | rounds = max count settings.rounds }
-
-        Intervals settings ->
-            Intervals { settings | rounds = max count settings.rounds }
 
 
 totalSeconds : Format -> Int

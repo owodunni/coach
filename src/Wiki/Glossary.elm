@@ -41,7 +41,7 @@ pairing =
     Word.define
         { title = "Pairing"
         , summary = "Two blocks that go well together."
-        , details = [ "Such as practising the hinge, and then heavy deadlifts. The app suggests them when you make a workout, and follows them when it composes one." ]
+        , details = [ "Such as practising the hinge, and then heavy deadlifts. The app follows them when it composes a workout." ]
         }
 
 
@@ -769,8 +769,8 @@ ownWorkout : Word Never
 ownWorkout =
     Word.define
         { title = "Own workout"
-        , summary = "A workout that you made. It stays on your phone."
-        , details = [ "Make one from nothing, from one in the library, or from a composed workout. When you change an exercise in the briefing, it becomes a remix. A block or an exercise can be your own too." ]
+        , summary = "A workout that is only yours. It stays on your phone."
+        , details = [ "Change an exercise of any workout, and you have one: a remix. You can delete it on its page." ]
         }
 
 
@@ -779,7 +779,7 @@ remix =
     Word.define
         { title = "Remix"
         , summary = "A workout with your changes, saved as one of your own."
-        , details = [ "Change one exercise of Cindy, and you have a remix of Cindy, named after what you changed. It leads back to its original, which stays as it was. A workout can have several, and any of them can be the workout of the day.", "For bigger changes, edit the workout: any exercise, the repetitions, the time and the blocks. A block that you edited is scaled, and only this remix has it.", "What you change in a remix is saved in it. Change everything back, and the remix is gone. Picking an option makes none, because the workout offers it." ]
+        , details = [ "Change one exercise of Cindy, and you have a remix of Cindy, named after what you changed. It leads back to its original, which stays as it was. A workout can have several, and any of them can be the workout of the day.", "What you change in a remix is saved in it. Change everything back, and the remix is gone. Picking an option makes none, because the workout offers it." ]
         }
 
 
@@ -788,7 +788,7 @@ composedWorkout =
     Word.define
         { title = "Composed workout"
         , summary = "A new workout that the app puts together from blocks."
-        , details = [ "Every block fits your filter. It starts from a main block, and adds a warm-up, the pairings and a cool-down, for as long as there is time.", "For variety, or when you lack the equipment, a metcon can come with a substitute, as in “Annie with single-unders”. The substitute is then part of the prescription: do it as written, and it is Rx. A skill block for the exercise it replaces makes way for one that practises the substitute, if there is one.", "The workout of the day can be one. You can also have one composed when you make a workout, and save it as your own to keep it." ]
+        , details = [ "Every block fits your filter. It starts from a main block, and adds a warm-up, the pairings and a cool-down, for as long as there is time.", "For variety, or when you lack the equipment, a metcon can come with a substitute, as in “Annie with single-unders”. The substitute is then part of the prescription: do it as written, and it is Rx. A skill block for the exercise it replaces makes way for one that practises the substitute, if there is one.", "The workout of the day can be one. Change an exercise of it, and it is saved as your remix." ]
         }
 
 

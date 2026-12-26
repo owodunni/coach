@@ -1,4 +1,4 @@
-module Library.Collection exposing (Collection, Items, blockUsers, brokenBy, exerciseUsers, findBlock, findExercise, findWorkout, known, withOwn)
+module Library.Collection exposing (Collection, Items, blockUsers, exerciseUsers, findBlock, findExercise, findWorkout, known, withOwn)
 
 import ById
 import Exercises.Equipment exposing (Equipment)
@@ -56,15 +56,8 @@ findExercise id =
 
 
 findBlock : String -> Collection -> Maybe Block
-findBlock id collection =
-    [ WithSubstitutes.find id (known collection), ById.find id (List.concatMap changedBlocks collection.workouts) ]
-        |> List.filterMap identity
-        |> List.head
-
-
-changedBlocks : Workout -> List Block
-changedBlocks { blocks } =
-    NonEmpty.toList blocks |> List.filter (.remixOf >> (/=) Nothing)
+findBlock id =
+    known >> WithSubstitutes.find id
 
 
 findWorkout : String -> Collection -> Maybe Workout
@@ -85,7 +78,7 @@ exerciseUsers id { exercises, blocks, workouts } =
     in
     (exercises |> List.filter (\exercise -> List.any isIt (Exercise.skills exercise)) |> List.map .name)
         ++ (blocks |> List.filter (Block.uses id) |> List.map .name)
-        ++ (workouts |> List.filter (\workout -> (workout.remix /= Nothing || not (List.isEmpty (changedBlocks workout))) && List.any isIt (Workout.exercises workout)) |> List.map .name)
+        ++ (workouts |> List.filter (\workout -> workout.remix /= Nothing && List.any isIt (Workout.exercises workout)) |> List.map .name)
 
 
 {-| The workouts that would be incomplete without the block.
@@ -94,20 +87,3 @@ blockUsers : String -> Collection -> List Workout
 blockUsers id { workouts } =
     workouts
         |> List.filter (.blocks >> NonEmpty.toList >> List.any (WithSubstitutes.isOf id))
-
-
-{-| The workouts that would not be one any more if the block became this: it can say another kind.
--}
-brokenBy : Block -> Collection -> List Workout
-brokenBy changed collection =
-    let
-        change : Block -> Block
-        change block =
-            if block.id == changed.id then
-                changed
-
-            else
-                block
-    in
-    blockUsers changed.id collection
-        |> List.filter (\{ blocks } -> NonEmpty.toList blocks |> List.map change |> Workout.arrange |> Result.toMaybe |> (==) Nothing)

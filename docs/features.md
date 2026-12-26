@@ -35,10 +35,10 @@ Each feature has:
 - **How**: Today shows one workout that fits your filter, and you can start it within two taps.
   "Another workout" gives the next that fits.
 - **On purpose**: the same filter and favourites give the same workout all day. What it is
-  picked from is fixed once a day, so a download, or a workout you make, does not change it,
-  and a workout that is retired today stays. Another filter or favourite starts from the day's
-  own workout again. Until you set a filter, only workouts without equipment or a partner come
-  up. It can be a [composed](#composed-workouts) one too.
+  picked from is fixed once a day, so a download, or a remix you make, does not change it, and
+  a workout that is retired today stays. Another filter or favourite starts from the day's own
+  workout again. Until you set a filter, only workouts without equipment or a partner come up.
+  It can be a [composed](#composed-workouts) one too.
 - **Check**: `tests/Today/WorkoutOfTheDayTest.elm`, `tests/Today/ChoicesTest.elm`,
   `e2e/today.spec.ts`
 
@@ -59,8 +59,8 @@ Each feature has:
 
 - **Goal**: It fits your situation.
 - **Problem**: most workouts do not suit the time, equipment and company you have today.
-- **How**: one sheet to say what you have. Today, the list of workouts and composing all go by
-  it, and it is still there after a restart.
+- **How**: one sheet to say what you have. Today and the list of workouts both go by it, and it
+  is still there after a restart.
 - **On purpose**: no filter is not the same as a filter with nothing chosen. Without one, the
   list shows every workout; with an empty one, it leaves out those that need equipment. Time
   counts the whole workout, up to its caps. "45+ min" leaves out what takes less than half of
@@ -105,47 +105,29 @@ Each feature has:
   you come back.
 - **Check**: `tests/Workouts/ListPageTest.elm`, `e2e/workouts.spec.ts`
 
-## Making your own
-
-### Your own workouts, blocks and exercises
-
-- **Goal**: It fits your situation.
-- **Problem**: a workout is nearly right, but you want another exercise, other repetitions or
-  another time.
-- **How**: change a copy of any workout, block or exercise. It is for adapting what is there,
-  and the easy way is a [remix](#remixes). You can also still start from nothing, which is not
-  what it is for: do not extend that.
-- **On purpose**: changing something from the library always makes a copy. Your own stay on
-  your phone, so nobody's content needs moderating. You cannot delete what something else of
-  yours uses, or turn a block into a kind that breaks a workout. What cannot be read is kept
-  and never saved over, for a version of the app that can. What you typed is still there when
-  you come back from another screen.
-- **Check**: `tests/Library/OwnTest.elm`, the `EditPageTest.elm` files, `e2e/own.spec.ts`
+## What a workout is made of
 
 ### Blocks and pairings
 
 - **Goal**: No planning.
 - **Problem**: it takes experience to know which blocks go well together.
-- **How**: blocks can be used in many workouts, and name those they go well with. The editor of
-  a workout suggests these, and puts each where it belongs.
-- **On purpose**: a pairing counts both ways, also when only one of the blocks names it. A copy
-  keeps the pairings of the original.
-- **Check**: `tests/Workouts/WorkoutTest.elm`, `src/Workouts/Block.elm`, `e2e/own.spec.ts`
+- **How**: blocks can be used in many workouts, and name those they go well with. A
+  [composed workout](#composed-workouts) follows these.
+- **On purpose**: a pairing counts both ways, also when only one of the blocks names it.
+- **Check**: `tests/Workouts/WorkoutTest.elm`, `src/Workouts/Block.elm`
 
 ### Composed workouts
 
 - **Goal**: It fits your situation.
 - **Problem**: the library runs out, most of all when you have little time or equipment.
-- **How**: Coach puts workouts together from blocks that fit your filter, for Today and on the
-  screen where you make one. It starts from a main block, then adds a warm-up, another main
-  block and skills while there is time.
+- **How**: Coach puts workouts together from blocks that fit your filter, for Today. It starts
+  from a main block, then adds a warm-up, another main block and skills while there is time.
 - **On purpose**: it follows the pairings and is not random; only a warm-up that has no
   pairings at all can do without one. Its id says what it is made of, so that it need not be
   saved to be found again. A metcon has a substitute on some days, for variety, and always when
   you lack the equipment. That substitute is part of the prescription, so it is Rx. Strength
-  never gets one, because a substitute has no load. It never composes over blocks you chose
-  yourself.
-- **Check**: `tests/Workouts/ComposerTest.elm`, `tests/Workouts/EditPageTest.elm`
+  never gets one, because a substitute has no load.
+- **Check**: `tests/Workouts/ComposerTest.elm`
 
 ## Doing it
 
@@ -167,14 +149,18 @@ Each feature has:
 - **Goal**: It fits your situation.
 - **Problem**: a prescription is the same for everyone, but your level and equipment are not.
 - **How**: in the briefing, or on the page of an exercise opened from it, pick an option, or
-  choose a scaling or a substitute. A set can offer a smaller target, meant for that block. One
-  tap changes it back. A change makes a [remix](#remixes).
+  choose a scaling or a substitute. On that page the whole row chooses, and takes you back to
+  where you opened it: Today or the workout. The book beside it leads to the page of the
+  substitute. A set can offer a smaller target, meant for that block. One tap changes it back.
+  A change makes a [remix](#remixes).
 - **On purpose**: an option is Rx, because the board lets you choose; any change is scaled. The
   rating is said of each block, never of the whole workout. A substitute can take more or less,
   such as twice as many single-unders, but a time stays the same, and the load goes away. Only
   similar exercises are offered, because they keep what the workout is for. A substitute need
-  not work the other way round.
-- **Check**: `tests/Workouts/AttemptTest.elm`, `tests/Workouts/PageTest.elm`
+  not work the other way round. The row used to open the page of the substitute, with a small
+  button to choose it: whoever tapped the row thought that nothing happened.
+- **Check**: `tests/Workouts/AttemptTest.elm`, `tests/Workouts/PageTest.elm`,
+  `e2e/remix.spec.ts`
 
 ### Remixes
 
@@ -183,23 +169,20 @@ Each feature has:
   quite right: a change that counted once, and a copy of your own.
 - **How**: your first change to a workout saves a remix of it, with nothing to name or save. It
   is named after your changes and leads back to its original. Changing it again saves in the
-  same remix, and changing everything back removes it. For bigger changes, the edit icon on
-  Today and on a workout opens its editor: any exercise, the repetitions, the time and the
-  blocks.
+  same remix, and changing everything back removes it. You can also delete it on its page.
 - **On purpose**: the original stays, and can have several remixes. They are workouts like any
   other: in the list, and picked as the workout of the day, but spread out so that they do not
-  come on days in a row. You remove those you do not want. The name follows your changes until
-  you give it one. Making a change that you already have a remix with leads to that one.
+  come on days in a row. Making a change that you already have a remix with leads to that one.
   Picking an option makes no remix. The workout that you changed stays today's, also when it no
   longer fits the filter, until you ask for another. Going back leads to the remix where you
-  changed the original. The two ways to change a workout differ on purpose: the briefing offers
-  only similar exercises, which keep what the workout is for, and saves at once. The editor has
-  every exercise, and saves when you say so. It is not on Today itself, to keep that screen
-  calm. A block that you edited is scaled, and belongs to that workout only: it is not in the
-  list of blocks, and goes with the remix. What it needs and trains goes by the exercises you
-  do. Results stay when a remix is gone.
-- **Check**: `tests/Workouts/RemixTest.elm`, `tests/Today/WorkoutOfTheDayTest.elm`,
-  `e2e/remix.spec.ts`
+  changed the original. What it needs and trains goes by the exercises you do. Results stay
+  when a remix is gone. This is the only way to change a workout: there were editors for
+  workouts, blocks and exercises, and they were not good enough to keep. What people made with
+  them still works and can be deleted, unless something else of theirs uses it. Your own stay
+  on your phone, so nobody's content needs moderating. What cannot be read is kept and never
+  saved over, for a version of the app that can.
+- **Check**: `tests/Workouts/RemixTest.elm`, `tests/Library/OwnTest.elm`,
+  `tests/Today/WorkoutOfTheDayTest.elm`, `e2e/remix.spec.ts`, `e2e/own.spec.ts`
 
 ### Clock
 
@@ -311,9 +294,8 @@ Each feature has:
 - **How**: the app looks for new screens at every start and when you come back to it, downloads
   them in the background and offers to restart. One that does not start is undone.
 - **On purpose**: nothing changes until you restart, and it does not offer that while a clock
-  runs or an editor is open, because a restart would lose them. It asks for a new APK only when
-  the native code changed, and until then keeps the newest web app that the installed one can
-  run.
+  runs, because a restart would lose it. It asks for a new APK only when the native code
+  changed, and until then keeps the newest web app that the installed one can run.
 - **Check**: `src/Builds/Updates.tla`, `src-tauri/src/builds.rs`, `e2e/builds.spec.ts`
 
 ### Previews
@@ -365,10 +347,10 @@ Each feature has:
   room for both.
 - **How**: the tabs are in a rail at the left, and what you open from a screen comes in a side
   panel beside it. So do the sheets, so that you see the workouts change while you filter.
-- **On purpose**: the tabs, the editors and the clock are only ever the screen. The panel is as
-  wide as a phone, so that a page needs no look of its own. A phone on its side stays as it is
-  upright. An iPad has the same rail, although Apple would put the tabs along the top: one
-  layout is enough.
+- **On purpose**: the tabs and the clock are only ever the screen. The panel is as wide as a
+  phone, so that a page needs no look of its own. A phone on its side stays as it is upright.
+  An iPad has the same rail, although Apple would put the tabs along the top: one layout is
+  enough.
 - **Check**: `tests/AddressTest.elm`, `e2e/sidePanel.spec.ts`, [design.md](design.md)
 
 ### Going back
@@ -377,6 +359,6 @@ Each feature has:
 - **Problem**: on a phone you go back without looking, and expect to be where you were.
 - **How**: going back returns to the same place on the screen before, and closes an open sheet
   first.
-- **On purpose**: a sheet has an address of its own, for Android's back button. After saving or
-  deleting your own item, you go back past its editor, and never to a page that is gone.
-- **Check**: `e2e/coach.spec.ts`, `e2e/own.spec.ts`, `tests/RouteTest.elm`
+- **On purpose**: a sheet has an address of its own, for Android's back button. After deleting
+  something of your own, you never go back to a page that is gone.
+- **Check**: `e2e/coach.spec.ts`, `e2e/remix.spec.ts`, `tests/RouteTest.elm`

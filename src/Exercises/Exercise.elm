@@ -4,8 +4,11 @@ import ById
 import Exercises.Equipment exposing (Equipment)
 import Exercises.Source exposing (Source)
 import Exercises.Video exposing (Video)
+import Exercises.Zones exposing (Zones)
 
 
+{-| One from before there were zones does not say which it has.
+-}
 type alias Exercise =
     { id : String
     , name : String
@@ -17,6 +20,7 @@ type alias Exercise =
     , substitutes : List Substitute
     , video : Maybe Video
     , sources : List Source
+    , zones : Maybe Zones
     }
 
 

@@ -11,6 +11,16 @@ export const equipmentGroups = [
   "oddObjects",
 ] as const;
 
+export const zones = [
+  "thighs",
+  "hips",
+  "lowerLegs",
+  "push",
+  "pull",
+  "core",
+] as const;
+type Zone = (typeof zones)[number];
+
 /** What every item has. */
 const item = {
   /** The order they were added in, which the workout of the day follows. */
@@ -56,6 +66,11 @@ export const exercises = sqliteTable("exercises", {
     .notNull()
     .default({}),
   ...videoAndSources,
+  /** Empty for one from before there were zones. A stretch has none, and says so. */
+  zones: text("zones", { mode: "json" }).$type<{
+    main: Zone[];
+    lesser: Zone[];
+  }>(),
 });
 
 export const blocks = sqliteTable("blocks", {

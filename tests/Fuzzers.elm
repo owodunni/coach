@@ -5,6 +5,7 @@ import Exercises.Exercise exposing (Exercise)
 import Exercises.Library
 import Exercises.Source as Source exposing (Source)
 import Exercises.Video as Video exposing (Video)
+import Exercises.Zones as Zones exposing (Zone)
 import Fuzz exposing (Fuzzer)
 import NonEmpty exposing (NonEmpty)
 import Timer.Format exposing (Format(..))
@@ -152,11 +153,17 @@ amounts highest =
 
 exercise : Fuzzer Exercise
 exercise =
-    Fuzz.listOfLengthBetween 0 2 (Fuzz.oneOfValues Equipment.all)
-        |> Fuzz.map
-            (\equipment ->
-                { id = "test", name = "Tests", equipment = equipment, summary = "", steps = [], skills = [], scalings = [], substitutes = [], video = Nothing, sources = [] }
-            )
+    Fuzz.map2
+        (\equipment zones ->
+            { id = "test", name = "Tests", equipment = equipment, summary = "", steps = [], skills = [], scalings = [], substitutes = [], video = Nothing, sources = [], zones = zones }
+        )
+        (Fuzz.listOfLengthBetween 0 2 (Fuzz.oneOfValues Equipment.all))
+        (Fuzz.maybe (Fuzz.map2 (\main lesser -> Zones.from { main = main, lesser = lesser }) someZones someZones))
+
+
+someZones : Fuzzer (List Zone)
+someZones =
+    Fuzz.listOfLengthBetween 0 3 (Fuzz.oneOfValues Zones.all)
 
 
 workouts : Fuzzer (List Workout)

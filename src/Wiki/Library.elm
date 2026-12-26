@@ -7,6 +7,7 @@ import Exercises.EquipmentLibrary as EquipmentLibrary
 import Exercises.Exercise exposing (Exercise, Skill(..), Substitute(..))
 import Exercises.Library as Exercises
 import Exercises.Source exposing (Source)
+import Exercises.Zones as Zones exposing (Zone(..))
 import Timer.Format exposing (Format(..))
 import Wiki.Article as Article exposing (Article, Section)
 import Wiki.Contents exposing (Contents)
@@ -228,8 +229,10 @@ theExercise =
             |> field .substitutes (anyNumber (one Glossary.substitute))
             |> field .video (optional (called "Video"))
             |> field .sources (anyNumber (one Glossary.source))
+            |> field .zones (optional (called "Main and lesser zones"))
             |> endRecord
         )
+    , Article.about Glossary.zone zone
     , Article.idea Glossary.function
     , Article.idea Glossary.modality
     , Article.idea Glossary.weightlifting
@@ -565,6 +568,38 @@ equipmentGroup =
         |> or (called (Equipment.groupName BarsAndRings))
         |> or (called (Equipment.groupName Machines))
         |> or (called (Equipment.groupName OddObjects))
+        |> endOneOf
+
+
+zone : Parts Zone
+zone =
+    oneOf
+        (\thighs hips lowerLegs push pull core value ->
+            case value of
+                Thighs ->
+                    thighs
+
+                Hips ->
+                    hips
+
+                LowerLegs ->
+                    lowerLegs
+
+                Push ->
+                    push
+
+                Pull ->
+                    pull
+
+                Core ->
+                    core
+        )
+        |> or (called (Zones.name Thighs))
+        |> or (called (Zones.name Hips))
+        |> or (called (Zones.name LowerLegs))
+        |> or (called (Zones.name Push))
+        |> or (called (Zones.name Pull))
+        |> or (called (Zones.name Core))
         |> endOneOf
 
 

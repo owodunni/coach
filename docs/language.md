@@ -36,8 +36,10 @@ The wiki links a word wherever it is mentioned, so use each word in one meaning 
 | Modified                      | Scaled             | The change itself says why           |
 | Performance log               | Result             | Plainer                              |
 | Movement function, pattern    | Function           | An exercise has it                   |
+| Muscle group, body part       | Zone               | One word is enough                   |
+| Zone, for a heart rate        | Intensity          | A zone is a part of the body         |
 | Format, for a couplet         | Couplet, triplet   | A format is how a block is timed     |
-| Pairing, for exercises        | Couplet, functions | A pairing is of two blocks           |
+| Pairing, for exercises        | Couplet, zones     | A pairing is of two blocks           |
 | Time domain                   | Duration           | One word is enough                   |
 | Cardio                        | Monostructural     | It names the modality                |
 | Programme, for one workout    | Prescription       | Programming is over many days        |

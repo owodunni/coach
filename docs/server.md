@@ -49,9 +49,10 @@ The APK comes with a copy of the web app, so it always starts, also without a ne
 2. Rust checks its signature and saves it (`src-tauri/src/builds.rs`).
 3. The app offers to restart, but not while a clock is running or an editor is open,
    because a restart would lose them.
-4. The restart, or else the next start, shows it. If it does not get going, the start
-   after that goes back to the one before. It may only have been closed too early, so the
-   app downloads it again for one more try, unless there is a newer one.
+4. The restart, or else the next start, shows it. A restart comes back to the screen you
+   were on. If the build does not get going, the start after that goes back to the one
+   before. It may only have been closed too early, so the app downloads it again for one
+   more try, unless there is a newer one.
 
 [Updates.tla](../src/Builds/Updates.tla) is a small model of these rules, checked in every
 order that its steps can happen. It is not the code: change them together.

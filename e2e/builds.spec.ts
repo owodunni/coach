@@ -160,14 +160,18 @@ test.beforeEach(async ({ page }) => {
   await page.route("https://github.com/**", (route) => route.abort());
 });
 
-test("installs a newer release, and restarts when asked", async ({ page }) => {
+test("installs a newer release, and restarts on the same screen when asked", async ({
+  page,
+}) => {
   await serveRelease(page);
   await openInApp(page);
+  await openSettings(page);
   const restart = page.getByRole("button", { name: "Restart now" });
   await restart.waitFor();
   expect(await calls(page)).not.toContain("show_installed");
   await restart.click();
   await expectRestartWithUpdate(page);
+  await expect(page.getByRole("heading", { name: "Web app" })).toBeVisible();
 });
 
 test("installs a release that came out while the app was in the background", async ({

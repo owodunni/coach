@@ -32,7 +32,6 @@ the app's wiki explains the words used here. Remove a task when it is done.
 
 ## Library
 
-- **Publish the travel workouts** that wait in [drafts](drafts/travel-workouts/README.md).
 - **Say so when your own item cannot be read.** A block in the library that becomes another
   kind can make your own workout with it impossible. It is still saved, but no longer
   shown. The server cannot know, as your own workouts are only on your phone.

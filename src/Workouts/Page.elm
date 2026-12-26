@@ -1,4 +1,4 @@
-module Workouts.Page exposing (Effect(..), Model, Msg, Place, inBlock, init, update, view, viewBriefing, viewSheet, viewStart)
+module Workouts.Page exposing (Effect(..), Model, Msg, Place, becomes, inBlock, init, update, view, viewBriefing, viewSheet, viewStart)
 
 import Dict exposing (Dict)
 import Distinct
@@ -23,6 +23,7 @@ import Workouts.Attempt as Attempt exposing (Attempt, Change, Choices, Rating(..
 import Workouts.Block exposing (Block)
 import Workouts.BlockView as BlockView
 import Workouts.Prescription exposing (Row)
+import Workouts.Remix as Remix
 import Workouts.Rounds as Rounds
 import Workouts.Set as Set
 import Workouts.Workout as Workout exposing (Workout)
@@ -30,27 +31,25 @@ import Workouts.WorkoutView as WorkoutView
 
 
 type alias Model =
-    { picks : Dict Place Exercise
-    , changes : Dict Place Change
-    }
+    { picks : Dict Place Exercise }
 
 
-{-| The workout, the number of the block, and the ids of the exercises you choose for.
+{-| The workout, the number of the block, and the ids of the options you pick from.
 -}
 type alias Place =
     ( String, Int, String )
 
 
-{-| An attempt at one of the blocks, and where its picks and changes are kept.
+{-| An attempt at one of the blocks, with its number in the workout.
 -}
 type alias Planned =
-    { attempt : Attempt, toPlace : NonEmpty Exercise -> Place }
+    { attempt : Attempt, workout : Workout, number : Int }
 
 
 type Msg
-    = OptionPicked Place (Maybe Exercise)
-    | ChangeChosen Place (Maybe Change)
-    | ChangeChosenOnExercisePage Place Change
+    = OptionPicked Workout Int (NonEmpty Exercise) (Maybe Exercise)
+    | ChangeChosen Workout Int Exercise (Maybe Change)
+    | ChangeChosenOnExercisePage Workout Int Exercise Change
     | ChangePressed Workout
     | ChangingDone
     | StartPressed Workout (NonEmpty Attempt)
@@ -60,26 +59,29 @@ type Effect
     = NoEffect
     | OpenSheet Workout
     | CloseSheet
-    | LeaveExercise { workout : String }
+    | SaveChanges Workout Remix.Changes
+    | SaveChangesAndLeaveExercise Workout Remix.Changes
     | StartClock Workout (NonEmpty Attempt)
 
 
 init : Model
 init =
-    { picks = Dict.empty, changes = Dict.empty }
+    { picks = Dict.empty }
 
 
 update : Msg -> Model -> ( Model, Effect )
 update msg model =
     case msg of
-        OptionPicked place option ->
-            ( { model | picks = Dict.update place (\_ -> option) model.picks }, NoEffect )
+        OptionPicked workout number options option ->
+            ( { model | picks = Dict.update (toPlace workout number options) (\_ -> option) model.picks }
+            , SaveChanges workout (Remix.clearOptions number options option (Remix.changes workout))
+            )
 
-        ChangeChosen place change ->
-            ( { model | changes = Dict.update place (\_ -> change) model.changes }, NoEffect )
+        ChangeChosen workout number exercise change ->
+            ( model, SaveChanges workout (Remix.set number exercise change (Remix.changes workout)) )
 
-        ChangeChosenOnExercisePage (( workout, _, _ ) as place) change ->
-            ( { model | changes = Dict.insert place change model.changes }, LeaveExercise { workout = workout } )
+        ChangeChosenOnExercisePage workout number exercise change ->
+            ( model, SaveChangesAndLeaveExercise workout (Remix.set number exercise (Just change) (Remix.changes workout)) )
 
         ChangePressed workout ->
             ( model, OpenSheet workout )
@@ -91,23 +93,38 @@ update msg model =
             ( model, StartClock workout attempts )
 
 
-planBlocks : List Exercise -> Workout -> Model -> NonEmpty Planned
-planBlocks exercises workout { picks, changes } =
+toPlace : Workout -> Int -> NonEmpty Exercise -> Place
+toPlace workout number options =
+    ( workout.id, number, NonEmpty.toList options |> List.map .id |> String.join " " )
+
+
+{-| A remix keeps what you picked in its original, and the other way round.
+-}
+becomes : { from : String, to : String } -> Model -> Model
+becomes { from, to } model =
+    { model
+        | picks =
+            Dict.foldl
+                (\( workout, number, options ) picked ->
+                    if workout == from then
+                        Dict.insert ( to, number, options ) picked
+
+                    else
+                        identity
+                )
+                model.picks
+                model.picks
+    }
+
+
+planBlocks : Workout -> Model -> NonEmpty Planned
+planBlocks workout { picks } =
     let
         plan : Int -> Block -> Planned
         plan number block =
-            let
-                toPlace : NonEmpty Exercise -> Place
-                toPlace options =
-                    ( workout.id, number, NonEmpty.toList options |> List.map .id |> String.join " " )
-            in
-            { attempt =
-                Attempt.start exercises
-                    { option = \options -> Dict.get (toPlace options) picks
-                    , change = \exercise -> Dict.get (toPlace ( exercise, [] )) changes
-                    }
-                    block
-            , toPlace = toPlace
+            { attempt = Attempt.start (\options -> Dict.get (toPlace workout number options) picks) (Remix.inBlock number workout) block
+            , workout = workout
+            , number = number
             }
     in
     NonEmpty.indexedMap plan workout.blocks
@@ -115,17 +132,17 @@ planBlocks exercises workout { picks, changes } =
 
 inBlock : List Exercise -> Int -> Workout -> Model -> Maybe { place : String, choices : List (Choices Msg), toRoute : Exercise -> Route }
 inBlock exercises blockNumber workout model =
-    planBlocks exercises workout model
+    planBlocks workout model
         |> NonEmpty.toList
         |> List.drop blockNumber
         |> List.head
         |> Maybe.map
-            (\({ attempt, toPlace } as planned) ->
+            (\({ attempt } as planned) ->
                 let
                     choose : Exercise -> Maybe Change -> Msg
                     choose exercise =
-                        Maybe.map (ChangeChosenOnExercisePage (toPlace ( exercise, [] )))
-                            >> Maybe.withDefault (ChangeChosen (toPlace ( exercise, [] )) Nothing)
+                        Maybe.map (ChangeChosenOnExercisePage workout blockNumber exercise)
+                            >> Maybe.withDefault (ChangeChosen workout blockNumber exercise Nothing)
                 in
                 { place = Distinct.by identity [ attempt.block.name, workout.name ] |> String.join ", "
                 , choices = choicesOf exercises planned |> List.map (\choices -> { choices | choose = choose choices.exercise })
@@ -135,32 +152,31 @@ inBlock exercises blockNumber workout model =
 
 
 choicesOf : List Exercise -> Planned -> List (Choices Msg)
-choicesOf exercises { attempt, toPlace } =
+choicesOf exercises { attempt, workout, number } =
     Attempt.changeableExercises exercises attempt
         |> List.map
             (\( exercise, offered ) ->
                 { exercise = exercise
                 , offered = offered
                 , chosen = Attempt.chosenFor exercise attempt.changes
-                , choose = ChangeChosen (toPlace ( exercise, [] ))
+                , choose = ChangeChosen workout number exercise
                 }
             )
 
 
 toRoute : Planned -> Exercise -> Route
-toRoute { toPlace } exercise =
-    let
-        ( workout, blockNumber, id ) =
-            toPlace ( exercise, [] )
-    in
-    Route.WorkoutExercise { workout = workout, blockNumber = blockNumber, exercise = id }
+toRoute { workout, number } exercise =
+    Route.WorkoutExercise { workout = workout.id, blockNumber = number, exercise = exercise.id }
 
 
 view : Links Route -> List Exercise -> Workout -> Model -> Html Msg
 view links exercises workout model =
-    Screen.viewWithActions [ viewStart exercises workout model ]
+    Screen.viewWithActions [ viewStart workout model ]
         (Screen.titleBesideAction workout.name)
-        [ Html.p [ Attr.class "-mt-3 text-center text-ink-soft" ] (WorkoutView.viewTimeAndNeeds links workout)
+        [ Html.div [ Attr.class "-mt-3 text-center text-ink-soft" ]
+            [ Html.p [] (WorkoutView.viewTimeAndNeeds links workout)
+            , WorkoutView.viewOriginal links workout
+            ]
         , Screen.card (viewBriefing links Html.h2 exercises workout model)
         , VideoView.view workout
         , SourcesView.view links (Workout.allSources workout)
@@ -174,7 +190,7 @@ viewBriefing links heading exercises workout model =
     let
         planned : NonEmpty Planned
         planned =
-            planBlocks exercises workout model
+            planBlocks workout model
     in
     [ viewRatingRow links exercises workout (NonEmpty.map .attempt planned)
     , planned
@@ -183,13 +199,13 @@ viewBriefing links heading exercises workout model =
     ]
 
 
-viewStart : List Exercise -> Workout -> Model -> Html Msg
-viewStart exercises workout model =
-    Button.primary { label = "Start workout", onPress = StartPressed workout (planBlocks exercises workout model |> NonEmpty.map .attempt) }
+viewStart : Workout -> Model -> Html Msg
+viewStart workout model =
+    Button.primary { label = "Start workout", onPress = StartPressed workout (planBlocks workout model |> NonEmpty.map .attempt) }
 
 
 toRows : Planned -> Row -> List (AmountLink Msg)
-toRows ({ attempt, toPlace } as planned) row =
+toRows ({ attempt, workout, number } as planned) row =
     let
         undoFor : Exercise -> Maybe { label : String, icon : Html Msg, onPress : Msg }
         undoFor prescribed =
@@ -198,7 +214,7 @@ toRows ({ attempt, toPlace } as planned) row =
                     (\_ ->
                         { label = "Do " ++ prescribed.name ++ " as prescribed"
                         , icon = Icon.undo
-                        , onPress = ChangeChosen (toPlace ( prescribed, [] )) Nothing
+                        , onPress = ChangeChosen workout number prescribed Nothing
                         }
                     )
 
@@ -294,7 +310,7 @@ viewSheet place links exercises workout model =
     let
         planned : NonEmpty Planned
         planned =
-            planBlocks exercises workout model
+            planBlocks workout model
     in
     Sheet.view place
         { title =
@@ -340,14 +356,14 @@ viewChoicesOfBlock links exercises ({ attempt } as planned) =
 
 
 viewChoices : List Exercise -> Planned -> List (Html Msg)
-viewChoices exercises ({ attempt, toPlace } as planned) =
+viewChoices exercises ({ attempt, workout, number } as planned) =
     (Attempt.pickableOptions attempt.block
         |> List.map
             (\options ->
                 viewChoice (Set.optionsName options)
                     ( "Decide later", List.map (\option -> ( option.name, option )) (NonEmpty.toList options) )
                     (Attempt.chosenFor options attempt.picks)
-                    (OptionPicked (toPlace options))
+                    (OptionPicked workout number options)
             )
     )
         ++ (choicesOf exercises planned

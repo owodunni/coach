@@ -27,7 +27,7 @@ suite =
                         [ List.filter (Filter.matches chosen >> not) >> Expect.equal []
                         , \composed ->
                             blocks
-                                |> List.filter (\block -> Block.isMain block && Filter.matches chosen { id = "", name = "", blocks = ( block, [] ), video = Nothing, sources = [] })
+                                |> List.filter (\block -> Block.isMain block && Filter.matches chosen { id = "", name = "", blocks = ( block, [] ), video = Nothing, sources = [], remix = Nothing })
                                 |> List.filter (\{ id } -> not (List.member id (List.concatMap originalIds composed)))
                                 |> Expect.equal []
                         ]

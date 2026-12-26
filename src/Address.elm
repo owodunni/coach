@@ -1,4 +1,4 @@
-module Address exposing (Address, Beside(..), Move(..), Opened, Sheet(..), beside, close, follow, fromUrl, front, only, openSheet, stepsToScreen, toHref)
+module Address exposing (Address, Beside(..), Move(..), Opened, Sheet(..), beside, close, follow, fromUrl, front, map, only, openSheet, stepsToScreen, toHref)
 
 import Route exposing (Route)
 import Url exposing (Url)
@@ -87,6 +87,24 @@ follow { isWide } route address =
 
     else
         Push (only route)
+
+
+map : (Route -> Route) -> Address -> Address
+map change { screen, opened } =
+    let
+        changeBeside : Beside -> Beside
+        changeBeside found =
+            case found of
+                Page route ->
+                    Page (change route)
+
+                SheetOfScreen sheet ->
+                    SheetOfScreen sheet
+
+                SheetOfPage route sheet ->
+                    SheetOfPage (change route) sheet
+    in
+    { screen = change screen, opened = opened |> Maybe.map (\found -> { found | beside = changeBeside found.beside }) }
 
 
 closeAll : Address -> Move

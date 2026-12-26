@@ -1,4 +1,4 @@
-module Main exposing (Closing, Flags, Model, Msg, Panes, SaveProblem, Window, main)
+module Main exposing (Closing, Flags, Left, Model, Msg, Panes, SaveProblem, Window, main)
 
 import Address exposing (Address, Beside(..), Move(..))
 import Blocks.EditPage as BlockEditor
@@ -63,6 +63,7 @@ import Workouts.FilterSheet as FilterSheet
 import Workouts.Library
 import Workouts.ListPage as WorkoutList
 import Workouts.Page as Briefing
+import Workouts.Remix as Remix
 import Workouts.Results as Results exposing (Results)
 import Workouts.Workout as Workout exposing (Workout)
 
@@ -73,7 +74,7 @@ type alias Model =
     , address : Address
     , window : Window
     , scrolledTo : Panes Float
-    , leftAt : List ( Address, Panes Float )
+    , leftAt : List Left
     , isLeavingEditor : Bool
     , closing : Closing
     , downloaded : Collection
@@ -103,6 +104,12 @@ type alias Model =
     }
 
 
+{-| A page that you left, to go back to. A workout on it can have become a remix since, or its original again.
+-}
+type alias Left =
+    { address : Address, became : Address, scrolledTo : Panes Float }
+
+
 {-| The address says what is open: a sheet, or a page beside the screen. Closing it goes back in the
 history, which takes a moment. Until then it stays, so that a tap does not land on what is under it,
 and a second tap does not go back once more.
@@ -127,6 +134,7 @@ type alias Window =
 type SaveProblem
     = PhoneCannotSave
     | ResultsCannotBeRead
+    | OwnCannotBeRead
 
 
 type Msg
@@ -358,7 +366,9 @@ update msg model =
             performBriefing effect { model | briefing = briefing }
 
         TodayMsg todayMsg ->
-            ( { model | today = Today.update todayMsg model.today }, Cmd.none ) |> recordToday
+            ( { model | today = Today.update todayMsg model.today }, Cmd.none )
+                |> changeChoices Choices.forgetChanged
+                |> recordToday
 
         TimerMsg timerMsg ->
             let
@@ -503,6 +513,20 @@ startDay date model =
         ( { model | choices = Just choices }, Storage.saveChoices choices )
 
 
+changeChoices : (Choices -> Choices) -> ( Model, Cmd Msg ) -> ( Model, Cmd Msg )
+changeChoices change ( model, cmd ) =
+    case Maybe.map change model.choices of
+        Just choices ->
+            if model.choices == Just choices then
+                ( model, cmd )
+
+            else
+                ( { model | choices = Just choices }, Cmd.batch [ cmd, Storage.saveChoices choices ] )
+
+        Nothing ->
+            ( model, cmd )
+
+
 recordToday : ( Model, Cmd Msg ) -> ( Model, Cmd Msg )
 recordToday (( model, _ ) as updated) =
     updated
@@ -559,20 +583,41 @@ changeAddress address model =
 
             _ ->
                 let
-                    ( shown, cmd ) =
-                        show address (closeLeftEditor address.screen { model | closing = NotClosing })
-                            |> scrollBackFrom model
+                    ( merged, mergeCmd ) =
+                        mergeTwinOnClosing { next = address } { model | closing = NotClosing }
                 in
-                ( shown
-                , if isDeleted address.screen shown || isDeleted (Address.front address) shown then
-                    Nav.back model.key 1
+                case merged.leftAt of
+                    left :: others ->
+                        -- Whatever is pushed puts the address it leaves on top, so only going back finds its own there.
+                        if left.address == address && left.became /= address then
+                            { merged | leftAt = { left | address = left.became } :: others }
+                                |> arriveAt left.became
+                                |> Tuple.mapSecond (\cmd -> Cmd.batch [ mergeCmd, cmd, Nav.replaceUrl model.key (Address.toHref left.became) ])
 
-                  else if isWide shown && Address.beside address /= Nothing && Address.beside address /= Address.beside model.address then
-                    Cmd.batch [ cmd, Dom.focus sidePanelId |> Task.attempt (\_ -> SidePanelFocused) ]
+                        else
+                            arriveAt address merged |> Tuple.mapSecond (\cmd -> Cmd.batch [ mergeCmd, cmd ])
 
-                  else
-                    cmd
-                )
+                    [] ->
+                        arriveAt address merged |> Tuple.mapSecond (\cmd -> Cmd.batch [ mergeCmd, cmd ])
+
+
+arriveAt : Address -> Model -> ( Model, Cmd Msg )
+arriveAt address model =
+    let
+        ( shown, cmd ) =
+            show address (closeLeftEditor address.screen model)
+                |> scrollBackFrom model
+    in
+    ( shown
+    , if isDeleted address.screen shown || isDeleted (Address.front address) shown then
+        Nav.back model.key 1
+
+      else if isWide shown && Address.beside address /= Nothing && Address.beside address /= Address.beside model.address then
+        Cmd.batch [ cmd, Dom.focus sidePanelId |> Task.attempt (\_ -> SidePanelFocused) ]
+
+      else
+        cmd
+    )
 
 
 type Pane
@@ -603,17 +648,16 @@ pageBeside model =
             Nothing
 
 
-{-| Whatever is pushed puts the address it leaves on top, so only going back finds its own address there.
-A pane that still shows the same page stays as it is.
+{-| A pane that still shows the same page stays as it is.
 -}
 scrollBackFrom : Model -> ( Model, Cmd Msg ) -> ( Model, Cmd Msg )
 scrollBackFrom before ( model, cmd ) =
     let
         ( leftHere, leftAt ) =
             case model.leftAt of
-                ( address, scrolledTo ) :: others ->
-                    if address == model.address then
-                        ( Just scrolledTo, others )
+                left :: others ->
+                    if left.address == model.address then
+                        ( Just left.scrolledTo, others )
 
                     else
                         ( Nothing, model.leftAt )
@@ -789,17 +833,27 @@ updateFilter msg model =
     let
         ( filterSheet, effect ) =
             FilterSheet.update msg model.filterSheet
+
+        isSame : Bool
+        isSame =
+            filterSheet.filter == model.filterSheet.filter && filterSheet.favourites == model.filterSheet.favourites
     in
     performFilter effect
         { model
             | filterSheet = filterSheet
             , today =
-                if filterSheet.filter == model.filterSheet.filter && filterSheet.favourites == model.filterSheet.favourites then
+                if isSame then
                     model.today
 
                 else
                     Today.init
         }
+        |> (if isSame then
+                identity
+
+            else
+                changeChoices Choices.forgetChanged
+           )
         |> recordToday
 
 
@@ -853,7 +907,7 @@ move to model =
             ( model, Cmd.none )
 
         Push address ->
-            ( { model | leftAt = ( model.address, model.scrolledTo ) :: model.leftAt }, Nav.pushUrl model.key (Address.toHref address) )
+            ( { model | leftAt = { address = model.address, became = model.address, scrolledTo = model.scrolledTo } :: model.leftAt }, Nav.pushUrl model.key (Address.toHref address) )
 
         Replace address ->
             ( model, Nav.replaceUrl model.key (Address.toHref address) )
@@ -920,20 +974,194 @@ performBriefing effect model =
         Briefing.CloseSheet ->
             closeWhatIsOpen model
 
-        Briefing.LeaveExercise { workout } ->
-            case Address.beside model.address of
-                Just (Page (Route.WorkoutExercise _)) ->
-                    move (GoBack 1) model
+        Briefing.SaveChanges workout changes ->
+            if model.closing == NotClosing then
+                let
+                    ( remixed, saved, cmd ) =
+                        saveChanges workout changes model
+                in
+                stayWith { from = workout.id, to = remixed } saved |> Tuple.mapSecond (\stay -> Cmd.batch [ cmd, stay ])
 
-                _ ->
-                    if model.startedAt == model.address.screen then
-                        replaceScreen (Route.Workout workout) model
+            else
+                ( model, Cmd.none )
 
-                    else
-                        move (GoBack (Address.stepsToScreen model.address + 1)) model
+        Briefing.SaveChangesAndLeaveExercise workout changes ->
+            if model.closing == NotClosing then
+                let
+                    ( remixed, saved, cmd ) =
+                        saveChanges workout changes model
+
+                    ( id, merged, mergeCmd ) =
+                        mergeTwin remixed saved
+                in
+                leaveExercise id merged |> Tuple.mapSecond (\leave -> Cmd.batch [ cmd, mergeCmd, leave ])
+
+            else
+                ( model, Cmd.none )
 
         Briefing.StartClock workout attempts ->
             startClock (Clock.runBlocks workout attempts) model
+
+
+leaveExercise : String -> Model -> ( Model, Cmd Msg )
+leaveExercise workout model =
+    case Address.beside model.address of
+        Just (Page (Route.WorkoutExercise _)) ->
+            move (GoBack 1) model
+
+        _ ->
+            if model.startedAt == model.address.screen then
+                replaceScreen (Route.Workout workout) model
+
+            else
+                move (GoBack (Address.stepsToScreen model.address + 1)) model
+
+
+{-| Says which workout has the changes now.
+-}
+saveChanges : Workout -> Remix.Changes -> Model -> ( String, Model, Cmd Msg )
+saveChanges workout changes model =
+    case model.own of
+        Just own ->
+            case Remix.apply { newId = Own.newId own, findWorkout = \id -> Collection.findWorkout id model.collection } changes workout of
+                Remix.Unchanged ->
+                    ( workout.id, model, Cmd.none )
+
+                Remix.Saved remix ->
+                    putInPlace { from = workout.id, to = remix.id } (Own.saveWorkout remix own) model
+
+                Remix.BackTo { original } ->
+                    putInPlace { from = workout.id, to = original } (Own.removeWorkout workout.id own) model
+
+        Nothing ->
+            ( workout.id, { model | saveProblem = Just OwnCannotBeRead }, Cmd.none )
+
+
+{-| Wherever you go back to, and on Today, there is now the other workout.
+-}
+putInPlace : { from : String, to : String } -> Own -> Model -> ( String, Model, Cmd Msg )
+putInPlace change own model =
+    let
+        ( changed, cmd ) =
+            ( { model
+                | own = Just own
+                , saveProblem = Nothing
+                , leftAt = List.map (\left -> { left | became = Address.map (withWorkout change) left.became }) model.leftAt
+                , briefing = Briefing.becomes change model.briefing
+                , startedAt =
+                    if model.startedAt == model.address.screen then
+                        model.startedAt
+
+                    else
+                        withWorkout change model.startedAt
+              }
+                |> withCollection (withOwn (Just own) model.downloaded)
+            , Storage.saveOwn own
+            )
+                |> (if Maybe.map .id (recommendedToday model) == Just change.from then
+                        changeChoices (Choices.showChanged { workout = change.to })
+
+                    else
+                        identity
+                   )
+                |> recordToday
+    in
+    ( change.to, changed, cmd )
+
+
+withWorkout : { from : String, to : String } -> Route -> Route
+withWorkout { from, to } route =
+    case route of
+        Route.Workout id ->
+            if id == from then
+                Route.Workout to
+
+            else
+                route
+
+        Route.WorkoutExercise place ->
+            if place.workout == from then
+                Route.WorkoutExercise { place | workout = to }
+
+            else
+                route
+
+        _ ->
+            route
+
+
+stayWith : { from : String, to : String } -> Model -> ( Model, Cmd Msg )
+stayWith change model =
+    let
+        address : Address
+        address =
+            Address.map (withWorkout change) model.address
+    in
+    if address == model.address then
+        ( model, Cmd.none )
+
+    else
+        ( { model
+            | address = address
+            , startedAt =
+                if model.startedAt == model.address.screen then
+                    address.screen
+
+                else
+                    model.startedAt
+          }
+        , Nav.replaceUrl model.key (Address.toHref address)
+        )
+
+
+{-| When you are done with the changes, and not before: on the way to another remix, yours can be the same as one
+that you have.
+-}
+mergeTwinOnClosing : { next : Address } -> Model -> ( Model, Cmd Msg )
+mergeTwinOnClosing { next } model =
+    let
+        changedOn : Route -> Maybe Workout
+        changedOn route =
+            case route of
+                Route.Today ->
+                    recommendedToday model
+
+                Route.Workout id ->
+                    Collection.findWorkout id model.collection
+
+                _ ->
+                    Nothing
+    in
+    if Address.beside next == Address.beside model.address then
+        ( model, Cmd.none )
+
+    else
+        let
+            changing : Maybe Workout
+            changing =
+                case Address.beside model.address of
+                    Just (SheetOfScreen Address.ChangeSheet) ->
+                        changedOn model.address.screen
+
+                    Just (SheetOfPage route Address.ChangeSheet) ->
+                        changedOn route
+
+                    _ ->
+                        Nothing
+        in
+        changing
+            |> Maybe.map (\{ id } -> mergeTwin id model |> (\( _, merged, cmd ) -> ( merged, cmd )))
+            |> Maybe.withDefault ( model, Cmd.none )
+
+
+mergeTwin : String -> Model -> ( String, Model, Cmd Msg )
+mergeTwin id model =
+    case Maybe.map2 Tuple.pair model.own (Collection.findWorkout id model.collection |> Maybe.andThen (Remix.twin model.collection.workouts)) of
+        Just ( own, twin ) ->
+            putInPlace { from = id, to = twin.id } (Own.removeWorkout id own) model
+
+        Nothing ->
+            ( id, model, Cmd.none )
 
 
 performWorkoutEditor : WorkoutEditor.Effect -> Model -> ( Model, Cmd Msg )
@@ -1576,11 +1804,12 @@ viewScreen model route =
                             date
                             model.filterSheet
                             { workouts = workoutsForToday model
+                            , changed = changedToday model
                             , trained = trainedBefore date model
                             , history = Maybe.withDefault History.none model.history
                             , findWorkout = \id -> Collection.findWorkout id model.collection
                             , viewBriefing = \workout -> Briefing.viewBriefing model.links Html.h3 model.collection.exercises workout model.briefing |> List.map (Html.map BriefingMsg)
-                            , viewStart = \workout -> Briefing.viewStart model.collection.exercises workout model.briefing |> Html.map BriefingMsg
+                            , viewStart = \workout -> Briefing.viewStart workout model.briefing |> Html.map BriefingMsg
                             , toMsg = TodayMsg
                             }
                             model.today
@@ -1670,7 +1899,12 @@ viewScreen model route =
 
 recommendedToday : Model -> Maybe Workout
 recommendedToday model =
-    model.date |> Maybe.andThen (\date -> Today.recommended date (trainedBefore date model) model.filterSheet (workoutsForToday model) model.today)
+    model.date |> Maybe.andThen (\date -> Today.recommended date (trainedBefore date model) model.filterSheet { workouts = workoutsForToday model, changed = changedToday model } model.today)
+
+
+changedToday : Model -> Maybe Workout
+changedToday { choices, collection } =
+    choices |> Maybe.andThen Choices.changed |> Maybe.andThen (\id -> Collection.findWorkout id collection)
 
 
 trainedBefore : Date -> Model -> Maybe Trained
@@ -1767,10 +2001,15 @@ viewEditor : Model -> Maybe (Html Msg) -> Html Msg
 viewEditor model editor =
     if model.own == Nothing then
         Screen.view (Html.text "Your own")
-            [ Screen.message [ Html.text "What you saved before cannot be read. Nothing is saved now, so that it is not lost. Start the app again." ] ]
+            [ Screen.message [ Html.text ownCannotBeRead ] ]
 
     else
         Maybe.withDefault viewNotFound editor
+
+
+ownCannotBeRead : String
+ownCannotBeRead =
+    "What you saved before cannot be read. Nothing is saved now, so that it is not lost. Start the app again."
 
 
 viewSaveProblem : Maybe SaveProblem -> Html Msg
@@ -1794,6 +2033,9 @@ describeSaveProblem problem =
 
         ResultsCannotBeRead ->
             "Your results from before cannot be read. New ones are not saved, so that the old ones are not lost. Start the app again."
+
+        OwnCannotBeRead ->
+            ownCannotBeRead
 
 
 {-| Your own exercises stay out: one called “Rest” would take over a word of the wiki.

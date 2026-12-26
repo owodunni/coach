@@ -129,7 +129,9 @@ test("a change chosen in the panel leads back to the workout there", async ({
     .getByRole("button", { name: /^Choose/ })
     .first()
     .click();
-  await expect(panel.getByRole("heading", { name: "Cindy" })).toBeVisible();
+  await expect(
+    panel.getByRole("heading", { name: /^Cindy with/ }),
+  ).toBeVisible();
   await expect(panel.getByRole("button", { name: "Back" })).toBeHidden();
   await expect(page).toHaveURL(/^[^#]*\/workouts#1/);
 });

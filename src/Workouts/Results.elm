@@ -13,7 +13,7 @@ import Json.Encode as Encode exposing (Value)
 import NonEmpty exposing (NonEmpty)
 import Time
 import Today.DateJson as DateJson
-import Workouts.Attempt as Attempt exposing (Attempt, Change(..))
+import Workouts.Attempt as Attempt exposing (Attempt)
 import Workouts.BlockResult exposing (BlockResult)
 import Workouts.Json
 import Workouts.Prescription as Prescription
@@ -119,27 +119,7 @@ attemptDecoder exercises =
     Decode.map3 Attempt
         (Decode.field "block" (Workouts.Json.blockDecoder exercises))
         (Decode.field "picks" (Decode.list (Decode.map2 Tuple.pair (Decode.field "options" (Workouts.Json.nonEmptyDecoder exercise)) (Decode.field "picked" exercise))))
-        (Decode.field "changes" (Decode.list (Decode.map2 Tuple.pair (Decode.field "exercise" exercise) (changeDecoder exercise))))
-
-
-changeDecoder : Decoder Exercise -> Decoder Change
-changeDecoder exercise =
-    Workouts.Json.named "change"
-        (Decode.field "type" Decode.string)
-        (\change ->
-            case change of
-                "scaling" ->
-                    Just (Decode.map Scale (Decode.field "how" Decode.string))
-
-                "smallerTarget" ->
-                    Just (Decode.map ScaleTo (Decode.field "targets" (Workouts.Json.nonEmptyDecoder Workouts.Json.targetDecoder)))
-
-                "substitute" ->
-                    Just (Decode.map2 SubstituteWith (Decode.field "timesAsMuch" Decode.float) (Decode.field "substitute" exercise))
-
-                _ ->
-                    Nothing
-        )
+        (Decode.field "changes" (Decode.list (Decode.map2 Tuple.pair (Decode.field "exercise" exercise) (Workouts.Json.changeDecoder exercise))))
 
 
 scoreDecoder : Decoder Score
@@ -191,7 +171,7 @@ encodeDone date { startedAt, workout, result, splits } =
         , ( "block", Workouts.Json.encodeBlock block )
         , ( "exerciseNames", exercisesIn result.attempt |> List.map (\{ id, name } -> ( id, name )) |> Dict.fromList |> Encode.dict identity Encode.string )
         , ( "picks", Encode.list encodePick picks )
-        , ( "changes", Encode.list encodeChange changes )
+        , ( "changes", Encode.list (Workouts.Json.encodeChange >> Encode.object) changes )
         , ( "score", encodeScore result.score )
         , ( "splits", Encode.list Encode.int splits )
         ]
@@ -209,23 +189,6 @@ encodePick ( options, picked ) =
         [ ( "options", Encode.list (.id >> Encode.string) (NonEmpty.toList options) )
         , ( "picked", Encode.string picked.id )
         ]
-
-
-encodeChange : ( Exercise, Change ) -> Value
-encodeChange ( { id }, change ) =
-    Encode.object
-        (( "exercise", Encode.string id )
-            :: (case change of
-                    Scale how ->
-                        [ ( "type", Encode.string "scaling" ), ( "how", Encode.string how ) ]
-
-                    ScaleTo targets ->
-                        [ ( "type", Encode.string "smallerTarget" ), ( "targets", Encode.list Workouts.Json.encodeTarget (NonEmpty.toList targets) ) ]
-
-                    SubstituteWith timesAsMuch substitute ->
-                        [ ( "type", Encode.string "substitute" ), ( "substitute", Encode.string substitute.id ), ( "timesAsMuch", Encode.float timesAsMuch ) ]
-               )
-        )
 
 
 encodeScore : Score -> Value

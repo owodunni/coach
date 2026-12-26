@@ -18,7 +18,7 @@ import Workouts.Block as Block exposing (Block)
 import Workouts.BlockView as BlockView
 import Workouts.Prescription as Prescription
 import Workouts.Rounds as Rounds
-import Workouts.Workout as Workout exposing (Workout)
+import Workouts.Workout exposing (Workout)
 
 
 viewList : Links Route -> List Block -> Html msg
@@ -59,5 +59,5 @@ viewBlock links { paired, workouts } block =
 
 viewWorkouts : List Workout -> Html msg
 viewWorkouts =
-    List.map (\workout -> { title = workout.name, detail = Own.sayWhenOwn workout (Workout.describeWithNeeds workout), href = Route.toHref (Route.Workout workout.id) })
+    List.map (\workout -> { title = workout.name, detail = Own.describeWorkout workout, href = Route.toHref (Route.Workout workout.id) })
         >> RowList.links

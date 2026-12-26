@@ -1,4 +1,4 @@
-module Workouts.Workout exposing (Workout, allSources, arrange, company, countName, describeWithNeeds, equipment, exercises, insert, sets, timeNeeded, totalSeconds, uses)
+module Workouts.Workout exposing (Remix, Workout, allSources, arrange, blocksToDo, company, countName, describeWithNeeds, equipment, exercises, insert, sets, timeNeeded, totalSeconds, uses)
 
 import Distinct
 import Exercises.Equipment exposing (Equipment)
@@ -7,6 +7,7 @@ import Exercises.Source as Source exposing (Source)
 import Exercises.Video exposing (Video)
 import NonEmpty exposing (NonEmpty)
 import Timer.Format as Format
+import Workouts.Attempt as Attempt exposing (Change)
 import Workouts.Block as Block exposing (Block, Company(..), Kind(..))
 import Workouts.Prescription as Prescription
 import Workouts.Set exposing (Set)
@@ -20,6 +21,16 @@ type alias Workout =
     , blocks : NonEmpty Block
     , video : Maybe Video
     , sources : List Source
+    , remix : Maybe Remix
+    }
+
+
+{-| The original keeps its name for when it is gone. A change is for the block with that number, counted from
+zero: a workout can have the same block twice.
+-}
+type alias Remix =
+    { original : { id : String, name : String }
+    , changes : List ( Int, ( Exercise, Change ) )
     }
 
 
@@ -105,8 +116,30 @@ exercises =
 
 
 sets : Workout -> List Set
-sets { blocks } =
-    NonEmpty.toList blocks |> List.concatMap (.prescription >> Prescription.allSets)
+sets workout =
+    NonEmpty.toList (blocksToDo workout) |> List.concatMap (.prescription >> Prescription.allSets)
+
+
+{-| With the changes of a remix.
+-}
+blocksToDo : Workout -> NonEmpty Block
+blocksToDo { blocks, remix } =
+    let
+        change : List ( Int, ( Exercise, Change ) ) -> Int -> Block -> Block
+        change changes number block =
+            { block
+                | prescription =
+                    block
+                        |> Attempt.start (always Nothing) (changes |> List.filter (Tuple.first >> (==) number) |> List.map Tuple.second)
+                        |> Attempt.prescriptionToDo
+            }
+    in
+    case remix of
+        Just { changes } ->
+            NonEmpty.indexedMap (change changes) blocks
+
+        Nothing ->
+            blocks
 
 
 uses : Exercise -> Workout -> Bool

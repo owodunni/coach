@@ -1,4 +1,4 @@
-module Wiki.Glossary exposing (amrap, arch, athlete, attempt, block, box, briefing, cap, change, chipper, clock, company, composedWorkout, compoundExercise, coolDown, couplet, cue, duration, emom, equipment, exercise, favourite, filter, fitness, forTime, format, function, goal, gymnastics, heavyDay, history, hollow, intensity, intervals, kind, kipping, level, library, load, mainBlock, measure, metcon, modality, monostructural, note, option, ownPace, ownWorkout, pairing, phase, practice, prescription, programming, rangeOfMotion, rating, repScheme, rest, result, round, rx, scaled, scaling, score, set, skill, skillBlock, source, split, stimulus, strength, stretch, strict, substitute, target, taskPriority, timePriority, timeline, timer, transition, triplet, unbroken, variance, volume, warmUp, weightlifting, wiki, workCapacity, workout, workoutOfTheDay, zone)
+module Wiki.Glossary exposing (amrap, arch, athlete, attempt, block, box, briefing, cap, change, chipper, clock, company, composedWorkout, compoundExercise, coolDown, couplet, cue, duration, emom, equipment, exercise, favourite, filter, fitness, forTime, format, function, goal, gymnastics, heavyDay, history, hollow, intensity, intervals, kind, kipping, level, library, load, mainBlock, measure, metcon, modality, monostructural, note, option, ownPace, ownWorkout, pairing, phase, practice, prescription, programming, rangeOfMotion, rating, remix, repScheme, rest, result, round, rx, scaled, scaling, score, set, skill, skillBlock, source, split, stimulus, strength, stretch, strict, substitute, target, taskPriority, timePriority, timeline, timer, transition, triplet, unbroken, variance, volume, warmUp, weightlifting, wiki, workCapacity, workout, workoutOfTheDay, zone)
 
 import Clock.Timeline exposing (Cue, Phase, Timeline)
 import Exercises.Equipment exposing (Equipment)
@@ -15,7 +15,7 @@ import Workouts.Filter exposing (Filter)
 import Workouts.Prescription exposing (Prescription, Round)
 import Workouts.Score exposing (Measure, Score)
 import Workouts.Set exposing (Load, Set, Target)
-import Workouts.Workout exposing (Workout)
+import Workouts.Workout exposing (Remix, Workout)
 
 
 workout : Word Workout
@@ -473,7 +473,7 @@ change =
     Word.define
         { title = "Change"
         , summary = "A scaling or a substitute that you chose."
-        , details = [ "You choose your changes in the briefing, or on the page of an exercise that you open from a workout, one block at a time. Choosing one on that page takes you back to where you came from. The briefing shows what each exercise is done instead of, and takes you back to it." ]
+        , details = [ "You choose your changes in the briefing, or on the page of an exercise that you open from a workout, one block at a time. Choosing one on that page takes you back to where you came from. Your first change to a workout makes a remix of it. The briefing shows what each exercise is done instead of, and takes you back to it." ]
         }
 
 
@@ -770,7 +770,16 @@ ownWorkout =
     Word.define
         { title = "Own workout"
         , summary = "A workout that you made. It stays on your phone."
-        , details = [ "Make one from nothing, from one in the library, or from a composed workout. A block or an exercise can be your own too." ]
+        , details = [ "Make one from nothing, from one in the library, or from a composed workout. When you change an exercise in the briefing, it becomes a remix. A block or an exercise can be your own too." ]
+        }
+
+
+remix : Word Remix
+remix =
+    Word.define
+        { title = "Remix"
+        , summary = "A workout with your changes, saved as one of your own."
+        , details = [ "Change one exercise of Cindy, and you have a remix of Cindy, named after what you changed. It leads back to its original, which stays as it was. A workout can have several, and any of them can be the workout of the day.", "What you change in a remix is saved in it. Change everything back, and the remix is gone. Picking an option makes none, because the workout offers it." ]
         }
 
 

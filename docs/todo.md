@@ -24,10 +24,14 @@ the app's wiki explains the words used here. Remove a task when it is done.
 
 Each needs a [product decision](product.md#open-questions) first.
 
-- **Make it easy to adapt a workout**: another exercise, other repetitions or
-  another time, without a detour over the editor of a block. Then see which of
-  the editors are still needed. Composing is on the screen that starts from
-  nothing, and an import that was misread needs an editor too.
+- **Take a [remix](features.md#remixes) further in the editor.** An edit icon on Today and on a
+  workout, in place of "Make my own version". Change any exercise, the repetitions, the time and
+  the blocks right there, without a copy of the block first. It edits the remix, or makes one
+  when you change something. A block that you changed is scaled, and one you left alone is Rx. Then see which of the other
+  editors are still needed: composing is on the screen that starts from nothing, and an import that was
+  misread needs one too.
+- **Fill in the missing substitutes.** Many exercises have none, such as push-ups, pull-ups and
+  thrusters, so there is nothing to choose in the briefing.
 - **Pick today's workout from your goals**, and more of what you like. It already steers away from
   what you trained in the last days.
 - **A profile** that shows what you have trained, and what is due for your goals.

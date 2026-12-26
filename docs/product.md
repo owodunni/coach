@@ -84,7 +84,8 @@ does and why.
   changes to it.
 - **Clock**, full screen, one block at a time, and your score at the end. On other screens it
   is a bar above the tabs.
-- **Workouts**: all of them, to search and filter. Leads to the blocks, and to making one.
+- **Workouts**: all of them with your remixes, to search and filter. Leads to the blocks, and
+  to making one.
 - **Blocks**: what workouts are made of, each with its pairings.
 - **Filters**, a sheet over Today and Workouts: your time, equipment, favourites and company.
 - **Timer**: the clock, set by hand.
@@ -109,11 +110,6 @@ code.
 
 ## Open questions
 
-- **How does adapting a workout work?** What it is for is decided, see the
-  [feature map](features.md#your-own-workouts-blocks-and-exercises). Not yet: does a change
-  count once, or do you keep the workout as your own? Is it scaled when you do other
-  repetitions than prescribed? Can you still add an exercise or equipment that the library
-  lacks?
 - **How does Coach work towards a goal?** Is it one good choice a day, or a plan for the weeks
   ahead, which we left out above? And what are the goals you can choose from?
 - **What does the profile count?** Exercises have zones, and a block is heavy or not. Steering

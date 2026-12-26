@@ -1,6 +1,7 @@
-module Today.WorkoutOfTheDay exposing (choose, fitting, withComposed)
+module Today.WorkoutOfTheDay exposing (choose, fitting, spread, withComposed)
 
 import Date exposing (Date)
+import Distinct
 import Exercises.Exercise exposing (Exercise)
 import NonEmpty
 import Workouts.Block exposing (Block)
@@ -15,10 +16,14 @@ withComposed date filter library =
         blockIds : Workout -> List String
         blockIds =
             .blocks >> NonEmpty.toList >> List.map .id
+
+        prescribed : List (List String)
+        prescribed =
+            library.workouts |> List.filter (.remix >> (==) Nothing) |> List.map blockIds
     in
     library.workouts
         ++ (Composer.compose (Date.toRataDie date) (Maybe.withDefault Filter.init filter) library
-                |> List.filter (\composed -> not (List.member (blockIds composed) (List.map blockIds library.workouts)))
+                |> List.filter (\composed -> not (List.member (blockIds composed) prescribed))
            )
 
 
@@ -27,6 +32,47 @@ withComposed date filter library =
 fitting : Maybe Filter -> List Workout -> List Workout
 fitting filter =
     List.filter (Filter.matches (Maybe.withDefault Filter.init filter))
+
+
+{-| So that the remixes of a workout do not come on days in a row: they are as far apart as they can be, going round.
+-}
+spread : List Workout -> List Workout
+spread workouts =
+    let
+        originals : List String
+        originals =
+            workouts |> List.map originalOf |> Distinct.by identity
+
+        places : Int -> String -> List ( Float, Workout )
+        places number original =
+            let
+                versions : List Workout
+                versions =
+                    List.filter (originalOf >> (==) original) workouts
+            in
+            versions
+                |> List.indexedMap
+                    (\turn workout ->
+                        ( goingRound (toFloat number / toFloat (List.length originals) + toFloat turn / toFloat (List.length versions))
+                        , workout
+                        )
+                    )
+    in
+    originals
+        |> List.indexedMap places
+        |> List.concat
+        |> List.sortBy Tuple.first
+        |> List.map Tuple.second
+
+
+goingRound : Float -> Float
+goingRound place =
+    place - toFloat (floor place)
+
+
+originalOf : Workout -> String
+originalOf { id, remix } =
+    remix |> Maybe.map (.original >> .id) |> Maybe.withDefault id
 
 
 {-| Skipping one gives the next, and after the last one the first.

@@ -39,33 +39,63 @@ type Rating
     | Scaled
 
 
-{-| Only takes what the block offers: it may have changed since you chose.
+{-| The block may be another than when you chose: a change of an exercise that it no longer has is left out.
+A change to an option picks it, unless you picked another.
 -}
-start : List Exercise -> { option : NonEmpty Exercise -> Maybe Exercise, change : Exercise -> Maybe Change } -> Block -> Attempt
-start exercises chosen block =
+start : (NonEmpty Exercise -> Maybe Exercise) -> List ( Exercise, Change ) -> Block -> Attempt
+start pickedOf changes block =
     let
         picks : List ( NonEmpty Exercise, Exercise )
         picks =
-            pickableOptions block
-                |> List.map (\options -> ( options, NonEmpty.toList options ))
-                |> keepOffered chosen.option
+            pickableOptions block |> List.filterMap (\options -> pickFrom options |> Maybe.map (Tuple.pair options))
+
+        pickFrom : NonEmpty Exercise -> Maybe Exercise
+        pickFrom options =
+            NonEmpty.toList options
+                |> List.filter (\option -> pickedOf options == Just option)
+                |> List.append (NonEmpty.toList options |> List.filter (\option -> pickedOf options == Nothing && List.any (Tuple.first >> hasSameId option) changes))
+                |> List.head
 
         withPicks : Attempt
         withPicks =
             { block = block, picks = picks, changes = [] }
     in
-    { withPicks | changes = changeableExercises exercises withPicks |> keepOffered chosen.change }
+    { withPicks | changes = exercisesToDo withPicks |> List.filterMap (\( exercise, itsSets ) -> changes |> List.filter (Tuple.first >> hasSameId exercise) |> List.head |> Maybe.andThen (Tuple.second >> forSets itsSets) |> Maybe.map (Tuple.pair exercise)) }
 
 
-keepOffered : (what -> Maybe choice) -> List ( what, List choice ) -> List ( what, choice )
-keepOffered chosen =
-    List.filterMap
-        (\( what, offered ) ->
-            offered
-                |> List.filter (\choice -> chosen what == Just choice)
-                |> List.head
-                |> Maybe.map (Tuple.pair what)
-        )
+hasSameId : Exercise -> Exercise -> Bool
+hasSameId one other =
+    one.id == other.id
+
+
+forSets : List Set -> Change -> Maybe Change
+forSets sets change =
+    case change of
+        ScaleTo _ ->
+            toSmallerTargets sets
+
+        _ ->
+            Just change
+
+
+toSmallerTargets : List Set -> Maybe Change
+toSmallerTargets =
+    List.filterMap .smallerTarget >> Distinct.by identity >> NonEmpty.fromList >> Maybe.map ScaleTo
+
+
+{-| With their sets, but not those that you still have to pick from.
+-}
+exercisesToDo : Attempt -> List ( Exercise, List Set )
+exercisesToDo attempt =
+    let
+        sets : List Set
+        sets =
+            Prescription.allSets (prescriptionWithPicks attempt)
+    in
+    sets
+        |> List.filterMap Set.onlyExercise
+        |> Distinct.byId
+        |> List.map (\exercise -> ( exercise, List.filter (Set.onlyExercise >> (==) (Just exercise)) sets ))
 
 
 chosenFor : what -> List ( what, choice ) -> Maybe choice
@@ -119,29 +149,32 @@ apply change set =
             Set.withSubstitute timesAsMuch exercise set
 
 
-{-| Not those that you still have to pick from.
--}
 changeableExercises : List Exercise -> Attempt -> List ( Exercise, List Change )
 changeableExercises exercises attempt =
-    let
-        sets : List Set
-        sets =
-            Prescription.allSets (prescriptionWithPicks attempt)
-    in
-    sets
-        |> List.filterMap Set.onlyExercise
-        |> Distinct.byId
-        |> List.map (\exercise -> ( exercise, changesFor exercises exercise sets attempt.block ))
+    exercisesToDo attempt
+        |> List.map (\( exercise, itsSets ) -> ( exercise, changesFor exercises exercise itsSets attempt.block |> withChosen (chosenFor exercise attempt.changes) ))
         |> List.filter (\( _, changes ) -> not (List.isEmpty changes))
 
 
-changesFor : List Exercise -> Exercise -> List Set -> Block -> List Change
-changesFor exercises exercise sets block =
-    let
-        itsSets : List Set
-        itsSets =
-            List.filter (Set.onlyExercise >> (==) (Just exercise)) sets
+{-| A remix can have a change that is not offered any more.
+-}
+withChosen : Maybe Change -> List Change -> List Change
+withChosen chosen offered =
+    case chosen of
+        Just change ->
+            if List.member change offered then
+                offered
 
+            else
+                offered ++ [ change ]
+
+        Nothing ->
+            offered
+
+
+changesFor : List Exercise -> Exercise -> List Set -> Block -> List Change
+changesFor exercises exercise itsSets block =
+    let
         toChange : ( Float, Exercise ) -> Change
         toChange ( timesAsMuch, substitute ) =
             if List.all (\set -> (Set.withSubstitute timesAsMuch substitute set).target == set.target) itsSets then
@@ -156,7 +189,7 @@ changesFor exercises exercise sets block =
 
           else
             []
-        , itsSets |> List.filterMap .smallerTarget |> Distinct.by identity |> NonEmpty.fromList |> Maybe.map (ScaleTo >> List.singleton) |> Maybe.withDefault []
+        , toSmallerTargets itsSets |> Maybe.map List.singleton |> Maybe.withDefault []
         , List.map Scale exercise.scalings
         , Exercise.substitutes exercises exercise |> List.filter (Tuple.second >> isOptionBeside exercise block >> not) |> List.map toChange
         ]

@@ -80,7 +80,7 @@ blocks =
 
 alone : Block -> Workout
 alone block =
-    { id = block.id, name = block.name, blocks = ( block, [] ), video = block.video, sources = block.sources }
+    { id = block.id, name = block.name, blocks = ( block, [] ), video = block.video, sources = block.sources, remix = Nothing }
 
 
 heavyFives : Workout
@@ -90,6 +90,7 @@ heavyFives =
     , blocks = ( jacksAndSquats, [ hingePractice, heavyDeadlifts, burpeeEngine ] )
     , video = Nothing
     , sources = []
+    , remix = Nothing
     }
 
 
@@ -100,6 +101,7 @@ barAndRope =
     , blocks = ( squatAndClimb, [ scapPractice, slowPullUps, singleUnderPractice, ropeFinisher ] )
     , video = Nothing
     , sources = []
+    , remix = Nothing
     }
 
 

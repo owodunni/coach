@@ -16,7 +16,7 @@ import Workouts.Prescription as Prescription exposing (Prescription)
 import Workouts.Results as Results exposing (Results)
 import Workouts.Score exposing (Score(..))
 import Workouts.Set exposing (Load(..))
-import Workouts.Workout exposing (Workout)
+import Workouts.Workout as Workout exposing (Workout)
 
 
 type Trained
@@ -90,11 +90,11 @@ betterHalf trained workouts =
 {-| In thousandths, because sums of the same fractions in another order are not always equal.
 -}
 overlap : Trained -> Workout -> Int
-overlap (Trained { zones, lastDay }) { blocks } =
+overlap (Trained { zones, lastDay }) workout =
     let
         prescriptions : List Prescription
         prescriptions =
-            NonEmpty.toList blocks |> List.filter Block.isMain |> List.map .prescription
+            NonEmpty.toList (Workout.blocksToDo workout) |> List.filter Block.isMain |> List.map .prescription
 
         exerciseOverlap : Exercise -> Float
         exerciseOverlap exercise =

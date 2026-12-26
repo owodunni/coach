@@ -1,4 +1,4 @@
-module Clock.Page exposing (Effect(..), Model, Msg(..), State, Subject, colours, finishedWorkout, isTicking, notification, roundsDone, runBlocks, runTimer, update, view, viewBar)
+module Clock.Page exposing (Effect(..), Model, Msg(..), State, Subject, colours, doneBlock, finishedWorkout, hasMoreToSave, isTicking, notification, roundsDone, runBlocks, runTimer, update, view, viewBar)
 
 import Clock.Notification as Notification exposing (Notification, Reading)
 import Clock.Timeline as Timeline exposing (Cue(..), Phase(..), Segment, Timeline)
@@ -19,6 +19,7 @@ import Workouts.Attempt as Attempt exposing (Attempt)
 import Workouts.Block as Block
 import Workouts.BlockResult as BlockResult exposing (BlockResult)
 import Workouts.Prescription as Prescription
+import Workouts.Results exposing (DoneBlock)
 import Workouts.Score as Score exposing (Measure(..), Score(..))
 import Workouts.Set as Set
 import Workouts.Workout exposing (Workout)
@@ -27,6 +28,7 @@ import Workouts.Workout exposing (Workout)
 type alias Model =
     { subject : Subject
     , timeline : Timeline
+    , startedAt : Maybe Time.Posix
     , elapsedMillis : Int
     , state : State
     , splits : List Int
@@ -86,6 +88,7 @@ init : Format -> Subject -> Model
 init format subject =
     { subject = subject
     , timeline = Timeline.fromFormat format
+    , startedAt = Nothing
     , elapsedMillis = 0
     , state = WaitingForFirstTick
     , splits = []
@@ -158,7 +161,7 @@ update msg model =
             tick at model |> Tuple.mapFirst pause
 
         ( ResumePressedOnPhone at, Paused ) ->
-            ( { model | state = Running { lastTick = at } }, NoEffect )
+            ( startAt at model, NoEffect )
 
         ( BackPressed, _ ) ->
             ( model, GoBack )
@@ -174,7 +177,7 @@ tick : Time.Posix -> Model -> ( Model, Effect )
 tick now model =
     case model.state of
         WaitingForFirstTick ->
-            ( { model | state = Running { lastTick = now } }, NoEffect )
+            ( startAt now model, NoEffect )
 
         Running { lastTick } ->
             advance (max 0 (Time.posixToMillis now - Time.posixToMillis lastTick))
@@ -185,6 +188,11 @@ tick now model =
 
         Over ->
             ( model, NoEffect )
+
+
+startAt : Time.Posix -> Model -> Model
+startAt now model =
+    { model | state = Running { lastTick = now }, startedAt = Just (Maybe.withDefault now model.startedAt) }
 
 
 pause : Model -> Model
@@ -220,11 +228,48 @@ resultsSoFar model =
             []
 
         Blocks { current, results } ->
-            if model.state == Over then
-                results ++ [ { attempt = current, score = score model (Score.measure current.block) } ]
+            results ++ (currentResult current model |> Maybe.map List.singleton |> Maybe.withDefault [])
 
-            else
-                results
+
+{-| None before the work begins.
+-}
+currentResult : Attempt -> Model -> Maybe BlockResult
+currentResult attempt model =
+    if model.state == Over then
+        Just { attempt = attempt, score = score model (Score.measure attempt.block) }
+
+    else if model.elapsedMillis > Timeline.getReadyMillis then
+        Just { attempt = attempt, score = StoppedEarly { seconds = secondsSinceStart model, rounds = roundsDone model } }
+
+    else
+        Nothing
+
+
+doneBlock : Model -> Maybe DoneBlock
+doneBlock model =
+    case ( model.subject, model.startedAt ) of
+        ( Blocks { workout, current }, Just startedAt ) ->
+            currentResult current model
+                |> Maybe.map (\result -> { startedAt = startedAt, workout = workout, result = result, splits = model.splits })
+
+        _ ->
+            Nothing
+
+
+{-| Not at every tick, but often enough that little is lost when the app is closed. `Results.tla`
+models this.
+-}
+hasMoreToSave : { before : Model } -> Model -> Bool
+hasMoreToSave { before } model =
+    let
+        minutes : Model -> Int
+        minutes =
+            secondsSinceStart >> (\seconds -> seconds // 60)
+    in
+    (isTicking before /= isTicking model)
+        || (roundsDone before /= roundsDone model)
+        || (minutes before /= minutes model)
+        || (before.typed /= model.typed)
 
 
 score : Model -> Measure -> Score

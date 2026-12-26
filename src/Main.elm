@@ -62,6 +62,7 @@ import Workouts.FilterSheet as FilterSheet
 import Workouts.Library
 import Workouts.ListPage as WorkoutList
 import Workouts.Page as Briefing
+import Workouts.Results as Results exposing (Results)
 import Workouts.Workout as Workout exposing (Workout)
 
 
@@ -85,6 +86,7 @@ type alias Model =
     , date : Maybe Date
     , choices : Maybe Choices
     , history : Maybe History
+    , results : Maybe Results
     , today : Today.Model
     , filterSheet : FilterSheet.Model
     , workoutList : WorkoutList.Model
@@ -219,6 +221,7 @@ init flags url key =
                 , date = Nothing
                 , choices = saved.choices
                 , history = saved.history
+                , results = saved.results
                 , today = Today.init
                 , filterSheet = FilterSheet.init saved.filter
                 , workoutList = WorkoutList.init
@@ -357,9 +360,16 @@ update msg model =
             ( { model | library = Library.update libraryMsg model.library }, Cmd.none )
 
         ClockMsg clockMsg ->
-            case model.clock |> Maybe.map (Clock.update clockMsg) of
-                Just ( clock, effect ) ->
-                    performClock effect { model | clock = Just clock } |> recordFinished model.clock
+            case model.clock |> Maybe.map (\before -> ( before, Clock.update clockMsg before )) of
+                Just ( before, ( clock, effect ) ) ->
+                    performClock effect { model | clock = Just clock }
+                        |> recordFinished model.clock
+                        |> (if effect == Clock.Stop || Clock.hasMoreToSave { before = before } clock then
+                                saveResult clock
+
+                            else
+                                identity
+                           )
 
                 Nothing ->
                     ( model, Cmd.none )
@@ -508,6 +518,16 @@ record change workout ( model, cmd ) =
 
             else
                 ( { model | history = Just history }, Cmd.batch [ cmd, Storage.saveHistory history ] )
+
+        Nothing ->
+            ( model, cmd )
+
+
+saveResult : Clock.Model -> ( Model, Cmd Msg ) -> ( Model, Cmd Msg )
+saveResult clock ( model, cmd ) =
+    case Maybe.map3 Results.save model.date (Clock.doneBlock clock) model.results of
+        Just results ->
+            ( { model | results = Just results }, Cmd.batch [ cmd, Storage.saveResults results ] )
 
         Nothing ->
             ( model, cmd )
@@ -795,6 +815,7 @@ show address before =
 startClock : Clock.Model -> Model -> ( Model, Cmd Msg )
 startClock clock model =
     move (Push (Address.only Route.Clock)) { model | clock = Just clock }
+        |> (model.clock |> Maybe.map saveResult |> Maybe.withDefault identity)
 
 
 followLink : Route -> Model -> ( Model, Cmd Msg )

@@ -312,13 +312,16 @@ whatYouDid =
         )
     , Article.about Glossary.score
         (oneOf
-            (\time stoppedByCap roundsAndReps heaviestLoad completed value ->
+            (\time stoppedByCap stoppedEarly roundsAndReps heaviestLoad completed value ->
                 case value of
                     Time _ ->
                         time
 
                     StoppedByCap _ ->
                         stoppedByCap
+
+                    StoppedEarly _ ->
+                        stoppedEarly
 
                     RoundsAndReps _ ->
                         roundsAndReps
@@ -331,6 +334,7 @@ whatYouDid =
             )
             |> or (called "Your time")
             |> or (called "How far you were at the cap")
+            |> or (called "How far you were when you stopped early")
             |> or (called "Rounds and extra repetitions")
             |> or (called "The heaviest load")
             |> or (called "Completed")

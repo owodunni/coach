@@ -8,6 +8,7 @@ import Workouts.Prescription as Prescription
 type Score
     = Time Int
     | StoppedByCap Progress
+    | StoppedEarly { seconds : Int, rounds : Int }
     | RoundsAndReps Progress
     | HeaviestLoad Float
     | Completed
@@ -72,6 +73,16 @@ describe score =
 
         StoppedByCap progress ->
             "Cap at " ++ describeProgress progress
+
+        StoppedEarly { seconds, rounds } ->
+            "Stopped at "
+                ++ Format.clockTime seconds
+                ++ (if rounds == 0 then
+                        ""
+
+                    else
+                        ", after " ++ describeProgress { rounds = rounds, extraReps = 0 }
+                   )
 
         RoundsAndReps progress ->
             describeProgress progress

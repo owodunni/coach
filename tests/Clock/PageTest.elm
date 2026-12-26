@@ -15,7 +15,9 @@ import Timer.Format as Format exposing (Format(..))
 import Wiki.Links as Links
 import Workouts.Attempt as Attempt exposing (Attempt, Change(..))
 import Workouts.Block as Block exposing (Kind(..), MainKind(..))
+import Workouts.BlockResult as BlockResult exposing (BlockResult)
 import Workouts.Prescription as Prescription
+import Workouts.Score exposing (Score(..))
 import Workouts.Set as Set exposing (Load(..), Set)
 import Workouts.Workout exposing (Workout)
 
@@ -87,7 +89,7 @@ suite =
             \next ->
                 Page.runBlocks someWorkout ( twentyOneFifteenNine, [ next ] )
                     |> press (tickAt 0)
-                    |> press (tickAt 20)
+                    |> press (tickAt 9)
                     |> Expect.all
                         [ \running -> running |> press NextBlockPressed |> Expect.equal running
                         , press PausePressed
@@ -107,6 +109,47 @@ suite =
                     |> press (tickAt 9999)
                     |> press (NumberTyped "7")
                     |> shows [ "102.5 kg, Scaled", "Cap at 1 round + 7, Rx" ]
+        , Test.test "a block that you stop halfway has a result too" <|
+            \() ->
+                afterARound twentyOneFifteenNine
+                    |> press (tickAt 100)
+                    |> press PausePressed
+                    |> Page.doneBlock
+                    |> Maybe.map (\{ startedAt, result, splits } -> ( Time.posixToMillis startedAt, BlockResult.describe result, splits ))
+                    |> Expect.equal (Just ( 0, "Stopped at 1:30, after 1 round", [ 20 ] ))
+        , Test.fuzz messages "never has more than a minute of work that is not saved" <|
+            \msgs ->
+                let
+                    followed : { clock : Model, saved : Maybe BlockResult }
+                    followed =
+                        List.foldl
+                            (\msg { clock, saved } ->
+                                let
+                                    next : Model
+                                    next =
+                                        press msg clock
+                                in
+                                { clock = next
+                                , saved =
+                                    if Page.hasMoreToSave { before = clock } next then
+                                        Page.doneBlock next |> Maybe.map .result
+
+                                    else
+                                        saved
+                                }
+                            )
+                            { clock = Page.runBlocks someWorkout ( twentyOneFifteenNine, [] ), saved = Nothing }
+                            msgs
+                in
+                case ( followed.saved |> Maybe.map .score, Page.doneBlock followed.clock |> Maybe.map (.result >> .score) ) of
+                    ( Just (StoppedEarly saved), Just (StoppedEarly now) ) ->
+                        ( now.rounds, now.seconds - saved.seconds < 60 ) |> Expect.equal ( saved.rounds, True )
+
+                    ( Nothing, Just (StoppedEarly { seconds }) ) ->
+                        seconds |> Expect.lessThan 60
+
+                    ( saved, now ) ->
+                        saved |> Expect.equal now
         , Test.test "a workout is done when its last block is over, not before" <|
             \() ->
                 Page.runBlocks someWorkout ( heavyDeadlifts, [ twentyOneFifteenNine ] )

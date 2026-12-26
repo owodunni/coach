@@ -188,6 +188,7 @@ e2e/                what only a browser can show, one spec per feature;
 - When steps can be interrupted, repeated or come in another order (saving, updating,
   syncing), model the design with TLA+ before you write it. The `tla` skill
   in `.claude/skills/tla/SKILL.md` says how. No check compares a spec with the code:
-  change `src/Builds/Updates.tla` together with `builds.rs` and `updates.ts`, and
-  `src/Builds/offline/Offline.tla` with `worker.ts`.
+  change `src/Builds/Updates.tla` together with `builds.rs` and `updates.ts`,
+  `src/Builds/offline/Offline.tla` with `worker.ts`, and `src/Workouts/Results.tla` with
+  `Results.elm`, `Clock/Page.elm` and `storage.ts`.
 - The e2e tests run in a browser, without the Android shell.

@@ -15,32 +15,36 @@ const nothingOwn = { lastId: 0, exercises: [], blocks: [], workouts: [] };
 
 /** What was saved before, for the app to start with. */
 export async function loadSaved(): Promise<Saved> {
-  const [address, library, own, choices, history, filter] = await Promise.all([
-    serverAddress().catch(() => null),
-    load("library").catch(() => null),
-    loadOr("own", nothingOwn),
-    load("choices").catch(() => null),
-    loadOr("history", []),
-    load("filter").catch(() => null),
-  ]);
+  const [address, library, own, choices, history, results, filter] =
+    await Promise.all([
+      serverAddress().catch(() => null),
+      load("library").catch(() => null),
+      loadOr("own", nothingOwn),
+      load("choices").catch(() => null),
+      loadOr("history", []),
+      loadOr("results", []),
+      load("filter").catch(() => null),
+    ]);
   return {
     library: (library as Download | null)?.from === address ? library : null,
     own,
     choices,
     history,
+    results,
     filter,
   };
 }
 
 export function connectStorage(ports: Ports): void {
   // One after the other: of two taps on the filter, the last has to be what stays.
+  // `Workouts/Results.tla` models this.
   let saving = Promise.resolve();
   ports.save.subscribe(({ name, content }) => {
     saving = saving
       .then(() => save(name, JSON.stringify(content)))
       .catch(() => {
         // Everything else can be downloaded or chosen again.
-        if (name === "own" || name === "history") {
+        if (["own", "history", "results"].includes(name)) {
           ports.saveFailures.send(null);
         }
       });

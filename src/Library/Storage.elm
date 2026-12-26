@@ -1,4 +1,4 @@
-port module Library.Storage exposing (Saved, decodeSaved, downloads, failures, readDownload, saveChoices, saveFilter, saveHistory, saveLibrary, saveOwn)
+port module Library.Storage exposing (Saved, decodeSaved, downloads, failures, readDownload, saveChoices, saveFilter, saveHistory, saveLibrary, saveOwn, saveResults)
 
 {-| `Library/storage.ts` is the other side of these ports.
 -}
@@ -11,10 +11,11 @@ import Library.Download as Download
 import Library.Own as Own exposing (Own)
 import Today.Choices as Choices exposing (Choices)
 import Today.History as History exposing (History)
+import Workouts.Results as Results exposing (Results)
 import Workouts.SavedFilter as SavedFilter exposing (SavedFilter)
 
 
-{-| What was saved before. Your own and the history are missing when they are there but cannot be read: then
+{-| What was saved before. Your own, the history and the results are missing when they are there but cannot be read: then
 nothing may be saved over them.
 -}
 type alias Saved =
@@ -22,6 +23,7 @@ type alias Saved =
     , own : Maybe Own
     , choices : Maybe Choices
     , history : Maybe History
+    , results : Maybe Results
     , filter : Maybe SavedFilter
     }
 
@@ -41,6 +43,7 @@ decodeSaved builtInEquipment saved =
     , own = field "own" Own.decoder saved
     , choices = field "choices" Choices.decoder saved
     , history = field "history" History.decoder saved
+    , results = field "results" Results.decoder saved
     , filter = field "filter" SavedFilter.decoder saved
     }
 
@@ -95,6 +98,11 @@ saveChoices choices =
 saveHistory : History -> Cmd msg
 saveHistory history =
     save { name = "history", content = History.encode history }
+
+
+saveResults : Results -> Cmd msg
+saveResults results =
+    save { name = "results", content = Results.encode results }
 
 
 saveFilter : SavedFilter -> Cmd msg

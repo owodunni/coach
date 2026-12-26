@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The lines of public/icon.svg. Android cuts a sixth off every side, so its 512 units sit
+     in the middle of 768. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="768"
+    android:viewportHeight="768">
+    <group
+        android:translateX="128"
+        android:translateY="128">
+        <path
+            android:pathData="M256,160a118,118 0 1,1 0,236a118,118 0 1,1 0,-236zM256,160v-42M218,114h76M354,180l20,-20"
+            android:strokeWidth="30"
+            android:strokeColor="#ffffff"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M256,278l46,-52"
+            android:strokeWidth="30"
+            android:strokeColor="#ffc91f"
+            android:strokeLineCap="round" />
+    </group>
+</vector>

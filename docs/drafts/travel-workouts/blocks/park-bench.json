@@ -1,0 +1,43 @@
+{
+  "name": "Park bench",
+  "kind": "metcon",
+  "company": "solo",
+  "prescription": {
+    "format": {
+      "type": "intervals",
+      "rounds": 4,
+      "workSeconds": 120,
+      "restSeconds": 60
+    },
+    "rounds": [
+      [
+        {
+          "target": {
+            "type": "seconds",
+            "count": 60
+          },
+          "load": null,
+          "exercise": "step-up",
+          "note": "as many as you can"
+        },
+        {
+          "target": {
+            "type": "seconds",
+            "count": 60
+          },
+          "load": null,
+          "exercise": "jumping-squat",
+          "note": "as many as you can"
+        }
+      ]
+    ]
+  },
+  "pairings": ["slow-pull-ups", "slow-push-ups"],
+  "video": null,
+  "sources": [
+    {
+      "title": "Travel Workouts: Stay Fit This Summer",
+      "address": "https://www.crossfit.com/essentials/travel-workouts-stay-fit-this-summer"
+    }
+  ]
+}

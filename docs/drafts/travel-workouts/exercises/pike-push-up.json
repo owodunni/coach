@@ -1,0 +1,25 @@
+{
+  "name": "Pike push-ups",
+  "equipment": [],
+  "summary": "A push-up with your feet on the floor and your hips high.",
+  "steps": [
+    "Start in a plank and walk your feet in until your hips are high, with your legs as straight as you can.",
+    "Lower your head to the floor in front of your hands.",
+    "Press until your arms are straight, and keep your hips high."
+  ],
+  "skills": [],
+  "scalings": ["with your feet further back"],
+  "substitutes": ["push-up"],
+  "timesAsMuch": {},
+  "video": null,
+  "sources": [
+    {
+      "title": "Travel Workouts: Stay Fit This Summer",
+      "address": "https://www.crossfit.com/essentials/travel-workouts-stay-fit-this-summer"
+    }
+  ],
+  "zones": {
+    "main": ["push"],
+    "lesser": []
+  }
+}

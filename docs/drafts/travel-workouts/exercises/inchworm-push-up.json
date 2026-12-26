@@ -1,0 +1,25 @@
+{
+  "name": "Inchworm push-ups",
+  "equipment": [],
+  "summary": "An inchworm with a push-up at the far end.",
+  "steps": [
+    "Stand tall, fold at the hips and walk your hands out to a plank.",
+    "Do a push-up, chest to the floor.",
+    "Walk your hands back to your feet and stand up."
+  ],
+  "skills": ["inchworm", "push-up"],
+  "scalings": ["with the push-up on your knees"],
+  "substitutes": ["inchworm"],
+  "timesAsMuch": {},
+  "video": "9RdLoxVKUtI",
+  "sources": [
+    {
+      "title": "Travel Workouts: Stay Fit This Summer",
+      "address": "https://www.crossfit.com/essentials/travel-workouts-stay-fit-this-summer"
+    }
+  ],
+  "zones": {
+    "main": ["push", "core"],
+    "lesser": []
+  }
+}

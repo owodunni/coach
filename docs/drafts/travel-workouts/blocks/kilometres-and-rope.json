@@ -1,0 +1,42 @@
+{
+  "name": "Kilometres and rope",
+  "kind": "metcon",
+  "company": "solo",
+  "prescription": {
+    "format": {
+      "type": "forTime",
+      "rounds": 4,
+      "capSeconds": 2400
+    },
+    "rounds": [
+      [
+        {
+          "target": {
+            "type": "meters",
+            "count": 1000
+          },
+          "load": null,
+          "exercise": "run",
+          "note": null
+        },
+        {
+          "target": {
+            "type": "reps",
+            "count": 100
+          },
+          "load": null,
+          "exercise": "double-under",
+          "note": null
+        }
+      ]
+    ]
+  },
+  "pairings": ["single-under-practice", "slow-push-ups"],
+  "video": null,
+  "sources": [
+    {
+      "title": "Travel Workouts: Stay Fit This Summer",
+      "address": "https://www.crossfit.com/essentials/travel-workouts-stay-fit-this-summer"
+    }
+  ]
+}

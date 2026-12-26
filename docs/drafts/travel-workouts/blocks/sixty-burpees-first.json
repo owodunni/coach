@@ -1,0 +1,50 @@
+{
+  "name": "Sixty burpees first",
+  "kind": "metcon",
+  "company": "solo",
+  "prescription": {
+    "format": {
+      "type": "amrap",
+      "seconds": 600
+    },
+    "rounds": [
+      [
+        {
+          "target": {
+            "type": "reps",
+            "count": 60
+          },
+          "load": null,
+          "exercise": "burpee",
+          "note": null
+        },
+        {
+          "target": {
+            "type": "reps",
+            "count": 30
+          },
+          "load": null,
+          "exercise": "lunge",
+          "note": null
+        },
+        {
+          "target": {
+            "type": "reps",
+            "count": 15
+          },
+          "load": null,
+          "exercise": "inchworm-push-up",
+          "note": null
+        }
+      ]
+    ]
+  },
+  "pairings": ["slow-pull-ups"],
+  "video": null,
+  "sources": [
+    {
+      "title": "Travel Workouts: Stay Fit This Summer",
+      "address": "https://www.crossfit.com/essentials/travel-workouts-stay-fit-this-summer"
+    }
+  ]
+}

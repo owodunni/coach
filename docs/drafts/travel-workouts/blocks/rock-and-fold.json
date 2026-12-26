@@ -1,0 +1,51 @@
+{
+  "name": "Rock and fold",
+  "kind": "metcon",
+  "company": "solo",
+  "prescription": {
+    "format": {
+      "type": "amrap",
+      "seconds": 900
+    },
+    "rounds": [
+      [
+        {
+          "target": {
+            "type": "reps",
+            "count": 50
+          },
+          "load": null,
+          "exercise": "mountain-climber",
+          "note": null
+        },
+        {
+          "target": {
+            "type": "reps",
+            "count": 40
+          },
+          "load": null,
+          "exercise": "dumbbell-deadlift",
+          "note": null,
+          "otherOptions": ["object-deadlift"]
+        },
+        {
+          "target": {
+            "type": "reps",
+            "count": 30
+          },
+          "load": null,
+          "exercise": "v-up",
+          "note": null
+        }
+      ]
+    ]
+  },
+  "pairings": ["hinge-practice", "goblet-strength"],
+  "video": null,
+  "sources": [
+    {
+      "title": "Travel Workouts: Stay Fit This Summer",
+      "address": "https://www.crossfit.com/essentials/travel-workouts-stay-fit-this-summer"
+    }
+  ]
+}

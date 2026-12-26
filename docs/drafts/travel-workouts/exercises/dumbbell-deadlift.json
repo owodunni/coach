@@ -1,0 +1,25 @@
+{
+  "name": "Dumbbell deadlifts",
+  "equipment": ["dumbbells"],
+  "summary": "Pick two dumbbells up from the floor and stand tall.",
+  "steps": [
+    "Stand with a dumbbell beside each foot.",
+    "Push your hips back, bend your knees and grip them with a flat back.",
+    "Push the floor away and stand tall, then lower them with control."
+  ],
+  "skills": ["hip-hinge"],
+  "scalings": ["from something higher than the floor"],
+  "substitutes": ["deadlift"],
+  "timesAsMuch": {},
+  "video": null,
+  "sources": [
+    {
+      "title": "Travel Workouts: Stay Fit This Summer",
+      "address": "https://www.crossfit.com/essentials/travel-workouts-stay-fit-this-summer"
+    }
+  ],
+  "zones": {
+    "main": ["hips"],
+    "lesser": ["pull"]
+  }
+}

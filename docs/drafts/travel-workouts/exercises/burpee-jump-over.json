@@ -1,0 +1,25 @@
+{
+  "name": "Burpee jump-overs",
+  "equipment": [],
+  "summary": "A burpee, and then a jump over whatever you have, such as a log or a bench.",
+  "steps": [
+    "Do a burpee beside something low and steady, chest to the floor.",
+    "Jump your feet in and jump over it with both feet.",
+    "Go down again on the other side."
+  ],
+  "skills": ["burpee"],
+  "scalings": ["stepping over", "over something lower"],
+  "substitutes": ["burpee"],
+  "timesAsMuch": {},
+  "video": null,
+  "sources": [
+    {
+      "title": "Travel Workouts: Stay Fit This Summer",
+      "address": "https://www.crossfit.com/essentials/travel-workouts-stay-fit-this-summer"
+    }
+  ],
+  "zones": {
+    "main": ["thighs", "push"],
+    "lesser": ["core"]
+  }
+}

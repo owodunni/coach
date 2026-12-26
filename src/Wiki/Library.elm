@@ -51,6 +51,7 @@ sections =
     , { title = "The exercise", articles = theExercise }
     , { title = "What you did", articles = whatYouDid }
     , { title = "Time", articles = aboutTime }
+    , { title = "Programming", articles = aboutProgramming }
     , { title = "Around the workout", articles = aroundTheWorkout }
     ]
 
@@ -189,6 +190,13 @@ thePlan =
         |> Article.withPicture (Rounds Examples.repScheme)
     , Article.idea Glossary.chipper
         |> Article.withPicture (Rounds Examples.chipper)
+    , Article.idea Glossary.couplet
+        |> Article.withPicture (Rounds Examples.repScheme)
+    , Article.idea Glossary.triplet
+        |> Article.withPicture (Rounds Examples.triplet)
+    , Article.idea Glossary.volume
+    , Article.idea Glossary.unbroken
+    , Article.idea Glossary.heavyDay
     , Article.about Glossary.company
         (oneOf
             (\solo withPartner value ->
@@ -222,6 +230,12 @@ theExercise =
             |> field .sources (anyNumber (one Glossary.source))
             |> endRecord
         )
+    , Article.idea Glossary.function
+    , Article.idea Glossary.modality
+    , Article.idea Glossary.weightlifting
+    , Article.idea Glossary.gymnastics
+    , Article.idea Glossary.monostructural
+    , Article.idea Glossary.compoundExercise
     , Article.about Glossary.equipment
         (record Equipment
             |> field .id notShown
@@ -403,6 +417,10 @@ aboutTime =
     , Article.about Glossary.intervals
         (madeWith (\rounds workSeconds restSeconds -> Intervals { rounds = rounds, workSeconds = workSeconds, restSeconds = restSeconds }) |> with (numberOf Glossary.round) |> with (called "Work") |> with (secondsOf Glossary.rest))
         |> Article.withPicture (Pace Examples.intervals)
+    , Article.idea Glossary.taskPriority
+    , Article.idea Glossary.timePriority
+    , Article.idea Glossary.duration
+    , Article.idea Glossary.transition
     , Article.about Glossary.rest
         (madeWith Rest)
         |> Article.withPicture (Rounds Examples.takingTurns)
@@ -452,6 +470,16 @@ aboutTime =
             |> or (called "Finished")
             |> endOneOf
         )
+    ]
+
+
+aboutProgramming : List Article
+aboutProgramming =
+    [ Article.idea Glossary.programming
+    , Article.idea Glossary.fitness
+    , Article.idea Glossary.variance
+    , Article.idea Glossary.intensity
+    , Article.idea Glossary.stimulus
     ]
 
 

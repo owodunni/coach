@@ -2,6 +2,7 @@ module Wiki.Examples exposing (amrap, asPrescribed, chipper, emom, forTime, heav
 
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Library as Exercises
+import NonEmpty
 import Timer.Format as Format exposing (Format(..))
 import Wiki.Glossary as Glossary
 import Wiki.Introduction exposing (Introduction)
@@ -32,10 +33,11 @@ introduction =
           , Word.definition Glossary.change
           ]
         ]
-    , withEveryKind = Workouts.Library.heavyFives
+    , withEveryKind = withGoalAndCoolDown Workouts.Library.heavyFives
     , asPrescribed = asPrescribed
     , scaled = scaled
     , takingTurns = takingTurns
+    , restsThatDiffer = restsThatDiffer
     , oneAfterTheOther =
         [ { takingTurns | rounds = ( [ heavySet ], [] ) }
         , { takingTurns | rounds = ( [ thrusters ], [] ) }
@@ -51,10 +53,37 @@ introduction =
     }
 
 
+withGoalAndCoolDown : Workout -> Workout
+withGoalAndCoolDown workout =
+    { workout
+        | blocks =
+            workout.blocks
+                |> NonEmpty.map
+                    (\block ->
+                        if block.kind == Main Metcon then
+                            { block | goal = Just "5–7 rounds" }
+
+                        else
+                            block
+                    )
+                |> NonEmpty.add coolDown
+    }
+
+
+coolDown : Block
+coolDown =
+    Block.unnamed CoolDown
+        { format = OwnPace { rounds = 1, rests = Format.noRest, capSeconds = 5 * 60 }
+        , rounds = ( [ Set.doing (Meters (Set.forEveryone 400)) Exercises.run |> Set.withNote "easy", Set.reps 10 Exercises.hipHinge |> Set.withNote "slow" ], [] )
+        }
+
+
 scores : List ( String, Block )
 scores =
     [ ( "Warm-up", Block.unnamed WarmUp chipper )
     , ( "Skill block", Block.unnamed SkillBlock chipper )
+    , ( "Cool-down", Block.unnamed CoolDown chipper )
+    , ( "Cool-down", Block.unnamed CoolDown chipper )
     , ( "Strength with a load", Block.unnamed (Main Strength) takingTurns )
     ]
         ++ List.map
@@ -90,6 +119,11 @@ heavySet =
 thrusters : Set
 thrusters =
     Set.reps 5 Exercises.thruster |> Set.lifting (Kilograms { men = 50, women = 35 })
+
+
+restsThatDiffer : Prescription
+restsThatDiffer =
+    { triplet | format = ForTime { rounds = 4, rests = ( 0, [ 120 ] ), capSeconds = 20 * 60 } }
 
 
 repScheme : Prescription

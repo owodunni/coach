@@ -51,7 +51,7 @@ suite =
                                     []
 
                                 RoundByRound rounds ->
-                                    NonEmpty.toList rounds |> List.map (\{ first, last, restSeconds } -> ( first, last, restSeconds ))
+                                    rounds |> List.map (\{ first, last, restSeconds } -> ( first, last, restSeconds ))
                        )
                     |> Expect.equal [ ( 1, 3, 120 ), ( 4, 6, 0 ) ]
         , Test.test "starts over when the format has more rounds than are written down" <|
@@ -79,7 +79,7 @@ amounts rounds =
             [ rows ]
 
         RoundByRound rounded ->
-            NonEmpty.toList rounded |> List.map .rows
+            rounded |> List.map .rows
     )
         |> List.map (List.map (\row -> ( row.amount, Set.optionsName row.options, Prescription.rowDetail row )))
 
@@ -114,7 +114,7 @@ roundIn overview index =
                 rows
 
         RoundByRound rounds ->
-            NonEmpty.toList rounds
+            rounds
                 |> List.filter (\{ first, last } -> first <= index + 1 && index + 1 <= last)
                 |> List.concatMap .rows
                 |> List.map (\row -> { amount = row.amount, name = Set.name row, load = row.load })

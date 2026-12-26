@@ -79,6 +79,6 @@ viewUnder links nameAndTime rounds { kind, prescription, goal } =
 viewGoal : Links Route -> String -> Html msg
 viewGoal links goal =
     Html.p [ Attr.class "text-detail" ]
-        [ Html.span [ Attr.class "font-strong" ] [ LinkedText.viewTitle links (Word.definition Glossary.goal) "Goal" ]
-        , Html.text (": " ++ goal)
-        ]
+        (Html.span [ Attr.class "font-strong" ] [ LinkedText.viewTitle links (Word.definition Glossary.goal) "Goal" ]
+            :: LinkedText.view links (": " ++ goal)
+        )

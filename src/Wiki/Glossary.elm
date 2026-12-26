@@ -86,7 +86,7 @@ goal =
     Word.define
         { title = "Goal"
         , summary = "What to aim for in a block, such as 5–7 rounds, or less than 10 minutes."
-        , details = [ "It shows the stimulus in a number. When you expect to be far from it, choose a scaling that brings you closer." ]
+        , details = [ "It shows the stimulus in a number. When you expect to be far from it, choose a scaling that brings you closer.", "It is not a target, which is how much to do in one set, and it is not part of the prescription: miss it, and the block is still Rx." ]
         }
 
 
@@ -545,7 +545,7 @@ forTime =
     Word.define
         { title = "For time"
         , summary = "Finish the rounds as fast as you can, under a cap."
-        , details = [ "Your score is your time, or how far you were at the cap. With more than one round, you also get splits.", "There can be rest after some of the rounds, or all of them. It counts towards your time." ]
+        , details = [ "Your score is your time, or how far you were at the cap. With more than one round, you also get splits.", "There can be rest between the rounds, or between some of them. It counts towards your time." ]
         }
 
 
@@ -590,7 +590,7 @@ taskPriority =
     Word.define
         { title = "Task priority"
         , summary = "The work is fixed, and how long it takes is up to you."
-        , details = [ "For time and at your own pace have it. Getting it done pushes you, so most CrossFit workouts are like this. Choose your scalings so that you finish in about the duration it is meant to have." ]
+        , details = [ "The formats for time and at your own pace have it. Getting it done pushes you, so most CrossFit workouts are like this. Choose your scalings so that you finish in about the duration it is meant to have." ]
         }
 
 

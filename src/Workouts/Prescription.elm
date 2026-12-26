@@ -58,7 +58,7 @@ withoutStrayRest prescription =
 -}
 type Overview
     = EveryRound (List Row)
-    | RoundByRound (NonEmpty SameRounds)
+    | RoundByRound (List SameRounds)
 
 
 {-| One round, or several in a row that are the same, and the rest after them when it differs between rounds.
@@ -72,17 +72,13 @@ overview =
     overviewWith identity
 
 
-{-| With every set changed, but the rounds and rows still those of the prescription.
+{-| With every set changed. Whether the rounds share their rows is decided by the prescription, before the change.
 -}
 overviewWith : (Set -> Set) -> Prescription -> Overview
 overviewWith change ({ format } as prescription) =
     let
         ( first, others ) =
-            rounds
-
-        rounds : NonEmpty Round
-        rounds =
-            writtenOut prescription
+            prescription.rounds
 
         toSameRounds : Int -> Round -> SameRounds
         toSameRounds index round =
@@ -103,38 +99,33 @@ overviewWith change ({ format } as prescription) =
             |> EveryRound
 
     else
-        RoundByRound (NonEmpty.indexedMap toSameRounds rounds |> joinSame)
+        RoundByRound (writtenOut prescription |> List.indexedMap toSameRounds |> List.foldr joinSame [])
 
 
 {-| All the rounds, when the rests differ: they need not start over together with the rounds.
 -}
-writtenOut : Prescription -> NonEmpty Round
+writtenOut : Prescription -> List Round
 writtenOut { format, rounds } =
-    if Format.restsVary format then
-        List.range 0 (Maybe.withDefault 1 (Format.fixedRoundCount format) - 1)
-            |> List.map (\index -> NonEmpty.getCycling index rounds)
-            |> NonEmpty.fromList
-            |> Maybe.withDefault rounds
+    case ( Format.restsVary format, Format.fixedRoundCount format ) of
+        ( True, Just count ) ->
+            List.range 0 (count - 1) |> List.map (\index -> NonEmpty.getCycling index rounds)
 
-    else
-        rounds
+        _ ->
+            NonEmpty.toList rounds
 
 
-joinSame : NonEmpty SameRounds -> NonEmpty SameRounds
-joinSame ( firstRound, others ) =
-    let
-        joinNext : SameRounds -> ( SameRounds, List SameRounds ) -> ( SameRounds, List SameRounds )
-        joinNext next ( current, before ) =
+joinSame : SameRounds -> List SameRounds -> List SameRounds
+joinSame current after =
+    case after of
+        next :: later ->
             if current.rows == next.rows && current.restSeconds == 0 then
-                ( { next | first = current.first }, before )
+                { next | first = current.first } :: later
 
             else
-                ( next, current :: before )
+                current :: after
 
-        ( last, newestFirst ) =
-            List.foldl joinNext ( firstRound, [] ) others
-    in
-    List.foldl NonEmpty.prepend ( last, [] ) newestFirst
+        [] ->
+            [ current ]
 
 
 sameButForReps : List Set -> List Set -> Bool

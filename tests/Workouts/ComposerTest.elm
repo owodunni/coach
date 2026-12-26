@@ -31,7 +31,7 @@ suite =
                                 |> List.filter (\{ id } -> not (List.member id (List.concatMap originalIds composed)))
                                 |> Expect.equal []
                         ]
-        , Test.fuzz3 Fuzz.int filter Fuzzers.blocks "uses only pairings, apart from the warm-up, and no block twice" <|
+        , Test.fuzz3 Fuzz.int filter Fuzzers.blocks "uses only pairings, apart from the warm-up and the cool-down, and no block twice" <|
             \number chosen blocks ->
                 Composer.compose number chosen (libraryWith blocks)
                     |> List.map (.blocks >> NonEmpty.toList)

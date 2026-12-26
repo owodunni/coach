@@ -1,4 +1,4 @@
-module Workouts.Attempt exposing (Attempt, Change(..), Choices, Rating(..), changeName, changeableExercises, chosenFor, overview, pickableOptions, prescriptionToDo, rating, ratingName, start)
+module Workouts.Attempt exposing (Attempt, Change(..), Choices, Rating(..), changeName, changeableExercises, chosenFor, overview, pickableOptions, prescriptionToDo, rating, ratingName, start, substituteIn)
 
 import Distinct
 import Exercises.Exercise as Exercise exposing (Exercise)
@@ -167,6 +167,19 @@ isOptionBeside exercise { prescription } { id } =
     Prescription.allSets prescription
         |> List.filter (Set.hasOption exercise.id)
         |> List.all (Set.hasOption id)
+
+
+substituteIn : Change -> Maybe Exercise
+substituteIn change =
+    case change of
+        Scale _ ->
+            Nothing
+
+        ScaleTo _ ->
+            Nothing
+
+        SubstituteWith _ exercise ->
+            Just exercise
 
 
 changeName : Change -> String

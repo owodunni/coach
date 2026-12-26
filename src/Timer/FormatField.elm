@@ -7,7 +7,7 @@ import Html exposing (Html)
 import Html.Attributes as Attr
 import NonEmpty
 import Route exposing (Route)
-import Timer.Format as Format exposing (Format(..))
+import Timer.Format as Format exposing (CappedRounds, Format(..))
 import UI.Choice as Choice
 import UI.Stepper as Stepper
 import Wiki.Glossary as Glossary
@@ -54,36 +54,40 @@ viewSettings links onChange format =
         rest { label, lowest } step =
             stepper { label = label, shownLabel = LinkedText.viewTitle links (Word.definition Glossary.rest) label, step = step, lowest = lowest, highest = 60 * 60, show = Format.clockTime }
 
-        restsAfterRounds : (Format.Rests -> msg) -> { settings | rounds : Int, rests : Format.Rests } -> List (Html msg)
-        restsAfterRounds onRests settings =
-            if settings.rounds == 1 then
-                []
+        cappedRounds : (CappedRounds -> Format) -> CappedRounds -> List (Html msg)
+        cappedRounds toFormat settings =
+            let
+                change : CappedRounds -> msg
+                change =
+                    toFormat >> onChange
+            in
+            rounds (\changed -> change { settings | rounds = changed }) settings.rounds
+                :: viewRests (\rests -> change { settings | rests = rests }) settings
+                ++ [ duration "Time cap" (LinkedText.viewTitle links (Word.definition Glossary.cap) "Time cap") 60 (\seconds -> change { settings | capSeconds = seconds }) settings.capSeconds ]
 
-            else if Format.haveOneLength settings.rests then
-                [ rest { label = "Rest", lowest = 0 } 15 (\seconds -> onRests ( seconds, [] )) (Tuple.first settings.rests) ]
+        viewRests : (Format.Rests -> msg) -> CappedRounds -> List (Html msg)
+        viewRests onRests settings =
+            case ( settings.rounds, settings.rests ) of
+                ( 1, _ ) ->
+                    []
 
-            else
-                NonEmpty.toList settings.rests
-                    |> List.take (settings.rounds - 1)
-                    |> List.indexedMap (\index -> rest { label = "Rest after round " ++ String.fromInt (index + 1), lowest = 0 } 15 (\seconds -> onRests (NonEmpty.updateAt index seconds settings.rests)))
+                ( _, ( only, [] ) ) ->
+                    [ rest { label = "Rest", lowest = 0 } 15 (\seconds -> onRests ( seconds, [] )) only ]
 
-        cap : (Int -> msg) -> Int -> Html msg
-        cap =
-            duration "Time cap" (LinkedText.viewTitle links (Word.definition Glossary.cap) "Time cap") 60
+                ( _, several ) ->
+                    NonEmpty.toList several
+                        |> List.take (settings.rounds - 1)
+                        |> List.indexedMap (\index -> rest { label = "Rest after round " ++ String.fromInt (index + 1), lowest = 0 } 15 (\seconds -> onRests (NonEmpty.updateAt index seconds several)))
     in
     case format of
         ForTime settings ->
-            rounds (\changed -> onChange (ForTime { settings | rounds = changed })) settings.rounds
-                :: restsAfterRounds (\rests -> onChange (ForTime { settings | rests = rests })) settings
-                ++ [ cap (\seconds -> onChange (ForTime { settings | capSeconds = seconds })) settings.capSeconds ]
+            cappedRounds ForTime settings
 
         Amrap { seconds } ->
             [ duration "Time" (Html.text "Time") 60 (\changed -> onChange (Amrap { seconds = changed })) seconds ]
 
         OwnPace settings ->
-            rounds (\changed -> onChange (OwnPace { settings | rounds = changed })) settings.rounds
-                :: restsAfterRounds (\rests -> onChange (OwnPace { settings | rests = rests })) settings
-                ++ [ cap (\seconds -> onChange (OwnPace { settings | capSeconds = seconds })) settings.capSeconds ]
+            cappedRounds OwnPace settings
 
         Emom settings ->
             [ rounds (\changed -> onChange (Emom { settings | rounds = changed })) settings.rounds

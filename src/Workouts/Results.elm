@@ -13,7 +13,7 @@ import Json.Encode as Encode exposing (Value)
 import NonEmpty exposing (NonEmpty)
 import Time
 import Today.DateJson as DateJson
-import Workouts.Attempt exposing (Attempt, Change(..))
+import Workouts.Attempt as Attempt exposing (Attempt, Change(..))
 import Workouts.BlockResult exposing (BlockResult)
 import Workouts.Json
 import Workouts.Prescription as Prescription
@@ -200,20 +200,7 @@ encodeDone date { startedAt, workout, result, splits } =
 exercisesIn : Attempt -> List Exercise
 exercisesIn { block, changes } =
     (Prescription.allSets block.prescription |> List.concatMap (.options >> NonEmpty.toList))
-        ++ List.filterMap (Tuple.second >> substituteIn) changes
-
-
-substituteIn : Change -> Maybe Exercise
-substituteIn change =
-    case change of
-        Scale _ ->
-            Nothing
-
-        ScaleTo _ ->
-            Nothing
-
-        SubstituteWith _ exercise ->
-            Just exercise
+        ++ List.filterMap (Tuple.second >> Attempt.substituteIn) changes
 
 
 encodePick : ( NonEmpty Exercise, Exercise ) -> Value

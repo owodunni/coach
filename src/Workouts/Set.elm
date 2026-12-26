@@ -1,11 +1,9 @@
-module Workouts.Set exposing (Amounts, Load(..), Set, Target(..), canBeDoneWith, differOnlyInReps, doing, forEveryone, hasOption, highestAmount, isWeighed, lifting, loadName, name, onlyExercise, optionsName, reps, targetInWords, targetName, withNote, withOption, withSmallerTarget, withSubstitute)
+module Workouts.Set exposing (Amounts, Load(..), Set, Target(..), canBeDoneWith, differOnlyInReps, doing, forEveryone, hasOption, highestAmount, isSmallerThan, isWeighed, lifting, loadName, name, onlyExercise, optionsName, reps, targetInWords, targetName, withNote, withOption, withSmallerTarget, withSubstitute)
 
 import Exercises.Exercise exposing (Exercise)
 import NonEmpty exposing (NonEmpty)
 
 
-{-| The smaller target is a scaling: what the block asks of an athlete for whom the target is too much.
--}
 type alias Set =
     { target : Target
     , smallerTarget : Maybe Target
@@ -119,6 +117,25 @@ isReps target =
     case target of
         Reps _ ->
             True
+
+        _ ->
+            False
+
+
+isSmallerThan : Target -> Target -> Bool
+isSmallerThan target smaller =
+    case ( target, smaller ) of
+        ( Reps most, Reps fewer ) ->
+            fewer < most
+
+        ( Seconds most, Seconds fewer ) ->
+            fewer < most
+
+        ( Meters most, Meters fewer ) ->
+            fewer.men < most.men && fewer.women < most.women
+
+        ( Calories most, Calories fewer ) ->
+            fewer.men < most.men && fewer.women < most.women
 
         _ ->
             False

@@ -27,86 +27,63 @@ type alias Workout =
 -}
 arrange : List Block -> Result String (NonEmpty Block)
 arrange blocks =
-    case NonEmpty.fromList blocks of
-        Just arranged ->
-            let
-                afterWarmUps : List Block
-                afterWarmUps =
-                    dropWhile (.kind >> (==) WarmUp) blocks
-            in
-            if List.any (.kind >> (==) WarmUp) afterWarmUps then
-                Err "In a workout, warm-ups come first."
+    let
+        places : List Int
+        places =
+            List.map place blocks
+    in
+    if places /= List.sort places then
+        Err "In a workout, warm-ups come first and cool-downs come last."
 
-            else
-                case List.reverse afterWarmUps |> dropWhile (.kind >> (==) CoolDown) of
-                    [] ->
-                        Err needsMainBlock
+    else
+        case ( NonEmpty.fromList blocks, blocks |> List.filter (.kind >> (/=) CoolDown) |> List.reverse |> List.head |> Maybe.map Block.isMain ) of
+            ( Just arranged, Just True ) ->
+                Ok arranged
 
-                    lastBlock :: before ->
-                        if List.any (.kind >> (==) CoolDown) before then
-                            Err "In a workout, cool-downs come last."
-
-                        else if Block.isMain lastBlock then
-                            Ok arranged
-
-                        else
-                            Err "A workout ends with a main block, strength or a metcon, and then any cool-down."
-
-        Nothing ->
-            Err needsMainBlock
+            _ ->
+                Err "A workout ends with a main block, strength or a metcon. Only cool-downs can come after it."
 
 
-needsMainBlock : String
-needsMainBlock =
-    "A workout needs a main block: strength or a metcon."
+place : Block -> Int
+place { kind } =
+    case kind of
+        WarmUp ->
+            1
+
+        SkillBlock ->
+            2
+
+        Main _ ->
+            2
+
+        CoolDown ->
+            3
 
 
-dropWhile : (a -> Bool) -> List a -> List a
-dropWhile isDropped items =
-    case items of
-        first :: others ->
-            if isDropped first then
-                dropWhile isDropped others
-
-            else
-                items
-
-        [] ->
-            []
-
-
-{-| Puts a block where it belongs: a warm-up first, a skill block before what it goes well with, and a cool-down last.
+{-| Puts a block where it belongs, and a skill block before what it goes well with.
 -}
 insert : Block -> List Block -> List Block
 insert block blocks =
-    case block.kind of
-        WarmUp ->
-            insertBefore (.kind >> (/=) WarmUp) block blocks
+    let
+        isPaired : Block -> Bool
+        isPaired other =
+            Block.isMain other && Block.arePaired block other
+    in
+    if block.kind /= SkillBlock then
+        insertBefore (\other -> place other > place block) block blocks
 
-        SkillBlock ->
-            let
-                isPaired : Block -> Bool
-                isPaired other =
-                    Block.isMain other && Block.arePaired block other
-            in
-            if List.any isPaired blocks then
-                insertBefore isPaired block blocks
+    else if List.any isPaired blocks then
+        insertBefore isPaired block blocks
 
-            else
-                insertBefore (\other -> Block.isMain other || other.kind == CoolDown) block blocks
-
-        Main _ ->
-            insertBefore (.kind >> (==) CoolDown) block blocks
-
-        CoolDown ->
-            blocks ++ [ block ]
+    else
+        insertBefore (\other -> Block.isMain other || other.kind == CoolDown) block blocks
 
 
 insertBefore : (Block -> Bool) -> Block -> List Block -> List Block
 insertBefore isPlace block blocks =
     let
-        place : Int
-        place =
+        index : Int
+        index =
             blocks
                 |> List.indexedMap Tuple.pair
                 |> List.filter (Tuple.second >> isPlace)
@@ -114,7 +91,7 @@ insertBefore isPlace block blocks =
                 |> Maybe.map Tuple.first
                 |> Maybe.withDefault (List.length blocks)
     in
-    List.take place blocks ++ block :: List.drop place blocks
+    List.take index blocks ++ block :: List.drop index blocks
 
 
 totalSeconds : Workout -> Int

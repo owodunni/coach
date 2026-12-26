@@ -42,8 +42,8 @@ their panel is open, and closes it when you press it again.
   bottom of the screen starts the workout.
 - **Clock**, full screen but for the rail of a tablet, one block at a time: ten seconds to get ready, then the
   time, the round, its sets, and work or rest by colour, under the name of the workout and a
-  bar that fills as the block's time passes. For time counts up, with the cap below. Rounds
-  with rest count every round from zero, with the total and the cap below. Beeps through the
+  bar that fills as the block's time passes. For time counts up, with the cap below, and goes on
+  during a rest. At your own pace counts every round from zero, with the total and the cap below. Beeps through the
   last three seconds of every phase, and the last five of getting ready.
   You tap when a round is done if the clock cannot
   know. Ends with your score, asking only for what the clock cannot know, and goes on to

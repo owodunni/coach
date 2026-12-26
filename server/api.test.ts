@@ -390,6 +390,27 @@ void test("refuses what the app could not read or run", async () => {
     ["blocks/rows", block("ring-roww"), "unreadable", /“ring-roww”/],
     ["blocks/rows", block("run", {}, 2), "unreadable", /different rounds/],
     ["blocks/rows", block("run", { pairings: ["no"] }), "unreadable", /“no”/],
+    [
+      "blocks/rows",
+      block("run", {
+        prescription: {
+          format: { type: "forTime", rounds: 1, capSeconds: 600 },
+          rounds: [
+            [
+              {
+                target: { type: "reps", count: 5 },
+                smallerTarget: { type: "reps", count: 10 },
+                load: null,
+                exercise: "run",
+                note: null,
+              },
+            ],
+          ],
+        },
+      }),
+      "unreadable",
+      /smaller/,
+    ],
     ["workouts/rows", workout("gone"), "unreadable", /no block “gone”/],
     [
       "workouts/rows",

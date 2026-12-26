@@ -12,7 +12,8 @@ import Library.Download as Download exposing (Problem)
 import NonEmpty
 import Timer.Format as Format
 import Workouts.Block exposing (Block)
-import Workouts.Prescription exposing (Prescription)
+import Workouts.Prescription as Prescription exposing (Prescription)
+import Workouts.Set as Set exposing (Set)
 
 
 port libraries : (Value -> msg) -> Sub msg
@@ -59,11 +60,21 @@ checkBlock blocks { id, prescription, pairings } =
 
           else
             []
+        , if List.any hasLargerSmallerTarget (Prescription.allSets prescription) then
+            [ "A smaller target has to be of the same kind as the target, and smaller." ]
+
+          else
+            []
         , pairings
             |> List.filter (\pairing -> not (List.any (\block -> block.id == pairing) blocks))
             |> List.map (\missing -> "There is no block “" ++ missing ++ "” to go well with.")
         ]
         |> List.map (Problem "blocks" id)
+
+
+hasLargerSmallerTarget : Set -> Bool
+hasLargerSmallerTarget { target, smallerTarget } =
+    smallerTarget |> Maybe.map (Set.isSmallerThan target >> not) |> Maybe.withDefault False
 
 
 hasRoundsBeyondFormat : Prescription -> Bool

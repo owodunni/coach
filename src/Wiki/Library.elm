@@ -8,7 +8,7 @@ import Exercises.Exercise exposing (Exercise, Skill(..), Substitute(..))
 import Exercises.Library as Exercises
 import Exercises.Source exposing (Source)
 import Exercises.Zones as Zones exposing (Zone(..))
-import Timer.Format exposing (Format(..))
+import Timer.Format exposing (CappedRounds, Format(..))
 import Wiki.Article as Article exposing (Article, Section)
 import Wiki.Contents exposing (Contents)
 import Wiki.Examples as Examples
@@ -20,7 +20,6 @@ import Workouts.Block exposing (Block, Company(..), Kind(..), MainKind(..))
 import Workouts.BlockResult exposing (BlockResult)
 import Workouts.Favourites as Favourites
 import Workouts.Filter exposing (Filter, TimeLimit(..))
-import Workouts.Library
 import Workouts.Prescription exposing (Prescription)
 import Workouts.Score exposing (Measure(..), Score(..))
 import Workouts.Set exposing (Load(..), Set, Target(..))
@@ -82,9 +81,10 @@ thePlan =
             |> field .sources (anyNumber (one Glossary.source))
             |> endRecord
         )
-        |> Article.withPicture (Blocks Workouts.Library.heavyFives)
+        |> Article.withPicture (Blocks Examples.introduction.withEveryKind)
     , Article.about Glossary.goal
         inWords
+        |> Article.withPicture (Blocks Examples.introduction.withEveryKind)
     , Article.about Glossary.pairing
         inWords
     , Article.about Glossary.source
@@ -115,18 +115,19 @@ thePlan =
             |> or (one Glossary.coolDown)
             |> endOneOf
         )
-        |> Article.withPicture (Blocks Workouts.Library.heavyFives)
+        |> Article.withPicture (Blocks Examples.introduction.withEveryKind)
     , Article.about Glossary.warmUp
         (madeWith WarmUp)
-        |> Article.withPicture (Blocks Workouts.Library.heavyFives)
+        |> Article.withPicture (Blocks Examples.introduction.withEveryKind)
     , Article.about Glossary.skillBlock
         (madeWith SkillBlock)
-        |> Article.withPicture (Blocks Workouts.Library.heavyFives)
+        |> Article.withPicture (Blocks Examples.introduction.withEveryKind)
     , Article.about Glossary.mainBlock
         (madeWith Main |> with strengthOrMetcon)
-        |> Article.withPicture (Blocks Workouts.Library.heavyFives)
+        |> Article.withPicture (Blocks Examples.introduction.withEveryKind)
     , Article.about Glossary.coolDown
         (madeWith CoolDown)
+        |> Article.withPicture (Blocks Examples.introduction.withEveryKind)
     , Article.about Glossary.strength
         (madeWith Strength)
     , Article.about Glossary.metcon
@@ -302,7 +303,7 @@ whatYouDid =
                         substituteWith
             )
             |> or (one Glossary.change |> knownAs Glossary.scaling)
-            |> or (called "A smaller target")
+            |> or (called "A scaling to a smaller target")
             |> or (one Glossary.change |> knownAs Glossary.substitute)
             |> endOneOf
         )
@@ -424,13 +425,13 @@ aboutTime =
             |> endOneOf
         )
     , Article.about Glossary.forTime
-        (madeWith (\rounds rests capSeconds -> ForTime { rounds = rounds, rests = rests, capSeconds = capSeconds }) |> with (numberOf Glossary.round) |> with (oneOrMore (secondsOf Glossary.rest)) |> with (secondsOf Glossary.cap))
+        (madeWith ForTime |> with cappedRounds)
         |> Article.withPicture (Pace Examples.forTime)
     , Article.about Glossary.amrap
         (madeWith (\seconds -> Amrap { seconds = seconds }) |> with (called "Time"))
         |> Article.withPicture (Pace Examples.amrap)
     , Article.about Glossary.ownPace
-        (madeWith (\rounds rests capSeconds -> OwnPace { rounds = rounds, rests = rests, capSeconds = capSeconds }) |> with (numberOf Glossary.round) |> with (oneOrMore (secondsOf Glossary.rest)) |> with (secondsOf Glossary.cap))
+        (madeWith OwnPace |> with cappedRounds)
         |> Article.withPicture (Pace Examples.ownPace)
     , Article.about Glossary.emom
         (madeWith (\rounds everySeconds -> Emom { rounds = rounds, everySeconds = everySeconds }) |> with (numberOf Glossary.round) |> with (secondsOf Glossary.round))
@@ -492,6 +493,15 @@ aboutTime =
             |> endOneOf
         )
     ]
+
+
+cappedRounds : Parts CappedRounds
+cappedRounds =
+    record CappedRounds
+        |> field .rounds (numberOf Glossary.round)
+        |> field .rests (oneOrMore (secondsOf Glossary.rest))
+        |> field .capSeconds (secondsOf Glossary.cap)
+        |> endRecord
 
 
 aboutProgramming : List Article

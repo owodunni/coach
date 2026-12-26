@@ -10,7 +10,7 @@ import Exercises.Json
 import Json.Decode as Decode exposing (Decoder)
 import Json.Encode as Encode exposing (Value)
 import NonEmpty exposing (NonEmpty)
-import Timer.Format as Format exposing (Format(..))
+import Timer.Format as Format exposing (CappedRounds, Format(..))
 import Workouts.Block as Block exposing (Block, Company(..), Kind(..), MainKind(..))
 import Workouts.Prescription as Prescription exposing (Prescription)
 import Workouts.Set as Set exposing (Amounts, Load(..), Set, Target(..))
@@ -87,33 +87,24 @@ encodeFormat : Format -> Value
 encodeFormat format =
     case format of
         ForTime { rounds, rests, capSeconds } ->
-            encodeVariant "forTime" (( "rounds", Encode.int rounds ) :: ( "capSeconds", Encode.int capSeconds ) :: encodeRestsUnless (rests == Format.noRest) rests)
+            encodeVariant "forTime" [ ( "rounds", Encode.int rounds ), ( "rests", encodeNonEmpty Encode.int rests ), ( "capSeconds", Encode.int capSeconds ) ]
 
         Amrap { seconds } ->
             encodeVariant "amrap" [ ( "seconds", Encode.int seconds ) ]
 
         OwnPace { rounds, rests, capSeconds } ->
             encodeVariant "roundsWithRest"
-                (( "rounds", Encode.int rounds )
-                    :: ( "restSeconds", Encode.int (Tuple.first rests) )
-                    :: ( "capSeconds", Encode.int capSeconds )
-                    :: encodeRestsUnless (List.isEmpty (Tuple.second rests)) rests
-                )
+                [ ( "rounds", Encode.int rounds )
+                , ( "restSeconds", Encode.int (Tuple.first rests) )
+                , ( "rests", encodeNonEmpty Encode.int rests )
+                , ( "capSeconds", Encode.int capSeconds )
+                ]
 
         Emom { rounds, everySeconds } ->
             encodeVariant "emom" [ ( "rounds", Encode.int rounds ), ( "everySeconds", Encode.int everySeconds ) ]
 
         Intervals { rounds, workSeconds, restSeconds } ->
             encodeVariant "intervals" [ ( "rounds", Encode.int rounds ), ( "workSeconds", Encode.int workSeconds ), ( "restSeconds", Encode.int restSeconds ) ]
-
-
-encodeRestsUnless : Bool -> Format.Rests -> List ( String, Value )
-encodeRestsUnless isKnown rests =
-    if isKnown then
-        []
-
-    else
-        [ ( "rests", encodeNonEmpty Encode.int rests ) ]
 
 
 {-| Apps from before a set could have options read only the first, as its exercise.
@@ -258,13 +249,13 @@ formatDecoder =
         (\format ->
             case format of
                 "forTime" ->
-                    Just (Decode.map3 (\rounds rests capSeconds -> ForTime { rounds = rounds, rests = rests, capSeconds = capSeconds }) roundCount (restsOr (Decode.succeed Format.noRest)) (secondsIn "capSeconds"))
+                    Just (Decode.map ForTime (cappedRounds Format.noRest))
 
                 "amrap" ->
                     Just (Decode.map (\seconds -> Amrap { seconds = seconds }) (secondsIn "seconds"))
 
                 "roundsWithRest" ->
-                    Just (Decode.map3 (\rounds rests capSeconds -> OwnPace { rounds = rounds, rests = rests, capSeconds = capSeconds }) roundCount (restsOr (Decode.map (\seconds -> ( seconds, [] )) (Decode.field "restSeconds" restDecoder))) (secondsIn "capSeconds"))
+                    Just (Decode.field "restSeconds" restDecoder |> Decode.andThen (\seconds -> Decode.map OwnPace (cappedRounds ( seconds, [] ))))
 
                 "emom" ->
                     Just (Decode.map2 (\rounds everySeconds -> Emom { rounds = rounds, everySeconds = everySeconds }) roundCount (secondsIn "everySeconds"))
@@ -277,10 +268,12 @@ formatDecoder =
         )
 
 
-restsOr : Decoder Format.Rests -> Decoder Format.Rests
-restsOr withoutRests =
-    Decode.maybe (Decode.field "rests" Decode.value)
-        |> Decode.andThen (Maybe.map (\_ -> Decode.field "rests" (nonEmptyDecoder restDecoder)) >> Maybe.withDefault withoutRests)
+cappedRounds : Format.Rests -> Decoder CappedRounds
+cappedRounds withoutRests =
+    Decode.map3 CappedRounds
+        roundCount
+        (Exercises.Json.fieldOr withoutRests "rests" (nonEmptyDecoder restDecoder))
+        (secondsIn "capSeconds")
 
 
 restDecoder : Decoder Int

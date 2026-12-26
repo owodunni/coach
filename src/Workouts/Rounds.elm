@@ -3,7 +3,6 @@ module Workouts.Rounds exposing (toRows, view)
 import Exercises.Exercise exposing (Exercise)
 import Html exposing (Html)
 import Html.Attributes as Attr
-import NonEmpty
 import Route exposing (Route)
 import Timer.Format as Format
 import UI.RowList as RowList exposing (AmountLink)
@@ -26,7 +25,7 @@ view rowLinks overview =
             viewRows rows
 
         RoundByRound rounds ->
-            Html.div [ Attr.class "flex flex-col gap-3" ] (NonEmpty.toList rounds |> List.map (\same -> viewSameRounds same (viewRows same.rows)))
+            Html.div [ Attr.class "flex flex-col gap-3" ] (List.map (\same -> viewSameRounds same (viewRows same.rows)) rounds)
 
 
 viewSameRounds : SameRounds -> Html msg -> Html msg

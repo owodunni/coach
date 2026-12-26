@@ -142,8 +142,9 @@ viewListOfBlocks links workout =
                 ++ "."
             )
         , Drawing.viewBlocks links workout
-        , viewFact links "The warm-up is a block of the workout" "It comes first, and a cool-down comes last. Both count towards your time."
+        , viewFact links "The warm-up and the cool-down are blocks too" "Any warm-ups come first, and any cool-downs last. All of them count towards your time."
         , viewFact links "A skill block leads up to a main block" "Strength and metcon are the main blocks, and a workout has at least one. A skill is an exercise, and a skill block is where you practise it. A pairing says which blocks go well together. Boards often leave out the warm-up and the skills."
+        , viewFact links "A block can have a goal" "Such as 5–7 rounds, or less than 10 minutes. It says how the whole block should go. A target is only for one set."
         , viewFact links "Blocks don’t hold blocks" "The clock takes you through one block at a time."
         ]
 
@@ -161,12 +162,12 @@ viewRx links { asPrescribed, scaled } =
         , Drawing.viewResult links scaled
         , Html.p [ Attr.class "text-detail text-ink-soft" ] [ Html.text "43/30 kg means 43 for men and 30 for women." ]
         , viewFact links "Rx is for the block, not the whole workout" "You can do the strength Rx and scale the metcon."
-        , viewFact links "There are two kinds of changes" "A scaling makes the exercise easier, and a substitute is another exercise in its place. Either way, the block is scaled."
+        , viewFact links "There are two kinds of changes" "A scaling makes the exercise easier, such as a lighter load or a smaller target. A substitute is another exercise in its place. Either way, the block is scaled."
         ]
 
 
 viewDifferentRounds : Links Route -> Introduction -> Html msg
-viewDifferentRounds links { takingTurns, oneAfterTheOther } =
+viewDifferentRounds links { takingTurns, oneAfterTheOther, restsThatDiffer } =
     viewBand Pale
         "The same ten sets make different rounds"
         [ paragraph
@@ -177,6 +178,8 @@ viewDifferentRounds links { takingTurns, oneAfterTheOther } =
         , viewFact links "One after the other: two blocks" "One round is a single set, then rest."
         , Html.div [ Attr.class "flex flex-col gap-3" ] (List.map (Drawing.viewRounds links) oneAfterTheOther)
         , viewFact links "Rounds can differ" "21-15-9 is a rep scheme: three rounds, with fewer repetitions each time."
+        , viewFact links "The rest can differ too" "Here it comes only halfway. Without rest, the next round starts at once."
+        , Drawing.viewRounds links restsThatDiffer
         , viewFact links "One round is enough" "A chipper is a long list of sets you go through once."
         , viewFact links "Each set has its own load" "So the load can climb from round to round, or drop from set to set."
         ]
@@ -196,7 +199,7 @@ viewFormats links formats =
         , Html.div [ Attr.class "flex flex-col gap-2" ]
             [ Html.h3 [ Attr.class "text-section" ] [ Html.text "Whatever the format" ]
             , viewScored links "In strength with a load, the weight is what counts." (ByLoad { withoutLoad = ByCompletion })
-            , viewScored links "Nobody ranks a warm-up or a skill block." ByCompletion
+            , viewScored links "Nobody ranks a warm-up, a skill block or a cool-down." ByCompletion
             ]
         ]
 

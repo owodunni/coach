@@ -6,7 +6,7 @@ import Html.Attributes as Attr
 import NonEmpty
 import Route exposing (Route)
 import Sentence
-import Timer.Format as Format exposing (Format(..))
+import Timer.Format as Format exposing (CappedRounds, Format(..))
 import Wiki.Glossary as Glossary
 import Wiki.LinkedText as LinkedText
 import Wiki.Links as Links exposing (Links)
@@ -64,7 +64,7 @@ onHero drawing =
 type Fill
     = Bright
     | Faint
-    | WarmUpFill
+    | EasyFill
     | SetFill
     | RestFill
     | NotNeeded
@@ -79,7 +79,7 @@ fillOf fill =
         Faint ->
             Attr.class "bg-hero-faint"
 
-        WarmUpFill ->
+        EasyFill ->
             Attr.class "bg-warm-up text-on-warm-up"
 
         SetFill ->
@@ -197,8 +197,8 @@ viewBlockPiece { kind, prescription } =
             Format.totalSeconds prescription.format
     in
     { fill =
-        if kind == WarmUp then
-            WarmUpFill
+        if isEasy kind then
+            EasyFill
 
         else
             Bright
@@ -207,6 +207,11 @@ viewBlockPiece { kind, prescription } =
     , title = Block.kindName kind
     , detail = minutes seconds
     }
+
+
+isEasy : Kind -> Bool
+isEasy kind =
+    kind == WarmUp || kind == CoolDown
 
 
 viewSet : Links Route -> Set -> Html msg
@@ -252,11 +257,11 @@ viewBlocks links workout =
 
 
 viewBlock : Links Route -> Block -> Html msg
-viewBlock links { kind, prescription } =
+viewBlock links { kind, prescription, goal } =
     Html.div
         [ Attr.class "flex flex-col gap-1.5 rounded-box p-3"
         , Attr.class
-            (if kind == WarmUp then
+            (if isEasy kind then
                 "bg-warm-up text-on-warm-up"
 
              else
@@ -270,6 +275,7 @@ viewBlock links { kind, prescription } =
         , Format.fixedRoundCount prescription.format |> Maybe.map viewTicks |> Maybe.withDefault (Html.text "")
         , Html.p [ Attr.class "text-detail" ]
             (LinkedText.view links (Prescription.roundRows 1 prescription |> Prescription.describeRound))
+        , goal |> Maybe.map (\text -> Html.p [ Attr.class "text-detail" ] (LinkedText.view links ("Goal: " ++ text))) |> Maybe.withDefault (Html.text "")
         ]
 
 
@@ -360,17 +366,14 @@ viewPaceLegend links =
 paceOf : Format -> List ( Fill, Float )
 paceOf format =
     case format of
-        ForTime { rounds } ->
-            (List.range 1 rounds |> List.map (\round -> ( Bright, 5 / toFloat round + 2 )))
-                ++ [ ( NotNeeded, 3 ) ]
+        ForTime settings ->
+            roundsAndRests settings (\round -> 5 / toFloat round + 2) ++ [ ( NotNeeded, 3 ) ]
 
         Amrap _ ->
             [ ( Bright, 4 ), ( Bright, 4.5 ), ( Bright, 5 ), ( Faint, 1.5 ) ]
 
-        OwnPace { rounds } ->
-            List.range 1 rounds
-                |> List.concatMap (\round -> [ ( RestFill, 2 ), ( Bright, 3 + 0.5 * toFloat round ) ])
-                |> List.drop 1
+        OwnPace settings ->
+            roundsAndRests settings (\round -> 3 + 0.5 * toFloat round)
 
         Emom { rounds } ->
             List.range 1 rounds
@@ -390,6 +393,13 @@ paceOf format =
                 |> List.drop 1
 
 
+roundsAndRests : CappedRounds -> (Int -> Float) -> List ( Fill, Float )
+roundsAndRests settings work =
+    List.range 1 settings.rounds
+        |> List.concatMap (\round -> [ ( Bright, work round ), ( RestFill, toFloat (Format.restAfter round (OwnPace settings)) / 45 ) ])
+        |> List.filter (\( _, size ) -> size > 0)
+
+
 viewResult : Links Route -> BlockResult -> Html msg
 viewResult links { attempt, score } =
     Html.div [ Attr.class "flex flex-col gap-3 rounded-card material-outline p-4" ]
@@ -405,7 +415,7 @@ viewResult links { attempt, score } =
                             List.map Prescription.describeRow rows
 
                         RoundByRound rounds ->
-                            NonEmpty.toList rounds |> List.concatMap .rows |> List.map Prescription.describeRow
+                            List.concatMap .rows rounds |> List.map Prescription.describeRow
                    )
             )
         , if List.isEmpty attempt.changes then
@@ -467,7 +477,7 @@ viewWaysToFit : Links Route -> List Exercise -> Exercise -> Html msg
 viewWaysToFit links exercises exercise =
     Html.dl [ Attr.class "flex flex-col gap-2" ]
         [ viewWay links "To prepare: a skill" (Exercise.skills exercise |> List.map .name) "A small exercise you practise before the bigger one."
-        , viewWay links "To make it easier: a scaling" (List.map Sentence.capitalized exercise.scalings) "An easier way to do it. A lighter load is a scaling too."
+        , viewWay links "To make it easier: a scaling" (List.map Sentence.capitalized exercise.scalings) "An easier way to do it. A lighter load or a smaller target is a scaling too."
         , viewWay links "In its place: a substitute" (List.map Exercise.substituteName (Exercise.substitutes exercises exercise)) "Another exercise that does a similar job."
         ]
 

@@ -266,7 +266,7 @@ exercise =
     Word.define
         { title = "Exercise"
         , summary = "Something you can learn to do, such as a thruster."
-        , details = [ "Its page shows how to do it, with a video if there is one, the skills that prepare for it, its scalings, substitutes and sources, and the workouts with it." ]
+        , details = [ "Its page shows how to do it, with a video if there is one, the skills that prepare for it, its scalings, substitutes and sources, and the workouts with it.", "It can be made of two, such as a burpee pull-up, when you count them as one repetition." ]
         }
 
 

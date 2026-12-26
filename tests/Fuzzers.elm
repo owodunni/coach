@@ -3,6 +3,7 @@ module Fuzzers exposing (attempt, block, blocks, exercise, favourites, filter, f
 import Exercises.EquipmentLibrary as Equipment
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Library
+import Exercises.Source as Source exposing (Source)
 import Exercises.Video as Video exposing (Video)
 import Fuzz exposing (Fuzzer)
 import NonEmpty exposing (NonEmpty)
@@ -13,7 +14,6 @@ import Workouts.Favourites as Favourites exposing (Favourites)
 import Workouts.Filter exposing (Filter, TimeLimit(..))
 import Workouts.Prescription exposing (Prescription, Round)
 import Workouts.Set as Set exposing (Amounts, Load(..), Set, Target(..))
-import Workouts.Source as Source exposing (Source)
 import Workouts.Workout as Workout exposing (Workout)
 
 
@@ -155,7 +155,7 @@ exercise =
     Fuzz.listOfLengthBetween 0 2 (Fuzz.oneOfValues Equipment.all)
         |> Fuzz.map
             (\equipment ->
-                { id = "test", name = "Tests", equipment = equipment, summary = "", steps = [], skills = [], scalings = [], substitutes = [], video = Nothing }
+                { id = "test", name = "Tests", equipment = equipment, summary = "", steps = [], skills = [], scalings = [], substitutes = [], video = Nothing, sources = [] }
             )
 
 

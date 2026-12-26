@@ -1,6 +1,7 @@
 module Exercises.Page exposing (InWorkout, view)
 
 import Exercises.Exercise as Exercise exposing (Exercise)
+import Exercises.SourcesView as SourcesView
 import Exercises.VideoView as VideoView
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -57,6 +58,7 @@ view links inWorkout { exercises, workouts } exercise =
         , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.scaling) "Make it easier") viewChanges scalings
         , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.substitute) "Do this instead") viewChanges substitutes
         , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.workout) "Workouts with it") viewWorkouts (List.filter (Workout.uses exercise) workouts)
+        , SourcesView.view links exercise.sources
         ]
 
 

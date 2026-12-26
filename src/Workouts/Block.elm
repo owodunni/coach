@@ -3,12 +3,12 @@ module Workouts.Block exposing (Block, Company(..), Kind(..), MainKind(..), areP
 import Distinct
 import Exercises.Equipment exposing (Equipment)
 import Exercises.Exercise exposing (Exercise)
+import Exercises.Source exposing (Source)
 import Exercises.Video exposing (Video)
 import NonEmpty
 import Timer.Format as Format
 import Workouts.Prescription as Prescription exposing (Prescription)
 import Workouts.Set as Set exposing (Set)
-import Workouts.Source exposing (Source)
 
 
 {-| The pairings are the ids of other blocks.

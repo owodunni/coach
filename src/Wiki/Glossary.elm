@@ -1,8 +1,9 @@
-module Wiki.Glossary exposing (amrap, arch, athlete, attempt, block, box, briefing, cap, change, chipper, clock, company, composedWorkout, cue, emom, equipment, exercise, favourite, filter, format, forTime, history, hollow, intervals, kind, kipping, level, library, load, mainBlock, measure, metcon, note, option, ownWorkout, pairing, phase, practice, prescription, rangeOfMotion, rating, repScheme, rest, result, round, roundsWithRest, rx, scaled, scaling, score, set, skill, skillBlock, source, split, strength, stretch, strict, substitute, target, timeline, timer, warmUp, wiki, workCapacity, workout, workoutOfTheDay)
+module Wiki.Glossary exposing (amrap, arch, athlete, attempt, block, box, briefing, cap, change, chipper, clock, company, composedWorkout, cue, emom, equipment, exercise, favourite, filter, forTime, format, history, hollow, intervals, kind, kipping, level, library, load, mainBlock, measure, metcon, note, option, ownWorkout, pairing, phase, practice, prescription, rangeOfMotion, rating, repScheme, rest, result, round, roundsWithRest, rx, scaled, scaling, score, set, skill, skillBlock, source, split, strength, stretch, strict, substitute, target, timeline, timer, warmUp, wiki, workCapacity, workout, workoutOfTheDay)
 
 import Clock.Timeline exposing (Cue, Phase, Timeline)
 import Exercises.Equipment exposing (Equipment)
 import Exercises.Exercise exposing (Exercise, Skill, Substitute)
+import Exercises.Source exposing (Source)
 import Timer.Format exposing (Format)
 import Wiki.Word as Word exposing (Word)
 import Workouts.Attempt exposing (Attempt, Change, Rating)
@@ -13,7 +14,6 @@ import Workouts.Filter exposing (Filter)
 import Workouts.Prescription exposing (Prescription, Round)
 import Workouts.Score exposing (Measure, Score)
 import Workouts.Set exposing (Load, Set, Target)
-import Workouts.Source exposing (Source)
 import Workouts.Workout exposing (Workout)
 
 
@@ -48,8 +48,8 @@ source : Word Source
 source =
     Word.define
         { title = "Source"
-        , summary = "A page on the web that a block or a workout comes from."
-        , details = [ "Open it to read more, such as why a warm-up has the exercises it has. You find the sources at the end of the page of a block or a workout." ]
+        , summary = "A page on the web that an exercise, a block or a workout comes from."
+        , details = [ "Open it to read more, such as why a warm-up has the exercises it has. You find the sources at the end of the page of an exercise, a block or a workout." ]
         }
 
 
@@ -202,7 +202,7 @@ exercise =
     Word.define
         { title = "Exercise"
         , summary = "Something you can learn to do, such as a thruster."
-        , details = [ "Its page shows how to do it, with a video if there is one, the skills that prepare for it, its scalings and substitutes, and the workouts with it." ]
+        , details = [ "Its page shows how to do it, with a video if there is one, the skills that prepare for it, its scalings and substitutes, the workouts with it and its sources." ]
         }
 
 

@@ -50,6 +50,7 @@ airSquat =
     , scalings = [ "to a bench or plyo box" ]
     , substitutes = []
     , video = Video.fromId "rMvwVtlqjTE"
+    , sources = []
     }
 
 
@@ -68,6 +69,7 @@ pushUp =
     , scalings = [ "on your knees" ]
     , substitutes = []
     , video = Video.fromId "0pkjOk0EiAk"
+    , sources = []
     }
 
 
@@ -86,6 +88,7 @@ burpee =
     , scalings = [ "stepping, without the jump" ]
     , substitutes = []
     , video = Video.fromId "auBLPXO8Fww"
+    , sources = []
     }
 
 
@@ -104,6 +107,7 @@ sitUp =
     , scalings = [ "with your feet anchored" ]
     , substitutes = []
     , video = Video.fromId "VIZX2Ru9qU8"
+    , sources = []
     }
 
 
@@ -122,6 +126,7 @@ lunge =
     , scalings = [ "without touching the floor with your knee" ]
     , substitutes = []
     , video = Video.fromId "DlhojghkaQ0"
+    , sources = []
     }
 
 
@@ -140,6 +145,7 @@ mountainClimber =
     , scalings = []
     , substitutes = []
     , video = Nothing
+    , sources = []
     }
 
 
@@ -158,6 +164,7 @@ plank =
     , scalings = []
     , substitutes = []
     , video = Nothing
+    , sources = []
     }
 
 
@@ -176,6 +183,7 @@ jumpingJack =
     , scalings = []
     , substitutes = []
     , video = Nothing
+    , sources = []
     }
 
 
@@ -194,6 +202,7 @@ run =
     , scalings = [ "running in place for the same time" ]
     , substitutes = []
     , video = Nothing
+    , sources = []
     }
 
 
@@ -212,6 +221,7 @@ pullUp =
     , scalings = [ "with a band to stand in", "jumping up and lowering slowly" ]
     , substitutes = []
     , video = Video.fromId "HRV5YKKaeVw"
+    , sources = []
     }
 
 
@@ -230,6 +240,7 @@ toesToBar =
     , scalings = [ "only knees to chest" ]
     , substitutes = [ Substitute 1 sitUp.id ]
     , video = Video.fromId "xX9Hzi7Onnw"
+    , sources = []
     }
 
 
@@ -248,6 +259,7 @@ doubleUnder =
     , scalings = []
     , substitutes = [ Substitute 2 singleUnder.id, Substitute 1 jumpingJack.id ]
     , video = Video.fromId "82jNjDS19lg"
+    , sources = []
     }
 
 
@@ -266,6 +278,7 @@ boxJump =
     , scalings = [ "onto a lower plyo box" ]
     , substitutes = [ Substitute 1 boxStepUp.id ]
     , video = Video.fromId "NBY9-kTuHEk"
+    , sources = []
     }
 
 
@@ -284,6 +297,7 @@ kettlebellSwing =
     , scalings = [ "only to chest height" ]
     , substitutes = []
     , video = Nothing
+    , sources = []
     }
 
 
@@ -302,6 +316,7 @@ gobletSquat =
     , scalings = []
     , substitutes = [ Substitute 1 airSquat.id ]
     , video = Nothing
+    , sources = []
     }
 
 
@@ -320,6 +335,7 @@ dumbbellSnatch =
     , scalings = []
     , substitutes = []
     , video = Nothing
+    , sources = []
     }
 
 
@@ -338,6 +354,7 @@ devilsPress =
     , scalings = []
     , substitutes = [ Substitute 1 burpee.id ]
     , video = Nothing
+    , sources = []
     }
 
 
@@ -356,6 +373,7 @@ deadlift =
     , scalings = []
     , substitutes = []
     , video = Video.fromId "1ZXobu7JvvE"
+    , sources = []
     }
 
 
@@ -374,6 +392,7 @@ thruster =
     , scalings = []
     , substitutes = []
     , video = Video.fromId "L219ltL15zk"
+    , sources = []
     }
 
 
@@ -392,6 +411,7 @@ cleanAndJerk =
     , scalings = []
     , substitutes = [ Substitute 1 dumbbellSnatch.id ]
     , video = Video.fromId "PjY1rH4_MOA"
+    , sources = []
     }
 
 
@@ -410,6 +430,7 @@ hipHinge =
     , scalings = []
     , substitutes = []
     , video = Nothing
+    , sources = []
     }
 
 
@@ -428,6 +449,7 @@ scapPullUp =
     , scalings = []
     , substitutes = []
     , video = Nothing
+    , sources = []
     }
 
 
@@ -446,6 +468,7 @@ hangingKneeRaise =
     , scalings = []
     , substitutes = []
     , video = Nothing
+    , sources = []
     }
 
 
@@ -464,6 +487,7 @@ singleUnder =
     , scalings = []
     , substitutes = []
     , video = Video.fromId "hCuXYrTOMxI"
+    , sources = []
     }
 
 
@@ -482,4 +506,5 @@ boxStepUp =
     , scalings = []
     , substitutes = []
     , video = Video.fromId "5qjqDHOUh-A"
+    , sources = []
     }

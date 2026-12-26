@@ -1,5 +1,6 @@
 module Blocks.Page exposing (viewBlock, viewList)
 
+import Exercises.SourcesView as SourcesView
 import Exercises.VideoView as VideoView
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -17,7 +18,6 @@ import Workouts.Block as Block exposing (Block)
 import Workouts.BlockView as BlockView
 import Workouts.Prescription as Prescription
 import Workouts.Rounds as Rounds
-import Workouts.SourcesView as SourcesView
 import Workouts.Workout as Workout exposing (Workout)
 
 

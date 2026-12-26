@@ -67,7 +67,7 @@ their panel is open, and closes it when you press it again.
 - **Library**: every exercise and every word of the wiki in one list, with a search. You
   can show only the exercises or only the words. Leads to the wiki's introduction.
 - **Exercise**: how to do it, its equipment, a video or else a link to look for one, the skills that prepare
-  for it, scalings, substitutes and the workouts that use it.
+  for it, scalings, substitutes, the workouts that use it and its sources.
 - **Making your own**: every workout, block and exercise has a pencil in the corner to
   change it. What is in the library stays as it is: you change a copy. The bin in the corner
   of the editor deletes your own.

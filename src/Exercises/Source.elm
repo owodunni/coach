@@ -1,4 +1,4 @@
-module Workouts.Source exposing (Address, Source, addressFrom, href)
+module Exercises.Source exposing (Address, Source, addressFrom, href)
 
 import Url exposing (Protocol(..))
 

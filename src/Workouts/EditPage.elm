@@ -1,5 +1,6 @@
 module Workouts.EditPage exposing (Effect(..), Model, Msg(..), blank, init, update, view)
 
+import Exercises.Source exposing (Source)
 import Exercises.Video exposing (Video)
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -19,7 +20,6 @@ import Wiki.Links exposing (Links)
 import Wiki.Word as Word
 import Workouts.Block as Block exposing (Block, Kind)
 import Workouts.Composer as Composer
-import Workouts.Source exposing (Source)
 import Workouts.Workout as Workout exposing (Workout)
 
 

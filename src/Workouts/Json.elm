@@ -14,7 +14,6 @@ import Timer.Format as Format exposing (Format(..))
 import Workouts.Block as Block exposing (Block, Company(..), Kind(..), MainKind(..))
 import Workouts.Prescription exposing (Prescription)
 import Workouts.Set as Set exposing (Amounts, Load(..), Set, Target(..))
-import Workouts.Source as Source exposing (Source)
 import Workouts.Workout as Workout exposing (Workout)
 
 
@@ -25,7 +24,7 @@ encode workout =
         , ( "name", Encode.string workout.name )
         , ( "blocks", encodeNonEmpty (.id >> Encode.string) workout.blocks )
         , ( "video", Exercises.Json.encodeVideo workout.video )
-        , ( "sources", Encode.list encodeSource workout.sources )
+        , ( "sources", Exercises.Json.encodeSources workout.sources )
         ]
 
 
@@ -39,15 +38,7 @@ encodeBlock block =
         , ( "prescription", encodePrescription block.prescription )
         , ( "pairings", Encode.list Encode.string block.pairings )
         , ( "video", Exercises.Json.encodeVideo block.video )
-        , ( "sources", Encode.list encodeSource block.sources )
-        ]
-
-
-encodeSource : Source -> Value
-encodeSource { title, address } =
-    Encode.object
-        [ ( "title", Encode.string title )
-        , ( "address", Encode.string (Source.href address) )
+        , ( "sources", Exercises.Json.encodeSources block.sources )
         ]
 
 
@@ -186,7 +177,7 @@ decoder blocks =
         (Decode.field "name" Exercises.Json.nameDecoder)
         (Decode.field "blocks" (Decode.list (Exercises.Json.oneOf "block" .id blocks) |> Decode.andThen arrangedDecoder))
         Exercises.Json.videoDecoder
-        sourcesDecoder
+        Exercises.Json.sourcesDecoder
 
 
 arrangedDecoder : List Block -> Decoder (NonEmpty Block)
@@ -209,29 +200,7 @@ blockDecoder exercises =
         (Decode.field "prescription" (prescriptionDecoder exercises))
         (Decode.field "pairings" (Decode.list Decode.string))
         Exercises.Json.videoDecoder
-        sourcesDecoder
-
-
-sourcesDecoder : Decoder (List Source)
-sourcesDecoder =
-    Exercises.Json.fieldOr [] "sources" (Decode.list sourceDecoder)
-
-
-sourceDecoder : Decoder Source
-sourceDecoder =
-    Decode.map2 Source
-        (Decode.field "title" Exercises.Json.nameDecoder)
-        (Decode.field "address" addressDecoder)
-
-
-addressDecoder : Decoder Source.Address
-addressDecoder =
-    Decode.string
-        |> Decode.andThen
-            (Source.addressFrom
-                >> Maybe.map Decode.succeed
-                >> Maybe.withDefault (Decode.fail "Expecting the address of a page, from “https://” on.")
-            )
+        Exercises.Json.sourcesDecoder
 
 
 companyDecoder : Decoder Company

@@ -3,13 +3,13 @@ module Workouts.Workout exposing (Workout, allSources, arrange, company, countNa
 import Distinct
 import Exercises.Equipment exposing (Equipment)
 import Exercises.Exercise exposing (Exercise)
+import Exercises.Source as Source exposing (Source)
 import Exercises.Video exposing (Video)
 import NonEmpty exposing (NonEmpty)
 import Timer.Format as Format
 import Workouts.Block as Block exposing (Block, Company(..), Kind(..))
 import Workouts.Prescription as Prescription
 import Workouts.Set exposing (Set)
-import Workouts.Source as Source exposing (Source)
 
 
 {-| `arrange` makes the list of blocks.

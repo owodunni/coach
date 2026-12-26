@@ -105,5 +105,3 @@ the web app looks like any other, and starts without a network.
 ## Open questions
 
 - Should import understand photos of a whiteboard?
-- Should everyone get the same workout of the day, as in a box, or should it take
-  into account what you did this week?

@@ -130,7 +130,8 @@ NothingIsLost == [][\A block \in AllBlocks: saved'[block] >= saved[block]]_vars
 \* An older build may not understand it, and a newer one can.
 WhatCannotBeReadStays == [][~readable => UNCHANGED saved]_vars
 
-\* Also after a write that failed, once another one succeeds.
+\* Also after a write that failed, once another one succeeds. The app also says so
+\* when it cannot read the file.
 EverythingIsSavedUnlessTheAppSaysSo ==
   open /\ readable /\ waiting = <<>> /\ ~failed => saved = known
 =============================================================================

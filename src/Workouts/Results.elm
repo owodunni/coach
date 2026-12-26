@@ -27,8 +27,7 @@ type Results
 
 
 type alias Saved =
-    { startedAt : Int
-    , date : Date
+    { about : Maybe { startedAt : Int, date : Date }
     , content : Value
     }
 
@@ -57,13 +56,13 @@ save today done (Results results) =
             Time.posixToMillis done.startedAt
 
         ( before, others ) =
-            List.partition (\saved -> saved.startedAt == startedAt) results
+            List.partition (.about >> Maybe.map .startedAt >> (==) (Just startedAt)) results
 
         date : Date
         date =
-            List.head before |> Maybe.map .date |> Maybe.withDefault today
+            List.head before |> Maybe.andThen .about |> Maybe.map .date |> Maybe.withDefault today
     in
-    Results ({ startedAt = startedAt, date = date, content = encodeDone date done } :: others)
+    Results ({ about = Just { startedAt = startedAt, date = date }, content = encodeDone date done } :: others)
 
 
 encode : Results -> Value
@@ -73,9 +72,13 @@ encode (Results results) =
 
 decoder : Decoder Results
 decoder =
-    Decode.map3 Saved
-        (Decode.field "startedAt" Decode.int)
-        (Decode.field "date" DateJson.decoder)
+    Decode.map2 Saved
+        (Decode.maybe
+            (Decode.map2 (\startedAt date -> { startedAt = startedAt, date = date })
+                (Decode.field "startedAt" Decode.int)
+                (Decode.field "date" DateJson.decoder)
+            )
+        )
         Decode.value
         |> Decode.list
         |> Decode.map Results

@@ -106,23 +106,9 @@ viewSet exercises { title, onChange, onRemove } set =
     viewGroup (Attr.class "gap-4 pt-1 pb-4")
         { title = title, onRemove = onRemove }
         [ viewOptions exercises (\options -> onChange { set | options = options }) set.options
-        , viewTarget (\target -> onChange { set | target = target }) set.target
+        , viewTarget (\target -> onChange { set | target = target, smallerTarget = Nothing }) set.target
         , viewLoad (\load -> onChange { set | load = load }) set.load
-        , TextField.view
-            { label = "Note"
-            , value = Maybe.withDefault "" set.note
-            , onInput =
-                \note ->
-                    onChange
-                        { set
-                            | note =
-                                if note == "" then
-                                    Nothing
-
-                                else
-                                    Just note
-                        }
-            }
+        , TextField.viewOptional { label = "Note", value = set.note, onInput = \note -> onChange { set | note = note } }
         ]
 
 

@@ -1,7 +1,13 @@
 import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 /** `src/Wiki/Glossary.elm` says what the words in here mean. */
-export const kinds = ["warmUp", "skill", "strength", "metcon"] as const;
+export const kinds = [
+  "warmUp",
+  "skill",
+  "strength",
+  "metcon",
+  "coolDown",
+] as const;
 export const companies = ["solo", "withPartner"] as const;
 
 export const equipmentGroups = [
@@ -81,6 +87,8 @@ export const blocks = sqliteTable("blocks", {
   prescription: text("prescription", { mode: "json" })
     .$type<unknown>()
     .notNull(),
+  /** In words, such as "5–7 rounds". */
+  goal: text("goal"),
   /** Ids of the blocks it goes well with. */
   pairings: text("pairings", { mode: "json" }).$type<string[]>().notNull(),
   ...videoAndSources,

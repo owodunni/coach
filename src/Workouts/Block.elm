@@ -19,6 +19,7 @@ type alias Block =
     , kind : Kind
     , company : Company
     , prescription : Prescription
+    , goal : Maybe String
     , pairings : List String
     , video : Maybe Video
     , sources : List Source
@@ -29,6 +30,7 @@ type Kind
     = WarmUp
     | SkillBlock
     | Main MainKind
+    | CoolDown
 
 
 type MainKind
@@ -45,7 +47,7 @@ type Company
 -}
 unnamed : Kind -> Prescription -> Block
 unnamed kind prescription =
-    { id = "", name = kindName kind, kind = kind, company = Solo, prescription = prescription, pairings = [], video = Nothing, sources = [] }
+    { id = "", name = kindName kind, kind = kind, company = Solo, prescription = prescription, goal = Nothing, pairings = [], video = Nothing, sources = [] }
 
 
 isMain : Block -> Bool
@@ -137,7 +139,7 @@ describe { kind, prescription } =
 
 kinds : List Kind
 kinds =
-    [ WarmUp, SkillBlock, Main Strength, Main Metcon ]
+    [ WarmUp, SkillBlock, Main Strength, Main Metcon, CoolDown ]
 
 
 kindName : Kind -> String
@@ -154,3 +156,6 @@ kindName kind =
 
         Main Metcon ->
             "Metcon"
+
+        CoolDown ->
+            "Cool-down"

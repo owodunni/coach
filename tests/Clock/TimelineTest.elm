@@ -63,7 +63,7 @@ suite =
                     after
         , Test.test "rests between rounds that the athlete ends, but not past the cap" <|
             \() ->
-                Timeline.fromFormat (RoundsWithRest { rounds = 3, restSeconds = 60, capSeconds = 150 })
+                Timeline.fromFormat (OwnPace { rounds = 3, rests = ( 60, [] ), capSeconds = 150 })
                     |> Timeline.endRound { atMillis = 40000, restSeconds = 60 }
                     |> Timeline.endRound { atMillis = 120000, restSeconds = 60 }
                     |> (\timeline -> List.filterMap (\second -> Timeline.segmentAt (second * 1000) timeline) [ 39, 40, 99, 100, 120, 159, 160 ])

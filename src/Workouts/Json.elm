@@ -1,4 +1,4 @@
-module Workouts.Json exposing (blockDecoder, companyDecoder, companyId, decoder, encode, encodeBlock, encodeVariant, named, nonEmptyDecoder)
+module Workouts.Json exposing (blockDecoder, companyDecoder, companyId, decoder, encode, encodeBlock, encodeTarget, encodeVariant, named, nonEmptyDecoder, targetDecoder)
 
 {-| Blocks and workouts as they are saved and sent. A block names its exercises by their id, and a
 workout its blocks.
@@ -31,15 +31,17 @@ encode workout =
 encodeBlock : Block -> Value
 encodeBlock block =
     Encode.object
-        [ ( "id", Encode.string block.id )
-        , ( "name", Encode.string block.name )
-        , ( "kind", Encode.string (kindId block.kind) )
-        , ( "company", Encode.string (companyId block.company) )
-        , ( "prescription", encodePrescription block.prescription )
-        , ( "pairings", Encode.list Encode.string block.pairings )
-        , ( "video", Exercises.Json.encodeVideo block.video )
-        , ( "sources", Exercises.Json.encodeSources block.sources )
-        ]
+        ([ ( "id", Encode.string block.id )
+         , ( "name", Encode.string block.name )
+         , ( "kind", Encode.string (kindId block.kind) )
+         , ( "company", Encode.string (companyId block.company) )
+         , ( "prescription", encodePrescription block.prescription )
+         , ( "pairings", Encode.list Encode.string block.pairings )
+         , ( "video", Exercises.Json.encodeVideo block.video )
+         , ( "sources", Exercises.Json.encodeSources block.sources )
+         ]
+            ++ (block.goal |> Maybe.map (\goal -> [ ( "goal", Encode.string goal ) ]) |> Maybe.withDefault [])
+        )
 
 
 companyId : Company -> String
@@ -67,6 +69,9 @@ kindId kind =
         Main Metcon ->
             "metcon"
 
+        CoolDown ->
+            "coolDown"
+
 
 encodePrescription : Prescription -> Value
 encodePrescription { format, rounds } =
@@ -76,17 +81,24 @@ encodePrescription { format, rounds } =
         ]
 
 
+{-| Apps from before a format could have several rests, or for time any, read only the others.
+-}
 encodeFormat : Format -> Value
 encodeFormat format =
     case format of
-        ForTime { rounds, capSeconds } ->
-            encodeVariant "forTime" [ ( "rounds", Encode.int rounds ), ( "capSeconds", Encode.int capSeconds ) ]
+        ForTime { rounds, rests, capSeconds } ->
+            encodeVariant "forTime" (( "rounds", Encode.int rounds ) :: ( "capSeconds", Encode.int capSeconds ) :: encodeRestsUnless (rests == Format.noRest) rests)
 
         Amrap { seconds } ->
             encodeVariant "amrap" [ ( "seconds", Encode.int seconds ) ]
 
-        RoundsWithRest { rounds, restSeconds, capSeconds } ->
-            encodeVariant "roundsWithRest" [ ( "rounds", Encode.int rounds ), ( "restSeconds", Encode.int restSeconds ), ( "capSeconds", Encode.int capSeconds ) ]
+        OwnPace { rounds, rests, capSeconds } ->
+            encodeVariant "roundsWithRest"
+                (( "rounds", Encode.int rounds )
+                    :: ( "restSeconds", Encode.int (Tuple.first rests) )
+                    :: ( "capSeconds", Encode.int capSeconds )
+                    :: encodeRestsUnless (List.isEmpty (Tuple.second rests)) rests
+                )
 
         Emom { rounds, everySeconds } ->
             encodeVariant "emom" [ ( "rounds", Encode.int rounds ), ( "everySeconds", Encode.int everySeconds ) ]
@@ -95,10 +107,19 @@ encodeFormat format =
             encodeVariant "intervals" [ ( "rounds", Encode.int rounds ), ( "workSeconds", Encode.int workSeconds ), ( "restSeconds", Encode.int restSeconds ) ]
 
 
+encodeRestsUnless : Bool -> Format.Rests -> List ( String, Value )
+encodeRestsUnless isKnown rests =
+    if isKnown then
+        []
+
+    else
+        [ ( "rests", encodeNonEmpty Encode.int rests ) ]
+
+
 {-| Apps from before a set could have options read only the first, as its exercise.
 -}
 encodeSet : Set -> Value
-encodeSet { target, load, options, note } =
+encodeSet { target, smallerTarget, load, options, note } =
     let
         ( first, others ) =
             options
@@ -115,6 +136,7 @@ encodeSet { target, load, options, note } =
                 else
                     [ ( "otherOptions", Encode.list (.id >> Encode.string) others ) ]
                )
+            ++ (smallerTarget |> Maybe.map (\smaller -> [ ( "smallerTarget", encodeTarget smaller ) ]) |> Maybe.withDefault [])
         )
 
 
@@ -192,15 +214,16 @@ arrangedDecoder blocks =
 
 blockDecoder : List Exercise -> Decoder Block
 blockDecoder exercises =
-    Decode.map8 Block
+    Decode.map6 Block
         (Decode.field "id" Decode.string)
         (Decode.field "name" Exercises.Json.nameDecoder)
         (Decode.field "kind" kindDecoder)
         (Decode.field "company" companyDecoder)
         (Decode.field "prescription" (prescriptionDecoder exercises))
-        (Decode.field "pairings" (Decode.list Decode.string))
-        Exercises.Json.videoDecoder
-        Exercises.Json.sourcesDecoder
+        (Exercises.Json.fieldOr Nothing "goal" (Decode.nullable Decode.string))
+        |> Decode.map2 (|>) (Decode.field "pairings" (Decode.list Decode.string))
+        |> Decode.map2 (|>) Exercises.Json.videoDecoder
+        |> Decode.map2 (|>) Exercises.Json.sourcesDecoder
 
 
 companyDecoder : Decoder Company
@@ -235,13 +258,13 @@ formatDecoder =
         (\format ->
             case format of
                 "forTime" ->
-                    Just (Decode.map2 (\rounds capSeconds -> ForTime { rounds = rounds, capSeconds = capSeconds }) roundCount (secondsIn "capSeconds"))
+                    Just (Decode.map3 (\rounds rests capSeconds -> ForTime { rounds = rounds, rests = rests, capSeconds = capSeconds }) roundCount (restsOr (Decode.succeed Format.noRest)) (secondsIn "capSeconds"))
 
                 "amrap" ->
                     Just (Decode.map (\seconds -> Amrap { seconds = seconds }) (secondsIn "seconds"))
 
                 "roundsWithRest" ->
-                    Just (Decode.map3 (\rounds restSeconds capSeconds -> RoundsWithRest { rounds = rounds, restSeconds = restSeconds, capSeconds = capSeconds }) roundCount (secondsIn "restSeconds") (secondsIn "capSeconds"))
+                    Just (Decode.map3 (\rounds rests capSeconds -> OwnPace { rounds = rounds, rests = rests, capSeconds = capSeconds }) roundCount (restsOr (Decode.map (\seconds -> ( seconds, [] )) (Decode.field "restSeconds" restDecoder))) (secondsIn "capSeconds"))
 
                 "emom" ->
                     Just (Decode.map2 (\rounds everySeconds -> Emom { rounds = rounds, everySeconds = everySeconds }) roundCount (secondsIn "everySeconds"))
@@ -254,6 +277,17 @@ formatDecoder =
         )
 
 
+restsOr : Decoder Format.Rests -> Decoder Format.Rests
+restsOr withoutRests =
+    Decode.maybe (Decode.field "rests" Decode.value)
+        |> Decode.andThen (Maybe.map (\_ -> Decode.field "rests" (nonEmptyDecoder restDecoder)) >> Maybe.withDefault withoutRests)
+
+
+restDecoder : Decoder Int
+restDecoder =
+    fromTo 0 longestSeconds
+
+
 setDecoder : List Exercise -> Decoder Set
 setDecoder exercises =
     let
@@ -261,8 +295,9 @@ setDecoder exercises =
         option =
             Exercises.Json.oneOf "exercise" .id exercises
     in
-    Decode.map4 Set
+    Decode.map5 Set
         (Decode.field "target" targetDecoder)
+        (Exercises.Json.fieldOr Nothing "smallerTarget" (Decode.nullable targetDecoder))
         (Decode.field "load" (Decode.nullable loadDecoder))
         (Decode.map2 (\first others -> ( first, List.filter ((/=) first) others |> Distinct.byId ))
             (Decode.field "exercise" option)
@@ -338,19 +373,29 @@ roundCount =
 
 secondsIn : String -> Decoder Int
 secondsIn field =
-    Decode.field field (from1To (4 * 60 * 60))
+    Decode.field field (from1To longestSeconds)
 
 
 from1To : Int -> Decoder Int
-from1To highest =
+from1To =
+    fromTo 1
+
+
+longestSeconds : Int
+longestSeconds =
+    4 * 60 * 60
+
+
+fromTo : Int -> Int -> Decoder Int
+fromTo lowest highest =
     Decode.int
         |> Decode.andThen
             (\number ->
-                if number >= 1 && number <= highest then
+                if number >= lowest && number <= highest then
                     Decode.succeed number
 
                 else
-                    Decode.fail ("Expecting a number from 1 to " ++ String.fromInt highest ++ ".")
+                    Decode.fail ("Expecting a number from " ++ String.fromInt lowest ++ " to " ++ String.fromInt highest ++ ".")
             )
 
 

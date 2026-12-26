@@ -6,7 +6,7 @@ import Fuzz exposing (Fuzzer)
 import Fuzzers
 import NonEmpty exposing (NonEmpty)
 import Test exposing (Test)
-import Timer.Format exposing (Format(..))
+import Timer.Format as Format exposing (Format(..))
 import Workouts.Prescription as Prescription exposing (Overview(..), Round)
 import Workouts.Set as Set exposing (Load(..), Set, Target(..))
 
@@ -39,10 +39,25 @@ suite =
                 ( [ Set.reps 5 Exercises.deadlift ], [ [ Set.reps 3 Exercises.deadlift |> Set.lifting Heavy ] ] )
                     |> amounts
                     |> Expect.equal [ [ ( "5", "Deadlifts", "" ) ], [ ( "3", "Deadlifts", "heavy" ) ] ]
+        , Test.test "joins rounds that are the same, but not across a rest that only some have" <|
+            \() ->
+                Prescription.overview
+                    { format = ForTime { rounds = 6, rests = ( 0, [ 0, 120 ] ), capSeconds = 1800 }
+                    , rounds = ( [ Set.reps 25 Exercises.sitUp ], [] )
+                    }
+                    |> (\overview ->
+                            case overview of
+                                EveryRound _ ->
+                                    []
+
+                                RoundByRound rounds ->
+                                    NonEmpty.toList rounds |> List.map (\{ first, last, restSeconds } -> ( first, last, restSeconds ))
+                       )
+                    |> Expect.equal [ ( 1, 3, 120 ), ( 4, 6, 0 ) ]
         , Test.test "starts over when the format has more rounds than are written down" <|
             \() ->
                 [ 2, 6 ]
-                    |> List.map (\rounds -> Prescription.startsOver { format = ForTime { rounds = rounds, capSeconds = 600 }, rounds = NonEmpty.map (\reps -> [ Set.reps reps Exercises.burpee ]) ( 10, [ 5 ] ) })
+                    |> List.map (\rounds -> Prescription.startsOver { format = ForTime { rounds = rounds, rests = Format.noRest, capSeconds = 600 }, rounds = NonEmpty.map (\reps -> [ Set.reps reps Exercises.burpee ]) ( 10, [ 5 ] ) })
                     |> Expect.equal [ False, True ]
         , Test.fuzz roundsMuchAlike "loses nothing of any round" <|
             \rounds ->
@@ -64,7 +79,7 @@ amounts rounds =
             [ rows ]
 
         RoundByRound rounded ->
-            NonEmpty.toList rounded
+            NonEmpty.toList rounded |> List.map .rows
     )
         |> List.map (List.map (\row -> ( row.amount, Set.optionsName row.options, Prescription.rowDetail row )))
 
@@ -100,9 +115,8 @@ roundIn overview index =
 
         RoundByRound rounds ->
             NonEmpty.toList rounds
-                |> List.drop index
-                |> List.head
-                |> Maybe.withDefault []
+                |> List.filter (\{ first, last } -> first <= index + 1 && index + 1 <= last)
+                |> List.concatMap .rows
                 |> List.map (\row -> { amount = row.amount, name = Set.name row, load = row.load })
 
 

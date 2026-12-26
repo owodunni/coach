@@ -97,6 +97,7 @@ skill =
         { format = Amrap { seconds = 60 }
         , rounds = ( [ Set.reps 50 Exercises.singleUnder ], [] )
         }
+    , goal = Nothing
     , pairings = []
     , video = Nothing
     , sources = []

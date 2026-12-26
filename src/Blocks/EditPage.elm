@@ -53,6 +53,7 @@ blank exercise =
     , kind = Main Metcon
     , company = Solo
     , prescription = { format = Amrap { seconds = 10 * 60 }, rounds = ( [ Set.reps 10 exercise ], [] ) }
+    , goal = Nothing
     , pairings = []
     , video = Nothing
     , sources = []
@@ -113,6 +114,7 @@ view links { title, usedBy, breaks } { exercises, blocks } { block, isAskingToDe
                     |> List.map (\( label, company ) -> { label = label, chosen = block.company == company, onPress = Changed { block | company = company } })
             }
         , PrescriptionField.view links exercises (\prescription -> Changed { block | prescription = prescription }) block.prescription
+        , TextField.viewOptional { label = "Goal", value = block.goal, onInput = \goal -> Changed { block | goal = goal } }
         , Picker.view
             { title = LinkedText.viewTitle links (Word.definition Glossary.pairing) "Goes well with"
             , label = "Add a pairing"

@@ -5,8 +5,10 @@ import Html.Attributes as Attr
 import Route exposing (Route)
 import Timer.Format as Format
 import UI.Link as Link
+import Wiki.Glossary as Glossary
 import Wiki.LinkedText as LinkedText
 import Wiki.Links exposing (Links)
+import Wiki.Word as Word
 import Wiki.WordFor as WordFor
 import Workouts.Block as Block exposing (Block)
 import Workouts.Prescription as Prescription
@@ -52,7 +54,7 @@ viewNameAndTime heading { id, name, prescription } =
 
 
 viewUnder : Links Route -> List (Html msg) -> Html msg -> Block -> Html msg
-viewUnder links nameAndTime rounds { kind, prescription } =
+viewUnder links nameAndTime rounds { kind, prescription, goal } =
     Html.div [ Attr.class "flex flex-col gap-1" ]
         [ Html.div [ Attr.class "flex flex-col" ]
             (nameAndTime
@@ -62,6 +64,7 @@ viewUnder links nameAndTime rounds { kind, prescription } =
                         , LinkedText.viewWord links (WordFor.format prescription.format) (Format.describeRounds prescription.format)
                         ]
                    , Html.p [ Attr.class "mt-2 text-detail text-ink-soft" ] (LinkedText.view links (Format.explain prescription.format))
+                   , goal |> Maybe.map (viewGoal links) |> Maybe.withDefault (Html.text "")
                    ]
             )
         , rounds
@@ -70,4 +73,12 @@ viewUnder links nameAndTime rounds { kind, prescription } =
 
           else
             Html.text ""
+        ]
+
+
+viewGoal : Links Route -> String -> Html msg
+viewGoal links goal =
+    Html.p [ Attr.class "text-detail" ]
+        [ Html.span [ Attr.class "font-strong" ] [ LinkedText.viewTitle links (Word.definition Glossary.goal) "Goal" ]
+        , Html.text (": " ++ goal)
         ]

@@ -1,4 +1,4 @@
-module Wiki.Glossary exposing (amrap, arch, athlete, attempt, block, box, briefing, cap, change, chipper, clock, company, composedWorkout, compoundExercise, couplet, cue, duration, emom, equipment, exercise, favourite, filter, fitness, forTime, format, function, gymnastics, heavyDay, history, hollow, intensity, intervals, kind, kipping, level, library, load, mainBlock, measure, metcon, modality, monostructural, note, option, ownWorkout, pairing, phase, practice, prescription, programming, rangeOfMotion, rating, repScheme, rest, result, round, roundsWithRest, rx, scaled, scaling, score, set, skill, skillBlock, source, split, stimulus, strength, stretch, strict, substitute, target, taskPriority, timePriority, timeline, timer, transition, triplet, unbroken, variance, volume, warmUp, weightlifting, wiki, workCapacity, workout, workoutOfTheDay, zone)
+module Wiki.Glossary exposing (amrap, arch, athlete, attempt, block, box, briefing, cap, change, chipper, clock, company, composedWorkout, compoundExercise, coolDown, couplet, cue, duration, emom, equipment, exercise, favourite, filter, fitness, forTime, format, function, goal, gymnastics, heavyDay, history, hollow, intensity, intervals, kind, kipping, level, library, load, mainBlock, measure, metcon, modality, monostructural, note, option, ownPace, ownWorkout, pairing, phase, practice, prescription, programming, rangeOfMotion, rating, repScheme, rest, result, round, rx, scaled, scaling, score, set, skill, skillBlock, source, split, stimulus, strength, stretch, strict, substitute, target, taskPriority, timePriority, timeline, timer, transition, triplet, unbroken, variance, volume, warmUp, weightlifting, wiki, workCapacity, workout, workoutOfTheDay, zone)
 
 import Clock.Timeline exposing (Cue, Phase, Timeline)
 import Exercises.Equipment exposing (Equipment)
@@ -23,7 +23,7 @@ workout =
     Word.define
         { title = "Workout"
         , summary = "All the training you do in one go, as one or more blocks."
-        , details = [ "It can start with a warm-up, and it ends with a main block. All of it counts towards the time you have." ]
+        , details = [ "It can start with a warm-up and end with a cool-down, and there is always a main block between them. All of it counts towards the time you have." ]
         }
 
 
@@ -32,7 +32,7 @@ block =
     Word.define
         { title = "Block"
         , summary = "Some of the training in a workout, with its own prescription."
-        , details = [ "Heavy deadlifts and then a short AMRAP are two blocks. Each has a name, and a kind that says what it is for. The same block can be in many workouts. It can have a video, and sources that say where it comes from." ]
+        , details = [ "Heavy deadlifts and then a short AMRAP are two blocks. Each has a name, and a kind that says what it is for. The same block can be in many workouts. It can have a goal, a video, and sources that say where it comes from." ]
         }
 
 
@@ -59,7 +59,7 @@ kind =
     Word.define
         { title = "Kind"
         , summary = "What a block is for."
-        , details = [ "Strength and metcon are the main blocks. The warm-up and the skill blocks prepare you for them." ]
+        , details = [ "Strength and metcon are the main blocks. The warm-up and the skill blocks prepare you for them, and the cool-down comes after." ]
         }
 
 
@@ -68,7 +68,25 @@ warmUp =
     Word.define
         { title = "Warm-up"
         , summary = "Easy work that raises your heart rate and loosens you up."
-        , details = [ "A workout has at most one, and it comes first.", "A general one fits any workout. A good one works your whole body: a stretch, a squat, something for your core, a push and a pull, each through its full range of motion.", "A specific one prepares you for what comes next, such as squats. Its pairings say which blocks those are.", "Neither should tire you out, which makes a warm-up a good place for practice." ]
+        , details = [ "It comes first. A workout can have more than one, such as an easy one and then one that prepares you for the main block.", "A general one fits any workout. A good one works your whole body: a stretch, a squat, something for your core, a push and a pull, each through its full range of motion.", "A specific one prepares you for what comes next, such as squats. Its pairings say which blocks those are.", "Neither should tire you out, which makes a warm-up a good place for practice." ]
+        }
+
+
+coolDown : Word Kind
+coolDown =
+    Word.define
+        { title = "Cool-down"
+        , summary = "Easy work after the last main block, to calm down and loosen up."
+        , details = [ "Mostly stretches and foam rolling. This is the place for the long holds that do not belong in a warm-up. Like a warm-up, it only has to be completed.", "Its pairings say which blocks it is for, and one without pairings fits any workout." ]
+        }
+
+
+goal : Word String
+goal =
+    Word.define
+        { title = "Goal"
+        , summary = "What to aim for in a block, such as 5–7 rounds, or less than 10 minutes."
+        , details = [ "It shows the stimulus in a number. When you expect to be far from it, choose a scaling that brings you closer." ]
         }
 
 
@@ -122,7 +140,7 @@ round =
     Word.define
         { title = "Round"
         , summary = "One pass through a list of sets, and the rest after it."
-        , details = [ "The next round can be the same, have other exercises, or follow a rep scheme such as 21-15-9. A chipper has only one. In an EMOM, one without sets is a rest round." ]
+        , details = [ "The next round can be the same, have other exercises, or follow a rep scheme such as 21-15-9. A chipper has only one. The rest can differ between rounds, and there can be none. In an EMOM, one without sets is a rest round." ]
         }
 
 
@@ -347,7 +365,7 @@ scaling =
     Word.define
         { title = "Scaling"
         , summary = "An easier way to do an exercise."
-        , details = [ "Push-ups on your knees, a lighter load or fewer repetitions. It fits your level and keeps the stimulus, and is still the same exercise. To do another one, choose a substitute." ]
+        , details = [ "Push-ups on your knees, a lighter load or fewer repetitions. It fits your level and keeps the stimulus, and is still the same exercise. To do another one, choose a substitute.", "Some fit the exercise wherever you do it. A set can also have a smaller target, which is meant for that block: 45 instead of 60." ]
         }
 
 
@@ -419,7 +437,7 @@ stretch =
     Word.define
         { title = "Stretch"
         , summary = "An exercise that takes your muscles to their full length."
-        , details = [ "The Samson stretch opens your hips and shoulders before you squat. It helps you reach your full range of motion.", "Hold it, or keep moving in and out of it. In a warm-up, keep moving or hold it only briefly, and leave the long holds for after the workout." ]
+        , details = [ "The Samson stretch opens your hips and shoulders before you squat. It helps you reach your full range of motion.", "Hold it, or keep moving in and out of it. In a warm-up, keep moving or hold it only briefly, and leave the long holds for the cool-down." ]
         }
 
 
@@ -500,7 +518,7 @@ measure =
     Word.define
         { title = "Measure"
         , summary = "What the score of a block counts."
-        , details = [ "Strength with a prescribed load counts the heaviest. Other main blocks go by their format. A warm-up or a skill block only has to be completed." ]
+        , details = [ "Strength with a prescribed load counts the heaviest. Other main blocks go by their format. A warm-up, a skill block or a cool-down only has to be completed." ]
         }
 
 
@@ -518,7 +536,7 @@ format =
     Word.define
         { title = "Format"
         , summary = "How a block is timed."
-        , details = [ "In for time, AMRAP and rounds with rest, you end each round. In EMOM and intervals, the clock does." ]
+        , details = [ "In for time, AMRAP and at your own pace, you end each round. In EMOM and intervals, the clock does." ]
         }
 
 
@@ -527,7 +545,7 @@ forTime =
     Word.define
         { title = "For time"
         , summary = "Finish the rounds as fast as you can, under a cap."
-        , details = [ "Your score is your time, or how far you were at the cap. With more than one round, you also get splits." ]
+        , details = [ "Your score is your time, or how far you were at the cap. With more than one round, you also get splits.", "There can be rest after some of the rounds, or all of them. It counts towards your time." ]
         }
 
 
@@ -540,12 +558,12 @@ amrap =
         }
 
 
-roundsWithRest : Word Format
-roundsWithRest =
+ownPace : Word Format
+ownPace =
     Word.define
-        { title = "Rounds with rest"
-        , summary = "Do each round at your own pace, then rest for a fixed time."
-        , details = [ "You say when the round is done, and the clock counts your rest. It has a cap too." ]
+        { title = "At your own pace"
+        , summary = "Do a number of rounds without a hurry, often with a fixed rest after each."
+        , details = [ "You say when the round is done, and the clock counts your rest. The rest can differ between rounds, or be left out: then the next round starts at once. It has a cap too.", "It suits strength, a warm-up and a cool-down. When your time is the score, the format is for time." ]
         }
 
 
@@ -572,7 +590,7 @@ taskPriority =
     Word.define
         { title = "Task priority"
         , summary = "The work is fixed, and how long it takes is up to you."
-        , details = [ "For time and rounds with rest have it. Getting it done pushes you, so most CrossFit workouts are like this. Choose your scalings so that you finish in about the duration it is meant to have." ]
+        , details = [ "For time and at your own pace have it. Getting it done pushes you, so most CrossFit workouts are like this. Choose your scalings so that you finish in about the duration it is meant to have." ]
         }
 
 
@@ -608,7 +626,7 @@ rest =
     Word.define
         { title = "Rest"
         , summary = "Time to recover."
-        , details = [ "In rounds with rest and in intervals, it is the same after every round but the last. In an EMOM, it is what your pace leaves." ]
+        , details = [ "In intervals, it is the same after every round but the last. In for time and at your own pace, the prescription says how long it is after each round, if there is any. In an EMOM, it is what your pace leaves." ]
         }
 
 
@@ -616,7 +634,7 @@ cap : Word Never
 cap =
     Word.define
         { title = "Cap"
-        , summary = "The longest a block may take, in for time and in rounds with rest."
+        , summary = "The longest a block may take, in for time and at your own pace."
         , details = [ "When it comes, stop, even in the middle of a round." ]
         }
 
@@ -680,7 +698,7 @@ programming =
     Word.define
         { title = "Programming"
         , summary = "Deciding what to train, day after day."
-        , details = [ "A coach begins with the goals of a workout: its duration, functions, load and volume, whether it is a couplet, a triplet or a chipper, and whether it has task priority or time priority or is a heavy day. Then come the rounds and the rep scheme, a check that they meet the goals, and the scalings.", "Good programming has variance and intensity, and together they build fitness. In this app you do not start from nothing: you take a workout that exists, and adapt it to you." ]
+        , details = [ "A coach begins with what a workout is for: its duration, functions, load and volume, whether it is a couplet, a triplet or a chipper, and whether it has task priority or time priority or is a heavy day. Then come the rounds and the rep scheme, a check that they fit it, and the scalings.", "Good programming has variance and intensity, and together they build fitness. In this app you do not start from nothing: you take a workout that exists, and adapt it to you." ]
         }
 
 
@@ -689,7 +707,7 @@ fitness =
     Word.define
         { title = "Fitness"
         , summary = "How much work you can do, whatever the work is and however long it takes."
-        , details = [ "You can lift something heavy, and also run ten kilometres. CrossFit defines it as work capacity across broad time and modal domains: any duration, and every modality. The goal is to build as much as you can, and to keep it all your life." ]
+        , details = [ "You can lift something heavy, and also run ten kilometres. CrossFit defines it as work capacity across broad time and modal domains: any duration, and every modality. The point is to build as much as you can, and to keep it all your life." ]
         }
 
 
@@ -761,7 +779,7 @@ composedWorkout =
     Word.define
         { title = "Composed workout"
         , summary = "A new workout that the app puts together from blocks."
-        , details = [ "Every block fits your filter. It starts from a main block, and adds a warm-up and the pairings that there is time for.", "For variety, or when you lack the equipment, a metcon can come with a substitute, as in “Annie with single-unders”. The substitute is then part of the prescription: do it as written, and it is Rx. A skill block for the exercise it replaces makes way for one that practises the substitute, if there is one.", "The workout of the day can be one. You can also have one composed when you make a workout, and save it as your own to keep it." ]
+        , details = [ "Every block fits your filter. It starts from a main block, and adds a warm-up, the pairings and a cool-down, for as long as there is time.", "For variety, or when you lack the equipment, a metcon can come with a substitute, as in “Annie with single-unders”. The substitute is then part of the prescription: do it as written, and it is Rx. A skill block for the exercise it replaces makes way for one that practises the substitute, if there is one.", "The workout of the day can be one. You can also have one composed when you make a workout, and save it as your own to keep it." ]
         }
 
 

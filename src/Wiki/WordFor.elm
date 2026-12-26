@@ -21,6 +21,9 @@ kind given =
         Main Metcon ->
             Word.definition Glossary.metcon
 
+        CoolDown ->
+            Word.definition Glossary.coolDown
+
 
 format : Format -> Definition
 format given =
@@ -31,8 +34,8 @@ format given =
         Amrap _ ->
             Word.definition Glossary.amrap
 
-        RoundsWithRest _ ->
-            Word.definition Glossary.roundsWithRest
+        OwnPace _ ->
+            Word.definition Glossary.ownPace
 
         Emom _ ->
             Word.definition Glossary.emom

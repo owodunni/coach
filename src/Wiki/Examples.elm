@@ -1,4 +1,4 @@
-module Wiki.Examples exposing (amrap, asPrescribed, chipper, emom, forTime, heavySet, intervals, introduction, repScheme, roundsWithRest, scaled, scores, takingTurns, triplet)
+module Wiki.Examples exposing (amrap, asPrescribed, chipper, emom, forTime, heavySet, intervals, introduction, ownPace, repScheme, scaled, scores, takingTurns, triplet)
 
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Library as Exercises
@@ -43,7 +43,7 @@ introduction =
     , formats =
         [ ( Word.definition Glossary.forTime, forTime )
         , ( Word.definition Glossary.amrap, amrap )
-        , ( Word.definition Glossary.roundsWithRest, roundsWithRest )
+        , ( Word.definition Glossary.ownPace, ownPace )
         , ( Word.definition Glossary.emom, emom )
         , ( Word.definition Glossary.intervals, intervals )
         ]
@@ -94,7 +94,7 @@ thrusters =
 
 repScheme : Prescription
 repScheme =
-    { format = ForTime { rounds = 3, capSeconds = 12 * 60 }
+    { format = ForTime { rounds = 3, rests = Format.noRest, capSeconds = 12 * 60 }
     , rounds = ( fewerEachTime 21, [ fewerEachTime 15, fewerEachTime 9 ] )
     }
 
@@ -108,7 +108,7 @@ fewerEachTime count =
 
 chipper : Prescription
 chipper =
-    { format = ForTime { rounds = 1, capSeconds = 20 * 60 }
+    { format = ForTime { rounds = 1, rests = Format.noRest, capSeconds = 20 * 60 }
     , rounds =
         ( [ Set.reps 50 Exercises.airSquat
           , Set.reps 40 Exercises.sitUp
@@ -162,7 +162,7 @@ resultOf { time, chosen } =
 
 forTime : Format
 forTime =
-    ForTime { rounds = 3, capSeconds = 12 * 60 }
+    ForTime { rounds = 3, rests = Format.noRest, capSeconds = 12 * 60 }
 
 
 amrap : Format
@@ -170,9 +170,9 @@ amrap =
     Amrap { seconds = 12 * 60 }
 
 
-roundsWithRest : Format
-roundsWithRest =
-    RoundsWithRest { rounds = 4, restSeconds = 90, capSeconds = 15 * 60 }
+ownPace : Format
+ownPace =
+    OwnPace { rounds = 4, rests = ( 90, [] ), capSeconds = 15 * 60 }
 
 
 emom : Format

@@ -124,6 +124,7 @@ jacksAndSquats =
                   ]
                 )
         }
+    , goal = Nothing
     , pairings = []
     , video = Nothing
     , sources = []
@@ -146,6 +147,7 @@ squatAndClimb =
                   ]
                 )
         }
+    , goal = Nothing
     , pairings = []
     , video = Nothing
     , sources = []
@@ -163,6 +165,7 @@ hingePractice =
         , rounds =
             everyRound ( Set.reps 10 Exercises.hipHinge, [] )
         }
+    , goal = Nothing
     , pairings = [ "heavy-deadlifts" ]
     , video = Nothing
     , sources = []
@@ -180,6 +183,7 @@ scapPractice =
         , rounds =
             everyRound ( Set.reps 8 Exercises.scapPullUp, [] )
         }
+    , goal = Nothing
     , pairings = [ "slow-pull-ups" ]
     , video = Nothing
     , sources = []
@@ -197,6 +201,7 @@ singleUnderPractice =
         , rounds =
             everyRound ( Set.reps 40 Exercises.singleUnder, [] )
         }
+    , goal = Nothing
     , pairings = [ "rope-finisher" ]
     , video = Nothing
     , sources = []
@@ -214,6 +219,7 @@ heavyDeadlifts =
         , rounds =
             everyRound ( Set.reps 5 Exercises.deadlift |> Set.lifting Heavy, [] )
         }
+    , goal = Nothing
     , pairings = [ "burpee-engine" ]
     , video = Nothing
     , sources = []
@@ -227,10 +233,11 @@ slowPullUps =
     , kind = Main Strength
     , company = Solo
     , prescription =
-        { format = RoundsWithRest { rounds = 4, restSeconds = 90, capSeconds = 8 * 60 }
+        { format = OwnPace { rounds = 4, rests = ( 90, [] ), capSeconds = 8 * 60 }
         , rounds =
             everyRound ( Set.reps 5 Exercises.pullUp |> Set.withNote "slow", [] )
         }
+    , goal = Nothing
     , pairings = [ "rope-finisher" ]
     , video = Nothing
     , sources = []
@@ -244,10 +251,11 @@ slowPushUps =
     , kind = Main Strength
     , company = Solo
     , prescription =
-        { format = RoundsWithRest { rounds = 4, restSeconds = 60, capSeconds = 6 * 60 }
+        { format = OwnPace { rounds = 4, rests = ( 60, [] ), capSeconds = 6 * 60 }
         , rounds =
             everyRound ( Set.reps 8 Exercises.pushUp |> Set.withNote "slow", [] )
         }
+    , goal = Nothing
     , pairings = []
     , video = Nothing
     , sources = []
@@ -261,10 +269,11 @@ gobletStrength =
     , kind = Main Strength
     , company = Solo
     , prescription =
-        { format = RoundsWithRest { rounds = 4, restSeconds = 90, capSeconds = 9 * 60 }
+        { format = OwnPace { rounds = 4, rests = ( 90, [] ), capSeconds = 9 * 60 }
         , rounds =
             everyRound ( Set.reps 8 Exercises.gobletSquat |> Set.lifting Heavy, [] )
         }
+    , goal = Nothing
     , pairings = []
     , video = Nothing
     , sources = []
@@ -287,6 +296,7 @@ burpeeEngine =
                   ]
                 )
         }
+    , goal = Nothing
     , pairings = []
     , video = Nothing
     , sources = []
@@ -300,7 +310,7 @@ ropeFinisher =
     , kind = Main Metcon
     , company = Solo
     , prescription =
-        { format = ForTime { rounds = 4, capSeconds = 10 * 60 }
+        { format = ForTime { rounds = 4, rests = Format.noRest, capSeconds = 10 * 60 }
         , rounds =
             everyRound
                 ( Set.reps 30 Exercises.doubleUnder
@@ -309,6 +319,7 @@ ropeFinisher =
                   ]
                 )
         }
+    , goal = Nothing
     , pairings = []
     , video = Nothing
     , sources = []
@@ -331,6 +342,7 @@ cindy =
                   ]
                 )
         }
+    , goal = Nothing
     , pairings = [ "scap-practice" ]
     , video = Nothing
     , sources = []
@@ -354,6 +366,7 @@ livingRoom =
                   ]
                 )
         }
+    , goal = Nothing
     , pairings = [ "heavy-deadlifts" ]
     , video = Nothing
     , sources = []
@@ -367,10 +380,11 @@ fran =
     , kind = Main Metcon
     , company = Solo
     , prescription =
-        { format = ForTime { rounds = 3, capSeconds = 10 * 60 }
+        { format = ForTime { rounds = 3, rests = Format.noRest, capSeconds = 10 * 60 }
         , rounds =
             NonEmpty.map (\reps -> [ Set.reps reps Exercises.thruster |> Set.lifting (Kilograms { men = 43, women = 30 }), Set.reps reps Exercises.pullUp ]) ( 21, [ 15, 9 ] )
         }
+    , goal = Nothing
     , pairings = [ "scap-practice" ]
     , video = Nothing
     , sources = []
@@ -388,6 +402,7 @@ squatTabata =
         , rounds =
             everyRound ( Set.doing AsManyAsYouCan Exercises.airSquat, [] )
         }
+    , goal = Nothing
     , pairings = [ "slow-pull-ups", "slow-push-ups" ]
     , video = Nothing
     , sources = []
@@ -401,7 +416,7 @@ helen =
     , kind = Main Metcon
     , company = Solo
     , prescription =
-        { format = ForTime { rounds = 3, capSeconds = 15 * 60 }
+        { format = ForTime { rounds = 3, rests = Format.noRest, capSeconds = 15 * 60 }
         , rounds =
             everyRound
                 ( Set.doing (Meters (Set.forEveryone 400)) Exercises.run
@@ -410,6 +425,7 @@ helen =
                   ]
                 )
         }
+    , goal = Nothing
     , pairings = [ "scap-practice" ]
     , video = Nothing
     , sources = []
@@ -423,7 +439,7 @@ outAndBack =
     , kind = Main Metcon
     , company = Solo
     , prescription =
-        { format = ForTime { rounds = 5, capSeconds = 25 * 60 }
+        { format = ForTime { rounds = 5, rests = Format.noRest, capSeconds = 25 * 60 }
         , rounds =
             everyRound
                 ( Set.doing (Meters (Set.forEveryone 400)) Exercises.run
@@ -432,6 +448,7 @@ outAndBack =
                   ]
                 )
         }
+    , goal = Nothing
     , pairings = [ "slow-push-ups", "goblet-strength" ]
     , video = Nothing
     , sources = []
@@ -445,10 +462,11 @@ annie =
     , kind = Main Metcon
     , company = Solo
     , prescription =
-        { format = ForTime { rounds = 5, capSeconds = 12 * 60 }
+        { format = ForTime { rounds = 5, rests = Format.noRest, capSeconds = 12 * 60 }
         , rounds =
             NonEmpty.map (\reps -> [ Set.reps reps Exercises.doubleUnder, Set.reps reps Exercises.sitUp ]) ( 50, [ 40, 30, 20, 10 ] )
         }
+    , goal = Nothing
     , pairings = [ "single-under-practice" ]
     , video = Nothing
     , sources = []
@@ -466,6 +484,7 @@ onTheMinute =
         , rounds =
             everyRound ( Set.reps 6 Exercises.burpee, [ Set.reps 10 Exercises.airSquat ] )
         }
+    , goal = Nothing
     , pairings = [ "goblet-strength" ]
     , video = Nothing
     , sources = []
@@ -479,7 +498,7 @@ angie =
     , kind = Main Metcon
     , company = Solo
     , prescription =
-        { format = ForTime { rounds = 1, capSeconds = 30 * 60 }
+        { format = ForTime { rounds = 1, rests = Format.noRest, capSeconds = 30 * 60 }
         , rounds =
             everyRound
                 ( Set.reps 100 Exercises.pullUp
@@ -489,6 +508,7 @@ angie =
                   ]
                 )
         }
+    , goal = Nothing
     , pairings = [ "scap-practice" ]
     , video = Nothing
     , sources = []
@@ -511,6 +531,7 @@ bellRinger =
                   ]
                 )
         }
+    , goal = Nothing
     , pairings = []
     , video = Nothing
     , sources = []
@@ -533,6 +554,7 @@ chelsea =
                   ]
                 )
         }
+    , goal = Nothing
     , pairings = [ "scap-practice" ]
     , video = Nothing
     , sources = []
@@ -550,6 +572,7 @@ coreForty =
         , rounds =
             ( [ Set.doing (Seconds 40) Exercises.plank ], [ [ Set.doing (Seconds 40) Exercises.mountainClimber ] ] )
         }
+    , goal = Nothing
     , pairings = [ "heavy-deadlifts", "slow-push-ups" ]
     , video = Nothing
     , sources = []
@@ -563,10 +586,11 @@ grace =
     , kind = Main Metcon
     , company = Solo
     , prescription =
-        { format = ForTime { rounds = 1, capSeconds = 8 * 60 }
+        { format = ForTime { rounds = 1, rests = Format.noRest, capSeconds = 8 * 60 }
         , rounds =
             everyRound ( Set.reps 30 Exercises.cleanAndJerk |> Set.lifting (Kilograms { men = 61, women = 43 }), [] )
         }
+    , goal = Nothing
     , pairings = []
     , video = Nothing
     , sources = []
@@ -589,6 +613,7 @@ boxOffice =
                   ]
                 )
         }
+    , goal = Nothing
     , pairings = [ "heavy-deadlifts", "goblet-strength" ]
     , video = Nothing
     , sources = []
@@ -602,7 +627,7 @@ dumbbellDevil =
     , kind = Main Metcon
     , company = Solo
     , prescription =
-        { format = ForTime { rounds = 4, capSeconds = 16 * 60 }
+        { format = ForTime { rounds = 4, rests = Format.noRest, capSeconds = 16 * 60 }
         , rounds =
             everyRound
                 ( Set.reps 20 Exercises.dumbbellSnatch
@@ -611,6 +636,7 @@ dumbbellDevil =
                   ]
                 )
         }
+    , goal = Nothing
     , pairings = []
     , video = Nothing
     , sources = []
@@ -628,6 +654,7 @@ heavyAir =
         , rounds =
             everyRound ( Set.reps 5 Exercises.deadlift |> Set.lifting (Kilograms { men = 100, women = 70 }), [ Set.reps 5 Exercises.toesToBar ] )
         }
+    , goal = Nothing
     , pairings = [ "hinge-practice" ]
     , video = Nothing
     , sources = []
@@ -641,7 +668,7 @@ hotelHallway =
     , kind = Main Metcon
     , company = Solo
     , prescription =
-        { format = ForTime { rounds = 4, capSeconds = 10 * 60 }
+        { format = ForTime { rounds = 4, rests = Format.noRest, capSeconds = 10 * 60 }
         , rounds =
             everyRound
                 ( Set.reps 30 Exercises.jumpingJack
@@ -650,6 +677,7 @@ hotelHallway =
                   ]
                 )
         }
+    , goal = Nothing
     , pairings = [ "slow-push-ups", "slow-pull-ups" ]
     , video = Nothing
     , sources = []
@@ -672,6 +700,7 @@ youGoIGo =
                   ]
                 )
         }
+    , goal = Nothing
     , pairings = []
     , video = Nothing
     , sources = []
@@ -685,7 +714,7 @@ holdTheLine =
     , kind = Main Metcon
     , company = WithPartner
     , prescription =
-        { format = ForTime { rounds = 3, capSeconds = 20 * 60 }
+        { format = ForTime { rounds = 3, rests = Format.noRest, capSeconds = 20 * 60 }
         , rounds =
             everyRound
                 ( Set.reps 40 Exercises.pushUp |> Set.withNote "shared, partner holds a plank"
@@ -694,6 +723,7 @@ holdTheLine =
                   ]
                 )
         }
+    , goal = Nothing
     , pairings = []
     , video = Nothing
     , sources = []
@@ -711,6 +741,7 @@ quickPair =
         , rounds =
             everyRound ( Set.doing AsManyAsYouCan Exercises.burpee |> Set.withNote "partner rests", [] )
         }
+    , goal = Nothing
     , pairings = []
     , video = Nothing
     , sources = []
@@ -733,6 +764,7 @@ passTheBell =
                   ]
                 )
         }
+    , goal = Nothing
     , pairings = []
     , video = Nothing
     , sources = []

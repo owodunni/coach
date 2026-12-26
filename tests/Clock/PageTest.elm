@@ -42,7 +42,7 @@ suite =
         , Test.test "the cap ends a workout for time that is not done" <|
             \() -> after 9999 fran |> shows [ "Time cap", "10:00", "0 of 3 rounds" ]
         , Test.test "does not count rounds when there is only one" <|
-            \() -> after 75 (ForTime { rounds = 1, capSeconds = 600 }) |> Page.view (Links.fromNames []) |> Query.fromHtml |> Query.hasNot [ Selector.text "Round 1" ]
+            \() -> after 75 (ForTime { rounds = 1, rests = Format.noRest, capSeconds = 600 }) |> Page.view (Links.fromNames []) |> Query.fromHtml |> Query.hasNot [ Selector.text "Round 1" ]
         , Test.test "counts AMRAP rounds without limit" <|
             \() ->
                 after 10 (Amrap { seconds = 60 })
@@ -56,7 +56,7 @@ suite =
                 let
                     resting : Model
                     resting =
-                        after 40 (RoundsWithRest { rounds = 2, restSeconds = 60, capSeconds = 600 }) |> press RoundDone
+                        after 40 (OwnPace { rounds = 2, rests = ( 60, [] ), capSeconds = 600 }) |> press RoundDone
                 in
                 resting
                     |> Expect.all
@@ -64,6 +64,15 @@ suite =
                         , press RoundDone >> Expect.equal resting
                         , press (tickAt 125) >> shows [ "Work", "0:25", "Total 1:55 · Cap 10:00" ]
                         , press (tickAt 125) >> press RoundDone >> shows [ "Well done!", "2 of 2 rounds", "Splits: 0:30, 0:25" ]
+                        ]
+        , Test.test "rests only after the rounds that have a rest, and counts it towards a time" <|
+            \() ->
+                after 40 (ForTime { rounds = 3, rests = ( 0, [ 60 ] ), capSeconds = 600 })
+                    |> press RoundDone
+                    |> Expect.all
+                        [ shows [ "Work", "0:30", "Round 2 of 3" ]
+                        , press (tickAt 70) >> press RoundDone >> shows [ "Rest", "1:00", "Round 3 of 3 is next" ]
+                        , press (tickAt 70) >> press RoundDone >> press (tickAt 140) >> press RoundDone >> shows [ "Well done!", "2:10", "Splits: 0:30, 0:30, 0:10" ]
                         ]
         , Test.fuzz Fuzzers.attempt "shows what to do in the first round" <|
             \attempt ->
@@ -307,7 +316,7 @@ secondsAt now zero countsDown =
 
 fran : Format
 fran =
-    ForTime { rounds = 3, capSeconds = 600 }
+    ForTime { rounds = 3, rests = Format.noRest, capSeconds = 600 }
 
 
 someWorkout : Workout
@@ -343,7 +352,7 @@ strengthWithRest : Set -> Attempt
 strengthWithRest set =
     { block =
         Block.unnamed (Main Strength)
-            { format = RoundsWithRest { rounds = 4, restSeconds = 90, capSeconds = 480 }
+            { format = OwnPace { rounds = 4, rests = ( 90, [] ), capSeconds = 480 }
             , rounds = ( [ set ], [] )
             }
     , picks = []

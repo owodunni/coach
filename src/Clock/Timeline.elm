@@ -71,7 +71,7 @@ work format =
         Amrap { seconds } ->
             [ ( Work, 1, seconds ) ]
 
-        RoundsWithRest { capSeconds } ->
+        OwnPace { capSeconds } ->
             [ ( Work, 1, capSeconds ) ]
 
         Emom { rounds, everySeconds } ->

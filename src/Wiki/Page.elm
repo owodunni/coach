@@ -142,7 +142,7 @@ viewListOfBlocks links workout =
                 ++ "."
             )
         , Drawing.viewBlocks links workout
-        , viewFact links "The warm-up is a block of the workout" "There is at most one warm-up, and it comes first. It counts towards your time."
+        , viewFact links "The warm-up is a block of the workout" "It comes first, and a cool-down comes last. Both count towards your time."
         , viewFact links "A skill block leads up to a main block" "Strength and metcon are the main blocks, and a workout has at least one. A skill is an exercise, and a skill block is where you practise it. A pairing says which blocks go well together. Boards often leave out the warm-up and the skills."
         , viewFact links "Blocks don’t hold blocks" "The clock takes you through one block at a time."
         ]

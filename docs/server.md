@@ -130,6 +130,11 @@ Content-Type: application/json
   `"video": "MiwAOXgZ8Qs"`. Leave it out when there is none. Exercises, blocks and workouts can have one.
 - **Sources** say where an exercise, a block or a workout comes from:
   `"sources": [{ "title": "The CrossFit Warm-Up", "address": "https://…" }]`. Only addresses that start with `https://`.
+- **A block** can have a `goal` in words: `"goal": "5–7 rounds"`. A set can have a `smallerTarget`, in the form of its
+  `target`, for whom the target is too much.
+- **Rest between rounds** is `restSeconds` in the format `roundsWithRest`, which the app calls "at your own pace". It can
+  be 0. When it differs, `rests` has the seconds after each round, and starts over: `"rests": [0, 0, 120]`. The format
+  `forTime` has only `rests`, and none without it.
 - **To stop offering an item**, `PUT` it with `"retired": true`. It is still there for
   whatever uses it. Prefer this to deleting: the server cannot see who has the item in a
   workout of their own, and without it that workout is gone from their screen.

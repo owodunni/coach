@@ -395,7 +395,7 @@ void test("refuses what the app could not read or run", async () => {
       "workouts/rows",
       workout("cindy", "jacks-and-squats"),
       "unreadable",
-      /only one warm-up/,
+      /warm-ups come first/,
     ],
     [
       "workouts/rows",
@@ -411,7 +411,7 @@ void test("refuses what the app could not read or run", async () => {
 
 void test("refuses a change that breaks what uses it", async () => {
   await assertProblem(
-    await put("blocks/hinge-practice", block("run", { kind: "warmUp" })),
+    await put("blocks/hinge-practice", block("run", { kind: "coolDown" })),
     422,
     "unreadable",
     /workouts\//,

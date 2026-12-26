@@ -76,12 +76,15 @@ thePlan =
             |> field .kind (one Glossary.kind)
             |> field .company (one Glossary.company)
             |> field .prescription (one Glossary.prescription)
+            |> field .goal (optional (one Glossary.goal))
             |> field .pairings (anyNumber (one Glossary.pairing))
             |> field .video (optional (called "Video"))
             |> field .sources (anyNumber (one Glossary.source))
             |> endRecord
         )
         |> Article.withPicture (Blocks Workouts.Library.heavyFives)
+    , Article.about Glossary.goal
+        inWords
     , Article.about Glossary.pairing
         inWords
     , Article.about Glossary.source
@@ -92,7 +95,7 @@ thePlan =
         )
     , Article.about Glossary.kind
         (oneOf
-            (\warmUp skillBlock main value ->
+            (\warmUp skillBlock main coolDown value ->
                 case value of
                     WarmUp ->
                         warmUp
@@ -102,10 +105,14 @@ thePlan =
 
                     Main _ ->
                         main
+
+                    CoolDown ->
+                        coolDown
             )
             |> or (one Glossary.warmUp)
             |> or (one Glossary.skillBlock)
             |> or (one Glossary.mainBlock)
+            |> or (one Glossary.coolDown)
             |> endOneOf
         )
         |> Article.withPicture (Blocks Workouts.Library.heavyFives)
@@ -118,6 +125,8 @@ thePlan =
     , Article.about Glossary.mainBlock
         (madeWith Main |> with strengthOrMetcon)
         |> Article.withPicture (Blocks Workouts.Library.heavyFives)
+    , Article.about Glossary.coolDown
+        (madeWith CoolDown)
     , Article.about Glossary.strength
         (madeWith Strength)
     , Article.about Glossary.metcon
@@ -135,6 +144,7 @@ thePlan =
     , Article.about Glossary.set
         (record Set
             |> field .target (one Glossary.target)
+            |> field .smallerTarget (optional (one Glossary.target |> knownAs Glossary.scaling))
             |> field .load (optional (one Glossary.load))
             |> field .options (both (one Glossary.exercise) (anyNumber (one Glossary.option)))
             |> field .note (optional (one Glossary.note))
@@ -280,15 +290,19 @@ whatYouDid =
         )
     , Article.about Glossary.change
         (oneOf
-            (\scale substituteWith value ->
+            (\scale scaleTo substituteWith value ->
                 case value of
                     Scale _ ->
                         scale
+
+                    ScaleTo _ ->
+                        scaleTo
 
                     SubstituteWith _ _ ->
                         substituteWith
             )
             |> or (one Glossary.change |> knownAs Glossary.scaling)
+            |> or (called "A smaller target")
             |> or (one Glossary.change |> knownAs Glossary.substitute)
             |> endOneOf
         )
@@ -385,7 +399,7 @@ aboutTime : List Article
 aboutTime =
     [ Article.about Glossary.format
         (oneOf
-            (\forTime amrap roundsWithRest emom intervals value ->
+            (\forTime amrap ownPace emom intervals value ->
                 case value of
                     ForTime _ ->
                         forTime
@@ -393,8 +407,8 @@ aboutTime =
                     Amrap _ ->
                         amrap
 
-                    RoundsWithRest _ ->
-                        roundsWithRest
+                    OwnPace _ ->
+                        ownPace
 
                     Emom _ ->
                         emom
@@ -404,20 +418,20 @@ aboutTime =
             )
             |> or (one Glossary.forTime)
             |> or (one Glossary.amrap)
-            |> or (one Glossary.roundsWithRest)
+            |> or (one Glossary.ownPace)
             |> or (one Glossary.emom)
             |> or (one Glossary.intervals)
             |> endOneOf
         )
     , Article.about Glossary.forTime
-        (madeWith (\rounds capSeconds -> ForTime { rounds = rounds, capSeconds = capSeconds }) |> with (numberOf Glossary.round) |> with (secondsOf Glossary.cap))
+        (madeWith (\rounds rests capSeconds -> ForTime { rounds = rounds, rests = rests, capSeconds = capSeconds }) |> with (numberOf Glossary.round) |> with (oneOrMore (secondsOf Glossary.rest)) |> with (secondsOf Glossary.cap))
         |> Article.withPicture (Pace Examples.forTime)
     , Article.about Glossary.amrap
         (madeWith (\seconds -> Amrap { seconds = seconds }) |> with (called "Time"))
         |> Article.withPicture (Pace Examples.amrap)
-    , Article.about Glossary.roundsWithRest
-        (madeWith (\rounds restSeconds capSeconds -> RoundsWithRest { rounds = rounds, restSeconds = restSeconds, capSeconds = capSeconds }) |> with (numberOf Glossary.round) |> with (secondsOf Glossary.rest) |> with (secondsOf Glossary.cap))
-        |> Article.withPicture (Pace Examples.roundsWithRest)
+    , Article.about Glossary.ownPace
+        (madeWith (\rounds rests capSeconds -> OwnPace { rounds = rounds, rests = rests, capSeconds = capSeconds }) |> with (numberOf Glossary.round) |> with (oneOrMore (secondsOf Glossary.rest)) |> with (secondsOf Glossary.cap))
+        |> Article.withPicture (Pace Examples.ownPace)
     , Article.about Glossary.emom
         (madeWith (\rounds everySeconds -> Emom { rounds = rounds, everySeconds = everySeconds }) |> with (numberOf Glossary.round) |> with (secondsOf Glossary.round))
         |> Article.withPicture (Pace Examples.emom)

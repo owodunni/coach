@@ -18,7 +18,7 @@ import Workouts.Block as Block exposing (Block, Kind(..))
 import Workouts.BlockResult exposing (BlockResult)
 import Workouts.Prescription as Prescription exposing (Overview(..), Prescription)
 import Workouts.Score as Score exposing (Measure(..))
-import Workouts.Set as Set exposing (Set, Target(..))
+import Workouts.Set as Set exposing (Set)
 import Workouts.Workout as Workout exposing (Workout)
 
 
@@ -215,22 +215,12 @@ viewSet links { target, load, options } =
         [ viewLevel links "Set" "one go at one exercise"
         , viewBar links
             (List.concat
-                [ [ { fill = Faint, size = 1, word = Word.definition Glossary.target, title = "Target", detail = targetName target } ]
+                [ [ { fill = Faint, size = 1, word = Word.definition Glossary.target, title = "Target", detail = Set.targetInWords target } ]
                 , load |> Maybe.map (\given -> [ { fill = Faint, size = 1, word = Word.definition Glossary.load, title = "Load", detail = Sentence.capitalized (Set.loadName given) } ]) |> Maybe.withDefault []
                 , [ { fill = SetFill, size = 2, word = Word.definition Glossary.exercise, title = "Exercise", detail = Set.optionsName options } ]
                 ]
             )
         ]
-
-
-targetName : Target -> String
-targetName target =
-    case target of
-        Reps count ->
-            String.fromInt count ++ " reps"
-
-        _ ->
-            Set.targetName target
 
 
 viewLevel : Links Route -> String -> String -> Html msg
@@ -328,20 +318,11 @@ viewStretch links fill { name, shownAs } =
 hasRestAfter : Int -> Format -> Bool
 hasRestAfter round format =
     case format of
-        ForTime _ ->
-            False
-
-        Amrap _ ->
-            False
-
-        RoundsWithRest { rounds } ->
-            round < rounds
-
         Emom _ ->
             True
 
-        Intervals { rounds } ->
-            round < rounds
+        _ ->
+            Format.restAfter round format > 0
 
 
 {-| How long the athlete takes is made up. What the clock decides is to scale.
@@ -386,7 +367,7 @@ paceOf format =
         Amrap _ ->
             [ ( Bright, 4 ), ( Bright, 4.5 ), ( Bright, 5 ), ( Faint, 1.5 ) ]
 
-        RoundsWithRest { rounds } ->
+        OwnPace { rounds } ->
             List.range 1 rounds
                 |> List.concatMap (\round -> [ ( RestFill, 2 ), ( Bright, 3 + 0.5 * toFloat round ) ])
                 |> List.drop 1
@@ -424,7 +405,7 @@ viewResult links { attempt, score } =
                             List.map Prescription.describeRow rows
 
                         RoundByRound rounds ->
-                            NonEmpty.toList rounds |> List.concat |> List.map Prescription.describeRow
+                            NonEmpty.toList rounds |> List.concatMap .rows |> List.map Prescription.describeRow
                    )
             )
         , if List.isEmpty attempt.changes then

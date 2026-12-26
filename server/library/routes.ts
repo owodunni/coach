@@ -48,6 +48,7 @@ const block = z.strictObject({
   kind: z.enum(kinds),
   company: z.enum(companies),
   prescription: z.record(z.string(), z.unknown()),
+  goal: z.string().nullable().default(null),
   pairings: texts,
   ...videoAndSources,
 });

@@ -145,15 +145,26 @@ substituteIn change =
         Scale _ ->
             Nothing
 
+        ScaleTo _ ->
+            Nothing
+
         SubstituteWith _ exercise ->
             Just exercise
 
 
 viewChange : (Exercise -> Route) -> Change -> Html msg
 viewChange toRoute change =
+    let
+        viewScaling : Html msg
+        viewScaling =
+            Html.p [ Attr.class "px-4 py-3" ] [ Html.text (Attempt.changeName change) ]
+    in
     case change of
         Scale _ ->
-            Html.p [ Attr.class "px-4 py-3" ] [ Html.text (Attempt.changeName change) ]
+            viewScaling
+
+        ScaleTo _ ->
+            viewScaling
 
         SubstituteWith _ exercise ->
             RowList.link { title = Attempt.changeName change, detail = exercise.summary, href = Route.toHref (toRoute exercise) }

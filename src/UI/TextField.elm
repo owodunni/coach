@@ -1,4 +1,4 @@
-module UI.TextField exposing (view, viewLines)
+module UI.TextField exposing (view, viewLines, viewOptional)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -17,6 +17,23 @@ view { label, value, onInput } =
             ]
             []
         )
+
+
+viewOptional : { label : String, value : Maybe String, onInput : Maybe String -> msg } -> Html msg
+viewOptional { label, value, onInput } =
+    view
+        { label = label
+        , value = Maybe.withDefault "" value
+        , onInput =
+            \typed ->
+                onInput
+                    (if typed == "" then
+                        Nothing
+
+                     else
+                        Just typed
+                    )
+        }
 
 
 {-| For a list, with one item on each line.

@@ -8,7 +8,7 @@ import Exercises.Video as Video exposing (Video)
 import Exercises.Zones as Zones exposing (Zone)
 import Fuzz exposing (Fuzzer)
 import NonEmpty exposing (NonEmpty)
-import Timer.Format exposing (Format(..))
+import Timer.Format as Format exposing (Format(..))
 import Workouts.Attempt exposing (Attempt, Change(..))
 import Workouts.Block as Block exposing (Block, Company(..), Kind(..), MainKind(..))
 import Workouts.Favourites as Favourites exposing (Favourites)
@@ -21,9 +21,9 @@ import Workouts.Workout as Workout exposing (Workout)
 format : Fuzzer Format
 format =
     Fuzz.oneOf
-        [ Fuzz.map2 (\rounds seconds -> ForTime { rounds = rounds, capSeconds = seconds }) roundCount secondCount
+        [ Fuzz.map3 (\rounds rests seconds -> ForTime { rounds = rounds, rests = rests, capSeconds = seconds }) roundCount someRests secondCount
         , Fuzz.map (\seconds -> Amrap { seconds = seconds }) secondCount
-        , Fuzz.map3 (\rounds rest cap -> RoundsWithRest { rounds = rounds, restSeconds = rest, capSeconds = cap }) roundCount secondCount secondCount
+        , Fuzz.map3 (\rounds rests cap -> OwnPace { rounds = rounds, rests = rests, capSeconds = cap }) roundCount someRests secondCount
         , Fuzz.map2 (\rounds seconds -> Emom { rounds = rounds, everySeconds = seconds }) roundCount secondCount
         , Fuzz.map3 (\rounds work rest -> Intervals { rounds = rounds, workSeconds = work, restSeconds = rest }) roundCount secondCount secondCount
         ]
@@ -32,6 +32,11 @@ format =
 roundCount : Fuzzer Int
 roundCount =
     Fuzz.intRange 1 12
+
+
+someRests : Fuzzer Format.Rests
+someRests =
+    nonEmpty (Fuzz.intRange 0 300)
 
 
 secondCount : Fuzzer Int
@@ -44,7 +49,7 @@ workout =
     workoutOf (block exercise)
 
 
-{-| With the blocks in an order that makes a workout.
+{-| With the blocks in an order that makes a workout. What cannot go in the middle goes last, as a cool-down.
 -}
 workoutOf : Fuzzer Block -> Fuzzer Workout
 workoutOf someBlock =
@@ -53,8 +58,8 @@ workoutOf someBlock =
             { id = "test"
             , name = "Test workout"
             , blocks =
-                List.filter (.kind >> (/=) WarmUp) others
-                    ++ [ { main | kind = Main Metcon } ]
+                List.filter (\other -> other.kind /= WarmUp && other.kind /= CoolDown) others
+                    ++ ({ main | kind = Main Metcon } :: List.filter (.kind >> (==) CoolDown) others)
                     |> List.append (warmUp |> Maybe.map (\found -> [ { found | kind = WarmUp } ]) |> Maybe.withDefault [])
                     |> Workout.arrange
                     |> Result.withDefault ( main, [] )
@@ -77,11 +82,12 @@ blocks =
 
 block : Fuzzer Exercise -> Fuzzer Block
 block someExercise =
-    Fuzz.map7 (Block "test")
+    Fuzz.map8 (Block "test")
         (Fuzz.constant "Test block")
         kind
         (Fuzz.oneOfValues [ Solo, WithPartner ])
         (prescription someExercise)
+        (Fuzz.maybe (Fuzz.constant "5–7 rounds"))
         (Fuzz.listOfLengthBetween 0 3 (Fuzz.intRange 0 8 |> Fuzz.map String.fromInt))
         someVideo
         someSources
@@ -130,18 +136,23 @@ round someExercise =
 
 set : Fuzzer Exercise -> Fuzzer Set
 set someExercise =
-    Fuzz.map4 Set
-        (Fuzz.oneOf
-            [ Fuzz.map Reps (Fuzz.intRange 1 100)
-            , Fuzz.map Meters (amounts 5000)
-            , Fuzz.map Calories (amounts 100)
-            , Fuzz.map Seconds (Fuzz.intRange 1 300)
-            , Fuzz.constant AsManyAsYouCan
-            ]
-        )
+    Fuzz.map5 Set
+        target
+        (Fuzz.maybe target)
         (Fuzz.maybe (Fuzz.oneOfValues [ Heavy, Kilograms { men = 43, women = 30 }, Kilograms { men = 22.5, women = 15 } ]))
         (Fuzz.map2 (\first others -> ( first, List.filter ((/=) first) others )) someExercise (Fuzz.listOfLengthBetween 0 1 someExercise))
         (Fuzz.maybe (Fuzz.oneOfValues [ "slow", "shared" ]))
+
+
+target : Fuzzer Target
+target =
+    Fuzz.oneOf
+        [ Fuzz.map Reps (Fuzz.intRange 1 100)
+        , Fuzz.map Meters (amounts 5000)
+        , Fuzz.map Calories (amounts 100)
+        , Fuzz.map Seconds (Fuzz.intRange 1 300)
+        , Fuzz.constant AsManyAsYouCan
+        ]
 
 
 amounts : Int -> Fuzzer Amounts

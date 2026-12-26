@@ -45,16 +45,12 @@ versions library filter block =
         |> List.filter (Filter.fitsBlock filter)
 
 
-{-| What matters most comes first, for as long as there is time: a warm-up, another main block, and
-then the skills. Only a warm-up that has no pairings at all can come without one.
+{-| What matters most comes first, for as long as there is time: a warm-up, another main block, the
+skills, and then a cool-down. A warm-up or a cool-down that is not paired with the main block has no pairings at all.
 -}
 composeAround : Block -> Int -> Filter -> List Block -> List Block
 composeAround main number filter blocks =
     let
-        warmUps : List Block
-        warmUps =
-            List.filter (.kind >> (==) WarmUp) blocks
-
         addSkill : Block -> List Block -> List Block
         addSkill mainBlock =
             add (List.filter (\block -> block.kind == SkillBlock && Block.arePaired block mainBlock) blocks)
@@ -67,20 +63,25 @@ composeAround main number filter blocks =
                 |> Maybe.map (\block -> addInOrder block chosen)
                 |> Maybe.withDefault chosen
 
-        withWarmUp : List Block
-        withWarmUp =
-            case List.filter (\warmUp -> Block.arePaired main warmUp && Filter.hasTimeFor filter [ warmUp, main ]) warmUps of
+        addPairedOrGeneral : Kind -> List Block -> List Block
+        addPairedOrGeneral kind chosen =
+            let
+                ofKind : List Block
+                ofKind =
+                    List.filter (.kind >> (==) kind) blocks
+            in
+            case List.filter (\block -> Block.arePaired main block && Filter.hasTimeFor filter (block :: chosen)) ofKind of
                 [] ->
-                    add (List.filter (.pairings >> List.isEmpty) warmUps) [ main ]
+                    add (List.filter (.pairings >> List.isEmpty) ofKind) chosen
 
                 paired ->
-                    add paired [ main ]
+                    add paired chosen
 
         withOtherMain : List Block
         withOtherMain =
-            add (List.filter (\block -> Block.isMain block && block.kind /= main.kind && Block.arePaired block main) blocks) withWarmUp
+            add (List.filter (\block -> Block.isMain block && block.kind /= main.kind && Block.arePaired block main) blocks) (addPairedOrGeneral WarmUp [ main ])
     in
-    List.foldl addSkill withOtherMain (List.filter Block.isMain withOtherMain)
+    List.foldl addSkill withOtherMain (List.filter Block.isMain withOtherMain) |> addPairedOrGeneral CoolDown
 
 
 {-| Strength comes before a metcon, while you are fresh.

@@ -131,6 +131,9 @@ changeDecoder exercise =
                 "scaling" ->
                     Just (Decode.map Scale (Decode.field "how" Decode.string))
 
+                "smallerTarget" ->
+                    Just (Decode.map ScaleTo (Decode.field "targets" (Workouts.Json.nonEmptyDecoder Workouts.Json.targetDecoder)))
+
                 "substitute" ->
                     Just (Decode.map2 SubstituteWith (Decode.field "timesAsMuch" Decode.float) (Decode.field "substitute" exercise))
 
@@ -206,6 +209,9 @@ substituteIn change =
         Scale _ ->
             Nothing
 
+        ScaleTo _ ->
+            Nothing
+
         SubstituteWith _ exercise ->
             Just exercise
 
@@ -225,6 +231,9 @@ encodeChange ( { id }, change ) =
             :: (case change of
                     Scale how ->
                         [ ( "type", Encode.string "scaling" ), ( "how", Encode.string how ) ]
+
+                    ScaleTo targets ->
+                        [ ( "type", Encode.string "smallerTarget" ), ( "targets", Encode.list Workouts.Json.encodeTarget (NonEmpty.toList targets) ) ]
 
                     SubstituteWith timesAsMuch substitute ->
                         [ ( "type", Encode.string "substitute" ), ( "substitute", Encode.string substitute.id ), ( "timesAsMuch", Encode.float timesAsMuch ) ]

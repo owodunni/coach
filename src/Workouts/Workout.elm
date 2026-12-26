@@ -28,27 +28,60 @@ type alias Workout =
 arrange : List Block -> Result String (NonEmpty Block)
 arrange blocks =
     case NonEmpty.fromList blocks of
-        Just (( _, others ) as arranged) ->
-            if List.any (.kind >> (==) WarmUp) others then
-                Err "A workout has only one warm-up, and it comes first."
-
-            else if Block.isMain (NonEmpty.last arranged) then
-                Ok arranged
+        Just arranged ->
+            let
+                afterWarmUps : List Block
+                afterWarmUps =
+                    dropWhile (.kind >> (==) WarmUp) blocks
+            in
+            if List.any (.kind >> (==) WarmUp) afterWarmUps then
+                Err "In a workout, warm-ups come first."
 
             else
-                Err "A workout ends with a main block: strength or a metcon."
+                case List.reverse afterWarmUps |> dropWhile (.kind >> (==) CoolDown) of
+                    [] ->
+                        Err needsMainBlock
+
+                    lastBlock :: before ->
+                        if List.any (.kind >> (==) CoolDown) before then
+                            Err "In a workout, cool-downs come last."
+
+                        else if Block.isMain lastBlock then
+                            Ok arranged
+
+                        else
+                            Err "A workout ends with a main block, strength or a metcon, and then any cool-down."
 
         Nothing ->
-            Err "A workout needs a main block: strength or a metcon."
+            Err needsMainBlock
 
 
-{-| Puts a block where it belongs: a warm-up first, and a skill block before what it goes well with.
+needsMainBlock : String
+needsMainBlock =
+    "A workout needs a main block: strength or a metcon."
+
+
+dropWhile : (a -> Bool) -> List a -> List a
+dropWhile isDropped items =
+    case items of
+        first :: others ->
+            if isDropped first then
+                dropWhile isDropped others
+
+            else
+                items
+
+        [] ->
+            []
+
+
+{-| Puts a block where it belongs: a warm-up first, a skill block before what it goes well with, and a cool-down last.
 -}
 insert : Block -> List Block -> List Block
 insert block blocks =
     case block.kind of
         WarmUp ->
-            block :: List.filter (.kind >> (/=) WarmUp) blocks
+            insertBefore (.kind >> (/=) WarmUp) block blocks
 
         SkillBlock ->
             let
@@ -60,9 +93,12 @@ insert block blocks =
                 insertBefore isPaired block blocks
 
             else
-                insertBefore Block.isMain block blocks
+                insertBefore (\other -> Block.isMain other || other.kind == CoolDown) block blocks
 
         Main _ ->
+            insertBefore (.kind >> (==) CoolDown) block blocks
+
+        CoolDown ->
             blocks ++ [ block ]
 
 

@@ -53,6 +53,9 @@ The wiki links a word wherever it is mentioned, so use each word in one meaning 
 | Skill, for the whole exercise | Exercise           | A skill prepares for a bigger one    |
 | Drill, progression            | Skill, skill block | They are what you practise first     |
 | Beginner, intermediate        | Level              | You judge it yourself                |
+| Rounds with rest              | At your own pace   | It can be without rest               |
+| Stretching, for a block       | Cool-down          | A stretch is an exercise             |
+| Aim, target, for a block      | Goal               | A set has a target                   |
 | Max, max effort               | As many as you can | It is a target                       |
 | Beat swing                    | Kip swing          | One name is enough                   |
 
@@ -60,14 +63,12 @@ The wiki links a word wherever it is mentioned, so use each word in one meaning 
 
 - **General** and **specific** warm-ups are not kinds of their own. The pairings of a warm-up say what it
   prepares for, and one without pairings fits any workout.
-- **Cool-down** and **accessory** work are not kinds of blocks. Real boards have
-  them, so importing may bring them back.
+- **Accessory** work is not a kind of block. Real boards have it, so importing may bring it back.
 - **Session** and **track**, for a gym with several classes or versions of a day.
 - **Tie-break**, for competitions.
 - **Practice plan**, such as three days a week for three weeks. Its days are skill blocks,
   but a workout cannot be practice alone: it ends with a main block.
-- **Accumulate**, for a time filled in as many goes as you need. Intervals that add up to it
-  come close.
+- **Accumulate**, for a time filled in as many goes as you need. Say it in a note on the set.
 - **Periodisation** and **deload weeks**, for programmes of many weeks. We go for
   variance instead.
 

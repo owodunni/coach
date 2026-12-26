@@ -104,7 +104,9 @@ async function start(ports: Ports): Promise<void> {
   ports.closePreview.subscribe(() => {
     // Only an installed build can be undone, so a preview may be left even when
     // confirming failed.
-    void confirmed.catch(() => null).then(() => replacePage(showInstalled));
+    void confirmed
+      .catch(() => null)
+      .then(() => replacePage(showInstalled, startAtToday));
   });
   ports.openPreview.subscribe((preview) => {
     void openPreview(ports, preview, confirmed);
@@ -122,7 +124,7 @@ async function start(ports: Ports): Promise<void> {
         await replacePage(async () => {
           await invoke("install_update", { signed });
           await showInstalled();
-        });
+        }, startAtSameScreen);
       });
     });
   }
@@ -141,7 +143,7 @@ async function start(ports: Ports): Promise<void> {
       // One notice at a time. After the restart it can still tell about a new APK.
       if (await installNewestRelease(status).catch(() => false)) {
         ports.acceptUpdate.subscribe(() => {
-          void replacePage(showInstalled);
+          void replacePage(showInstalled, startAtSameScreen);
         });
         ports.buildNotices.send({ kind: "waitsForRestart", preview: null });
         return true;
@@ -206,7 +208,7 @@ async function openPreview(
     await replacePage(async () => {
       await invoke("start_preview", { signed });
       rememberPreview(preview);
-    });
+    }, startAtToday);
   });
 }
 
@@ -314,20 +316,32 @@ async function showInstalled(): Promise<void> {
   await invoke("show_installed");
 }
 
+/** A preview may not have the screen that another build shows. */
+function startAtToday(): void {
+  location.replace("/");
+}
+
+function startAtSameScreen(): void {
+  location.reload();
+}
+
 let isBeingReplaced = false;
 
 /**
  * Only once: the page keeps running until the next one is there, and a second
  * `show_installed` would undo an update that is about to start.
  */
-async function replacePage(chooseNext: () => Promise<void>): Promise<void> {
+async function replacePage(
+  chooseNext: () => Promise<void>,
+  startNext: () => void,
+): Promise<void> {
   if (isBeingReplaced) {
     return;
   }
   isBeingReplaced = true;
   try {
     await chooseNext();
-    location.replace("/");
+    startNext();
   } catch (error) {
     isBeingReplaced = false;
     throw error;

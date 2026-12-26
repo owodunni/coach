@@ -59,7 +59,7 @@ suite =
         , Test.fuzz (Fuzzers.block (Fuzz.oneOfValues Exercises.all)) "can still read a block with twice as much of the most there can be" <|
             \block ->
                 Own.none
-                    |> Own.saveBlock { block | prescription = { format = Amrap { seconds = 60 }, rounds = ( ( Set.reps Set.highestAmount Exercises.doubleUnder |> Set.withSubstitute 2 Exercises.singleUnder, [] ), [] ) } }
+                    |> Own.saveBlock { block | prescription = { format = Amrap { seconds = 60 }, rounds = ( [ Set.reps Set.highestAmount Exercises.doubleUnder |> Set.withSubstitute 2 Exercises.singleUnder ], [] ) } }
                     |> Own.read library
                     |> .blocks
                     |> List.length

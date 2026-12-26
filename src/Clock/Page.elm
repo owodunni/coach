@@ -71,7 +71,7 @@ type Effect
 
 runTimer : Format -> Model
 runTimer format =
-    init format (SetByHand format)
+    init (Timeline.fromFormat format) (SetByHand format)
 
 
 runBlocks : Workout -> NonEmpty Attempt -> Model
@@ -81,13 +81,13 @@ runBlocks workout ( first, later ) =
 
 runBlock : Workout -> Attempt -> List Attempt -> List BlockResult -> Model
 runBlock workout current later results =
-    init current.block.prescription.format (Blocks { workout = workout, current = current, later = later, results = results })
+    init (Timeline.fromPrescription current.block.prescription) (Blocks { workout = workout, current = current, later = later, results = results })
 
 
-init : Format -> Subject -> Model
-init format subject =
+init : Timeline -> Subject -> Model
+init timeline subject =
     { subject = subject
-    , timeline = Timeline.fromFormat format
+    , timeline = timeline
     , startedAt = Nothing
     , elapsedMillis = 0
     , state = WaitingForFirstTick
@@ -456,16 +456,16 @@ reading moment segment model =
 -}
 setsText : Segment -> Model -> List String
 setsText segment model =
-    case currentOrNextRound model |> List.map Prescription.describeRow of
+    case currentOrNextRound model of
         [] ->
             []
 
-        sets ->
+        rows ->
             [ if segment.phase == Rest then
-                "Next: " ++ String.join ", " sets
+                "Next: " ++ Prescription.describeRound rows
 
               else
-                String.join ", " sets
+                Prescription.describeRound rows
             ]
 
 
@@ -570,17 +570,30 @@ viewCurrentOrNextRound segment model =
                          else
                             Attr.class "text-clock-many-sets"
                         )
+                , case ( segment.phase == Rest, rows, List.filter ((/=) rows) (twoRoundsToDo model) ) of
+                    ( False, [ _ ], [ different ] ) ->
+                        Html.p [ Attr.class "text-lead" ] [ Html.text ("Next: " ++ Prescription.describeRound different) ]
+
+                    _ ->
+                        Html.text ""
                 ]
 
 
 currentOrNextRound : Model -> List Prescription.Row
-currentOrNextRound model =
+currentOrNextRound =
+    twoRoundsToDo >> List.head >> Maybe.withDefault []
+
+
+twoRoundsToDo : Model -> List (List Prescription.Row)
+twoRoundsToDo model =
     case model.subject of
         SetByHand _ ->
             []
 
         Blocks { current } ->
-            Prescription.roundRows (roundsDone model + 1) (Attempt.prescriptionToDo current)
+            List.range (roundsDone model + 1) (Format.fixedRoundCount (formatOf model) |> Maybe.withDefault (roundsDone model + 2))
+                |> List.take 2
+                |> List.map (\number -> Prescription.roundRows number (Attempt.prescriptionToDo current))
 
 
 viewOver : Links Route -> Model -> Html Msg
@@ -774,7 +787,11 @@ roundText segment model =
             []
 
         ( Just rounds, Rest ) ->
-            [ round ++ " of " ++ String.fromInt rounds ++ " is next" ]
+            if roundsDone model == rounds then
+                []
+
+            else
+                [ round ++ " of " ++ String.fromInt rounds ++ " is next" ]
 
         ( Just rounds, _ ) ->
             [ round ++ " of " ++ String.fromInt rounds ]

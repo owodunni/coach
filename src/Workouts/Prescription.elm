@@ -1,8 +1,8 @@
-module Workouts.Prescription exposing (Overview(..), Prescription, Round, Row, allSets, amountWithLoad, describeRow, mapSets, overview, overviewWith, roundRows, rowDetail, startsOver)
+module Workouts.Prescription exposing (Overview(..), Prescription, Round, Row, allSets, amountWithLoad, describeRound, describeRow, mapSets, overview, overviewWith, roundRows, rowDetail, startsOver, withoutStrayRest)
 
 import Exercises.Exercise exposing (Exercise)
 import NonEmpty exposing (NonEmpty)
-import Timer.Format as Format exposing (Format)
+import Timer.Format as Format exposing (Format(..))
 import Workouts.Set as Set exposing (Load(..), Set)
 
 
@@ -12,8 +12,10 @@ type alias Prescription =
     }
 
 
+{-| Without sets, it is a rest round.
+-}
 type alias Round =
-    NonEmpty Set
+    List Set
 
 
 type alias Row =
@@ -27,17 +29,29 @@ type alias Row =
 
 roundRows : Int -> Prescription -> List Row
 roundRows number { rounds } =
-    NonEmpty.getCycling (number - 1) rounds |> NonEmpty.toList |> List.map (\set -> row identity set [ set ])
+    NonEmpty.getCycling (number - 1) rounds |> List.map (\set -> row identity set [ set ])
 
 
 allSets : Prescription -> List Set
 allSets { rounds } =
-    NonEmpty.toList rounds |> List.concatMap NonEmpty.toList
+    NonEmpty.toList rounds |> List.concat
 
 
 mapSets : (Set -> Set) -> Prescription -> Prescription
 mapSets change prescription =
-    { prescription | rounds = NonEmpty.map (NonEmpty.map change) prescription.rounds }
+    { prescription | rounds = NonEmpty.map (List.map change) prescription.rounds }
+
+
+{-| Only an EMOM ends a rest round by itself. Nothing when no round has a set.
+-}
+withoutStrayRest : Prescription -> Maybe Prescription
+withoutStrayRest prescription =
+    case ( prescription.format, NonEmpty.toList prescription.rounds |> List.filter ((/=) []) |> NonEmpty.fromList ) of
+        ( Emom _, Just _ ) ->
+            Just prescription
+
+        ( _, withSets ) ->
+            Maybe.map (\rounds -> { prescription | rounds = rounds }) withSets
 
 
 {-| Rounds that differ only in their repetitions, a rep scheme, are written as one: 21-15-9.
@@ -58,7 +72,7 @@ overviewWith : (Set -> Set) -> Prescription -> Overview
 overviewWith change { rounds } =
     let
         ( first, others ) =
-            NonEmpty.map NonEmpty.toList rounds
+            rounds
     in
     if List.all (sameButForReps first) others then
         first
@@ -66,7 +80,7 @@ overviewWith change { rounds } =
             |> EveryRound
 
     else
-        RoundByRound (NonEmpty.map (List.map (\set -> row change set [ set ])) ( first, others ))
+        RoundByRound (NonEmpty.map (List.map (\set -> row change set [ set ])) rounds)
 
 
 sameButForReps : List Set -> List Set -> Bool
@@ -134,6 +148,15 @@ amountWithLoad { amount, load } =
 rowDetail : Row -> String
 rowDetail { load, note, insteadOf } =
     List.filterMap identity [ Maybe.map Set.loadName load, note, Maybe.map (\{ name } -> "instead of " ++ name) insteadOf ] |> String.join ", "
+
+
+describeRound : List Row -> String
+describeRound rows =
+    if List.isEmpty rows then
+        "rest"
+
+    else
+        List.map describeRow rows |> String.join ", "
 
 
 describeRow : Row -> String

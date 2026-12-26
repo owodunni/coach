@@ -100,13 +100,11 @@ everything =
     }
 
 
-prescription : { format : Format, rounds : ( ( Set, List Set ), List ( Set, List Set ) ) }
+prescription : { format : Format, rounds : ( List Set, List (List Set) ) }
 prescription =
     { format = Amrap { seconds = 600 }
     , rounds =
-        ( ( Set.reps 10 Exercises.doubleUnder
-          , [ Set.reps 5 Exercises.pullUp, Set.reps 3 Exercises.burpee |> Set.withOption Exercises.run ]
-          )
+        ( [ Set.reps 10 Exercises.doubleUnder, Set.reps 5 Exercises.pullUp, Set.reps 3 Exercises.burpee |> Set.withOption Exercises.run ]
         , []
         )
     }

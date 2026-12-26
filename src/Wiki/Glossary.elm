@@ -122,7 +122,7 @@ round =
     Word.define
         { title = "Round"
         , summary = "One pass through a list of sets, and the rest after it."
-        , details = [ "The next round can be the same, have other exercises, or follow a rep scheme such as 21-15-9. A chipper has only one." ]
+        , details = [ "The next round can be the same, have other exercises, or follow a rep scheme such as 21-15-9. A chipper has only one. In an EMOM, one without sets is a rest round." ]
         }
 
 
@@ -554,7 +554,7 @@ emom =
     Word.define
         { title = "EMOM"
         , summary = "A new round starts every minute, or at another fixed time."
-        , details = [ "Short for every minute on the minute. Work fast, and you have more time left to rest." ]
+        , details = [ "Short for every minute on the minute. Work fast, and you have more time left to rest.", "The rounds can take turns: one exercise each, then a rest round, and start over." ]
         }
 
 

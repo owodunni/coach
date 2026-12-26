@@ -37,14 +37,14 @@ suite =
             \() ->
                 Block.unnamed (Main Metcon)
                     { format = ForTime { rounds = 1, capSeconds = 600 }
-                    , rounds = ( ( Set.reps 30 Exercises.doubleUnder, [ Set.doing (Seconds 40) Exercises.doubleUnder ] ), [] )
+                    , rounds = ( [ Set.reps 30 Exercises.doubleUnder, Set.doing (Seconds 40) Exercises.doubleUnder ], [] )
                     }
                     |> Attempt.start Exercises.all { option = \_ -> Nothing, change = choose Exercises.doubleUnder (SubstituteWith 2 Exercises.singleUnder) }
                     |> sets
                     |> Expect.equal [ Set.reps 60 Exercises.singleUnder, Set.doing (Seconds 40) Exercises.singleUnder ]
         , Test.test "does not say twice as much of what is only done for a time" <|
             \() ->
-                Block.unnamed (Main Metcon) { format = Amrap { seconds = 60 }, rounds = ( ( Set.doing (Seconds 30) Exercises.doubleUnder, [] ), [] ) }
+                Block.unnamed (Main Metcon) { format = Amrap { seconds = 60 }, rounds = ( [ Set.doing (Seconds 30) Exercises.doubleUnder ], [] ) }
                     |> Attempt.start Exercises.all { option = \_ -> Nothing, change = \_ -> Nothing }
                     |> Attempt.changeableExercises Exercises.all
                     |> List.concatMap (Tuple.second >> List.map Attempt.changeName)
@@ -53,7 +53,7 @@ suite =
             \() ->
                 Block.unnamed (Main Metcon)
                     { format = ForTime { rounds = 2, capSeconds = 600 }
-                    , rounds = ( ( Set.reps 50 Exercises.doubleUnder, [ Set.reps 50 Exercises.sitUp ] ), [ ( Set.reps 40 Exercises.doubleUnder, [ Set.reps 40 Exercises.sitUp ] ) ] )
+                    , rounds = ( [ Set.reps 50 Exercises.doubleUnder, Set.reps 50 Exercises.sitUp ], [ [ Set.reps 40 Exercises.doubleUnder, Set.reps 40 Exercises.sitUp ] ] )
                     }
                     |> Attempt.start Exercises.all { option = \_ -> Nothing, change = choose Exercises.doubleUnder (SubstituteWith 2 Exercises.singleUnder) }
                     |> Attempt.overview
@@ -120,7 +120,7 @@ cleanOrSnatch : Block
 cleanOrSnatch =
     Block.unnamed (Main Metcon)
         { format = ForTime { rounds = 1, capSeconds = 600 }
-        , rounds = ( ( Set.reps 21 Exercises.cleanAndJerk |> Set.withOption Exercises.dumbbellSnatch |> Set.lifting (Kilograms { men = 61, women = 43 }), [] ), [] )
+        , rounds = ( [ Set.reps 21 Exercises.cleanAndJerk |> Set.withOption Exercises.dumbbellSnatch |> Set.lifting (Kilograms { men = 61, women = 43 }) ], [] )
         }
 
 
@@ -143,9 +143,7 @@ block21 =
     Block.unnamed (Main Metcon)
         { format = ForTime { rounds = 1, capSeconds = 600 }
         , rounds =
-            ( ( Set.reps 21 Exercises.cleanAndJerk |> Set.lifting (Kilograms { men = 61, women = 43 })
-              , [ Set.reps 21 Exercises.toesToBar ]
-              )
+            ( [ Set.reps 21 Exercises.cleanAndJerk |> Set.lifting (Kilograms { men = 61, women = 43 }), Set.reps 21 Exercises.toesToBar ]
             , []
             )
         }

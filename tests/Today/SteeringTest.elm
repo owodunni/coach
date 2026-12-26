@@ -49,11 +49,11 @@ suite =
 
                     heavyRun : Workout
                     heavyRun =
-                        { run | blocks = ( Block.unnamed (Main Metcon) { format = Amrap { seconds = 600 }, rounds = ( ( Set.reps 10 Exercises.run |> Set.lifting Heavy, [] ), [] ) }, [] ) }
+                        { run | blocks = ( Block.unnamed (Main Metcon) { format = Amrap { seconds = 600 }, rounds = ( [ Set.reps 10 Exercises.run |> Set.lifting Heavy ], [] ) }, [] ) }
 
                     longRun : Workout
                     longRun =
-                        { run | blocks = ( Block.unnamed (Main Metcon) { format = Amrap { seconds = 601 }, rounds = ( ( Set.reps 10 Exercises.run, [] ), [] ) }, [] ) }
+                        { run | blocks = ( Block.unnamed (Main Metcon) { format = Amrap { seconds = 601 }, rounds = ( [ Set.reps 10 Exercises.run ], [] ) }, [] ) }
                 in
                 [ longRun, heavyRun ]
                     |> List.map (\different -> betterHalfAfter (did 1 pullUps Completed Results.none) [ run, different ] == ( [ different ], [ run ] ))
@@ -110,7 +110,7 @@ workout : Exercise -> Workout
 workout exercise =
     { id = exercise.id
     , name = exercise.name
-    , blocks = ( Block.unnamed (Main Metcon) { format = Amrap { seconds = 600 }, rounds = ( ( Set.reps 10 exercise, [] ), [] ) }, [] )
+    , blocks = ( Block.unnamed (Main Metcon) { format = Amrap { seconds = 600 }, rounds = ( [ Set.reps 10 exercise ], [] ) }, [] )
     , video = Nothing
     , sources = []
     }

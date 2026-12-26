@@ -1,6 +1,8 @@
-module Clock.Timeline exposing (Cue(..), Phase(..), Segment, Timeline, cues, durationMillis, endRound, finish, fromFormat, getReadyMillis, latestCueBetween, segmentAt, segments)
+module Clock.Timeline exposing (Cue(..), Phase(..), Segment, Timeline, cues, durationMillis, endRound, finish, fromFormat, fromPrescription, getReadyMillis, latestCueBetween, segmentAt, segments)
 
+import NonEmpty
 import Timer.Format exposing (Format(..))
+import Workouts.Prescription exposing (Prescription)
 
 
 type Timeline
@@ -43,6 +45,20 @@ fromFormat format =
     (( GetReady, 1, getReadySeconds ) :: work format)
         |> List.foldl append []
         |> List.reverse
+        |> ConsecutiveSegments
+
+
+fromPrescription : Prescription -> Timeline
+fromPrescription { format, rounds } =
+    segments (fromFormat format)
+        |> List.map
+            (\segment ->
+                if segment.phase == Work && List.isEmpty (NonEmpty.getCycling (segment.round - 1) rounds) then
+                    { segment | phase = Rest }
+
+                else
+                    segment
+            )
         |> ConsecutiveSegments
 
 

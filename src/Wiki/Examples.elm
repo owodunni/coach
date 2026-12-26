@@ -10,7 +10,7 @@ import Workouts.Attempt as Attempt exposing (Change(..))
 import Workouts.Block as Block exposing (Block, Kind(..), MainKind(..))
 import Workouts.BlockResult exposing (BlockResult)
 import Workouts.Library
-import Workouts.Prescription exposing (Prescription)
+import Workouts.Prescription exposing (Prescription, Round)
 import Workouts.Score exposing (Score(..))
 import Workouts.Set as Set exposing (Load(..), Set, Target(..))
 import Workouts.Workout exposing (Workout)
@@ -37,8 +37,8 @@ introduction =
     , scaled = scaled
     , takingTurns = takingTurns
     , oneAfterTheOther =
-        [ { takingTurns | rounds = ( ( heavySet, [] ), [] ) }
-        , { takingTurns | rounds = ( ( thrusters, [] ), [] ) }
+        [ { takingTurns | rounds = ( [ heavySet ], [] ) }
+        , { takingTurns | rounds = ( [ thrusters ], [] ) }
         ]
     , formats =
         [ ( Word.definition Glossary.forTime, forTime )
@@ -67,7 +67,7 @@ strengthInTwentyMinutes =
     { id = "strength-in-twenty-minutes"
     , name = "Strength in 20 minutes"
     , blocks =
-        ( Block.unnamed WarmUp { format = Amrap { seconds = 5 * 60 }, rounds = ( ( Set.reps 10 Exercises.airSquat, [] ), [] ) }
+        ( Block.unnamed WarmUp { format = Amrap { seconds = 5 * 60 }, rounds = ( [ Set.reps 10 Exercises.airSquat ], [] ) }
         , [ Block.unnamed (Main Strength) takingTurns ]
         )
     , video = Nothing
@@ -78,7 +78,7 @@ strengthInTwentyMinutes =
 takingTurns : Prescription
 takingTurns =
     { format = Emom { rounds = 5, everySeconds = 3 * 60 }
-    , rounds = ( ( heavySet, [ thrusters ] ), [] )
+    , rounds = ( [ heavySet, thrusters ], [] )
     }
 
 
@@ -99,24 +99,23 @@ repScheme =
     }
 
 
-fewerEachTime : Int -> ( Set, List Set )
+fewerEachTime : Int -> Round
 fewerEachTime count =
-    ( Set.reps count Exercises.thruster |> Set.lifting (Kilograms { men = 43, women = 30 })
-    , [ Set.reps count Exercises.toesToBar ]
-    )
+    [ Set.reps count Exercises.thruster |> Set.lifting (Kilograms { men = 43, women = 30 })
+    , Set.reps count Exercises.toesToBar
+    ]
 
 
 chipper : Prescription
 chipper =
     { format = ForTime { rounds = 1, capSeconds = 20 * 60 }
     , rounds =
-        ( ( Set.reps 50 Exercises.airSquat
-          , [ Set.reps 40 Exercises.sitUp
-            , Set.reps 30 Exercises.pushUp
-            , Set.reps 20 Exercises.boxJump
-            , Set.reps 10 Exercises.burpee
-            ]
-          )
+        ( [ Set.reps 50 Exercises.airSquat
+          , Set.reps 40 Exercises.sitUp
+          , Set.reps 30 Exercises.pushUp
+          , Set.reps 20 Exercises.boxJump
+          , Set.reps 10 Exercises.burpee
+          ]
         , []
         )
     }
@@ -126,11 +125,10 @@ triplet : Prescription
 triplet =
     { format = forTime
     , rounds =
-        ( ( Set.doing (Meters (Set.forEveryone 400)) Exercises.run
-          , [ Set.reps 21 Exercises.kettlebellSwing |> Set.lifting (Kilograms { men = 24, women = 16 })
-            , Set.reps 12 Exercises.pullUp
-            ]
-          )
+        ( [ Set.doing (Meters (Set.forEveryone 400)) Exercises.run
+          , Set.reps 21 Exercises.kettlebellSwing |> Set.lifting (Kilograms { men = 24, women = 16 })
+          , Set.reps 12 Exercises.pullUp
+          ]
         , []
         )
     }

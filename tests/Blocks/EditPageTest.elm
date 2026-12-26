@@ -137,7 +137,7 @@ squats =
 
 button : Fuzzer String
 button =
-    Fuzz.oneOfValues [ "Add a different round", "Add a set", "For time", "EMOM", "Intervals", "AMRAP", "Remove round 2", "Less" ]
+    Fuzz.oneOfValues [ "Add a different round", "Add a rest round", "Add a set", "For time", "EMOM", "Intervals", "AMRAP", "Remove round 2", "Less" ]
 
 
 {-| The first button with that name, if there is one.

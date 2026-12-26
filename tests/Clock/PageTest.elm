@@ -18,7 +18,7 @@ import Workouts.Block as Block exposing (Kind(..), MainKind(..))
 import Workouts.BlockResult as BlockResult exposing (BlockResult)
 import Workouts.Prescription as Prescription
 import Workouts.Score exposing (Score(..))
-import Workouts.Set as Set exposing (Load(..), Set)
+import Workouts.Set as Set exposing (Load(..), Set, Target(..))
 import Workouts.Workout exposing (Workout)
 
 
@@ -237,6 +237,20 @@ suite =
                             |> pausedShows [ "Paused · Work", "15 Thrusters · Round 2 of 3", "0:20" ]
                     ]
                     ()
+        , Test.test "an EMOM can have rest rounds, and says what the next round is" <|
+            \() ->
+                let
+                    at : Int -> Model
+                    at second =
+                        Page.runBlocks someWorkout ( squatsPushUpsAndRest, [] ) |> press (tickAt 0) |> press (tickAt second)
+                in
+                Expect.all
+                    [ \() -> at 30 |> shows [ "Work", "0:40", "Round 1 of 6", "Air squats", "Next: Max Push-ups" ]
+                    , \() -> at 80 |> shows [ "Work", "0:50", "Round 2 of 6", "Push-ups", "Next: rest" ]
+                    , \() -> at 140 |> shows [ "Rest", "0:50", "Round 4 of 6 is next", "Air squats" ]
+                    , \() -> at 320 |> Page.view (Links.fromNames []) |> Query.fromHtml |> Query.hasNot [ Selector.text "ext" ]
+                    ]
+                    ()
         , Test.test "the phone keeps what it shows until the first tick" <|
             \() ->
                 let
@@ -306,7 +320,19 @@ twentyOneFifteenNine =
     { block =
         Block.unnamed (Main Metcon)
             { format = fran
-            , rounds = ( ( Set.reps 21 Exercises.thruster, [] ), [ ( Set.reps 15 Exercises.thruster, [] ), ( Set.reps 9 Exercises.thruster, [] ) ] )
+            , rounds = ( [ Set.reps 21 Exercises.thruster ], [ [ Set.reps 15 Exercises.thruster ], [ Set.reps 9 Exercises.thruster ] ] )
+            }
+    , picks = []
+    , changes = []
+    }
+
+
+squatsPushUpsAndRest : Attempt
+squatsPushUpsAndRest =
+    { block =
+        Block.unnamed (Main Metcon)
+            { format = Emom { rounds = 6, everySeconds = 60 }
+            , rounds = ( [ Set.doing AsManyAsYouCan Exercises.airSquat ], [ [ Set.doing AsManyAsYouCan Exercises.pushUp ], [] ] )
             }
     , picks = []
     , changes = []
@@ -318,7 +344,7 @@ strengthWithRest set =
     { block =
         Block.unnamed (Main Strength)
             { format = RoundsWithRest { rounds = 4, restSeconds = 90, capSeconds = 480 }
-            , rounds = ( ( set, [] ), [] )
+            , rounds = ( [ set ], [] )
             }
     , picks = []
     , changes = []
@@ -330,7 +356,7 @@ heavyDeadlifts =
     { block =
         Block.unnamed (Main Strength)
             { format = Emom { rounds = 5, everySeconds = 120 }
-            , rounds = ( ( Set.reps 5 Exercises.deadlift |> Set.lifting Heavy, [] ), [] )
+            , rounds = ( [ Set.reps 5 Exercises.deadlift |> Set.lifting Heavy ], [] )
             }
     , picks = []
     , changes = [ ( Exercises.deadlift, Scale "lighter" ) ]

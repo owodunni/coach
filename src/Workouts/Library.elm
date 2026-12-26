@@ -9,7 +9,7 @@ import NonEmpty exposing (NonEmpty)
 import Timer.Format as Format exposing (Format(..))
 import Workouts.Block exposing (Block, Company(..), Kind(..), MainKind(..))
 import Workouts.Prescription exposing (Round)
-import Workouts.Set as Set exposing (Load(..), Target(..))
+import Workouts.Set as Set exposing (Load(..), Set, Target(..))
 import Workouts.Workout exposing (Workout)
 
 
@@ -103,9 +103,9 @@ barAndRope =
     }
 
 
-everyRound : Round -> NonEmpty Round
-everyRound round =
-    ( round, [] )
+everyRound : NonEmpty Set -> NonEmpty Round
+everyRound sets =
+    ( NonEmpty.toList sets, [] )
 
 
 jacksAndSquats : Block
@@ -369,7 +369,7 @@ fran =
     , prescription =
         { format = ForTime { rounds = 3, capSeconds = 10 * 60 }
         , rounds =
-            NonEmpty.map (\reps -> ( Set.reps reps Exercises.thruster |> Set.lifting (Kilograms { men = 43, women = 30 }), [ Set.reps reps Exercises.pullUp ] )) ( 21, [ 15, 9 ] )
+            NonEmpty.map (\reps -> [ Set.reps reps Exercises.thruster |> Set.lifting (Kilograms { men = 43, women = 30 }), Set.reps reps Exercises.pullUp ]) ( 21, [ 15, 9 ] )
         }
     , pairings = [ "scap-practice" ]
     , video = Nothing
@@ -447,7 +447,7 @@ annie =
     , prescription =
         { format = ForTime { rounds = 5, capSeconds = 12 * 60 }
         , rounds =
-            NonEmpty.map (\reps -> ( Set.reps reps Exercises.doubleUnder, [ Set.reps reps Exercises.sitUp ] )) ( 50, [ 40, 30, 20, 10 ] )
+            NonEmpty.map (\reps -> [ Set.reps reps Exercises.doubleUnder, Set.reps reps Exercises.sitUp ]) ( 50, [ 40, 30, 20, 10 ] )
         }
     , pairings = [ "single-under-practice" ]
     , video = Nothing
@@ -548,7 +548,7 @@ coreForty =
     , prescription =
         { format = Intervals { rounds = 10, workSeconds = 40, restSeconds = 20 }
         , rounds =
-            ( ( Set.doing (Seconds 40) Exercises.plank, [] ), [ ( Set.doing (Seconds 40) Exercises.mountainClimber, [] ) ] )
+            ( [ Set.doing (Seconds 40) Exercises.plank ], [ [ Set.doing (Seconds 40) Exercises.mountainClimber ] ] )
         }
     , pairings = [ "heavy-deadlifts", "slow-push-ups" ]
     , video = Nothing

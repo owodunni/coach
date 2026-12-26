@@ -135,7 +135,7 @@ viewZoom links workout =
         { kind, prescription } =
             NonEmpty.last workout.blocks
 
-        ( ( firstSet, otherSets ), _ ) =
+        ( sets, _ ) =
             prescription.rounds
 
         blocks : List Block
@@ -152,7 +152,7 @@ viewZoom links workout =
 
         setCount : Int
         setCount =
-            1 + List.length otherSets
+            List.length sets
 
         shareBeforeMainBlock : Float
         shareBeforeMainBlock =
@@ -181,11 +181,11 @@ viewZoom links workout =
             |> viewBar links
         , viewBeam { from = 0, to = 100 / toFloat rounds }
         , viewLevel links "Round" "one pass through the sets, then rest"
-        , List.map (\set -> { fill = SetFill, size = 1, word = Word.definition Glossary.set, title = "Set", detail = Set.targetName set.target ++ " " ++ Set.optionsName set.options }) (firstSet :: otherSets)
+        , List.map (\set -> { fill = SetFill, size = 1, word = Word.definition Glossary.set, title = "Set", detail = Set.targetName set.target ++ " " ++ Set.optionsName set.options }) sets
             ++ [ { fill = RestFill, size = toFloat setCount, word = Word.definition Glossary.rest, title = "Rest", detail = "until " ++ Format.clockTime (blockSeconds // rounds) } ]
             |> viewBar links
         , viewBeam { from = 0, to = 50 / toFloat setCount }
-        , viewSet links firstSet
+        , List.head sets |> Maybe.map (viewSet links) |> Maybe.withDefault (Html.text "")
         ]
 
 
@@ -279,7 +279,7 @@ viewBlock links { kind, prescription } =
             ]
         , Format.fixedRoundCount prescription.format |> Maybe.map viewTicks |> Maybe.withDefault (Html.text "")
         , Html.p [ Attr.class "text-detail" ]
-            (LinkedText.view links (Prescription.roundRows 1 prescription |> List.map Prescription.describeRow |> String.join ", "))
+            (LinkedText.view links (Prescription.roundRows 1 prescription |> Prescription.describeRound))
         ]
 
 
@@ -302,14 +302,10 @@ viewRounds links prescription =
 
 viewRound : Links Route -> Bool -> Int -> Prescription -> Html msg
 viewRound links restFollows number prescription =
-    let
-        ( first, others ) =
-            NonEmpty.getCycling (number - 1) prescription.rounds
-    in
     Html.li [ Attr.class "flex items-center gap-1 text-detail" ]
         [ Html.span [ Attr.class "w-16 shrink-0" ] [ Html.text ("Round " ++ String.fromInt number) ]
         , Html.div [ Attr.class "flex min-w-0 flex-1 flex-wrap gap-0.5 text-center text-drawing" ]
-            (List.map (\{ target, options } -> viewStretch links SetFill { name = Set.optionsName options, shownAs = Set.targetName target ++ " " ++ Set.optionsName options }) (first :: others)
+            (List.map (\{ target, options } -> viewStretch links SetFill { name = Set.optionsName options, shownAs = Set.targetName target ++ " " ++ Set.optionsName options }) (NonEmpty.getCycling (number - 1) prescription.rounds)
                 ++ (if restFollows then
                         [ viewStretch links RestFill { name = (Word.definition Glossary.rest).title, shownAs = "Rest" } ]
 

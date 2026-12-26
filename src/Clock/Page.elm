@@ -355,12 +355,12 @@ countRound model =
                 ( { counted | state = Over, timeline = Timeline.finish model.elapsedMillis model.timeline }, PlayCue Finished )
 
             else
-                case formatOf model of
-                    RoundsWithRest { restSeconds } ->
-                        ( startNextRound restSeconds counted, PlayCue RestNow )
-
-                    _ ->
+                case Format.restAfter (roundsDone counted) (formatOf model) of
+                    0 ->
                         ( startNextRound 0 counted, NoEffect )
+
+                    restSeconds ->
+                        ( startNextRound restSeconds counted, PlayCue RestNow )
 
         _ ->
             ( model, NoEffect )
@@ -806,7 +806,7 @@ capText model =
         ForTime { capSeconds } ->
             [ "Cap " ++ Format.clockTime capSeconds ]
 
-        RoundsWithRest { capSeconds } ->
+        OwnPace { capSeconds } ->
             [ "Total " ++ Format.clockTime (secondsSinceStart model) ++ " · Cap " ++ Format.clockTime capSeconds ]
 
         _ ->
@@ -832,7 +832,7 @@ count segment model =
         ( ForTime _, Work ) ->
             { zero = Timeline.getReadyMillis, countsDown = False }
 
-        ( RoundsWithRest _, Work ) ->
+        ( OwnPace _, Work ) ->
             { zero = segment.startMillis, countsDown = False }
 
         _ ->

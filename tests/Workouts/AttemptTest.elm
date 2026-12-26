@@ -7,7 +7,7 @@ import Fuzz
 import Fuzzers
 import NonEmpty
 import Test exposing (Test)
-import Timer.Format exposing (Format(..))
+import Timer.Format as Format exposing (Format(..))
 import Workouts.Attempt as Attempt exposing (Attempt, Change(..), Rating(..))
 import Workouts.Block as Block exposing (Block, Kind(..), MainKind(..))
 import Workouts.Prescription as Prescription exposing (Overview(..))
@@ -36,7 +36,7 @@ suite =
         , Test.test "a substitute can take twice as much, but a time stays the same" <|
             \() ->
                 Block.unnamed (Main Metcon)
-                    { format = ForTime { rounds = 1, capSeconds = 600 }
+                    { format = ForTime { rounds = 1, rests = Format.noRest, capSeconds = 600 }
                     , rounds = ( [ Set.reps 30 Exercises.doubleUnder, Set.doing (Seconds 40) Exercises.doubleUnder ], [] )
                     }
                     |> Attempt.start Exercises.all { option = \_ -> Nothing, change = choose Exercises.doubleUnder (SubstituteWith 2 Exercises.singleUnder) }
@@ -52,7 +52,7 @@ suite =
         , Test.test "shows what a substitute is instead of, with more repetitions of a rep scheme" <|
             \() ->
                 Block.unnamed (Main Metcon)
-                    { format = ForTime { rounds = 2, capSeconds = 600 }
+                    { format = ForTime { rounds = 2, rests = Format.noRest, capSeconds = 600 }
                     , rounds = ( [ Set.reps 50 Exercises.doubleUnder, Set.reps 50 Exercises.sitUp ], [ [ Set.reps 40 Exercises.doubleUnder, Set.reps 40 Exercises.sitUp ] ] )
                     }
                     |> Attempt.start Exercises.all { option = \_ -> Nothing, change = choose Exercises.doubleUnder (SubstituteWith 2 Exercises.singleUnder) }
@@ -69,6 +69,19 @@ suite =
                     |> sets
                     |> List.map Set.name
                     |> Expect.equal [ "Clean and jerks, lighter", "Toes-to-bar" ]
+        , Test.test "a smaller target takes the place of the target, in the sets that have one" <|
+            \() ->
+                let
+                    burpees : Set
+                    burpees =
+                        Set.reps 60 Exercises.burpee
+                in
+                Block.unnamed (Main Metcon) { format = Amrap { seconds = 600 }, rounds = ( [ { burpees | smallerTarget = Just (Reps 45) }, Set.reps 10 Exercises.burpee ], [] ) }
+                    |> Attempt.start Exercises.all { option = \_ -> Nothing, change = choose Exercises.burpee (ScaleTo ( Reps 45, [] )) }
+                    |> Expect.all
+                        [ Attempt.rating >> Expect.equal Scaled
+                        , sets >> List.map .target >> Expect.equal [ Reps 45, Reps 10 ]
+                        ]
         , Test.test "offers a lighter load only where there is one in kilograms" <|
             \() ->
                 Attempt.start Exercises.all { option = \_ -> Nothing, change = \_ -> Nothing } block21
@@ -119,7 +132,7 @@ suite =
 cleanOrSnatch : Block
 cleanOrSnatch =
     Block.unnamed (Main Metcon)
-        { format = ForTime { rounds = 1, capSeconds = 600 }
+        { format = ForTime { rounds = 1, rests = Format.noRest, capSeconds = 600 }
         , rounds = ( [ Set.reps 21 Exercises.cleanAndJerk |> Set.withOption Exercises.dumbbellSnatch |> Set.lifting (Kilograms { men = 61, women = 43 }) ], [] )
         }
 
@@ -141,7 +154,7 @@ sets attempt =
 block21 : Block
 block21 =
     Block.unnamed (Main Metcon)
-        { format = ForTime { rounds = 1, capSeconds = 600 }
+        { format = ForTime { rounds = 1, rests = Format.noRest, capSeconds = 600 }
         , rounds =
             ( [ Set.reps 21 Exercises.cleanAndJerk |> Set.lifting (Kilograms { men = 61, women = 43 }), Set.reps 21 Exercises.toesToBar ]
             , []

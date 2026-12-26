@@ -1,4 +1,4 @@
-module Workouts.Prescription exposing (Overview(..), Prescription, Round, Row, allSets, amountWithLoad, describeRound, describeRow, mapSets, overview, overviewWith, roundRows, rowDetail, startsOver, withoutStrayRest)
+module Workouts.Prescription exposing (Overview(..), Prescription, Round, Row, SameRounds, allSets, amountWithLoad, describeRound, describeRow, mapSets, overview, overviewWith, roundRows, rowDetail, startsOver, withoutStrayRest)
 
 import Exercises.Exercise exposing (Exercise)
 import NonEmpty exposing (NonEmpty)
@@ -58,7 +58,13 @@ withoutStrayRest prescription =
 -}
 type Overview
     = EveryRound (List Row)
-    | RoundByRound (NonEmpty (List Row))
+    | RoundByRound (List SameRounds)
+
+
+{-| One round, or several in a row that are the same, and the rest after them when it differs between rounds.
+-}
+type alias SameRounds =
+    { first : Int, last : Int, rows : List Row, restSeconds : Int }
 
 
 overview : Prescription -> Overview
@@ -66,21 +72,60 @@ overview =
     overviewWith identity
 
 
-{-| With every set changed, but the rounds and rows still those of the prescription.
+{-| With every set changed. Whether the rounds share their rows is decided by the prescription, before the change.
 -}
 overviewWith : (Set -> Set) -> Prescription -> Overview
-overviewWith change { rounds } =
+overviewWith change ({ format } as prescription) =
     let
         ( first, others ) =
-            rounds
+            prescription.rounds
+
+        toSameRounds : Int -> Round -> SameRounds
+        toSameRounds index round =
+            { first = index + 1
+            , last = index + 1
+            , rows = List.map (\set -> row change set [ set ]) round
+            , restSeconds =
+                if Format.restsVary format then
+                    Format.restAfter (index + 1) format
+
+                else
+                    0
+            }
     in
-    if List.all (sameButForReps first) others then
+    if not (Format.restsVary format) && List.all (sameButForReps first) others then
         first
             |> List.indexedMap (\index set -> row change set (List.filterMap (List.drop index >> List.head) (first :: others)))
             |> EveryRound
 
     else
-        RoundByRound (NonEmpty.map (List.map (\set -> row change set [ set ])) rounds)
+        RoundByRound (writtenOut prescription |> List.indexedMap toSameRounds |> List.foldr joinSame [])
+
+
+{-| All the rounds, when the rests differ: they need not start over together with the rounds.
+-}
+writtenOut : Prescription -> List Round
+writtenOut { format, rounds } =
+    case ( Format.restsVary format, Format.fixedRoundCount format ) of
+        ( True, Just count ) ->
+            List.range 0 (count - 1) |> List.map (\index -> NonEmpty.getCycling index rounds)
+
+        _ ->
+            NonEmpty.toList rounds
+
+
+joinSame : SameRounds -> List SameRounds -> List SameRounds
+joinSame current after =
+    case after of
+        next :: later ->
+            if current.rows == next.rows && current.restSeconds == 0 then
+                { next | first = current.first } :: later
+
+            else
+                current :: after
+
+        [] ->
+            [ current ]
 
 
 sameButForReps : List Set -> List Set -> Bool
@@ -96,7 +141,7 @@ startsOver { format, rounds } =
             False
 
         ( _, others ) ->
-            Format.fixedRoundCount format /= Just (1 + List.length others)
+            not (Format.restsVary format) && Format.fixedRoundCount format /= Just (1 + List.length others)
 
 
 row : (Set -> Set) -> Set -> List Set -> Row

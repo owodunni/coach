@@ -15,6 +15,7 @@ type alias Introduction =
     , asPrescribed : BlockResult
     , scaled : BlockResult
     , takingTurns : Prescription
+    , restsThatDiffer : Prescription
     , oneAfterTheOther : List Prescription
     , formats : List ( Definition, Format )
     , exercise : Exercise

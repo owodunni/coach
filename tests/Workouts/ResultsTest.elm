@@ -17,7 +17,7 @@ import Workouts.Block as Block exposing (Kind(..), MainKind(..))
 import Workouts.Prescription as Prescription
 import Workouts.Results as Results exposing (DoneBlock, Results)
 import Workouts.Score exposing (Score(..))
-import Workouts.Set as Set exposing (Set)
+import Workouts.Set as Set exposing (Set, Target(..))
 
 
 suite : Test
@@ -141,7 +141,7 @@ readable =
     Fuzz.map4
         (\block change picks score -> { everything | result = { attempt = { block = block, picks = picks, changes = [ change ] }, score = score } })
         (Fuzzers.block anExercise)
-        (Fuzz.map2 Tuple.pair anExercise (Fuzz.oneOf [ Fuzz.map (SubstituteWith 0.5) anExercise, Fuzz.constant (Scale "lighter") ]))
+        (Fuzz.map2 Tuple.pair anExercise (Fuzz.oneOf [ Fuzz.map (SubstituteWith 0.5) anExercise, Fuzz.constant (Scale "lighter"), Fuzz.constant (ScaleTo ( Reps 45, [ Seconds 30 ] )) ]))
         (Fuzz.listOfLengthBetween 0 2 (Fuzz.map2 (\picked other -> ( ( other, [ picked ] ), picked )) anExercise anExercise))
         someScore
 

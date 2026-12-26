@@ -42,13 +42,16 @@ mistake that nobody can have used yet, with a key that may: `DELETE` the same ad
 
 ## Blocks and pairings
 
-- A workout is a list of block ids: at most one warm-up, first, and a main block last.
+- A workout is a list of block ids: any warm-ups first, then skill blocks and main blocks, the last of them a main
+  block, and then any cool-downs. A warm-up in parts with different formats is several warm-ups.
 - Make a block that others can use too. Give it a name that says what it is.
+- When the source gives a goal, such as 5–7 rounds, put it in `goal`. When it says how far to scale the repetitions
+  or the distance, put that in the `smallerTarget` of the set.
 - `pairings` has the ids of blocks it goes well with. One side is enough. Pair a skill
   block with the blocks that need its skill, and strength with a metcon that leaves its
   muscles alone. The app composes workouts from these.
 - A warm-up without pairings is a general one, and the app adds it to any workout. Put the pairings of a specific one
-  on the warm-up itself: if only the other blocks name it, the app takes it for a general one.
+  on the warm-up itself: if only the other blocks name it, the app takes it for a general one. The same goes for a cool-down.
 
 ## Substitutes
 
@@ -82,4 +85,4 @@ mistake that nobody can have used yet, with a key that may: `DELETE` the same ad
 - Use our own words and names. Do not copy the box's text, and do not commit it.
 - Never swap an exercise for a similar one. If the library lacks one, propose to add it,
   with its steps, scalings and substitutes.
-- Say what does not fit, such as a cool-down, instead of leaving it out silently.
+- Do not bend the workout to fit the app. When something does not fit, propose to change the app, instead of leaving it out silently.

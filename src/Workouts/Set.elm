@@ -1,4 +1,4 @@
-module Workouts.Set exposing (Amounts, Load(..), Set, Target(..), canBeDoneWith, differOnlyInReps, doing, forEveryone, hasOption, highestAmount, isWeighed, lifting, loadName, name, onlyExercise, optionsName, reps, targetName, withNote, withOption, withSubstitute)
+module Workouts.Set exposing (Amounts, Load(..), Set, Target(..), canBeDoneWith, differOnlyInReps, doing, forEveryone, hasOption, highestAmount, isSmallerThan, isWeighed, lifting, loadName, name, onlyExercise, optionsName, reps, targetInWords, targetName, withNote, withOption, withSmallerTarget, withSubstitute)
 
 import Exercises.Exercise exposing (Exercise)
 import NonEmpty exposing (NonEmpty)
@@ -6,6 +6,7 @@ import NonEmpty exposing (NonEmpty)
 
 type alias Set =
     { target : Target
+    , smallerTarget : Maybe Target
     , load : Maybe Load
     , options : NonEmpty Exercise
     , note : Maybe String
@@ -36,7 +37,7 @@ forEveryone amount =
 
 doing : Target -> Exercise -> Set
 doing target exercise =
-    { target = target, load = Nothing, options = ( exercise, [] ), note = Nothing }
+    { target = target, smallerTarget = Nothing, load = Nothing, options = ( exercise, [] ), note = Nothing }
 
 
 reps : Int -> Exercise -> Set
@@ -121,11 +122,35 @@ isReps target =
             False
 
 
+isSmallerThan : Target -> Target -> Bool
+isSmallerThan target smaller =
+    case ( target, smaller ) of
+        ( Reps most, Reps fewer ) ->
+            fewer < most
+
+        ( Seconds most, Seconds fewer ) ->
+            fewer < most
+
+        ( Meters most, Meters fewer ) ->
+            fewer.men < most.men && fewer.women < most.women
+
+        ( Calories most, Calories fewer ) ->
+            fewer.men < most.men && fewer.women < most.women
+
+        _ ->
+            False
+
+
+withSmallerTarget : Set -> Set
+withSmallerTarget set =
+    { set | target = Maybe.withDefault set.target set.smallerTarget }
+
+
 {-| A load for one exercise says nothing about another.
 -}
 withSubstitute : Float -> Exercise -> Set -> Set
 withSubstitute times exercise set =
-    { set | options = ( exercise, [] ), target = timesAsMuch times set.target, load = Nothing }
+    { set | options = ( exercise, [] ), target = timesAsMuch times set.target, smallerTarget = Maybe.map (timesAsMuch times) set.smallerTarget, load = Nothing }
 
 
 highestAmount : Int
@@ -178,6 +203,18 @@ targetName target =
 
         AsManyAsYouCan ->
             "Max"
+
+
+{-| For where no exercise follows.
+-}
+targetInWords : Target -> String
+targetInWords target =
+    case target of
+        Reps count ->
+            String.fromInt count ++ " reps"
+
+        _ ->
+            targetName target
 
 
 amountsName : Amounts -> String

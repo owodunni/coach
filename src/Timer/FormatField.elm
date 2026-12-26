@@ -5,8 +5,9 @@ module Timer.FormatField exposing (amrap, view)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
+import NonEmpty
 import Route exposing (Route)
-import Timer.Format as Format exposing (Format(..))
+import Timer.Format as Format exposing (CappedRounds, Format(..))
 import UI.Choice as Choice
 import UI.Stepper as Stepper
 import Wiki.Glossary as Glossary
@@ -27,8 +28,8 @@ view links onChange current =
         { title = LinkedText.viewTitle links (Word.definition Glossary.format) "Format"
         , options =
             [ amrap
-            , ForTime { rounds = 1, capSeconds = 15 * 60 }
-            , RoundsWithRest { rounds = 5, restSeconds = 90, capSeconds = 15 * 60 }
+            , ForTime { rounds = 1, rests = Format.noRest, capSeconds = 15 * 60 }
+            , OwnPace { rounds = 5, rests = ( 90, [] ), capSeconds = 15 * 60 }
             , Emom { rounds = 10, everySeconds = 60 }
             , Format.tabata
             ]
@@ -47,30 +48,46 @@ viewSettings links onChange format =
     let
         rounds : (Int -> msg) -> Int -> Html msg
         rounds =
-            stepper { label = "Rounds", shownLabel = LinkedText.viewTitle links (Word.definition Glossary.round) "Rounds", step = 1, highest = 99, show = String.fromInt }
+            stepper { label = "Rounds", shownLabel = LinkedText.viewTitle links (Word.definition Glossary.round) "Rounds", step = 1, lowest = 1, highest = 99, show = String.fromInt }
 
-        rest : Int -> (Int -> msg) -> Int -> Html msg
-        rest =
-            duration "Rest" (LinkedText.viewTitle links (Word.definition Glossary.rest) "Rest")
+        rest : { label : String, lowest : Int } -> Int -> (Int -> msg) -> Int -> Html msg
+        rest { label, lowest } step =
+            stepper { label = label, shownLabel = LinkedText.viewTitle links (Word.definition Glossary.rest) label, step = step, lowest = lowest, highest = 60 * 60, show = Format.clockTime }
 
-        cap : (Int -> msg) -> Int -> Html msg
-        cap =
-            duration "Time cap" (LinkedText.viewTitle links (Word.definition Glossary.cap) "Time cap") 60
+        cappedRounds : (CappedRounds -> Format) -> CappedRounds -> List (Html msg)
+        cappedRounds toFormat settings =
+            let
+                change : CappedRounds -> msg
+                change =
+                    toFormat >> onChange
+            in
+            rounds (\changed -> change { settings | rounds = changed }) settings.rounds
+                :: viewRests (\rests -> change { settings | rests = rests }) settings
+                ++ [ duration "Time cap" (LinkedText.viewTitle links (Word.definition Glossary.cap) "Time cap") 60 (\seconds -> change { settings | capSeconds = seconds }) settings.capSeconds ]
+
+        viewRests : (Format.Rests -> msg) -> CappedRounds -> List (Html msg)
+        viewRests onRests settings =
+            case ( settings.rounds, settings.rests ) of
+                ( 1, _ ) ->
+                    []
+
+                ( _, ( only, [] ) ) ->
+                    [ rest { label = "Rest", lowest = 0 } 15 (\seconds -> onRests ( seconds, [] )) only ]
+
+                ( _, several ) ->
+                    NonEmpty.toList several
+                        |> List.take (settings.rounds - 1)
+                        |> List.indexedMap (\index -> rest { label = "Rest after round " ++ String.fromInt (index + 1), lowest = 0 } 15 (\seconds -> onRests (NonEmpty.updateAt index seconds several)))
     in
     case format of
         ForTime settings ->
-            [ rounds (\changed -> onChange (ForTime { settings | rounds = changed })) settings.rounds
-            , cap (\seconds -> onChange (ForTime { settings | capSeconds = seconds })) settings.capSeconds
-            ]
+            cappedRounds ForTime settings
 
         Amrap { seconds } ->
             [ duration "Time" (Html.text "Time") 60 (\changed -> onChange (Amrap { seconds = changed })) seconds ]
 
-        RoundsWithRest settings ->
-            [ rounds (\changed -> onChange (RoundsWithRest { settings | rounds = changed })) settings.rounds
-            , rest 15 (\seconds -> onChange (RoundsWithRest { settings | restSeconds = seconds })) settings.restSeconds
-            , cap (\seconds -> onChange (RoundsWithRest { settings | capSeconds = seconds })) settings.capSeconds
-            ]
+        OwnPace settings ->
+            cappedRounds OwnPace settings
 
         Emom settings ->
             [ rounds (\changed -> onChange (Emom { settings | rounds = changed })) settings.rounds
@@ -80,21 +97,21 @@ viewSettings links onChange format =
         Intervals settings ->
             [ rounds (\changed -> onChange (Intervals { settings | rounds = changed })) settings.rounds
             , duration "Work" (Html.text "Work") 5 (\seconds -> onChange (Intervals { settings | workSeconds = seconds })) settings.workSeconds
-            , rest 5 (\seconds -> onChange (Intervals { settings | restSeconds = seconds })) settings.restSeconds
+            , rest { label = "Rest", lowest = 5 } 5 (\seconds -> onChange (Intervals { settings | restSeconds = seconds })) settings.restSeconds
             ]
 
 
 duration : String -> Html msg -> Int -> (Int -> msg) -> Int -> Html msg
 duration label shownLabel step toMsg value =
-    stepper { label = label, shownLabel = shownLabel, step = step, highest = 60 * 60, show = Format.clockTime } toMsg value
+    stepper { label = label, shownLabel = shownLabel, step = step, lowest = step, highest = 60 * 60, show = Format.clockTime } toMsg value
 
 
-stepper : { label : String, shownLabel : Html msg, step : Int, highest : Int, show : Int -> String } -> (Int -> msg) -> Int -> Html msg
-stepper { label, shownLabel, step, highest, show } toMsg value =
+stepper : { label : String, shownLabel : Html msg, step : Int, lowest : Int, highest : Int, show : Int -> String } -> (Int -> msg) -> Int -> Html msg
+stepper { label, shownLabel, step, lowest, highest, show } toMsg value =
     let
         changeTo : Int -> Maybe msg
         changeTo changed =
-            if changed >= step && changed <= highest then
+            if changed >= lowest && changed <= highest then
                 Just (toMsg changed)
 
             else

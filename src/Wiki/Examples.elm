@@ -1,7 +1,8 @@
-module Wiki.Examples exposing (amrap, asPrescribed, chipper, emom, forTime, heavySet, intervals, introduction, repScheme, roundsWithRest, scaled, scores, takingTurns, triplet)
+module Wiki.Examples exposing (amrap, asPrescribed, chipper, emom, forTime, heavySet, intervals, introduction, ownPace, repScheme, scaled, scores, takingTurns, triplet)
 
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Library as Exercises
+import NonEmpty
 import Timer.Format as Format exposing (Format(..))
 import Wiki.Glossary as Glossary
 import Wiki.Introduction exposing (Introduction)
@@ -32,10 +33,11 @@ introduction =
           , Word.definition Glossary.change
           ]
         ]
-    , withEveryKind = Workouts.Library.heavyFives
+    , withEveryKind = withGoalAndCoolDown Workouts.Library.heavyFives
     , asPrescribed = asPrescribed
     , scaled = scaled
     , takingTurns = takingTurns
+    , restsThatDiffer = restsThatDiffer
     , oneAfterTheOther =
         [ { takingTurns | rounds = ( [ heavySet ], [] ) }
         , { takingTurns | rounds = ( [ thrusters ], [] ) }
@@ -43,7 +45,7 @@ introduction =
     , formats =
         [ ( Word.definition Glossary.forTime, forTime )
         , ( Word.definition Glossary.amrap, amrap )
-        , ( Word.definition Glossary.roundsWithRest, roundsWithRest )
+        , ( Word.definition Glossary.ownPace, ownPace )
         , ( Word.definition Glossary.emom, emom )
         , ( Word.definition Glossary.intervals, intervals )
         ]
@@ -51,10 +53,37 @@ introduction =
     }
 
 
+withGoalAndCoolDown : Workout -> Workout
+withGoalAndCoolDown workout =
+    { workout
+        | blocks =
+            workout.blocks
+                |> NonEmpty.map
+                    (\block ->
+                        if block.kind == Main Metcon then
+                            { block | goal = Just "5–7 rounds" }
+
+                        else
+                            block
+                    )
+                |> NonEmpty.add coolDown
+    }
+
+
+coolDown : Block
+coolDown =
+    Block.unnamed CoolDown
+        { format = OwnPace { rounds = 1, rests = Format.noRest, capSeconds = 5 * 60 }
+        , rounds = ( [ Set.doing (Meters (Set.forEveryone 400)) Exercises.run |> Set.withNote "easy", Set.reps 10 Exercises.hipHinge |> Set.withNote "slow" ], [] )
+        }
+
+
 scores : List ( String, Block )
 scores =
     [ ( "Warm-up", Block.unnamed WarmUp chipper )
     , ( "Skill block", Block.unnamed SkillBlock chipper )
+    , ( "Cool-down", Block.unnamed CoolDown chipper )
+    , ( "Cool-down", Block.unnamed CoolDown chipper )
     , ( "Strength with a load", Block.unnamed (Main Strength) takingTurns )
     ]
         ++ List.map
@@ -92,9 +121,14 @@ thrusters =
     Set.reps 5 Exercises.thruster |> Set.lifting (Kilograms { men = 50, women = 35 })
 
 
+restsThatDiffer : Prescription
+restsThatDiffer =
+    { triplet | format = ForTime { rounds = 4, rests = ( 0, [ 120 ] ), capSeconds = 20 * 60 } }
+
+
 repScheme : Prescription
 repScheme =
-    { format = ForTime { rounds = 3, capSeconds = 12 * 60 }
+    { format = ForTime { rounds = 3, rests = Format.noRest, capSeconds = 12 * 60 }
     , rounds = ( fewerEachTime 21, [ fewerEachTime 15, fewerEachTime 9 ] )
     }
 
@@ -108,7 +142,7 @@ fewerEachTime count =
 
 chipper : Prescription
 chipper =
-    { format = ForTime { rounds = 1, capSeconds = 20 * 60 }
+    { format = ForTime { rounds = 1, rests = Format.noRest, capSeconds = 20 * 60 }
     , rounds =
         ( [ Set.reps 50 Exercises.airSquat
           , Set.reps 40 Exercises.sitUp
@@ -162,7 +196,7 @@ resultOf { time, chosen } =
 
 forTime : Format
 forTime =
-    ForTime { rounds = 3, capSeconds = 12 * 60 }
+    ForTime { rounds = 3, rests = Format.noRest, capSeconds = 12 * 60 }
 
 
 amrap : Format
@@ -170,9 +204,9 @@ amrap =
     Amrap { seconds = 12 * 60 }
 
 
-roundsWithRest : Format
-roundsWithRest =
-    RoundsWithRest { rounds = 4, restSeconds = 90, capSeconds = 15 * 60 }
+ownPace : Format
+ownPace =
+    OwnPace { rounds = 4, rests = ( 90, [] ), capSeconds = 15 * 60 }
 
 
 emom : Format

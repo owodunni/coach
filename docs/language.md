@@ -23,51 +23,53 @@ The wiki links a word wherever it is mentioned, so use each word in one meaning 
 
 ## Words to avoid
 
-| Instead of                    | Say                | Because                              |
-| ----------------------------- | ------------------ | ------------------------------------ |
-| Part, section, piece          | Block              | One word is enough                   |
-| Block, for a piece of a clock | Phase, segment     | A block belongs to a workout         |
-| Movement                      | Exercise, set      | A set is an exercise with a target   |
-| Dose                          | Target, load       | They are two things                  |
-| Scheme                        | Format             | A rep scheme is something else       |
-| Set, for all the exercises    | Round              | A set is one exercise                |
-| Circuit                       | Round              | A round is one pass through the sets |
-| Reference, credit             | Source             | One word is enough                   |
-| Modified                      | Scaled             | The change itself says why           |
-| Performance log               | Result             | Plainer                              |
-| Movement function, pattern    | Function           | An exercise has it                   |
-| Muscle group, body part       | Zone               | One word is enough                   |
-| Zone, for a heart rate        | Intensity          | A zone is a part of the body         |
-| Format, for a couplet         | Couplet, triplet   | A format is how a block is timed     |
-| Pairing, for exercises        | Couplet, zones     | A pairing is of two blocks           |
-| Time domain                   | Duration           | One word is enough                   |
-| Cardio                        | Monostructural     | It names the modality                |
-| Programme, for one workout    | Prescription       | Programming is over many days        |
-| Skill level                   | Level              | A skill is a small exercise          |
-| Scaling, for another exercise | Substitute         | A scaling is still the same exercise |
-| Alternative, for an exercise  | Option, substitute | Only an option is Rx                 |
-| Link, match, between blocks   | Pairing            | A link leads to another page         |
-| Generated, random             | Composed           | It follows the pairings              |
-| WOD                           | Workout of the day | Spell it out                         |
-| Box, for the equipment        | Plyo box           | A box is a gym                       |
-| Skill, for the whole exercise | Exercise           | A skill prepares for a bigger one    |
-| Drill, progression            | Skill, skill block | They are what you practise first     |
-| Beginner, intermediate        | Level              | You judge it yourself                |
-| Max, max effort               | As many as you can | It is a target                       |
-| Beat swing                    | Kip swing          | One name is enough                   |
+| Instead of                        | Say                | Because                              |
+| --------------------------------- | ------------------ | ------------------------------------ |
+| Part, section, piece              | Block              | One word is enough                   |
+| Block, for a piece of a clock     | Phase, segment     | A block belongs to a workout         |
+| Movement                          | Exercise, set      | A set is an exercise with a target   |
+| Dose                              | Target, load       | They are two things                  |
+| Scheme                            | Format             | A rep scheme is something else       |
+| Set, for all the exercises        | Round              | A set is one exercise                |
+| Circuit                           | Round              | A round is one pass through the sets |
+| Reference, credit                 | Source             | One word is enough                   |
+| Modified                          | Scaled             | The change itself says why           |
+| Performance log                   | Result             | Plainer                              |
+| Movement function, pattern        | Function           | An exercise has it                   |
+| Muscle group, body part           | Zone               | One word is enough                   |
+| Zone, for a heart rate            | Intensity          | A zone is a part of the body         |
+| Format, for a couplet             | Couplet, triplet   | A format is how a block is timed     |
+| Pairing, for exercises            | Couplet, zones     | A pairing is of two blocks           |
+| Time domain                       | Duration           | One word is enough                   |
+| Cardio                            | Monostructural     | It names the modality                |
+| Programme, for one workout        | Prescription       | Programming is over many days        |
+| Skill level                       | Level              | A skill is a small exercise          |
+| Scaling, for another exercise     | Substitute         | A scaling is still the same exercise |
+| Alternative, for an exercise      | Option, substitute | Only an option is Rx                 |
+| Link, match, between blocks       | Pairing            | A link leads to another page         |
+| Generated, random                 | Composed           | It follows the pairings              |
+| WOD                               | Workout of the day | Spell it out                         |
+| Box, for the equipment            | Plyo box           | A box is a gym                       |
+| Skill, for the whole exercise     | Exercise           | A skill prepares for a bigger one    |
+| Drill, progression                | Skill, skill block | They are what you practise first     |
+| Beginner, intermediate            | Level              | You judge it yourself                |
+| For quality, not for time         | At your own pace   | It says what you do                  |
+| Rounds with rest                  | At your own pace   | It can be without rest               |
+| Stretching, mobility, for a block | Cool-down          | A stretch is an exercise             |
+| Aim, target, for a block          | Goal               | A set has a target                   |
+| Max, max effort                   | As many as you can | It is a target                       |
+| Beat swing                        | Kip swing          | One name is enough                   |
 
 ## Left out
 
 - **General** and **specific** warm-ups are not kinds of their own. The pairings of a warm-up say what it
   prepares for, and one without pairings fits any workout.
-- **Cool-down** and **accessory** work are not kinds of blocks. Real boards have
-  them, so importing may bring them back.
+- **Accessory** work is not a kind of block. Real boards have it, so importing may bring it back.
 - **Session** and **track**, for a gym with several classes or versions of a day.
 - **Tie-break**, for competitions.
 - **Practice plan**, such as three days a week for three weeks. Its days are skill blocks,
   but a workout cannot be practice alone: it ends with a main block.
-- **Accumulate**, for a time filled in as many goes as you need. Intervals that add up to it
-  come close.
+- **Accumulate**, for a time filled in as many goes as you need. Say it in a note on the set.
 - **Periodisation** and **deload weeks**, for programmes of many weeks. We go for
   variance instead.
 

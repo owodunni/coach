@@ -27,50 +27,63 @@ type alias Workout =
 -}
 arrange : List Block -> Result String (NonEmpty Block)
 arrange blocks =
-    case NonEmpty.fromList blocks of
-        Just (( _, others ) as arranged) ->
-            if List.any (.kind >> (==) WarmUp) others then
-                Err "A workout has only one warm-up, and it comes first."
+    let
+        places : List Int
+        places =
+            List.map place blocks
+    in
+    if places /= List.sort places then
+        Err "In a workout, warm-ups come first and cool-downs come last."
 
-            else if Block.isMain (NonEmpty.last arranged) then
+    else
+        case ( NonEmpty.fromList blocks, blocks |> List.filter (.kind >> (/=) CoolDown) |> List.reverse |> List.head |> Maybe.map Block.isMain ) of
+            ( Just arranged, Just True ) ->
                 Ok arranged
 
-            else
-                Err "A workout ends with a main block: strength or a metcon."
-
-        Nothing ->
-            Err "A workout needs a main block: strength or a metcon."
+            _ ->
+                Err "A workout ends with a main block, strength or a metcon. Only cool-downs can come after it."
 
 
-{-| Puts a block where it belongs: a warm-up first, and a skill block before what it goes well with.
+place : Block -> Int
+place { kind } =
+    case kind of
+        WarmUp ->
+            1
+
+        SkillBlock ->
+            2
+
+        Main _ ->
+            2
+
+        CoolDown ->
+            3
+
+
+{-| Puts a block where it belongs, and a skill block before what it goes well with.
 -}
 insert : Block -> List Block -> List Block
 insert block blocks =
-    case block.kind of
-        WarmUp ->
-            block :: List.filter (.kind >> (/=) WarmUp) blocks
+    let
+        isPaired : Block -> Bool
+        isPaired other =
+            Block.isMain other && Block.arePaired block other
+    in
+    if block.kind /= SkillBlock then
+        insertBefore (\other -> place other > place block) block blocks
 
-        SkillBlock ->
-            let
-                isPaired : Block -> Bool
-                isPaired other =
-                    Block.isMain other && Block.arePaired block other
-            in
-            if List.any isPaired blocks then
-                insertBefore isPaired block blocks
+    else if List.any isPaired blocks then
+        insertBefore isPaired block blocks
 
-            else
-                insertBefore Block.isMain block blocks
-
-        Main _ ->
-            blocks ++ [ block ]
+    else
+        insertBefore (\other -> Block.isMain other || other.kind == CoolDown) block blocks
 
 
 insertBefore : (Block -> Bool) -> Block -> List Block -> List Block
 insertBefore isPlace block blocks =
     let
-        place : Int
-        place =
+        index : Int
+        index =
             blocks
                 |> List.indexedMap Tuple.pair
                 |> List.filter (Tuple.second >> isPlace)
@@ -78,7 +91,7 @@ insertBefore isPlace block blocks =
                 |> Maybe.map Tuple.first
                 |> Maybe.withDefault (List.length blocks)
     in
-    List.take place blocks ++ block :: List.drop place blocks
+    List.take index blocks ++ block :: List.drop index blocks
 
 
 totalSeconds : Workout -> Int

@@ -1,15 +1,68 @@
-module Timer.Format exposing (Format(..), athleteEndsRounds, clockTime, describe, describeRounds, explain, fixedRoundCount, highestRoundCount, name, tabata, timeNeeded, totalSeconds, withAtLeast)
+module Timer.Format exposing (CappedRounds, Format(..), Rests, athleteEndsRounds, clockTime, describe, describeRounds, explain, fixedRoundCount, highestRoundCount, name, noRest, restAfter, restsVary, tabata, timeNeeded, totalSeconds, withAtLeast)
 
-{-| Every number is at least 1.
+import Distinct
+import NonEmpty exposing (NonEmpty)
+
+
+{-| Every number is at least 1, but for a rest, which can be 0.
 -}
-
-
 type Format
-    = ForTime { rounds : Int, capSeconds : Int }
+    = ForTime CappedRounds
     | Amrap { seconds : Int }
-    | RoundsWithRest { rounds : Int, restSeconds : Int, capSeconds : Int }
+    | OwnPace CappedRounds
     | Emom { rounds : Int, everySeconds : Int }
     | Intervals { rounds : Int, workSeconds : Int, restSeconds : Int }
+
+
+type alias CappedRounds =
+    { rounds : Int, rests : Rests, capSeconds : Int }
+
+
+{-| The seconds of rest after each round, starting over when there are more rounds. There is none after the last round.
+-}
+type alias Rests =
+    NonEmpty Int
+
+
+noRest : Rests
+noRest =
+    ( 0, [] )
+
+
+{-| After every round but the last. Nothing in an EMOM, where it depends on the athlete.
+-}
+restsBetweenRounds : Format -> List Int
+restsBetweenRounds format =
+    let
+        between : CappedRounds -> List Int
+        between { rounds, rests } =
+            List.range 0 (rounds - 2) |> List.map (\index -> NonEmpty.getCycling index rests)
+    in
+    case format of
+        ForTime settings ->
+            between settings
+
+        Amrap _ ->
+            []
+
+        OwnPace settings ->
+            between settings
+
+        Emom _ ->
+            []
+
+        Intervals { rounds, restSeconds } ->
+            List.repeat (rounds - 1) restSeconds
+
+
+restAfter : Int -> Format -> Int
+restAfter round =
+    restsBetweenRounds >> List.drop (round - 1) >> List.head >> Maybe.withDefault 0
+
+
+restsVary : Format -> Bool
+restsVary format =
+    List.length (Distinct.by identity (restsBetweenRounds format)) > 1
 
 
 tabata : Format
@@ -26,7 +79,7 @@ athleteEndsRounds format =
         Amrap _ ->
             True
 
-        RoundsWithRest _ ->
+        OwnPace _ ->
             True
 
         Emom _ ->
@@ -52,7 +105,7 @@ fixedRoundCount format =
         Amrap _ ->
             Nothing
 
-        RoundsWithRest { rounds } ->
+        OwnPace { rounds } ->
             Just rounds
 
         Emom { rounds } ->
@@ -73,8 +126,8 @@ withAtLeast count format =
         Amrap _ ->
             format
 
-        RoundsWithRest settings ->
-            RoundsWithRest { settings | rounds = max count settings.rounds }
+        OwnPace settings ->
+            OwnPace { settings | rounds = max count settings.rounds }
 
         Emom settings ->
             Emom { settings | rounds = max count settings.rounds }
@@ -92,7 +145,7 @@ totalSeconds format =
         Amrap { seconds } ->
             seconds
 
-        RoundsWithRest { capSeconds } ->
+        OwnPace { capSeconds } ->
             capSeconds
 
         Emom { rounds, everySeconds } ->
@@ -118,7 +171,7 @@ describe format =
         Amrap { seconds } ->
             describeRounds format ++ " " ++ clockTime seconds
 
-        RoundsWithRest { capSeconds } ->
+        OwnPace { capSeconds } ->
             describeRounds format ++ ", " ++ clockTime capSeconds ++ " cap"
 
         Emom { rounds, everySeconds } ->
@@ -142,13 +195,13 @@ describeRounds format =
                 "For time"
 
             else
-                String.fromInt rounds ++ " rounds for time"
+                countRounds rounds ++ " for time" ++ describeRests format
 
         Amrap _ ->
             "AMRAP"
 
-        RoundsWithRest { rounds, restSeconds } ->
-            String.fromInt rounds ++ " rounds, " ++ clockTime restSeconds ++ " rest"
+        OwnPace { rounds } ->
+            countRounds rounds ++ describeRests format
 
         Emom { rounds, everySeconds } ->
             if everySeconds == 60 then
@@ -161,17 +214,65 @@ describeRounds format =
             String.fromInt rounds ++ " × " ++ clockTime workSeconds ++ " work, " ++ clockTime restSeconds ++ " rest"
 
 
+countRounds : Int -> String
+countRounds rounds =
+    if rounds == 1 then
+        "1 round"
+
+    else
+        String.fromInt rounds ++ " rounds"
+
+
+describeRests : Format -> String
+describeRests format =
+    case Distinct.by identity (restsBetweenRounds format) of
+        [] ->
+            ""
+
+        [ 0 ] ->
+            ""
+
+        [ same ] ->
+            ", " ++ clockTime same ++ " rest"
+
+        _ ->
+            ", with rest"
+
+
+hasRest : Format -> Bool
+hasRest =
+    restsBetweenRounds >> List.any ((/=) 0)
+
+
 explain : Format -> String
 explain format =
     case format of
         ForTime { capSeconds } ->
-            "Finish all the work as fast as you can. The clock stops at the cap of " ++ clockTime capSeconds ++ "."
+            "Finish all the work as fast as you can. "
+                ++ (if hasRest format then
+                        "Say when a round is done. The clock counts your rest, and it is part of your time. "
+
+                    else
+                        ""
+                   )
+                ++ "The clock stops at the cap of "
+                ++ clockTime capSeconds
+                ++ "."
 
         Amrap _ ->
             "Do as many rounds as you can before the time is up."
 
-        RoundsWithRest { capSeconds } ->
-            "Do each round at your own pace. Say when it is done, and the clock counts your rest. It stops at the cap of " ++ clockTime capSeconds ++ "."
+        OwnPace { capSeconds } ->
+            "Do each round at your own pace. "
+                ++ (if hasRest format then
+                        "Say when it is done, and the clock counts your rest. It"
+
+                    else
+                        "The clock"
+                   )
+                ++ " stops at the cap of "
+                ++ clockTime capSeconds
+                ++ "."
 
         Emom { everySeconds } ->
             if everySeconds == 60 then
@@ -193,8 +294,8 @@ name format =
         Amrap _ ->
             "AMRAP"
 
-        RoundsWithRest _ ->
-            "Rounds with rest"
+        OwnPace _ ->
+            "At your own pace"
 
         Emom _ ->
             "EMOM"

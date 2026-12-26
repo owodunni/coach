@@ -109,6 +109,11 @@ suite =
                 [ "\"single-under\":1.25", "\"single-under\":0", "\"single-under\":\"2\"", "\"plank\":2" ]
                     |> List.map (\timesAsMuch -> canReadAfter "\"single-under\":2" timesAsMuch "double-under")
                     |> Expect.equal [ True, False, False, False ]
+        , Test.test "reads the one rest of a format from before it could have several" <|
+            \() ->
+                readAfter "\"rests\":[90]," ""
+                    |> Result.map .collection
+                    |> Expect.equal (Ok everything)
         , Test.test "reads an option once, however often it is there" <|
             \() ->
                 readAfter "\"exercise\":\"run\"" "\"exercise\":\"run\",\"otherOptions\":[\"burpee\",\"run\",\"burpee\"]"

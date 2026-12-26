@@ -50,6 +50,8 @@ the app's wiki explains the words used here. Remove a task when it is done.
   rings, wall ball, sandbag, sled and more. Only six pieces of equipment are used now. Running
   should perhaps need "Space to run", but then it is gone until you say that you have it.
 - **A video for the exercises that have none.**
+- **Fields for a smaller target, and for a rest that differs between rounds**, in the editor of a block. It
+  can change the rests of a block that has several, but not start with them.
 - **Fields for a video and for sources** in the editors of your own: for exercises, blocks
   and workouts. A copy from the library keeps those it had.
 - **Keep a video playing when you turn a small tablet** while it fills the screen. The page moves to the
@@ -64,10 +66,9 @@ There is no screen for it yet.
 - **Let a workout hold what real boards say.** Boards from a Swedish box
   showed what is missing. The model import needs this first:
 
-  - accessory work and a cool-down, which are not kinds of blocks yet
+  - accessory work, which is not a kind of block yet
   - numbered lines that cover some of the rounds (rounds 1-3, 4-6, 7-9). Lines that
     take turns (1:, 2:, 3: in an EMOM 15) already fit, as rounds that start over
-  - rest between rounds for time ("3 set på tid, 2 min vila"), scored by time
   - an exercise the library does not know, under the name on the board
   - notes, equipment and Rx variants, kept beside the work and not read as more
     work

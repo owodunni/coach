@@ -72,7 +72,7 @@ named name blocks =
 
 metcon : String -> Prescription -> Block
 metcon name prescription =
-    { id = name, name = name, kind = Main Metcon, company = Solo, prescription = prescription, pairings = [], video = Nothing, sources = [] }
+    { id = name, name = name, kind = Main Metcon, company = Solo, prescription = prescription, goal = Nothing, pairings = [], video = Nothing, sources = [] }
 
 
 airSquats : Block

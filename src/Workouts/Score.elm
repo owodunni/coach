@@ -45,6 +45,9 @@ measure { kind, prescription } =
         Main Metcon ->
             measureFormat prescription.format
 
+        CoolDown ->
+            ByCompletion
+
 
 measureFormat : Format -> Measure
 measureFormat format =
@@ -55,7 +58,7 @@ measureFormat format =
         Amrap _ ->
             ByRounds
 
-        RoundsWithRest _ ->
+        OwnPace _ ->
             ByFinishing
 
         Emom _ ->

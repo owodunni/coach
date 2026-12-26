@@ -39,7 +39,7 @@ view links inWorkout { exercises, workouts } exercise =
             choices
                 |> Maybe.map .offered
                 |> Maybe.withDefault (List.map Scale exercise.scalings ++ List.map (\( timesAsMuch, substitute ) -> SubstituteWith timesAsMuch substitute) (Exercise.substitutes exercises exercise))
-                |> List.partition (substituteIn >> (==) Nothing)
+                |> List.partition (Attempt.substituteIn >> (==) Nothing)
 
         viewChanges : List Change -> Html msg
         viewChanges =
@@ -118,7 +118,7 @@ viewInWorkout : Exercise -> InWorkout msg -> Html msg
 viewInWorkout exercise { place, choices, toRoute } =
     Html.div [ Attr.class "-mt-3 flex flex-col gap-3" ]
         [ Html.p [ Attr.class "text-center text-detail text-ink-soft" ] [ Html.text ("In " ++ place) ]
-        , case List.concatMap (\found -> found.offered |> List.filter (substituteIn >> (==) (Just exercise)) |> List.map (viewInsteadOf toRoute found)) choices of
+        , case List.concatMap (\found -> found.offered |> List.filter (Attempt.substituteIn >> (==) (Just exercise)) |> List.map (viewInsteadOf toRoute found)) choices of
             [] ->
                 Html.text ""
 
@@ -139,24 +139,14 @@ viewLinks =
         >> RowList.links
 
 
-substituteIn : Change -> Maybe Exercise
-substituteIn change =
-    case change of
-        Scale _ ->
-            Nothing
-
-        SubstituteWith _ exercise ->
-            Just exercise
-
-
 viewChange : (Exercise -> Route) -> Change -> Html msg
 viewChange toRoute change =
-    case change of
-        Scale _ ->
-            Html.p [ Attr.class "px-4 py-3" ] [ Html.text (Attempt.changeName change) ]
-
-        SubstituteWith _ exercise ->
+    case Attempt.substituteIn change of
+        Just exercise ->
             RowList.link { title = Attempt.changeName change, detail = exercise.summary, href = Route.toHref (toRoute exercise) }
+
+        Nothing ->
+            Html.p [ Attr.class "px-4 py-3" ] [ Html.text (Attempt.changeName change) ]
 
 
 withChoice : Maybe (Choices msg) -> Change -> Html msg -> Html msg

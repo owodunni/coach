@@ -1,4 +1,4 @@
-module Workouts.Attempt exposing (Attempt, Change(..), Choices, Rating(..), changeName, changeableExercises, chosenFor, overview, pickableOptions, prescriptionToDo, rating, ratingName, start)
+module Workouts.Attempt exposing (Attempt, Change(..), Choices, Rating(..), changeName, changeableExercises, chosenFor, overview, pickableOptions, prescriptionToDo, rating, ratingName, start, substituteIn)
 
 import Distinct
 import Exercises.Exercise as Exercise exposing (Exercise)
@@ -6,7 +6,7 @@ import NonEmpty exposing (NonEmpty)
 import Sentence
 import Workouts.Block exposing (Block)
 import Workouts.Prescription as Prescription exposing (Overview, Prescription)
-import Workouts.Set as Set exposing (Set)
+import Workouts.Set as Set exposing (Set, Target)
 
 
 type alias Attempt =
@@ -16,8 +16,11 @@ type alias Attempt =
     }
 
 
+{-| The smaller targets are those of the sets with the exercise.
+-}
 type Change
     = Scale String
+    | ScaleTo (NonEmpty Target)
     | SubstituteWith Float Exercise
 
 
@@ -109,6 +112,9 @@ apply change set =
         Scale how ->
             { set | note = [ set.note, Just how ] |> List.filterMap identity |> String.join ", " |> Just }
 
+        ScaleTo _ ->
+            Set.withSmallerTarget set
+
         SubstituteWith timesAsMuch exercise ->
             Set.withSubstitute timesAsMuch exercise set
 
@@ -150,6 +156,7 @@ changesFor exercises exercise sets block =
 
           else
             []
+        , itsSets |> List.filterMap .smallerTarget |> Distinct.by identity |> NonEmpty.fromList |> Maybe.map (ScaleTo >> List.singleton) |> Maybe.withDefault []
         , List.map Scale exercise.scalings
         , Exercise.substitutes exercises exercise |> List.filter (Tuple.second >> isOptionBeside exercise block >> not) |> List.map toChange
         ]
@@ -162,11 +169,27 @@ isOptionBeside exercise { prescription } { id } =
         |> List.all (Set.hasOption id)
 
 
+substituteIn : Change -> Maybe Exercise
+substituteIn change =
+    case change of
+        Scale _ ->
+            Nothing
+
+        ScaleTo _ ->
+            Nothing
+
+        SubstituteWith _ exercise ->
+            Just exercise
+
+
 changeName : Change -> String
 changeName change =
     case change of
         Scale how ->
             Sentence.capitalized how
+
+        ScaleTo targets ->
+            NonEmpty.toList targets |> List.map Set.targetInWords |> String.join ", "
 
         SubstituteWith timesAsMuch exercise ->
             Exercise.substituteName ( timesAsMuch, exercise )

@@ -3,10 +3,10 @@ module Workouts.Rounds exposing (toRows, view)
 import Exercises.Exercise exposing (Exercise)
 import Html exposing (Html)
 import Html.Attributes as Attr
-import NonEmpty
 import Route exposing (Route)
+import Timer.Format as Format
 import UI.RowList as RowList exposing (AmountLink)
-import Workouts.Prescription as Prescription exposing (Overview(..), Row)
+import Workouts.Prescription as Prescription exposing (Overview(..), Row, SameRounds)
 
 
 view : (Row -> List (AmountLink msg)) -> Overview -> Html msg
@@ -25,14 +25,27 @@ view rowLinks overview =
             viewRows rows
 
         RoundByRound rounds ->
-            Html.div [ Attr.class "flex flex-col gap-3" ] (NonEmpty.toList rounds |> List.indexedMap (\index rows -> viewNumberedRound index (viewRows rows)))
+            Html.div [ Attr.class "flex flex-col gap-3" ] (List.map (\same -> viewSameRounds same (viewRows same.rows)) rounds)
 
 
-viewNumberedRound : Int -> Html msg -> Html msg
-viewNumberedRound index rows =
+viewSameRounds : SameRounds -> Html msg -> Html msg
+viewSameRounds { first, last, restSeconds } rows =
     Html.div [ Attr.class "flex flex-col gap-1" ]
-        [ Html.h3 [ Attr.class "font-label" ] [ Html.text ("Round " ++ String.fromInt (index + 1)) ]
+        [ Html.h3 [ Attr.class "font-label" ]
+            [ Html.text
+                (if first == last then
+                    "Round " ++ String.fromInt first
+
+                 else
+                    "Rounds " ++ String.fromInt first ++ "–" ++ String.fromInt last
+                )
+            ]
         , rows
+        , if restSeconds == 0 then
+            Html.text ""
+
+          else
+            Html.p [ Attr.class "text-ink-soft" ] [ Html.text ("Then rest " ++ Format.clockTime restSeconds) ]
         ]
 
 

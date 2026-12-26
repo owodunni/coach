@@ -248,7 +248,7 @@ suite =
                     [ \() -> at 30 |> shows [ "Work", "0:40", "Round 1 of 6", "Air squats", "Next: Max Push-ups" ]
                     , \() -> at 80 |> shows [ "Work", "0:50", "Round 2 of 6", "Push-ups", "Next: rest" ]
                     , \() -> at 140 |> shows [ "Rest", "0:50", "Round 4 of 6 is next", "Air squats" ]
-                    , \() -> at 320 |> Page.view (Links.fromNames []) |> Query.fromHtml |> Query.hasNot [ Selector.containing [ Selector.text "ext" ] ]
+                    , \() -> at 320 |> Page.view (Links.fromNames []) |> Query.fromHtml |> Query.hasNot [ Selector.text "ext" ]
                     ]
                     ()
         , Test.test "the phone keeps what it shows until the first tick" <|

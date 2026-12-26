@@ -1,4 +1,4 @@
-module Workouts.Prescription exposing (Overview(..), Prescription, Round, Row, allSets, amountWithLoad, describeRow, mapSets, overview, overviewWith, roundRows, rowDetail, startsOver, withoutStrayRest)
+module Workouts.Prescription exposing (Overview(..), Prescription, Round, Row, allSets, amountWithLoad, describeRound, describeRow, mapSets, overview, overviewWith, roundRows, rowDetail, startsOver, withoutStrayRest)
 
 import Exercises.Exercise exposing (Exercise)
 import NonEmpty exposing (NonEmpty)
@@ -80,7 +80,7 @@ overviewWith change { rounds } =
             |> EveryRound
 
     else
-        RoundByRound (NonEmpty.map (List.map (\set -> row change set [ set ])) ( first, others ))
+        RoundByRound (NonEmpty.map (List.map (\set -> row change set [ set ])) rounds)
 
 
 sameButForReps : List Set -> List Set -> Bool
@@ -148,6 +148,15 @@ amountWithLoad { amount, load } =
 rowDetail : Row -> String
 rowDetail { load, note, insteadOf } =
     List.filterMap identity [ Maybe.map Set.loadName load, note, Maybe.map (\{ name } -> "instead of " ++ name) insteadOf ] |> String.join ", "
+
+
+describeRound : List Row -> String
+describeRound rows =
+    if List.isEmpty rows then
+        "rest"
+
+    else
+        List.map describeRow rows |> String.join ", "
 
 
 describeRow : Row -> String

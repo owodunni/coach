@@ -119,16 +119,13 @@ attempt =
 
 prescription : Fuzzer Exercise -> Fuzzer Prescription
 prescription someExercise =
-    Fuzz.map3 (\someFormat ( first, others ) rests -> Prescription someFormat ( first, others ++ rests ))
-        format
-        (nonEmpty (round someExercise))
-        (Fuzz.oneOfValues [ [], [ [] ] ])
+    Fuzz.map2 Prescription format (nonEmpty (round someExercise))
         |> Fuzz.filterMap Prescription.withoutStrayRest
 
 
 round : Fuzzer Exercise -> Fuzzer Round
 round someExercise =
-    Fuzz.listOfLengthBetween 1 3 (set someExercise)
+    Fuzz.listOfLengthBetween 0 3 (set someExercise)
 
 
 set : Fuzzer Exercise -> Fuzzer Set

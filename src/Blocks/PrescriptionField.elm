@@ -25,7 +25,7 @@ view links exercises onChange prescription =
         change changed =
             Prescription.withoutStrayRest changed
                 |> Maybe.withDefault prescription
-                |> (\{ format, rounds } -> onChange { format = Format.withAtLeast (NonEmpty.length rounds) format, rounds = rounds })
+                |> (\valid -> onChange { valid | format = Format.withAtLeast (NonEmpty.length valid.rounds) valid.format })
 
         changeFormat : Format -> msg
         changeFormat format =

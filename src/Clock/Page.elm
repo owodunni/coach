@@ -456,16 +456,16 @@ reading moment segment model =
 -}
 setsText : Segment -> Model -> List String
 setsText segment model =
-    case currentOrNextRound model |> List.map Prescription.describeRow of
+    case currentOrNextRound model of
         [] ->
             []
 
-        sets ->
+        rows ->
             [ if segment.phase == Rest then
-                "Next: " ++ String.join ", " sets
+                "Next: " ++ Prescription.describeRound rows
 
               else
-                String.join ", " sets
+                Prescription.describeRound rows
             ]
 
 
@@ -570,52 +570,30 @@ viewCurrentOrNextRound segment model =
                          else
                             Attr.class "text-clock-many-sets"
                         )
-                , if segment.phase == Rest then
-                    Html.text ""
+                , case ( segment.phase == Rest, rows, List.filter ((/=) rows) (twoRoundsToDo model) ) of
+                    ( False, [ _ ], [ different ] ) ->
+                        Html.p [ Attr.class "text-lead" ] [ Html.text ("Next: " ++ Prescription.describeRound different) ]
 
-                  else
-                    viewDifferentNextRound rows (rowsOfRound (roundsDone model + 2) model)
+                    _ ->
+                        Html.text ""
                 ]
 
 
-viewDifferentNextRound : List Prescription.Row -> Maybe (List Prescription.Row) -> Html msg
-viewDifferentNextRound current next =
-    if List.length current == 1 && next /= Nothing && next /= Just current then
-        Html.p [ Attr.class "text-lead" ]
-            [ Html.text
-                ("Next: "
-                    ++ (case Maybe.withDefault [] next of
-                            [] ->
-                                "rest"
-
-                            rows ->
-                                List.map Prescription.describeRow rows |> String.join ", "
-                       )
-                )
-            ]
-
-    else
-        Html.text ""
-
-
 currentOrNextRound : Model -> List Prescription.Row
-currentOrNextRound model =
-    rowsOfRound (roundsDone model + 1) model |> Maybe.withDefault []
+currentOrNextRound =
+    twoRoundsToDo >> List.head >> Maybe.withDefault []
 
 
-rowsOfRound : Int -> Model -> Maybe (List Prescription.Row)
-rowsOfRound number model =
-    case ( model.subject, isBeyondLastRound number model ) of
-        ( Blocks { current }, False ) ->
-            Just (Prescription.roundRows number (Attempt.prescriptionToDo current))
+twoRoundsToDo : Model -> List (List Prescription.Row)
+twoRoundsToDo model =
+    case model.subject of
+        SetByHand _ ->
+            []
 
-        _ ->
-            Nothing
-
-
-isBeyondLastRound : Int -> Model -> Bool
-isBeyondLastRound number model =
-    Format.fixedRoundCount (formatOf model) |> Maybe.map (\rounds -> number > rounds) |> Maybe.withDefault False
+        Blocks { current } ->
+            List.range (roundsDone model + 1) (Format.fixedRoundCount (formatOf model) |> Maybe.withDefault (roundsDone model + 2))
+                |> List.take 2
+                |> List.map (\number -> Prescription.roundRows number (Attempt.prescriptionToDo current))
 
 
 viewOver : Links Route -> Model -> Html Msg
@@ -809,7 +787,7 @@ roundText segment model =
             []
 
         ( Just rounds, Rest ) ->
-            if isBeyondLastRound (roundsDone model + 1) model then
+            if roundsDone model == rounds then
                 []
 
             else

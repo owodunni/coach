@@ -135,9 +135,8 @@ viewZoom links workout =
         { kind, prescription } =
             NonEmpty.last workout.blocks
 
-        sets : List Set
-        sets =
-            Tuple.first prescription.rounds
+        ( sets, _ ) =
+            prescription.rounds
 
         blocks : List Block
         blocks =
@@ -280,7 +279,7 @@ viewBlock links { kind, prescription } =
             ]
         , Format.fixedRoundCount prescription.format |> Maybe.map viewTicks |> Maybe.withDefault (Html.text "")
         , Html.p [ Attr.class "text-detail" ]
-            (LinkedText.view links (Prescription.roundRows 1 prescription |> List.map Prescription.describeRow |> String.join ", "))
+            (LinkedText.view links (Prescription.roundRows 1 prescription |> Prescription.describeRound))
         ]
 
 

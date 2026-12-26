@@ -3,9 +3,9 @@ module Today.Page exposing (Model, Msg, init, recommended, update, view)
 import Date exposing (Date)
 import Html exposing (Html)
 import Html.Attributes as Attr
-import NonEmpty
 import Route exposing (Route)
 import Today.History as History exposing (Day, Entry, History)
+import Today.Steering as Steering exposing (Trained)
 import Today.WorkoutOfTheDay as WorkoutOfTheDay
 import UI.Button as Button
 import UI.Icon as Icon
@@ -42,18 +42,16 @@ update msg model =
             { model | skipped = model.skipped + 1 }
 
 
-recommended : Date -> { sheet | filter : Maybe Filter, favourites : Favourites } -> List Workout -> Model -> Maybe Workout
-recommended date sheet workouts { skipped } =
-    fitting sheet workouts |> NonEmpty.fromList |> Maybe.map (WorkoutOfTheDay.choose date { skipped = skipped })
+recommended : Date -> Maybe Trained -> { sheet | filter : Maybe Filter, favourites : Favourites } -> List Workout -> Model -> Maybe Workout
+recommended date trained { filter, favourites } workouts { skipped } =
+    WorkoutOfTheDay.fitting filter workouts
+        |> Steering.betterHalf trained
+        |> Tuple.mapBoth (Favourites.moreOften favourites) (Favourites.moreOften favourites)
+        |> WorkoutOfTheDay.choose date { skipped = skipped }
 
 
-fitting : { sheet | filter : Maybe Filter, favourites : Favourites } -> List Workout -> List Workout
-fitting { filter, favourites } =
-    WorkoutOfTheDay.fitting filter >> Favourites.moreOften favourites
-
-
-view : Links Route -> Date -> { sheet | filter : Maybe Filter, favourites : Favourites } -> { workouts : List Workout, history : History, findWorkout : String -> Maybe Workout, viewBriefing : Workout -> List (Html msg), viewStart : Workout -> Html msg, toMsg : Msg -> msg } -> Model -> Html msg
-view links date sheet { workouts, history, findWorkout, viewBriefing, viewStart, toMsg } model =
+view : Links Route -> Date -> { sheet | filter : Maybe Filter, favourites : Favourites } -> { workouts : List Workout, trained : Maybe Trained, history : History, findWorkout : String -> Maybe Workout, viewBriefing : Workout -> List (Html msg), viewStart : Workout -> Html msg, toMsg : Msg -> msg } -> Model -> Html msg
+view links date sheet { workouts, trained, history, findWorkout, viewBriefing, viewStart, toMsg } model =
     let
         title : Html msg
         title =
@@ -63,14 +61,14 @@ view links date sheet { workouts, history, findWorkout, viewBriefing, viewStart,
         daysBefore =
             History.before date history |> List.map (viewDay date findWorkout)
     in
-    case recommended date sheet workouts model of
+    case recommended date trained sheet workouts model of
         Nothing ->
             Screen.view title (Screen.message (LinkedText.view links Filter.nothingFits) :: daysBefore)
 
         Just workout ->
             Screen.viewWithActions [ viewStart workout ]
                 title
-                (viewWorkout links { hasOthers = List.length (fitting sheet workouts) > 1, isDone = isDoneOn date history workout, onAnother = toMsg AnotherPressed } workout (viewBriefing workout)
+                (viewWorkout links { hasOthers = List.length (WorkoutOfTheDay.fitting sheet.filter workouts) > 1, isDone = isDoneOn date history workout, onAnother = toMsg AnotherPressed } workout (viewBriefing workout)
                     :: daysBefore
                 )
 

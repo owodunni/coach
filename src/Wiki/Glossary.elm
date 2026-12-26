@@ -779,7 +779,7 @@ workoutOfTheDay =
     Word.define
         { title = "Workout of the day"
         , summary = "The one workout the app picks for today."
-        , details = [ "It comes from the library, is an own workout or is a composed workout, and it fits your filter. The same filter and favourites give the same workout all day. Ask for another, and you get the next that fits. The history has those of the days before." ]
+        , details = [ "It comes from the library, is an own workout or is a composed workout, and it fits your filter. It goes for other zones than you trained in the three days before, and for another duration. The same filter and favourites give the same workout all day. Ask for another, and you get the next that fits. The history has those of the days before." ]
         }
 
 

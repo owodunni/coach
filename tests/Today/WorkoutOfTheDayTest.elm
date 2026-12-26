@@ -16,15 +16,15 @@ suite =
             \filter workouts ->
                 WorkoutOfTheDay.fitting filter workouts
                     |> Expect.equal (List.filter (Filter.matches (Maybe.withDefault Filter.init filter)) workouts)
-        , Test.fuzz3 Fuzzers.workout Fuzzers.workouts (Fuzz.intRange 700000 800000) "skipping goes through every workout before repeating one" <|
-            \first others today ->
-                List.range 0 (List.length others)
-                    |> List.map (\skipped -> WorkoutOfTheDay.choose (Date.fromRataDie today) { skipped = skipped } ( first, others ))
+        , Test.fuzz3 Fuzzers.workouts Fuzzers.workouts (Fuzz.intRange 700000 800000) "skipping goes through every workout before repeating one, the better half first" <|
+            \better others today ->
+                List.range 0 (List.length better + List.length others - 1)
+                    |> List.filterMap (\skipped -> WorkoutOfTheDay.choose (Date.fromRataDie today) { skipped = skipped } ( better, others ))
                     |> List.map .id
-                    |> List.sort
-                    |> Expect.equal (List.sort (List.map .id (first :: others)))
-        , Test.fuzz3 Fuzzers.workout Fuzzers.workouts (Fuzz.intRange 700000 800000) "tomorrow has the next workout" <|
+                    |> (\names -> ( List.sort (List.take (List.length better) names), List.sort (List.drop (List.length better) names) ))
+                    |> Expect.equal ( List.sort (List.map .id better), List.sort (List.map .id others) )
+        , Test.fuzz3 Fuzzers.workout Fuzzers.workouts (Fuzz.intRange 700000 800000) "tomorrow has the next workout, when nothing steers it" <|
             \first others today ->
-                WorkoutOfTheDay.choose (Date.fromRataDie (today + 1)) { skipped = 0 } ( first, others )
-                    |> Expect.equal (WorkoutOfTheDay.choose (Date.fromRataDie today) { skipped = 1 } ( first, others ))
+                WorkoutOfTheDay.choose (Date.fromRataDie (today + 1)) { skipped = 0 } ( first :: others, [] )
+                    |> Expect.equal (WorkoutOfTheDay.choose (Date.fromRataDie today) { skipped = 1 } ( first :: others, [] ))
         ]

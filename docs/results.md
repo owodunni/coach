@@ -1,6 +1,6 @@
 # Saving results
 
-How we keep what you did. Saving is built, and the rest is a plan: see the [steps](#steps). The goal is to pick better workouts from what you
+How we keep what you did. Saving and steering are built, and showing them is a plan: see the [steps](#steps). The goal is to pick better workouts from what you
 did before, and to show you how you are doing.
 
 **Save the facts, and work out the rest when it is needed.** Duration and what you trained
@@ -92,17 +92,23 @@ What we do **not** need:
 was is not ours to judge: that takes more questions than we want to ask, and a guess
 would be wrong too often.
 
-- It goes by the zones of the strength and metcon blocks you did in the last three days. A main zone counts for
-  one and a lesser one for half, and the days for one, a half and a quarter. Each zone keeps the highest.
+`Today/Steering.elm` has the rules:
+
+- It goes by the zones of the strength and metcon blocks you did in the last three days, with your picks and
+  substitutes. A block that you stopped within two minutes does not count.
+- A main zone counts for one and a lesser one for half, and the days for one, a half and a quarter. Each zone keeps the highest.
 - The overlap of a workout is the average of that over its exercises. It is a little higher when it is as heavy
-  as the last one, or takes about as long: up to 10 minutes, up to 20, or more.
+  as the last day you trained, or takes about as long: up to 10 minutes, up to 20, or more. An exercise that does
+  not say its zones counts as all of them.
 - A block is **heavy** when its prescription says so, not when you say so. It does not go by how a block felt.
 - Among the workouts that fit your filter, it picks from the half with the least overlap, by today's
-  rotation. Always the least gave only 13 different workouts in 90 days, and the better half 47.
-- None is hidden, and "Another workout" still gives you the others.
+  rotation. Always the least gave only 13 different workouts in 90 days, and the better half 40 or more of 58.
+- None is hidden: "Another workout" goes through the better half first, and then through the others.
 - It stays the same all day, also after you did it, so it goes by the days before today only.
+- When you did nothing in three days, nothing steers it.
 
-The weights are a first guess, tried in a simulation and not yet by an athlete.
+The weights are a first guess, tried in a simulation and not yet by an athlete. After a day without training, it can
+suggest the same workout again.
 
 ## Steps
 
@@ -110,5 +116,5 @@ Each fits in one session.
 
 1. ~~Save results.~~ Done.
 2. ~~Give exercises their zones.~~ Done.
-3. Show results in the history, and your best one on a workout.
-4. Let what you trained in the last days steer the workout of the day.
+3. ~~Let what you trained in the last days steer the workout of the day.~~ Done.
+4. Show results in the history, and your best one on a workout. `Results.on` reads them.

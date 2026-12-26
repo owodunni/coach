@@ -29,7 +29,6 @@ the app's wiki explains the words used here. Remove a task when it is done.
 - **Rest between the sets of a round.** The clock can only rest between rounds.
 - **Let filters use substitutes** for equipment you lack, instead of leaving the
   workout out. The briefing should then start with those substitutes chosen.
-- **Steer the workout of the day away from what you trained the days before**, for variance. [results.md](results.md) has the design.
 
 ## Library
 
@@ -115,4 +114,4 @@ There is no screen for it yet.
 - **Do not ask for a load that is gone.** After a substitute, the clock still asks for
   the heaviest load if the prescription had one, though the substitute has none.
 - **Show your results in the history**, and your best one on a workout you have done before.
-  They are saved, but nothing reads them yet: [results.md](results.md).
+  They are saved, but only steer the workout of the day: [results.md](results.md).

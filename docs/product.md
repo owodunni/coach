@@ -29,7 +29,7 @@ and the clock take the place of the screen. The button of the filters or the set
 their panel is open, and closes it when you press it again.
 
 - **Today**, where the app starts: the workout of the day with its briefing, so that you can start it right
-  there. The same filter gives the
+  there. It goes for something else than you trained in the last three days ([results.md](results.md)). The same filter gives the
   same workout all day, and a button on its card gives another that fits. Its name leads to its own page. Below it is the history: the workout of each day before, by date, with those you did
   highlighted. The filter does not change it. A day on which you did not open the app is not there.
 - **Workout**: the same briefing, for any other workout.

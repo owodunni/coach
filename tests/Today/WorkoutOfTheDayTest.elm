@@ -21,7 +21,7 @@ suite =
                 List.range 0 (List.length better + List.length others - 1)
                     |> List.filterMap (\skipped -> WorkoutOfTheDay.choose (Date.fromRataDie today) { skipped = skipped } ( better, others ))
                     |> List.map .id
-                    |> (\names -> ( List.sort (List.take (List.length better) names), List.sort (List.drop (List.length better) names) ))
+                    |> (\ids -> ( List.sort (List.take (List.length better) ids), List.sort (List.drop (List.length better) ids) ))
                     |> Expect.equal ( List.sort (List.map .id better), List.sort (List.map .id others) )
         , Test.fuzz3 Fuzzers.workout Fuzzers.workouts (Fuzz.intRange 700000 800000) "tomorrow has the next workout, when nothing steers it" <|
             \first others today ->

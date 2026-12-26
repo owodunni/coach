@@ -14,7 +14,7 @@ import Workouts.Attempt exposing (Attempt, Change(..))
 import Workouts.Block as Block exposing (Kind(..), MainKind(..))
 import Workouts.Results as Results exposing (Results)
 import Workouts.Score exposing (Score(..))
-import Workouts.Set as Set
+import Workouts.Set as Set exposing (Load(..))
 import Workouts.Workout exposing (Workout)
 
 
@@ -32,8 +32,6 @@ suite =
                     , \() -> List.length first |> Expect.atLeast (List.length others)
                     ]
                     ()
-        , Test.test "puts what trains something else first" <|
-            \() -> did 1 (attempt Exercises.pullUp) Completed Results.none |> better |> Expect.equal [ "Air squats", "Run" ]
         , Test.test "remembers three days, the last one best" <|
             \() ->
                 [ [ ( 1, Exercises.pullUp ), ( 2, Exercises.airSquat ), ( 3, Exercises.run ) ]
@@ -42,23 +40,31 @@ suite =
                 ]
                     |> List.map (List.foldl (\( daysAgo, exercise ) -> did daysAgo (attempt exercise) Completed) Results.none >> better)
                     |> Expect.equal [ [ "Air squats", "Run" ], [ "Pull-ups", "Air squats" ], [ "Pull-ups", "Run" ] ]
-        , Test.test "goes by the substitute that you did" <|
+        , Test.test "prefers another duration, and not heavy again" <|
             \() ->
                 let
-                    pullUps : Attempt
-                    pullUps =
-                        attempt Exercises.pullUp
+                    run : Workout
+                    run =
+                        workout Exercises.run
+
+                    heavyRun : Workout
+                    heavyRun =
+                        { run | blocks = ( Block.unnamed (Main Metcon) { format = Amrap { seconds = 600 }, rounds = ( ( Set.reps 10 Exercises.run |> Set.lifting Heavy, [] ), [] ) }, [] ) }
+
+                    longRun : Workout
+                    longRun =
+                        { run | blocks = ( Block.unnamed (Main Metcon) { format = Amrap { seconds = 601 }, rounds = ( ( Set.reps 10 Exercises.run, [] ), [] ) }, [] ) }
                 in
+                [ longRun, heavyRun ]
+                    |> List.map (\different -> betterHalfAfter (did 1 pullUps Completed Results.none) [ run, different ] == ( [ different ], [ run ] ))
+                    |> Expect.equal [ True, True ]
+        , Test.test "goes by the substitute that you did" <|
+            \() ->
                 did 1 { pullUps | changes = [ ( Exercises.pullUp, SubstituteWith 1 Exercises.airSquat ) ] } Completed Results.none
                     |> better
                     |> Expect.equal [ "Pull-ups", "Run" ]
         , Test.test "leaves out today, a block you hardly began, and a warm-up" <|
             \() ->
-                let
-                    pullUps : Attempt
-                    pullUps =
-                        attempt Exercises.pullUp
-                in
                 Results.none
                     |> did 0 pullUps Completed
                     |> did 1 pullUps (StoppedEarly { seconds = 119, rounds = 0 })
@@ -88,6 +94,11 @@ did daysAgo attempted score =
         , result = { attempt = attempted, score = score }
         , splits = []
         }
+
+
+pullUps : Attempt
+pullUps =
+    attempt Exercises.pullUp
 
 
 attempt : Exercise -> Attempt

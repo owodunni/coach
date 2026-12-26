@@ -4,11 +4,10 @@ module Workouts.Results exposing (DoneBlock, Results, decoder, encode, none, on,
 they were saved, so that one this version of the app cannot read is still there for the next.
 -}
 
-import ById
 import Date exposing (Date)
 import Dict
 import Exercises.Exercise exposing (Exercise)
-import Exercises.Json exposing (oneOf)
+import Exercises.Json
 import Json.Decode as Decode exposing (Decoder)
 import Json.Encode as Encode exposing (Value)
 import NonEmpty exposing (NonEmpty)
@@ -100,13 +99,7 @@ resultDecoder : List Exercise -> Decoder BlockResult
 resultDecoder exercises =
     Decode.map2 BlockResult
         (Decode.field "exerciseNames" (Decode.dict Decode.string)
-            |> Decode.andThen
-                (Dict.toList
-                    >> List.filter (\( id, _ ) -> ById.find id exercises == Nothing)
-                    >> List.map goneExercise
-                    >> List.append exercises
-                    >> attemptDecoder
-                )
+            |> Decode.andThen (Dict.toList >> List.map goneExercise >> List.append exercises >> attemptDecoder)
         )
         (Decode.field "score" scoreDecoder)
 
@@ -118,66 +111,61 @@ goneExercise ( id, name ) =
 
 attemptDecoder : List Exercise -> Decoder Attempt
 attemptDecoder exercises =
+    let
+        exercise : Decoder Exercise
+        exercise =
+            Exercises.Json.oneOf "exercise" .id exercises
+    in
     Decode.map3 Attempt
         (Decode.field "block" (Workouts.Json.blockDecoder exercises))
-        (Decode.field "picks" (Decode.list (pickDecoder exercises)))
-        (Decode.field "changes" (Decode.list (changeDecoder exercises)))
+        (Decode.field "picks" (Decode.list (Decode.map2 Tuple.pair (Decode.field "options" (Workouts.Json.nonEmptyDecoder exercise)) (Decode.field "picked" exercise))))
+        (Decode.field "changes" (Decode.list (Decode.map2 Tuple.pair (Decode.field "exercise" exercise) (changeDecoder exercise))))
 
 
-pickDecoder : List Exercise -> Decoder ( NonEmpty Exercise, Exercise )
-pickDecoder exercises =
-    Decode.map2 Tuple.pair
-        (Decode.field "options" (Workouts.Json.nonEmptyDecoder (oneOf "exercise" .id exercises)))
-        (Decode.field "picked" (oneOf "exercise" .id exercises))
+changeDecoder : Decoder Exercise -> Decoder Change
+changeDecoder exercise =
+    Workouts.Json.named "change"
+        (Decode.field "type" Decode.string)
+        (\change ->
+            case change of
+                "scaling" ->
+                    Just (Decode.map Scale (Decode.field "how" Decode.string))
 
+                "substitute" ->
+                    Just (Decode.map2 SubstituteWith (Decode.field "timesAsMuch" Decode.float) (Decode.field "substitute" exercise))
 
-changeDecoder : List Exercise -> Decoder ( Exercise, Change )
-changeDecoder exercises =
-    Decode.map2 Tuple.pair
-        (Decode.field "exercise" (oneOf "exercise" .id exercises))
-        (Decode.field "type" Decode.string
-            |> Decode.andThen
-                (\change ->
-                    case change of
-                        "scaling" ->
-                            Decode.map Scale (Decode.field "how" Decode.string)
-
-                        "substitute" ->
-                            Decode.map2 SubstituteWith (Decode.field "timesAsMuch" Decode.float) (Decode.field "substitute" (oneOf "exercise" .id exercises))
-
-                        _ ->
-                            Decode.fail ("There is no change “" ++ change ++ "”.")
-                )
+                _ ->
+                    Nothing
         )
 
 
 scoreDecoder : Decoder Score
 scoreDecoder =
-    Decode.field "type" Decode.string
-        |> Decode.andThen
-            (\score ->
-                case score of
-                    "time" ->
-                        Decode.map Time (Decode.field "seconds" Decode.int)
+    Workouts.Json.named "score"
+        (Decode.field "type" Decode.string)
+        (\score ->
+            case score of
+                "time" ->
+                    Just (Decode.map Time (Decode.field "seconds" Decode.int))
 
-                    "stoppedByCap" ->
-                        Decode.map StoppedByCap progressDecoder
+                "stoppedByCap" ->
+                    Just (Decode.map StoppedByCap progressDecoder)
 
-                    "stoppedEarly" ->
-                        Decode.map2 (\seconds rounds -> StoppedEarly { seconds = seconds, rounds = rounds }) (Decode.field "seconds" Decode.int) (Decode.field "rounds" Decode.int)
+                "stoppedEarly" ->
+                    Just (Decode.map2 (\seconds rounds -> StoppedEarly { seconds = seconds, rounds = rounds }) (Decode.field "seconds" Decode.int) (Decode.field "rounds" Decode.int))
 
-                    "roundsAndReps" ->
-                        Decode.map RoundsAndReps progressDecoder
+                "roundsAndReps" ->
+                    Just (Decode.map RoundsAndReps progressDecoder)
 
-                    "heaviestLoad" ->
-                        Decode.map HeaviestLoad (Decode.field "kilograms" Decode.float)
+                "heaviestLoad" ->
+                    Just (Decode.map HeaviestLoad (Decode.field "kilograms" Decode.float))
 
-                    "completed" ->
-                        Decode.succeed Completed
+                "completed" ->
+                    Just (Decode.succeed Completed)
 
-                    _ ->
-                        Decode.fail ("There is no score “" ++ score ++ "”.")
-            )
+                _ ->
+                    Nothing
+        )
 
 
 progressDecoder : Decoder Progress
@@ -248,29 +236,24 @@ encodeScore : Score -> Value
 encodeScore score =
     case score of
         Time seconds ->
-            encodeVariant "time" [ ( "seconds", Encode.int seconds ) ]
+            Workouts.Json.encodeVariant "time" [ ( "seconds", Encode.int seconds ) ]
 
         StoppedByCap progress ->
-            encodeVariant "stoppedByCap" (encodeProgress progress)
+            Workouts.Json.encodeVariant "stoppedByCap" (encodeProgress progress)
 
         StoppedEarly { seconds, rounds } ->
-            encodeVariant "stoppedEarly" [ ( "seconds", Encode.int seconds ), ( "rounds", Encode.int rounds ) ]
+            Workouts.Json.encodeVariant "stoppedEarly" [ ( "seconds", Encode.int seconds ), ( "rounds", Encode.int rounds ) ]
 
         RoundsAndReps progress ->
-            encodeVariant "roundsAndReps" (encodeProgress progress)
+            Workouts.Json.encodeVariant "roundsAndReps" (encodeProgress progress)
 
         HeaviestLoad kilograms ->
-            encodeVariant "heaviestLoad" [ ( "kilograms", Encode.float kilograms ) ]
+            Workouts.Json.encodeVariant "heaviestLoad" [ ( "kilograms", Encode.float kilograms ) ]
 
         Completed ->
-            encodeVariant "completed" []
+            Workouts.Json.encodeVariant "completed" []
 
 
 encodeProgress : Progress -> List ( String, Value )
 encodeProgress { rounds, extraReps } =
     [ ( "rounds", Encode.int rounds ), ( "extraReps", Encode.int extraReps ) ]
-
-
-encodeVariant : String -> List ( String, Value ) -> Value
-encodeVariant variant fields =
-    Encode.object (( "type", Encode.string variant ) :: fields)

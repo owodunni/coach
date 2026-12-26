@@ -97,8 +97,7 @@ prescription =
 fromLater : Encode.Value
 fromLater =
     Encode.object
-        [ ( "startedAt", Encode.int -1 )
-        , ( "date", Encode.string "2027-01-01" )
+        [ ( "startedAt", Encode.string "not a number any more" )
         , ( "score", Encode.object [ ( "type", Encode.string "not known yet" ) ] )
         ]
 

@@ -256,7 +256,7 @@ doneBlock model =
             Nothing
 
 
-{-| Not at every tick, but often enough that little is lost when the app is closed. `Results.tla`
+{-| From the start of the work, which gives the result its date. Not at every tick, but often enough that little is lost when the app is closed. `Results.tla`
 models this.
 -}
 hasMoreToSave : { before : Model } -> Model -> Bool
@@ -266,7 +266,8 @@ hasMoreToSave { before } model =
         minutes =
             secondsSinceStart >> (\seconds -> seconds // 60)
     in
-    (isTicking before /= isTicking model)
+    (doneBlock before == Nothing && doneBlock model /= Nothing)
+        || (isTicking before /= isTicking model)
         || (roundsDone before /= roundsDone model)
         || (minutes before /= minutes model)
         || (before.typed /= model.typed)

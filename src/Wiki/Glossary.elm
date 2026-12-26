@@ -157,7 +157,7 @@ load =
     Word.define
         { title = "Load"
         , summary = "The weight in a set."
-        , details = [ "43/30 kg means 43 for men and 30 for women. “Heavy” leaves the weight to you.", "As a guide, a load is light when you can do more than 20 repetitions unbroken, moderate for 6 to 20, and heavy for 5 or fewer. So what is light for one athlete is heavy for another." ]
+        , details = [ "43/30 kg means 43 for men and 30 for women. “Heavy” leaves the weight to you: choose one that is hard for the repetitions you have to do.", "As a guide, coaches call a load light when you can do more than 20 repetitions unbroken, moderate for 6 to 20, and heavy for 5 or fewer. So what is light for one athlete is heavy for another." ]
         }
 
 
@@ -210,7 +210,7 @@ volume : Word Never
 volume =
     Word.define
         { title = "Volume"
-        , summary = "How much there is to do in a block, counted in repetitions or distance."
+        , summary = "How much there is to do in a block, counted in repetitions, distance or calories."
         , details = [ "As a guide, fewer than 50 repetitions in a main block is low, up to 200 is medium, and more is high. For a distance, less than 800 m is low, up to 3200 m is medium, and more is high.", "Look at the exercises too: 100 air squats are far less than 100 thrusters." ]
         }
 
@@ -256,7 +256,7 @@ function =
     Word.define
         { title = "Function"
         , summary = "What your body does in an exercise."
-        , details = [ "Such as push or pull, upwards or forwards, hinge at the hips, squat, or bend and straighten your trunk. A thruster is a squat and a push, and a pull-up is a pull.", "Exercises with different functions go well together in one block, as one part of you recovers while another works." ]
+        , details = [ "Such as push or pull, upwards or forwards, hinge at the hips, squat, or bend and straighten your core. A thruster is a squat and a push, and a pull-up is a pull.", "Exercises with different functions go well together in one block, as one part of you recovers while another works." ]
         }
 
 
@@ -301,7 +301,7 @@ compoundExercise =
     Word.define
         { title = "Compound exercise"
         , summary = "An exercise that uses several joints and many muscles at once."
-        , details = [ "A thruster takes a load from a squat to over your head, so you do much work in little time. Its opposite is an isolation exercise, such as a biceps curl, which has little place outside a warm-up." ]
+        , details = [ "A thruster takes a load from a squat to over your head, so you do much work in little time. Its opposite is an isolation exercise, such as a biceps curl, which trains one muscle and adds little to a metcon." ]
         }
 
 
@@ -481,7 +481,7 @@ score =
     Word.define
         { title = "Score"
         , summary = "How a block went."
-        , details = [ "Your time, your rounds and repetitions, your heaviest load, or only that you completed it. The measure decides which. An attempt and its score make a result." ]
+        , details = [ "Your time, your rounds and repetitions, your heaviest load, or only that you completed it. The measure decides which. If you stop early, it is how far you were. An attempt and its score make a result." ]
         }
 
 

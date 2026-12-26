@@ -1,4 +1,4 @@
-module Main exposing (Closing, Flags, Model, Msg, Panes, Window, main)
+module Main exposing (Closing, Flags, Model, Msg, Panes, SaveProblem, Window, main)
 
 import Address exposing (Address, Beside(..), Move(..))
 import Blocks.EditPage as BlockEditor
@@ -82,7 +82,7 @@ type alias Model =
     , workoutEditor : Maybe ( Route, WorkoutEditor.Model )
     , blockEditor : Maybe ( Route, BlockEditor.Model )
     , exerciseEditor : Maybe ( Route, ExerciseEditor.Model )
-    , couldNotSave : Bool
+    , saveProblem : Maybe SaveProblem
     , date : Maybe Date
     , choices : Maybe Choices
     , history : Maybe History
@@ -121,6 +121,11 @@ type alias Flags =
 
 type alias Window =
     { width : Int, height : Int }
+
+
+type SaveProblem
+    = PhoneCannotSave
+    | ResultsCannotBeRead
 
 
 type Msg
@@ -217,7 +222,12 @@ init flags url key =
                 , workoutEditor = Nothing
                 , blockEditor = Nothing
                 , exerciseEditor = Nothing
-                , couldNotSave = False
+                , saveProblem =
+                    if saved.results == Nothing then
+                        Just ResultsCannotBeRead
+
+                    else
+                        Nothing
                 , date = Nothing
                 , choices = saved.choices
                 , history = saved.history
@@ -422,10 +432,10 @@ update msg model =
                     ( model, Cmd.none )
 
         SaveFailed ->
-            ( { model | couldNotSave = True }, Cmd.none )
+            ( { model | saveProblem = Just PhoneCannotSave }, Cmd.none )
 
         SaveFailureClosed ->
-            ( { model | couldNotSave = False }, Cmd.none )
+            ( { model | saveProblem = Nothing }, Cmd.none )
 
         WorkoutEditorMsg editorMsg ->
             case model.workoutEditor of
@@ -1030,7 +1040,7 @@ changeOwn change model =
                 ( left, leave ) =
                     leaveEditor made { model | isLeavingEditor = True }
             in
-            ( { left | own = Just own, couldNotSave = False } |> withCollection (withOwn (Just own) model.downloaded)
+            ( { left | own = Just own, saveProblem = Nothing } |> withCollection (withOwn (Just own) model.downloaded)
             , Cmd.batch [ Storage.saveOwn own, leave ]
             )
                 |> recordToday
@@ -1201,7 +1211,7 @@ view model =
                         ""
                     )
                 ]
-                [ viewSaveFailure model.couldNotSave
+                [ viewSaveProblem model.saveProblem
                 , Banner.view { onClose = NoticeClosed, onUpdate = UpdateAccepted } (noticeToShow model)
                 , model.clock |> Maybe.map (Clock.viewBar >> Html.map ClockMsg) |> Maybe.withDefault (Html.text "")
                 , around.tabs
@@ -1756,16 +1766,27 @@ viewEditor model editor =
         Maybe.withDefault viewNotFound editor
 
 
-viewSaveFailure : Bool -> Html Msg
-viewSaveFailure couldNotSave =
-    if couldNotSave then
-        Html.div [ Attr.class "flex items-center justify-between gap-4 material-floating rounded-floating px-4", Attr.attribute "role" "alert" ]
-            [ Html.text "Your phone could not save this. Is it full?"
-            , Button.close { label = "Close", onPress = SaveFailureClosed }
-            ]
+viewSaveProblem : Maybe SaveProblem -> Html Msg
+viewSaveProblem saveProblem =
+    case saveProblem of
+        Just problem ->
+            Html.div [ Attr.class "flex items-center justify-between gap-4 material-floating rounded-floating px-4", Attr.attribute "role" "alert" ]
+                [ Html.text (describeSaveProblem problem)
+                , Button.close { label = "Close", onPress = SaveFailureClosed }
+                ]
 
-    else
-        Html.text ""
+        Nothing ->
+            Html.text ""
+
+
+describeSaveProblem : SaveProblem -> String
+describeSaveProblem problem =
+    case problem of
+        PhoneCannotSave ->
+            "Your phone could not save this. Is it full?"
+
+        ResultsCannotBeRead ->
+            "Your results from before cannot be read. New ones are not saved, so that the old ones are not lost. Start the app again."
 
 
 {-| Your own exercises stay out: one called “Rest” would take over a word of the wiki.

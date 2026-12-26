@@ -3,7 +3,7 @@
 How we keep what you did. Saving is built, and the rest is a plan: see the [steps](#steps). The goal is to pick better workouts from what you
 did before, and to show you how you are doing.
 
-**Save the facts, and work out the rest when it is needed.** Volume, duration and what you trained
+**Save the facts, and work out the rest when it is needed.** Duration and what you trained
 all follow from what was done. If they are not saved, we can change our mind about how to
 count them, and older results count too. A fact that was not saved is gone.
 
@@ -34,13 +34,18 @@ a megabyte a year, and a browser keeps about five. One file will do for years.
 
 At the end of a block, and also while you do it: at every round, every minute, when you pause or stop, and when you
 type a part of the score. Each time replaces the one before, by when the block started. So when the
-app is closed in the middle, you lose less than a minute of work.
+app is closed in the middle, you lose less than a minute of work. The web app may lose more, if the
+phone stopped it in the background first.
 
 - A block that you stop halfway has a result, with the time and the rounds until then.
   Even a few seconds count, so whatever reads the results has to decide what is too little.
 - A block that you skip before its work begins has none.
 - A result that this version cannot read is kept as it is, because the app can go back to an
-  older build. When the whole file cannot be read, nothing is saved over it.
+  older build. When the whole file cannot be read, nothing is saved over it, and the app says so
+  when it starts.
+
+What reads the results has to expect exercises that are gone, and sets of "as many as you can" in an EMOM or in
+intervals, where nobody knows how many it was.
 
 [Results.tla](../src/Workouts/Results.tla) models this. Two tabs of the web app are left out: the last one
 to save wins, as with everything else.
@@ -69,7 +74,7 @@ Two fields, and no more:
 | Trunk         | Sit-ups, toes-to-bar, plank        |
 
 They cannot be worked out from the equipment: goblet squats and swings both need a
-kettlebell. They have to be filled in once for the 91 exercises in the library. An exercise without them,
+kettlebell. They have to be filled in once for the 104 exercises in the library. An exercise without them,
 such as an old one of your own, is unknown: it neither helps nor hurts a workout.
 
 What we do **not** need:
@@ -97,6 +102,6 @@ Each fits in one session.
 
 1. ~~Save results.~~ Done.
 2. Give exercises a modality and functions: the types, the server's table, the editor, the
-   publish skill, and all 91 exercises. Rewrite the articles of the two words in the wiki.
+   publish skill, and all 104 exercises. Rewrite the articles of the two words in the wiki.
 3. Show results in the history, and your best one on a workout.
 4. Let what you trained in the last days steer the workout of the day.

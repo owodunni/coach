@@ -42,6 +42,11 @@ The wiki links a word wherever it is mentioned, so use each word in one meaning 
 | Generated, random             | Composed           | It follows the pairings              |
 | WOD                           | Workout of the day | Spell it out                         |
 | Box, for the equipment        | Plyo box           | A box is a gym                       |
+| Skill, for the whole exercise | Exercise           | A skill prepares for a bigger one    |
+| Drill, progression            | Skill, skill block | They are what you practise first     |
+| Beginner, intermediate        | Level              | You judge it yourself                |
+| Max, max effort               | As many as you can | It is a target                       |
+| Beat swing                    | Kip swing          | One name is enough                   |
 
 ## Left out
 
@@ -51,3 +56,7 @@ The wiki links a word wherever it is mentioned, so use each word in one meaning 
   them, so importing may bring them back.
 - **Session** and **track**, for a gym with several classes or versions of a day.
 - **Tie-break**, for competitions.
+- **Practice plan**, such as three days a week for three weeks. Its days are skill blocks,
+  but a workout cannot be practice alone: it ends with a main block.
+- **Accumulate**, for a time filled in as many goes as you need. Intervals that add up to it
+  come close.

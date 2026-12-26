@@ -38,9 +38,22 @@ Each feature has:
   picked from is fixed once a day, so a download, or a workout you make, does not change it,
   and a workout that is retired today stays. Another filter or favourite starts from the day's
   own workout again. Until you set a filter, only workouts without equipment or a partner come
-  up. Today does not compose workouts: it has one purpose.
+  up. It can be a [composed](#composed-workouts) one too.
 - **Check**: `tests/Today/WorkoutOfTheDayTest.elm`, `tests/Today/ChoicesTest.elm`,
   `e2e/today.spec.ts`
+
+### Steering
+
+- **Goal**: It works towards your goals.
+- **Problem**: the workout of the day could train the same as yesterday's.
+- **How**: it is picked from the half of the workouts that fit whose zones overlap least with
+  what you did in the last three days. Being heavy again, or about as long, counts a little.
+- **On purpose**: we steer, we do not program. It goes by what you trained, not how hard it
+  was: that takes more questions than we want to ask, and a guess would often be wrong. It
+  takes the better half, because always the best one gave few different workouts. It hides
+  none: "Another workout" gets to the others last. Today's own results do not count, so that
+  the workout stays after you did it.
+- **Check**: `tests/Today/SteeringTest.elm`, [results.md](results.md)
 
 ### Filter
 
@@ -50,8 +63,10 @@ Each feature has:
   it, and it is still there after a restart.
 - **On purpose**: no filter is not the same as a filter with nothing chosen. Without one, the
   list shows every workout; with an empty one, it leaves out those that need equipment. Time
-  counts the whole workout, up to its caps. With a partner you get only workouts for partners.
-  Of a set with options, the equipment for one is enough.
+  counts the whole workout, up to its caps. "45+ min" leaves out what takes less than half of
+  that; half is enough, because no clock counts setting up and resting between blocks. With a
+  partner you get only workouts for partners. Of a set with options, the equipment for one is
+  enough.
 - **Check**: `tests/Workouts/FilterTest.elm`, `tests/Workouts/FilterSheetTest.elm`,
   `src/Workouts/Filter.elm`
 
@@ -70,15 +85,14 @@ Each feature has:
 ### History
 
 - **Goal**: It works towards your goals.
-- **Problem**: what is right for you today depends on what you trained before, and Coach has to
-  know that.
+- **Problem**: you want to see what you did, and what the days before had for you.
 - **How**: below today's workout, each day before with its workout of the day, and those you
   did highlighted.
 - **On purpose**: the filter changes only today. A workout is done when the clock ends its last
   block, not when you start it or stop early. A day keeps the last workout you got and all you
   did, and asking for another does not replace one you did. A day on which you did not open the
   app is not there. It saves names too, so that a workout that is gone can still be shown. It
-  does not change which workout you get yet.
+  does not steer the workout of the day: the [results](#results) do.
 - **Check**: `tests/Today/HistoryTest.elm`, `e2e/today.spec.ts`
 
 ### List of workouts
@@ -124,13 +138,15 @@ Each feature has:
 
 - **Goal**: It fits your situation.
 - **Problem**: the library runs out, most of all when you have little time or equipment.
-- **How**: the screen where you make a workout can put one together from blocks that fit your
-  filter. It starts from a main block, then adds a warm-up, another main block and skills while
-  there is time.
-- **On purpose**: it follows the pairings and is not random; only the warm-up can do without
-  one. A metcon has a substitute on some days, for variety, and always when you lack the
-  equipment. That substitute is part of the prescription, so it is Rx. Strength never gets one,
-  because a substitute has no load. It never composes over blocks you chose yourself.
+- **How**: Coach puts workouts together from blocks that fit your filter, for Today and on the
+  screen where you make one. It starts from a main block, then adds a warm-up, another main
+  block and skills while there is time.
+- **On purpose**: it follows the pairings and is not random; only a warm-up that has no
+  pairings at all can do without one. Its id says what it is made of, so that it need not be
+  saved to be found again. A metcon has a substitute on some days, for variety, and always when
+  you lack the equipment. That substitute is part of the prescription, so it is Rx. Strength
+  never gets one, because a substitute has no load. It never composes over blocks you chose
+  yourself.
 - **Check**: `tests/Workouts/ComposerTest.elm`, `tests/Workouts/EditPageTest.elm`
 
 ## Doing it
@@ -141,7 +157,7 @@ Each feature has:
 - **Problem**: with the clock running, it is too late to find out what an exercise is or what
   the format means.
 - **How**: every block before you start, with its format explained and every exercise a link to
-  how it is done.
+  how it is done. Today shows it right on its card, so that you can start from there.
 - **On purpose**: rounds are written as one, such as 21-15-9, only when nothing but the
   repetitions differs. Starting stays in reach at the bottom, and the tabs stay too, so that
   nothing jumps on the way to it.
@@ -166,13 +182,15 @@ Each feature has:
 - **Problem**: during a workout you should not have to work out what comes next, or look for a
   small button with sweaty hands.
 - **How**: takes you through one block at a time, readable from the floor and by ear: large
-  time, a colour for work and for rest, the sets of this round, and beeps before each phase
+  time, a colour for work and for rest, the round and its sets, and beeps before each phase
   ends.
-- **On purpose**: ten seconds to get ready. You tap for a round only when the clock cannot know
-  that it is done. During a rest it shows the sets of the next round. You can skip a block only
-  while paused, and a running clock has no links to the wiki, so that a stray tap does no harm.
-  Its buttons are wide and stacked, unlike on any other screen. Work and rest have the same
-  colours in every theme.
+- **On purpose**: ten seconds to get ready. It says "Round 2 of 3" and not the rounds left,
+  which called the only round the last one. In rounds with rest, every round counts up from
+  zero, as its split does. You tap for a round only when the clock cannot know that it is done.
+  During a rest it shows the sets of the next round. You can skip a block only while paused,
+  and a running clock has no links to the wiki, so that a stray tap does no harm. Its buttons
+  are wide and stacked, unlike on any other screen. Work and rest have the same colours in
+  every theme.
 - **Check**: `tests/Clock/PageTest.elm`, `tests/Clock/TimelineTest.elm`, `e2e/clock.spec.ts`
 
 ### Clock in the background
@@ -189,17 +207,29 @@ Each feature has:
 - **Check**: `src/Clock/Phone.tla`, `tests/Clock/PageTest.elm`, `e2e/phone.spec.ts`,
   `e2e/browser.spec.ts`
 
-### Score and result
+### Score
 
 - **Goal**: It works towards your goals.
-- **Problem**: you want to know how it went, without counting while you train. Later, Coach
-  needs it too, to choose what comes next.
+- **Problem**: you want to know how it went, without counting while you train.
 - **How**: when a block ends, the clock shows its score, its rating, and splits if you ended
   the rounds yourself.
 - **On purpose**: it asks only for what the clock cannot know, such as extra reps or the
-  heaviest load. A warm-up or a skill block has only been completed. A skipped block has no
-  result.
+  heaviest load. A warm-up or a skill block has only been completed.
 - **Check**: `tests/Clock/PageTest.elm`, `src/Workouts/Score.elm`
+
+### Results
+
+- **Goal**: It works towards your goals.
+- **Problem**: to choose what comes next, Coach has to know what you did, and it was lost when
+  the clock stopped.
+- **How**: saves a result for every block on your phone while you train, so that closing the
+  app loses less than a minute.
+- **On purpose**: it saves the facts and works out the rest, such as the zones, when it is
+  needed. Then a correction counts for older results too. A block that you stop halfway has a
+  result; one that you skip before its work begins has none. What cannot be read is kept, and
+  never saved over. You cannot see them later yet.
+- **Check**: `src/Workouts/Results.tla`, `tests/Workouts/ResultsTest.elm`,
+  [results.md](results.md)
 
 ### Timer
 
@@ -217,10 +247,11 @@ Each feature has:
 - **Goal**: It coaches.
 - **Problem**: you do not know an exercise or a word, and do not want to know beforehand which
   of the two it is.
-- **How**: one list of both, with one search. An exercise has its steps, equipment, videos,
-  skills, scalings, substitutes and the workouts with it.
-- **On purpose**: matches in the title come first. The workouts are not in this list: they have
-  a screen of their own.
+- **How**: one list of both, with one search. An exercise has its steps, zones, equipment,
+  video, skills, scalings, substitutes, sources and the workouts with it.
+- **On purpose**: a stretch has no zones and says so, which is not the same as an exercise that
+  does not say. The link to look for a video is only there when there is none. Matches in the
+  title come first. The workouts are not in this list: they have a screen of their own.
 - **Check**: `tests/Library/EntryTest.elm`, `e2e/library.spec.ts`
 
 ### Wiki
@@ -252,10 +283,12 @@ Each feature has:
 - **Goal**: Groundwork.
 - **Problem**: installing an APK for every change is a chore, and a bad update could leave you
   without the app.
-- **How**: the app downloads new screens in the background and shows them at the next start.
-  One that does not start is undone.
-- **On purpose**: nothing changes while you use the app. It asks for a new APK only when the
-  native code changed, and until then keeps the newest web app that the installed one can run.
+- **How**: the app looks for new screens at every start and when you come back to it, downloads
+  them in the background and offers to restart. One that does not start is undone.
+- **On purpose**: nothing changes until you restart, and it does not offer that while a clock
+  runs or an editor is open, because a restart would lose them. It asks for a new APK only when
+  the native code changed, and until then keeps the newest web app that the installed one can
+  run.
 - **Check**: `src/Builds/Updates.tla`, `src-tauri/src/builds.rs`, `e2e/builds.spec.ts`
 
 ### Previews
@@ -267,7 +300,8 @@ Each feature has:
 - **On purpose**: a preview is signed with another key and never installed as an update of
   Coach. Previews share a library apart from the real one, so that the code of a branch never
   touches that. The debug APK asks before it updates, so that a push does not change what you
-  are testing.
+  are testing. Only a preview lets you choose between the looks of iOS and Android, to try both
+  on any device.
 - **Check**: `e2e/builds.spec.ts`, [server.md](server.md)
 
 ### Web app on the home screen
@@ -275,8 +309,9 @@ Each feature has:
 - **Goal**: Groundwork.
 - **Problem**: there is no app for the iPhone, and you do not always have a network.
 - **How**: the web app can be put on the home screen, and starts without a network.
-- **On purpose**: a newer build waits until Coach is closed in every tab; reloading is not
-  enough. Sound starts only after a tap, because an iPhone demands it.
+- **On purpose**: a newer build waits until you accept the restart, or Coach is closed in every
+  tab; reloading is not enough, so that no page mixes two builds. Sound starts only after a
+  tap, because an iPhone demands it.
 - **Check**: `src/Builds/offline/Offline.tla`, `e2e/offline.spec.ts`, `e2e/browser.spec.ts`
 
 ### Light, dark and themes
@@ -297,6 +332,19 @@ Each feature has:
 - **On purpose**: only the look differs, never what a screen does, and other platforms keep
   theirs. The icons are not Apple's own, because Apple does not let websites use them.
 - **Check**: `src/ios.css`, `e2e/ios.spec.ts`, [design.md](design.md)
+
+### Two pages on a tablet
+
+- **Goal**: Groundwork.
+- **Problem**: on a phone, a sheet or a page covers the screen you opened it from. A tablet has
+  room for both.
+- **How**: the tabs are in a rail at the left, and what you open from a screen comes in a side
+  panel beside it. So do the sheets, so that you see the workouts change while you filter.
+- **On purpose**: the tabs, the editors and the clock are only ever the screen. The panel is as
+  wide as a phone, so that a page needs no look of its own. A phone on its side stays as it is
+  upright. An iPad has the same rail, although Apple would put the tabs along the top: one
+  layout is enough.
+- **Check**: `tests/AddressTest.elm`, `e2e/sidePanel.spec.ts`, [design.md](design.md)
 
 ### Going back
 

@@ -30,8 +30,8 @@ Every feature serves one of these. [features.md](features.md) says which, and ho
    whether you train with a partner.
 3. **It works towards your goals.** Coach picks the workout that is right for you today, from
    what you trained before, what you like, and what you want to get better at. A profile shows
-   what you have trained and what is due, such as strength or your upper body. Only favourite
-   equipment and the history are built.
+   what you have trained and what is due, such as strength or your upper body. Built so far:
+   favourite equipment, and [steering](results.md) away from what you trained in the last days.
 4. **It coaches.** You learn what you are about to do before the clock starts. During the
    workout you never have to work out what comes next.
 5. **It works from across the room.** You can read the clock from the floor and follow it by
@@ -73,11 +73,15 @@ reasons in the feature map, and what is still to build in [todo.md](todo.md).
 
 ## Screens
 
-Today, Workouts, Timer and Library are the tabs. The others open from inside a screen. The
-clock has no tabs. The [feature map](features.md) says what each does and why.
+Today, Workouts, Timer and Library are the tabs. The others open from inside a screen. On a
+phone the clock has no tabs. On a tablet the tabs are in a rail at the left, and what you open
+from a screen comes in a side panel beside it. The [feature map](features.md) says what each
+does and why.
 
-- **Today**, where the app starts: the workout of the day, and the history below it.
-- **Workout**, the briefing: every block before you start, and your changes to it.
+- **Today**, where the app starts: the workout of the day with its briefing, and the history
+  below it.
+- **Workout**: the same briefing for any other workout: every block before you start, and your
+  changes to it.
 - **Clock**, full screen, one block at a time, and your score at the end. On other screens it
   is a bar above the tabs.
 - **Workouts**: all of them, to search and filter. Leads to the blocks, and to making one.
@@ -85,7 +89,8 @@ clock has no tabs. The [feature map](features.md) says what each does and why.
 - **Filters**, a sheet over Today and Workouts: your time, equipment, favourites and company.
 - **Timer**: the clock, set by hand.
 - **Library**: every exercise and every word of the wiki.
-- **Exercise**: how to do it, what prepares for it, and what can take its place.
+- **Exercise**: how to do it, the zones it trains, what prepares for it, and what can take its
+  place.
 - **Wiki**: an illustrated introduction, and an article for every word.
 - **Editors**, for your own workouts, blocks and exercises.
 - **Settings**: light or dark, a theme, and which builds are running. Opens from the gear on
@@ -111,8 +116,9 @@ code.
   lacks?
 - **How does Coach work towards a goal?** Is it one good choice a day, or a plan for the weeks
   ahead, which we left out above? And what are the goals you can choose from?
-- **How does Coach know what you trained?** Exercises do not say yet which part of the body or
-  which quality they train, such as strength or agility.
+- **What does the profile count?** Exercises have zones, and a block is heavy or not. Steering
+  needs [no more](results.md#what-an-exercise-needs), but a profile of strength, stamina or
+  agility might. Agility cannot be seen in a prescription.
 - **How does Coach know what you like?** Do you tell it, or does it learn from what you do and
   skip? Now you can only star equipment.
 - Should import understand photos of a whiteboard?

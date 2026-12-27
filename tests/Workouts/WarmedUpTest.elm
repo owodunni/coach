@@ -42,6 +42,11 @@ suite =
                 [ Nothing, Just (Minutes 24), Just (Minutes 23) ]
                     |> List.map (\time -> WarmedUp.add { number = 0, filter = { init | time = time }, warmUps = [ { general | id = "short" }, forCindy ] } cindy |> .id)
                     |> Expect.equal [ "for-cindy_cindy", "short_cindy", "cindy" ]
+        , Test.test "removing it leads back to the workout" <|
+            \() ->
+                WarmedUp.add { number = 0, filter = init, warmUps = [ general ] } cindy
+                    |> removeFirst (always (Just cindy))
+                    |> Expect.equal (Just (BackTo { original = "cindy" }))
         , Test.test "removing it from your own remix leads back to that remix" <|
             \() ->
                 let
@@ -50,7 +55,7 @@ suite =
                         { cindy | id = "own-1", name = "Cindy with push-ups slowly", remix = Just { original = Workout.original cindy, changes = [ ( 0, ( Exercises.pushUp, Scale "slowly" ) ) ] } }
                 in
                 WarmedUp.add { number = 0, filter = init, warmUps = [ general ] } mine
-                    |> (\warmed -> Remix.removeBlock 0 warmed |> Maybe.map (\edit -> Remix.apply { newId = "own-2", findWorkout = always (Just cindy) } edit warmed))
+                    |> removeFirst (always (Just cindy))
                     |> Expect.equal (Just (Saved mine))
         , Test.test "removing it from a composed workout leads to that workout without it" <|
             \() ->
@@ -60,27 +65,22 @@ suite =
                         Composer.find id { exercises = Exercises.all, blocks = Library.blocks }
                 in
                 findComposed "_squat-and-climb_burpee-engine"
-                    |> Maybe.andThen (\composed -> Remix.removeBlock 0 composed |> Maybe.map (\edit -> Remix.apply { newId = "own-1", findWorkout = findComposed } edit composed))
+                    |> Maybe.andThen (removeFirst findComposed)
                     |> Expect.equal (Just (BackTo { original = "_burpee-engine" }))
-        , Test.test "removing it leads back to the workout, and it does not come back when you chose the blocks" <|
+        , Test.test "it does not come back when you chose the blocks" <|
             \() ->
-                let
-                    warmed : Workout
-                    warmed =
-                        WarmedUp.add { number = 0, filter = init, warmUps = [ general ] } cindy
-                in
-                Expect.all
-                    [ \_ -> Remix.removeBlock 0 warmed |> Maybe.map (\edit -> Remix.apply { newId = "own-1", findWorkout = always (Just cindy) } edit warmed) |> Expect.equal (Just (BackTo { original = "cindy" }))
-                    , \_ ->
-                        case Remix.removeBlock 0 heavyFives |> Maybe.map (\edit -> Remix.apply { newId = "own-1", findWorkout = always (Just heavyFives) } edit heavyFives) of
-                            Just (Saved remix) ->
-                                WarmedUp.add { number = 0, filter = init, warmUps = [ general ] } remix |> Expect.equal remix
+                case removeFirst (always (Just heavyFives)) heavyFives of
+                    Just (Saved remix) ->
+                        WarmedUp.add { number = 0, filter = init, warmUps = [ general ] } remix |> Expect.equal remix
 
-                            _ ->
-                                Expect.fail "Removing a block of its own should make a remix."
-                    ]
-                    ()
+                    _ ->
+                        Expect.fail "Removing a block of its own should make a remix."
         ]
+
+
+removeFirst : (String -> Maybe Workout) -> Workout -> Maybe Outcome
+removeFirst findWorkout workout =
+    Remix.removeBlock 0 workout |> Maybe.map (\edit -> Remix.apply { newId = "own-2", findWorkout = findWorkout } edit workout)
 
 
 init : Filter

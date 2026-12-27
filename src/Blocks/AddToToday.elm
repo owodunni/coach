@@ -1,7 +1,4 @@
-module Blocks.AddToToday exposing (Effect(..), Msg, update, viewButton, viewIcon)
-
-{-| Puts a block in today's workout, or takes it out again, in the list of blocks and on the page of one.
--}
+module Blocks.AddToToday exposing (Msg(..), viewButton, viewIcon)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -14,66 +11,44 @@ import Workouts.Workout exposing (Workout)
 
 
 type Msg
-    = AddPressed Workout Block
-    | RemovePressed Workout Int
-
-
-type Effect
     = AddBlock Workout Block
     | RemoveBlock Workout Int
 
 
-update : Msg -> Effect
-update msg =
-    case msg of
-        AddPressed workout block ->
-            AddBlock workout block
-
-        RemovePressed workout number ->
-            RemoveBlock workout number
-
-
-type InToday
-    = NotIn
-    | InAs Int
-    | NeededIn
-
-
-inToday : Workout -> Block -> InToday
-inToday today block =
-    case NonEmpty.toList today.blocks |> List.indexedMap Tuple.pair |> List.filter (\( _, { id } ) -> id == block.id) of
-        ( number, _ ) :: _ ->
-            if Remix.removeBlock number today == Nothing then
-                NeededIn
-
-            else
-                InAs number
-
-        [] ->
-            NotIn
-
-
 viewIcon : Workout -> Block -> Html Msg
 viewIcon today block =
-    case inToday today block of
-        NotIn ->
-            Button.icon { label = "Add " ++ block.name ++ " to today's workout", icon = Html.span [ Attr.class "text-icon text-accent" ] [ Icon.more ], onPress = AddPressed today block }
+    case addOrRemove today block of
+        Just ((AddBlock _ _) as add) ->
+            Button.icon { label = "Add " ++ block.name ++ " to today's workout", icon = Html.span [ Attr.class "text-icon text-accent" ] [ Icon.more ], onPress = add }
 
-        InAs number ->
-            Button.icon { label = "Remove " ++ block.name ++ " from today's workout", icon = Html.span [ Attr.class "text-accent" ] [ Icon.check ], onPress = RemovePressed today number }
+        Just ((RemoveBlock _ _) as remove) ->
+            Button.icon { label = "Remove " ++ block.name ++ " from today's workout", icon = Html.span [ Attr.class "text-accent" ] [ Icon.check ], onPress = remove }
 
-        NeededIn ->
+        Nothing ->
             Html.text ""
 
 
-viewButton : Workout -> Block -> List (Html Msg)
+viewButton : Workout -> Block -> Maybe (Html Msg)
 viewButton today block =
-    case inToday today block of
-        NotIn ->
-            [ Button.primary { label = "Add to today's workout", onPress = AddPressed today block } ]
+    addOrRemove today block
+        |> Maybe.map
+            (\msg ->
+                case msg of
+                    AddBlock _ _ ->
+                        Button.primary { label = "Add to today's workout", onPress = msg }
 
-        InAs number ->
-            [ Button.secondary { label = "Remove from today's workout", onPress = RemovePressed today number } ]
+                    RemoveBlock _ _ ->
+                        Button.secondary { label = "Remove from today's workout", onPress = msg }
+            )
 
-        NeededIn ->
-            []
+
+{-| Nothing for a block that today's workout cannot do without.
+-}
+addOrRemove : Workout -> Block -> Maybe Msg
+addOrRemove today block =
+    case NonEmpty.toList today.blocks |> List.indexedMap Tuple.pair |> List.filter (\( _, { id } ) -> id == block.id) of
+        ( number, _ ) :: _ ->
+            Remix.removeBlock number today |> Maybe.map (\_ -> RemoveBlock today number)
+
+        [] ->
+            Just (AddBlock today block)

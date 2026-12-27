@@ -8,6 +8,8 @@ import Fuzz exposing (Fuzzer)
 import NonEmpty
 import Test exposing (Test)
 import Workouts.Attempt exposing (Change(..))
+import Workouts.Block exposing (Block)
+import Workouts.Composer as Composer
 import Workouts.Library
 import Workouts.Remix as Remix exposing (Outcome(..))
 import Workouts.Workout as Workout exposing (Workout)
@@ -57,7 +59,7 @@ suite =
                         in
                         Expect.all
                             [ \_ -> Remix.removeBlock place added |> outcomeOf added |> Expect.equal (Just (Saved remix))
-                            , \_ -> Workout.changes added |> List.map (\( number, _ ) -> number == place) |> List.member True |> Expect.equal False
+                            , \_ -> Workout.changes added |> List.map Tuple.first |> List.member place |> Expect.equal False
                             ]
                             ()
 
@@ -69,7 +71,29 @@ suite =
                 , Remix.removeBlock 0 Workouts.Library.heavyFives |> Maybe.map (\edit -> ( edit, Workouts.Library.heavyFives ))
                 ]
                     |> List.map (Maybe.map (\( edit, workout ) -> Remix.apply { newId = "own-1", findWorkout = always Nothing } edit workout |> nameOf))
-                    |> Expect.equal [ Just "Cindy with Jacks and squats", Just "Heavy fives without Jacks and squats" ]
+                    |> Expect.equal [ Just "Cindy + Jacks and squats", Just "Heavy fives without Jacks and squats" ]
+        , Test.test "a composed workout without a main block loses its name, and many added blocks are counted" <|
+            \() ->
+                let
+                    addAll : List Block -> Workout -> Workout
+                    addAll blocks workout =
+                        List.foldl
+                            (\block before ->
+                                case Remix.addBlock block before |> Maybe.map (\edit -> Remix.apply { newId = "own-1", findWorkout = always Nothing } edit before) of
+                                    Just (Saved added) ->
+                                        added
+
+                                    _ ->
+                                        before
+                            )
+                            workout
+                            blocks
+                in
+                [ Composer.find "_heavy-deadlifts_burpee-engine" { exercises = Exercises.all, blocks = Workouts.Library.blocks }
+                    |> Maybe.andThen (\composed -> Remix.removeBlock 1 composed |> Maybe.map (\edit -> Remix.apply { newId = "own-1", findWorkout = always Nothing } edit composed |> nameOf))
+                , Just (addAll (List.take 3 Workouts.Library.blocks) cindy).name
+                ]
+                    |> Expect.equal [ Just "Heavy deadlifts", Just "Cindy + 3 blocks" ]
         , Test.test "a remix needs what its substitutes need, and not what they replace" <|
             \() ->
                 change ( Exercises.pullUp, Just (SubstituteWith 1 Exercises.kettlebellSwing) ) cindy

@@ -102,29 +102,27 @@ toPlace workout number options =
     ( workout.id, number, NonEmpty.toList options |> List.map .id |> String.join " " )
 
 
-{-| A remix keeps what you picked in its original, and the other way round. A block can have another number in it.
+{-| A remix keeps what you picked in its original, and the other way round.
 -}
 movePicks : { from : String, to : String, renumber : Int -> Maybe Int } -> Model -> Model
 movePicks { from, to, renumber } model =
     let
-        ( ofWorkout, ofOthers ) =
+        ( moving, others ) =
             Dict.partition (\( workout, _, _ ) _ -> workout == from) model.picks
-
-        moved : Dict Place Exercise
-        moved =
-            Dict.toList ofWorkout
-                |> List.filterMap (\( ( _, number, options ), picked ) -> renumber number |> Maybe.map (\place -> ( ( to, place, options ), picked )))
-                |> Dict.fromList
     in
     { model
         | picks =
-            Dict.union moved
+            Dict.foldl
+                (\( _, number, options ) picked ->
+                    renumber number |> Maybe.map (\place -> Dict.insert ( to, place, options ) picked) |> Maybe.withDefault identity
+                )
                 (if from == to then
-                    ofOthers
+                    others
 
                  else
                     model.picks
                 )
+                moving
     }
 
 
@@ -210,7 +208,7 @@ viewBriefing links heading exercises workout model =
                     , onRemove = Remix.removeBlock each.number workout |> Maybe.map (\_ -> RemovePressed workout each.number)
                     }
                 )
-            |> WorkoutView.viewBlocks links heading workout
+            |> WorkoutView.viewBlocks links heading
         ]
 
 

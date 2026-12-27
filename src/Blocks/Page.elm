@@ -34,12 +34,12 @@ viewBlock links { today, paired, workouts } block =
     let
         viewScreen : Html AddToToday.Msg -> List (Html AddToToday.Msg) -> Html AddToToday.Msg
         viewScreen =
-            case today |> Maybe.map (\workout -> AddToToday.viewButton workout block) |> Maybe.withDefault [] of
-                [] ->
-                    Screen.view
+            case today |> Maybe.andThen (\workout -> AddToToday.viewButton workout block) of
+                Just button ->
+                    Screen.viewWithActions [ button ]
 
-                actions ->
-                    Screen.viewWithActions actions
+                Nothing ->
+                    Screen.view
     in
     viewScreen (Screen.titleBesideAction block.name)
         [ Html.p [ Attr.class "-mt-3 text-center text-ink-soft" ]

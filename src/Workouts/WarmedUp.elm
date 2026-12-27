@@ -9,9 +9,8 @@ import Workouts.Filter as Filter exposing (Filter)
 import Workouts.Workout as Workout exposing (Original, Workout)
 
 
-{-| A workout that has one already stays as it is, and so does a remix with other blocks than its original: the
-athlete chose those. There is none either when the filter leaves no time for it. The number, such as the day, says
-which of those that fit comes.
+{-| A remix with other blocks than its original gets none: the athlete chose those. The number, such as the day,
+says which of those that fit comes.
 -}
 add : { number : Int, filter : Filter, warmUps : List Block } -> Workout -> Workout
 add { number, filter, warmUps } workout =
@@ -23,18 +22,17 @@ add { number, filter, warmUps } workout =
         isPaired : Block -> Bool
         isPaired warmUp =
             List.any (Block.arePaired warmUp) blocks
+
+        hasTime : Block -> Bool
+        hasTime warmUp =
+            Filter.hasTimeFor filter (warmUp :: blocks)
     in
     if List.any (.kind >> (==) WarmUp) blocks || Workout.hasOtherBlocks workout then
         workout
 
     else
-        let
-            withTime : List Block -> List Block
-            withTime =
-                List.filter (\warmUp -> Filter.hasTimeFor filter (warmUp :: blocks))
-        in
         [ List.filter isPaired warmUps, List.filter (.pairings >> List.isEmpty) warmUps ]
-            |> List.filterMap (withTime >> NonEmpty.fromList)
+            |> List.filterMap (List.filter hasTime >> NonEmpty.fromList)
             |> List.head
             |> Maybe.map (\fitting -> startWith (NonEmpty.getCycling number fitting) workout)
             |> Maybe.withDefault workout
@@ -57,7 +55,7 @@ startWith warmUp workout =
             workout.remix
                 |> Maybe.map
                     (\{ original, changes } ->
-                        { original = { original | id = toId original.id, blocks = { id = warmUp.id, name = warmUp.name } :: original.blocks }
+                        { original = { original | id = toId original.id, blocks = Workout.named warmUp :: original.blocks }
                         , changes = List.map (Tuple.mapFirst ((+) 1)) changes
                         }
                     )
@@ -66,8 +64,12 @@ startWith warmUp workout =
 
 find : { findWorkout : String -> Maybe Workout, findBlock : String -> Maybe Block } -> String -> Maybe Workout
 find { findWorkout, findBlock } id =
-    parts id
-        |> Maybe.andThen (\{ warmUp, workout } -> Maybe.map2 startWith (findBlock warmUp) (findWorkout workout))
+    case parts id of
+        Just { warmUp, workout } ->
+            Maybe.map2 startWith (findBlock warmUp) (findWorkout workout)
+
+        Nothing ->
+            findWorkout id
 
 
 {-| The original as it is without the warm-up that Coach put in it, once you removed that. A composed workout has
@@ -76,14 +78,9 @@ one of those too, and is found by the blocks that are left.
 without : { before : List Block, after : List Block } -> Original -> Original
 without { before, after } original =
     let
-        isRemoved : String -> Bool
-        isRemoved warmUp =
-            List.any (\{ id, kind } -> id == warmUp && kind == WarmUp) before
-                && not (List.any (\{ id } -> id == warmUp) after)
-
-        startingWith : String -> List String -> Original
-        startingWith warmUp idsLeft =
-            if isRemoved warmUp && not (List.isEmpty idsLeft) then
+        unlessRemoved : String -> List String -> Original
+        unlessRemoved warmUp idsLeft =
+            if List.any (\{ id, kind } -> id == warmUp && kind == WarmUp) before && not (List.any (\{ id } -> id == warmUp) after) then
                 { original | id = String.join separator idsLeft, blocks = List.drop 1 original.blocks }
 
             else
@@ -91,12 +88,12 @@ without { before, after } original =
     in
     case String.split separator original.id of
         "" :: warmUp :: first :: others ->
-            startingWith warmUp ("" :: first :: others)
+            unlessRemoved warmUp ("" :: first :: others)
 
-        warmUp :: others ->
-            startingWith warmUp others
+        warmUp :: first :: others ->
+            unlessRemoved warmUp (first :: others)
 
-        [] ->
+        _ ->
             original
 
 
@@ -110,12 +107,11 @@ idWithout id =
 parts : String -> Maybe { warmUp : String, workout : String }
 parts id =
     case String.split separator id of
-        warmUp :: first :: others ->
-            if warmUp == "" then
-                Nothing
+        "" :: _ ->
+            Nothing
 
-            else
-                Just { warmUp = warmUp, workout = String.join separator (first :: others) }
+        warmUp :: first :: others ->
+            Just { warmUp = warmUp, workout = String.join separator (first :: others) }
 
         _ ->
             Nothing

@@ -28,7 +28,7 @@ type Msg
 
 type Effect
     = NoEffect
-    | ChangeToday AddToToday.Effect
+    | ChangeToday AddToToday.Msg
 
 
 init : Model
@@ -43,7 +43,7 @@ update msg model =
             ( { model | rowsDrawn = model.rowsDrawn + RowList.rowsAtOnce }, NoEffect )
 
         AddToTodayMsg addMsg ->
-            ( model, ChangeToday (AddToToday.update addMsg) )
+            ( model, ChangeToday addMsg )
 
 
 view : Links Route -> Maybe Workout -> List Block -> Model -> Html Msg
@@ -95,10 +95,7 @@ viewKind links today kind =
 viewRow : Maybe Workout -> Block -> Html Msg
 viewRow today block =
     RowList.link { title = block.name, detail = Own.sayWhenOwn block (Block.describeWork block), href = Route.toHref (Route.Block block.id) }
-        |> (case today of
-                Just workout ->
-                    RowList.withAction (AddToToday.viewIcon workout block |> Html.map AddToTodayMsg)
-
-                Nothing ->
-                    identity
+        |> (today
+                |> Maybe.map (\workout -> AddToToday.viewIcon workout block |> Html.map AddToTodayMsg |> RowList.withAction)
+                |> Maybe.withDefault identity
            )

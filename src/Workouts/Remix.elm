@@ -1,4 +1,4 @@
-module Workouts.Remix exposing (Edit, Outcome(..), addBlock, apply, changeExercises, removeBlock, set, twin, withoutChangesToOtherOptions)
+module Workouts.Remix exposing (Edit, Outcome(..), addBlock, apply, changeExercises, recommendedAgain, removeBlock, set, twin, withoutChangesToOtherOptions)
 
 import Distinct
 import Exercises.Exercise exposing (Exercise)
@@ -52,7 +52,7 @@ withoutChangesToOtherOptions number options picked before =
         |> List.foldl (\option -> set number option Nothing) before
 
 
-{-| What the workout becomes. A block can get another number, or none when it is gone.
+{-| A block has no number any more when it is gone.
 -}
 type alias Edit =
     { blocks : NonEmpty Block, changes : Changes, renumber : Int -> Maybe Int }
@@ -76,39 +76,34 @@ addBlock block workout =
     in
     edit (Workout.insert block before)
         (\number ->
-            Just
-                (if number < place then
-                    number
+            if number < place then
+                Just number
 
-                 else
-                    number + 1
-                )
+            else
+                Just (number + 1)
         )
         workout
 
 
-{-| Nothing when what is left is no workout.
--}
 removeBlock : Int -> Workout -> Maybe Edit
 removeBlock removed workout =
-    let
-        before : List Block
-        before =
-            NonEmpty.toList workout.blocks
-    in
-    edit (List.take removed before ++ List.drop (removed + 1) before)
+    edit (NonEmpty.toList workout.blocks |> removeAt removed)
         (\number ->
-            case compare number removed of
-                LT ->
-                    Just number
+            if number == removed then
+                Nothing
 
-                EQ ->
-                    Nothing
+            else if number < removed then
+                Just number
 
-                GT ->
-                    Just (number - 1)
+            else
+                Just (number - 1)
         )
         workout
+
+
+removeAt : Int -> List a -> List a
+removeAt number items =
+    List.take number items ++ List.drop (number + 1) items
 
 
 edit : List Block -> (Int -> Maybe Int) -> Workout -> Maybe Edit
@@ -131,9 +126,13 @@ apply { newId, findWorkout } { blocks, changes } workout =
 
     else
         let
+            after : List Block
+            after =
+                NonEmpty.toList blocks
+
             original : Original
             original =
-                Workout.original workout |> WarmedUp.without { before = NonEmpty.toList workout.blocks, after = NonEmpty.toList blocks }
+                Workout.original workout |> WarmedUp.without { before = NonEmpty.toList workout.blocks, after = after }
 
             edited : Workout
             edited =
@@ -144,7 +143,10 @@ apply { newId, findWorkout } { blocks, changes } workout =
 
                         else
                             WarmedUp.idWithout workout.id
-                    , name = nameWith changes (difference (NonEmpty.toList blocks) original.blocks) (difference original.blocks (NonEmpty.toList blocks)) original.name
+                    , name =
+                        List.foldl nameWithout original.name (namesBesides after original.blocks)
+                            |> nameWithChanges changes
+                            |> nameWithBlocks (namesBesides original.blocks after)
                     , blocks = blocks
                     , remix = Just { original = original, changes = changes }
                 }
@@ -156,55 +158,66 @@ apply { newId, findWorkout } { blocks, changes } workout =
             Saved edited
 
 
-{-| The names of the first that the others do not have. A workout can have the same block twice.
+{-| Adding the warm-up again that Coach recommended leads back to that workout, and is not a change of yours.
 -}
-difference : List { a | id : String, name : String } -> List { b | id : String } -> List String
-difference blocks others =
-    blocks
-        |> List.foldl
-            (\{ id, name } ( left, names ) ->
-                case List.partition (\other -> other.id == id) left of
-                    ( _ :: same, different ) ->
-                        ( same ++ different, names )
-
-                    ( [], _ ) ->
-                        ( left, name :: names )
-            )
-            ( others, [] )
-        |> Tuple.second
-        |> List.reverse
+recommendedAgain : List Workout -> Edit -> Workout -> Maybe Workout
+recommendedAgain recommendations { blocks, changes } workout =
+    recommendations
+        |> List.filter (\recommended -> recommended.name == workout.name && recommended.blocks == blocks && Workout.changes recommended == changes)
+        |> List.head
 
 
-nameWith : Changes -> List String -> List String -> String -> String
-nameWith changes added removed name =
+{-| A workout can have the same block twice.
+-}
+namesBesides : List { a | id : String } -> List { b | id : String, name : String } -> List String
+namesBesides others blocks =
+    List.foldl (\{ id } left -> removeAt (Workout.numberOfFirst (\block -> block.id == id) left) left) blocks others
+        |> List.map .name
+
+
+{-| A composed workout is named after its main blocks.
+-}
+nameWithout : String -> String -> String
+nameWithout removed name =
+    if String.startsWith (removed ++ " and ") name then
+        String.dropLeft (String.length removed + 5) name
+
+    else if String.endsWith (" and " ++ removed) name then
+        String.dropRight (String.length removed + 5) name
+
+    else
+        name ++ " without " ++ removed
+
+
+nameWithBlocks : List String -> String -> String
+nameWithBlocks added name =
+    if List.length added > 2 then
+        name ++ " + " ++ String.fromInt (List.length added) ++ " blocks"
+
+    else
+        String.join " + " (name :: added)
+
+
+nameWithChanges : Changes -> String -> String
+nameWithChanges changed name =
     let
-        with : List String
-        with =
-            added ++ List.map (Tuple.second >> describe) changes |> Distinct.by identity
+        joint : String
+        joint =
+            if String.contains " with " name then
+                ", "
+
+            else
+                " with "
     in
-    [ ( " with ", with ), ( " without ", removed ) ]
-        |> List.foldl
-            (\( word, items ) before ->
-                if List.isEmpty items then
-                    before
-
-                else if word == " with " && String.contains word before then
-                    before ++ ", " ++ enumerate items
-
-                else
-                    before ++ word ++ enumerate items
-            )
+    case List.map (Tuple.second >> describe) changed |> Distinct.by identity |> List.reverse of
+        [] ->
             name
 
+        [ only ] ->
+            name ++ joint ++ only
 
-enumerate : List String -> String
-enumerate items =
-    case List.reverse items of
-        final :: next :: others ->
-            String.join ", " (List.reverse (next :: others)) ++ " and " ++ final
-
-        _ ->
-            String.concat items
+        final :: others ->
+            name ++ joint ++ String.join ", " (List.reverse others) ++ " and " ++ final
 
 
 describe : ( Exercise, Change ) -> String

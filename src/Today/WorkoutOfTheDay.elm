@@ -55,12 +55,8 @@ fittingWithComposed date filter (Prepared { workouts, prescribed, warmUps, block
         fittingWarmUps : List Block
         fittingWarmUps =
             List.filter (Filter.fits chosen) warmUps
-
-        warmedUp : Int -> Workout -> Workout
-        warmedUp place =
-            WarmedUp.add { number = day + place, filter = chosen, warmUps = fittingWarmUps }
     in
-    fitting filter (List.indexedMap warmedUp workouts)
+    fitting filter (List.indexedMap (\place -> WarmedUp.add { number = day + place, filter = chosen, warmUps = fittingWarmUps }) workouts)
         ++ (Composer.compose day chosen blocks
                 |> List.filter (\composed -> not (Set.member (besidesWarmUp composed) prescribed))
            )

@@ -63,16 +63,11 @@ findBlock id =
 
 findWorkout : String -> Collection -> Maybe Workout
 findWorkout id collection =
-    case findWithoutWarmUp id collection of
-        Just workout ->
-            Just workout
-
-        Nothing ->
-            WarmedUp.find
-                { findWorkout = \workoutId -> findWithoutWarmUp workoutId collection
-                , findBlock = \blockId -> findBlock blockId collection
-                }
-                id
+    WarmedUp.find
+        { findWorkout = \workoutId -> findWithoutWarmUp workoutId collection
+        , findBlock = \blockId -> findBlock blockId collection
+        }
+        id
 
 
 findWithoutWarmUp : String -> Collection -> Maybe Workout

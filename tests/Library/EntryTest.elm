@@ -17,7 +17,7 @@ suite =
                 entries
                     |> List.take 3
                     |> List.map .title
-                    |> Expect.equal [ "Air squats", "AMRAP", "Arch" ]
+                    |> Expect.equal [ "Abs", "Air squats", "AMRAP" ]
         , Test.fuzz3 blank (Fuzz.oneOfValues entries) blank "finds an entry by its title, in any case and with spaces around it" <|
             \before found after ->
                 Entry.search (before ++ String.toUpper found.title ++ after) entries

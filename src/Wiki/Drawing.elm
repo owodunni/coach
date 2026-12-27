@@ -56,6 +56,12 @@ view links exercises picture =
         Muscles exercise ->
             ZonesView.view links [ exercise ]
 
+        OneZone zone ->
+            ZonesView.viewZone links zone
+
+        OneMuscle muscle ->
+            ZonesView.viewMuscle links muscle
+
         Scores blocks ->
             viewScores links blocks
 

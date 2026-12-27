@@ -1,6 +1,8 @@
 module Wiki.Picture exposing (Picture(..))
 
 import Exercises.Exercise exposing (Exercise)
+import Exercises.Muscle exposing (Muscle)
+import Exercises.Zones exposing (Zone)
 import Timer.Format exposing (Format)
 import Workouts.Block exposing (Block)
 import Workouts.BlockResult exposing (BlockResult)
@@ -18,4 +20,6 @@ type Picture
     | Result BlockResult
     | WaysToFit Exercise
     | Muscles Exercise
+    | OneZone Zone
+    | OneMuscle Muscle
     | Scores (List ( String, Block ))

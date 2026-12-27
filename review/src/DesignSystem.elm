@@ -187,6 +187,8 @@ placing =
         , "snap-start"
         , "snap-end"
         , "overscroll-none"
+        , "pointer-events-none"
+        , "pointer-events-auto"
         , "flex-row"
         , "flex-col"
         , "flex-col-reverse"

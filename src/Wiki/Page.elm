@@ -17,6 +17,7 @@ import Wiki.Introduction as Introduction exposing (Introduction)
 import Wiki.LinkedText as LinkedText
 import Wiki.Links as Links exposing (Links)
 import Wiki.Parts exposing (Name(..), Part, Quantity(..))
+import Wiki.Picture exposing (Picture(..))
 import Wiki.Word as Word exposing (Definition)
 import Workouts.Score as Score exposing (Measure(..))
 import Workouts.Workout exposing (Workout)
@@ -287,7 +288,7 @@ viewArticle contents { definition, parts, picture } =
         , Html.div [ Attr.class "mx-auto flex max-w-page flex-col gap-4 px-4 py-5" ]
             (List.map (paragraph links) definition.details
                 ++ [ viewScreens contents.introduction definition
-                   , picture |> Maybe.map (Drawing.view links contents.exercises >> Screen.section (Html.text "For example")) |> Maybe.withDefault (Html.text "")
+                   , picture |> Maybe.map (viewPicture links contents) |> Maybe.withDefault (Html.text "")
                    , Screen.sectionUnlessEmpty (Html.text "What it has") (viewParts links) others
                    , Screen.sectionUnlessEmpty (Html.text "One of these") (viewParts links) alternatives
                    , Screen.sectionUnlessEmpty (Html.text "Where it is used") viewLinks (List.filter (Article.mentions definition) (Contents.articles contents))
@@ -300,6 +301,24 @@ viewArticle contents { definition, parts, picture } =
                    ]
             )
         ]
+
+
+viewPicture : Links Route -> Contents -> Picture -> Html msg
+viewPicture links contents picture =
+    Screen.section (Html.text (pictureTitle picture)) (Drawing.view links contents.exercises picture)
+
+
+pictureTitle : Picture -> String
+pictureTitle picture =
+    case picture of
+        OneZone _ ->
+            "Where it is"
+
+        OneMuscle _ ->
+            "Where it is"
+
+        _ ->
+            "For example"
 
 
 viewScreens : Introduction -> Definition -> Html msg

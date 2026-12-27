@@ -1,4 +1,4 @@
-module Wiki.LinkedText exposing (view, viewTitle, viewWord)
+module Wiki.LinkedText exposing (hrefOf, view, viewTitle, viewWord, viewWords)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -28,6 +28,28 @@ viewWord =
     viewAlone [ Attr.class "link-word" ]
 
 
+{-| For words in a row. Each is as high as a finger, so that they stay easy to tap on more lines.
+-}
+viewWords : Links Route -> List Definition -> Html msg
+viewWords links definitions =
+    Html.span [ Attr.class "flex flex-wrap justify-end gap-x-1" ]
+        (List.indexedMap
+            (\index definition ->
+                Html.span [ Attr.class "flex min-h-11 items-center" ]
+                    [ viewWord links definition definition.title
+                    , Html.text
+                        (if index < List.length definitions - 1 then
+                            ", "
+
+                         else
+                            ""
+                        )
+                    ]
+            )
+            definitions
+        )
+
+
 {-| For the title of a screen or a section, or the label of a field. It looks like any other title, as
 the texts link the same words.
 -}
@@ -43,6 +65,13 @@ viewAlone attributes links { title } shownAs =
     Links.find title links
         |> Maybe.map (\route -> viewLink (Attr.class "py-3.5" :: attributes) route shownAs)
         |> Maybe.withDefault (Html.text shownAs)
+
+
+{-| For a drawing. There is none on the page of the word itself.
+-}
+hrefOf : Links Route -> Definition -> Maybe String
+hrefOf links { title } =
+    Links.find title links |> Maybe.map Route.toHref
 
 
 viewLink : List (Html.Attribute msg) -> Route -> String -> Html msg

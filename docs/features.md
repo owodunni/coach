@@ -274,20 +274,23 @@ Each feature has:
 - **Problem**: the name of a zone does not show what an exercise is good for, and for a block or a workout you had
   to add it up yourself.
 - **How**: a drawing of the body on the page of an exercise, a block and a workout, with what it is for in the
-  colour of the theme and what only helps in a paler one, and the names below.
+  colour of the theme and what only helps in a paler one, and the names below. A name leads to its article in the wiki, and so does
+  a tap on a working muscle in the drawing.
 - **On purpose**: an exercise has muscles or zones, not both, as the zones follow from the muscles. Where we only know the zones,
   the drawing shows all their muscles, but the names stay those of the zones, so that we do not claim more than we know. For a
   block or a workout, the names are those of the zones as soon as we only know the zones of one of its exercises, and the
   drawing still shows the muscles that we know of the others. A workout leaves out its warm-ups, skill blocks and
   cool-downs, as steering does, and goes by your picks and changes. The front and the back are beside each other, so
-  that there is nothing to tap.
-- **Check**: `tests/Exercises/ZonesTest.elm`, `src/Exercises/ZonesView.elm`, [results.md](results.md#what-an-exercise-needs)
+  that there is nothing to tap to see it all. A muscle in the drawing leads to the word that is named below it, so to its zone when we only know the
+  zones, and one that rests leads nowhere. Many are too small for a finger, and a screen reader skips the drawing, so the names are always there too.
+- **Check**: `tests/Exercises/ZonesTest.elm`, `src/Exercises/ZonesView.elm`, `e2e/exercises.spec.ts`, [results.md](results.md#what-an-exercise-needs)
 
 ### Wiki
 
 - **Goal**: It coaches.
 - **Problem**: the language of CrossFit shuts out whoever is new to it.
-- **How**: every word has an article, and is a link wherever the app mentions it.
+- **How**: every word has an article, and is a link wherever the app mentions it. So does every zone and every muscle, with a drawing
+  of where it is.
 - **On purpose**: it is also the glossary of the code, so an article that disagrees with the
   types does not compile. A text links only the first mention of a word. Your own exercises are
   never linked: one called "Rest" would take over a word.

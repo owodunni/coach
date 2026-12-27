@@ -1,4 +1,4 @@
-module Exercises.Zones exposing (Working, Zone(..), Zones, all, from, fromMuscles, knownMuscles, muscles, name, toZones, together)
+module Exercises.Zones exposing (Working, Zone(..), Zones, all, from, fromMuscles, knownMuscles, muscles, musclesOf, name, toZones, together, zoneOf)
 
 {-| The parts of the body that work in an exercise. A stretch has none.
 -}

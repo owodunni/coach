@@ -9,7 +9,7 @@ async function change(page: Page, label: string): Promise<void> {
     .click();
 }
 
-async function heading(page: Page, name: string): Promise<void> {
+async function expectHeading(page: Page, name: string): Promise<void> {
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
 }
 
@@ -22,7 +22,7 @@ test("a change makes a remix, and going back never leads to the original in its 
   await change(page, "On your knees");
   await change(page, "To a bench or plyo box");
   await page.getByRole("button", { name: "Done" }).click();
-  await heading(
+  await expectHeading(
     page,
     "Cindy with push-ups on your knees and air squats to a bench or plyo box",
   );
@@ -38,7 +38,7 @@ test("a change makes a remix, and going back never leads to the original in its 
   await page.goBack();
   await expect(page).toHaveURL("/workouts/own-1");
   await page.goBack();
-  await heading(page, "Workouts");
+  await expectHeading(page, "Workouts");
   await expect(page.getByRole("link", { name: /^Cindy/ })).toHaveCount(2);
 });
 
@@ -50,9 +50,9 @@ test("a remix is gone when you change it back, wherever you are", async ({
   await openChanges(page);
   await change(page, "On your knees");
   await page.goBack();
-  await heading(page, "Cindy with push-ups on your knees");
+  await expectHeading(page, "Cindy with push-ups on your knees");
   await page.getByRole("button", { name: "Do Push-ups as prescribed" }).click();
-  await heading(page, "Cindy");
+  await expectHeading(page, "Cindy");
   await expect(page).toHaveURL("/workouts/cindy");
   await page.goBack();
   await expect(page.getByRole("link", { name: /^Cindy/ })).toHaveCount(1);
@@ -67,7 +67,7 @@ test("the same change again leads to the remix that you have", async ({
       await openChanges(page);
       await change(page, "On your knees");
       await page.getByRole("button", { name: "Done" }).click();
-      await heading(page, "Cindy with push-ups on your knees");
+      await expectHeading(page, "Cindy with push-ups on your knees");
       await expect(page).toHaveURL("/workouts/own-1");
     });
   }

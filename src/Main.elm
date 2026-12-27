@@ -618,8 +618,6 @@ pageBeside model =
             Nothing
 
 
-{-| A pane that still shows the same page stays as it is.
--}
 scrollBackFrom : Model -> ( Model, Cmd Msg ) -> ( Model, Cmd Msg )
 scrollBackFrom before ( model, cmd ) =
     let
@@ -876,8 +874,7 @@ unlessClosing model changed =
         ( model, Cmd.none )
 
 
-{-| Back to where the workout is, also when you looked at a substitute first. After a restart, nothing says where
-you came from.
+{-| After a restart, nothing says where you came from.
 -}
 leaveExercise : String -> Model -> ( Model, Cmd Msg )
 leaveExercise workout model =
@@ -905,47 +902,39 @@ leaveExercise workout model =
                 model
 
 
-saveChanges : Workout -> Remix.Changes -> Model -> ( String, ( Model, Cmd Msg ) )
+saveChanges : Workout -> Workout.Changes -> Model -> ( String, ( Model, Cmd Msg ) )
 saveChanges workout changes model =
     case model.own of
         Just own ->
-            putOutcome own { from = workout.id } (Remix.apply { newId = Own.newId own, findWorkout = \id -> Collection.findWorkout id model.collection } changes workout) model
+            case Remix.apply { newId = Own.newId own, findWorkout = \id -> Collection.findWorkout id model.collection } changes workout of
+                Remix.Unchanged ->
+                    ( workout.id, ( model, Cmd.none ) )
+
+                Remix.Saved remix ->
+                    ( remix.id, putInPlace { from = workout.id, to = remix.id } (Own.saveWorkout remix own) model )
+
+                Remix.BackTo { original } ->
+                    ( original, putInPlace { from = workout.id, to = original } (Own.removeWorkout workout.id own) model )
 
         Nothing ->
             ( workout.id, ( { model | saveProblem = Just OwnCannotBeRead }, Cmd.none ) )
 
 
-putOutcome : Own -> { from : String } -> Remix.Outcome -> Model -> ( String, ( Model, Cmd Msg ) )
-putOutcome own { from } outcome model =
-    case outcome of
-        Remix.Unchanged ->
-            ( from, ( model, Cmd.none ) )
-
-        Remix.Saved workout ->
-            putInPlace { from = from, to = workout.id } (Own.saveWorkout workout own) model
-
-        Remix.BackTo { original } ->
-            putInPlace { from = from, to = original } (Own.removeWorkout from own) model
-
-
-{-| Wherever you go back to, and on Today, there is now the other workout.
--}
-putInPlace : { from : String, to : String } -> Own -> Model -> ( String, ( Model, Cmd Msg ) )
+putInPlace : { from : String, to : String } -> Own -> Model -> ( Model, Cmd Msg )
 putInPlace change own model =
-    ( change.to
-    , ( { model
-            | leftAt = List.map (\left -> { left | became = Address.map (withWorkout change) left.became }) model.leftAt
-            , briefing = Briefing.becomes change model.briefing
-            , startedAt =
-                if model.startedAt == model.address.screen then
-                    model.startedAt
+    ( { model
+        | leftAt = List.map (\left -> { left | became = Address.map (withWorkout change) left.became }) model.leftAt
+        , briefing = Briefing.movePicks change model.briefing
+        , startedAt =
+            if model.startedAt == model.address.screen then
+                model.startedAt
 
-                else
-                    withWorkout change model.startedAt
-        }
-            |> withSaved own
-      , Storage.saveOwn own
-      )
+            else
+                withWorkout change model.startedAt
+      }
+        |> withSaved own
+    , Storage.saveOwn own
+    )
         |> (if Maybe.map .id (recommendedToday model) == Just change.from then
                 changeChoices (Choices.showChanged { workout = change.to })
 
@@ -953,25 +942,25 @@ putInPlace change own model =
                 identity
            )
         |> recordToday
-    )
 
 
 withWorkout : { from : String, to : String } -> Route -> Route
 withWorkout { from, to } route =
+    let
+        replace : String -> String
+        replace id =
+            if id == from then
+                to
+
+            else
+                id
+    in
     case route of
         Route.Workout id ->
-            if id == from then
-                Route.Workout to
-
-            else
-                route
+            Route.Workout (replace id)
 
         Route.WorkoutExercise place ->
-            if place.workout == from then
-                Route.WorkoutExercise { place | workout = to }
-
-            else
-                route
+            Route.WorkoutExercise { place | workout = replace place.workout }
 
         _ ->
             route
@@ -988,15 +977,7 @@ stayWith change model =
         ( model, Cmd.none )
 
     else
-        ( { model
-            | address = address
-            , startedAt =
-                if model.startedAt == model.address.screen then
-                    address.screen
-
-                else
-                    model.startedAt
-          }
+        ( { model | address = address, startedAt = withWorkout change model.startedAt }
         , Nav.replaceUrl model.key (Address.toHref address)
         )
 
@@ -1007,9 +988,21 @@ that you have.
 mergeTwinOnClosing : { next : Address } -> Model -> ( Model, Cmd Msg )
 mergeTwinOnClosing { next } model =
     let
-        changedOn : Route -> Maybe String
-        changedOn route =
-            case route of
+        isChanging : Bool
+        isChanging =
+            case Address.beside model.address of
+                Just (SheetOfScreen Address.ChangeSheet) ->
+                    True
+
+                Just (SheetOfPage _ Address.ChangeSheet) ->
+                    True
+
+                _ ->
+                    False
+
+        changed : Maybe String
+        changed =
+            case Address.front model.address of
                 Route.Today ->
                     recommendedToday model |> Maybe.map .id
 
@@ -1018,21 +1011,9 @@ mergeTwinOnClosing { next } model =
 
                 _ ->
                     Nothing
-
-        changed : Maybe String
-        changed =
-            case Address.beside model.address of
-                Just (SheetOfScreen Address.ChangeSheet) ->
-                    changedOn model.address.screen
-
-                Just (SheetOfPage route Address.ChangeSheet) ->
-                    changedOn route
-
-                _ ->
-                    Nothing
     in
-    case ( Address.beside next == Address.beside model.address, changed ) of
-        ( False, Just id ) ->
+    case ( isChanging && Address.beside next /= Address.beside model.address, changed ) of
+        ( True, Just id ) ->
             mergeTwin ( id, ( model, Cmd.none ) ) |> Tuple.second
 
         _ ->
@@ -1043,37 +1024,61 @@ mergeTwin : ( String, ( Model, Cmd Msg ) ) -> ( String, ( Model, Cmd Msg ) )
 mergeTwin ( id, ( model, cmd ) ) =
     case Maybe.map2 Tuple.pair model.own (Collection.findWorkout id model.collection |> Maybe.andThen (Remix.twin model.collection.workouts)) of
         Just ( own, twin ) ->
-            ( twin.id, ( model, cmd ) |> andThen (putInPlace { from = id, to = twin.id } (Own.removeWorkout id own) >> Tuple.second) )
+            ( twin.id, ( model, cmd ) |> andThen (putInPlace { from = id, to = twin.id } (Own.removeWorkout id own)) )
 
         Nothing ->
             ( id, ( model, cmd ) )
 
 
-deleteOwn : Route -> Model -> ( Model, Cmd Msg )
-deleteOwn route model =
-    let
-        delete : (Own -> Own) -> Route -> ( Model, Cmd Msg )
-        delete remove list =
-            case model.own |> Maybe.map remove of
-                Just own ->
-                    ( withSaved own { model | askingToDelete = Nothing }, Storage.saveOwn own )
-                        |> andThen (leaveDeleted route { list = list })
-                        |> recordToday
+type alias Deletable =
+    { name : String, usedBy : List String, remove : Own -> Own, list : Route }
 
-                Nothing ->
-                    ( model, Cmd.none )
+
+deletable : Collection -> Route -> Maybe Deletable
+deletable collection route =
+    let
+        ifOwn : String -> Maybe Deletable -> Maybe Deletable
+        ifOwn id found =
+            if Own.isOwn id then
+                found
+
+            else
+                Nothing
     in
     case route of
         Route.Workout id ->
-            delete (Own.removeWorkout id) Route.Workouts
+            Collection.findWorkout id collection
+                |> Maybe.map (\{ name } -> { name = name, usedBy = [], remove = Own.removeWorkout id, list = Route.Workouts })
+                |> ifOwn id
 
         Route.Block id ->
-            delete (Own.removeBlock id) Route.Blocks
+            Collection.findBlock id collection
+                |> Maybe.map (\{ name } -> { name = name, usedBy = Collection.blockUsers id collection |> List.map .name, remove = Own.removeBlock id, list = Route.Blocks })
+                |> ifOwn id
 
         Route.Exercise id ->
-            delete (Own.removeExercise id) Route.Library
+            Collection.findExercise id collection
+                |> Maybe.map (\{ name } -> { name = name, usedBy = Collection.exerciseUsers id collection, remove = Own.removeExercise id, list = Route.Library })
+                |> ifOwn id
 
         _ ->
+            Nothing
+
+
+deleteOwn : Route -> Model -> ( Model, Cmd Msg )
+deleteOwn route model =
+    case Maybe.map2 Tuple.pair model.own (deletable model.collection route) of
+        Just ( before, { remove, list } ) ->
+            let
+                own : Own
+                own =
+                    remove before
+            in
+            ( withSaved own { model | askingToDelete = Nothing }, Storage.saveOwn own )
+                |> andThen (leaveDeleted route { list = list })
+                |> recordToday
+
+        Nothing ->
             ( model, Cmd.none )
 
 
@@ -1495,27 +1500,12 @@ viewInCorners route left right =
 
 
 viewScreenAction : Model -> Route -> Html Msg
-viewScreenAction { own } route =
-    let
-        viewDelete : String -> Html Msg
-        viewDelete id =
-            if own /= Nothing && Own.isOwn id then
-                Button.icon { label = "Delete", icon = Icon.delete, onPress = DeletePressed route }
+viewScreenAction { collection } route =
+    case deletable collection route of
+        Just _ ->
+            Button.icon { label = "Delete", icon = Icon.delete, onPress = DeletePressed route }
 
-            else
-                Html.text ""
-    in
-    case route of
-        Route.Workout id ->
-            viewDelete id
-
-        Route.Block id ->
-            viewDelete id
-
-        Route.Exercise id ->
-            viewDelete id
-
-        _ ->
+        Nothing ->
             Html.text ""
 
 
@@ -1665,31 +1655,14 @@ viewBlock { links, collection } block =
         block
 
 
-ownCannotBeRead : String
-ownCannotBeRead =
-    "What you saved before cannot be read. Nothing is saved now, so that it is not lost. Start the app again."
-
-
 viewDeleteQuestion : Collection -> Route -> Maybe (Html Msg)
 viewDeleteQuestion collection route =
-    let
-        ask : List String -> { a | name : String } -> Html Msg
-        ask usedBy { name } =
-            Html.div [ Attr.class "flex flex-col gap-3 material-floating rounded-floating p-4" ]
-                (DeleteQuestion.view { name = name, usedBy = usedBy, onConfirm = DeleteConfirmed route, onCancel = DeleteCancelled })
-    in
-    case route of
-        Route.Workout id ->
-            Collection.findWorkout id collection |> Maybe.map (ask [])
-
-        Route.Block id ->
-            Collection.findBlock id collection |> Maybe.map (ask (Collection.blockUsers id collection |> List.map .name))
-
-        Route.Exercise id ->
-            Collection.findExercise id collection |> Maybe.map (ask (Collection.exerciseUsers id collection))
-
-        _ ->
-            Nothing
+    deletable collection route
+        |> Maybe.map
+            (\{ name, usedBy } ->
+                Html.div [ Attr.class "flex flex-col gap-3 material-floating rounded-floating p-4" ]
+                    (DeleteQuestion.view { name = name, usedBy = usedBy, onConfirm = DeleteConfirmed route, onCancel = DeleteCancelled })
+            )
 
 
 viewSaveProblem : Maybe SaveProblem -> Html Msg
@@ -1715,7 +1688,7 @@ describeSaveProblem problem =
             "Your results from before cannot be read. New ones are not saved, so that the old ones are not lost. Start the app again."
 
         OwnCannotBeRead ->
-            ownCannotBeRead
+            "What you saved before cannot be read. Nothing is saved now, so that it is not lost. Start the app again."
 
 
 {-| Your own exercises stay out: one called “Rest” would take over a word of the wiki.

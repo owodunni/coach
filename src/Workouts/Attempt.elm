@@ -40,7 +40,6 @@ type Rating
 
 
 {-| The block may be another than when you chose: a change of an exercise that it no longer has is left out.
-A change to an option picks it, unless you picked another.
 -}
 start : (NonEmpty Exercise -> Maybe Exercise) -> List ( Exercise, Change ) -> Block -> Attempt
 start pickedOf changes block =
@@ -54,18 +53,13 @@ start pickedOf changes block =
             let
                 isPicked : Exercise -> Bool
                 isPicked option =
-                    case pickedOf options of
-                        Just picked ->
-                            option == picked
-
-                        Nothing ->
-                            changeOf option /= Nothing
+                    pickedOf options |> Maybe.map ((==) option) |> Maybe.withDefault (changeOf option /= Nothing)
             in
             NonEmpty.toList options |> List.filter isPicked |> List.head
 
         changeOf : Exercise -> Maybe Change
         changeOf { id } =
-            changes |> List.filter (Tuple.first >> .id >> (==) id) |> List.head |> Maybe.map Tuple.second
+            chosenFor id (List.map (Tuple.mapFirst .id) changes)
 
         withPicks : Attempt
         withPicks =
@@ -89,7 +83,7 @@ toSmallerTargets =
     List.filterMap .smallerTarget >> Distinct.by identity >> NonEmpty.fromList >> Maybe.map ScaleTo
 
 
-{-| With their sets, but not those that you still have to pick from.
+{-| Not those that you still have to pick from.
 -}
 exercisesToDo : Attempt -> List ( Exercise, List Set )
 exercisesToDo attempt =

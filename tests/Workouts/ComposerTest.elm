@@ -86,12 +86,6 @@ suite =
                                 |> List.map (.blocks >> NonEmpty.toList >> List.map .name)
                         )
                     |> Expect.equal [ [ "For Annie", "Annie" ], [ "General", "Annie" ], [ "Annie" ] ]
-        , Test.fuzz Fuzzers.workouts "goes through all of them, and starts over" <|
-            \workouts ->
-                workouts
-                    |> List.filterMap (\{ id } -> Composer.after id workouts)
-                    |> List.map .id
-                    |> Expect.equal (startingWithSecond workouts)
         ]
 
 
@@ -128,16 +122,6 @@ composedFrom : List Block -> List String -> Int -> List (List String)
 composedFrom blocks equipment day =
     Composer.compose day { time = Nothing, equipment = equipment, company = Solo } (libraryWith blocks)
         |> List.map (.blocks >> NonEmpty.toList >> List.map .name)
-
-
-startingWithSecond : List Workout -> List String
-startingWithSecond workouts =
-    case List.map .id workouts of
-        first :: second :: others ->
-            second :: others ++ [ first ]
-
-        _ ->
-            []
 
 
 originalIds : Workout -> List String

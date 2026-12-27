@@ -1,4 +1,4 @@
-module Workouts.Composer exposing (after, compose, find)
+module Workouts.Composer exposing (compose, find)
 
 {-| Puts new workouts together from the blocks, for a filter.
 -}
@@ -132,32 +132,3 @@ find id library =
 separator : String
 separator =
     "_"
-
-
-{-| The next one, and the first again after the last. Nothing when there is no other.
--}
-after : String -> List Workout -> Maybe Workout
-after current workouts =
-    let
-        isAnother : Workout -> Bool
-        isAnother { id } =
-            id /= current
-    in
-    dropUntil current workouts
-        ++ workouts
-        |> List.filter isAnother
-        |> List.head
-
-
-dropUntil : String -> List Workout -> List Workout
-dropUntil id workouts =
-    case workouts of
-        first :: others ->
-            if first.id == id then
-                others
-
-            else
-                dropUntil id others
-
-        [] ->
-            []

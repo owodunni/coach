@@ -1,4 +1,4 @@
-module NonEmpty exposing (NonEmpty, add, fromList, getCycling, indexedMap, last, length, map, removeAt, toList, updateAt)
+module NonEmpty exposing (NonEmpty, add, fromList, getCycling, indexedMap, last, length, map, toList)
 
 
 type alias NonEmpty a =
@@ -43,36 +43,6 @@ indexedMap change ( first, others ) =
 add : a -> NonEmpty a -> NonEmpty a
 add item ( first, others ) =
     ( first, others ++ [ item ] )
-
-
-updateAt : Int -> a -> NonEmpty a -> NonEmpty a
-updateAt index item ( first, others ) =
-    if index == 0 then
-        ( item, others )
-
-    else
-        ( first
-        , List.indexedMap
-            (\position other ->
-                if position + 1 == index then
-                    item
-
-                else
-                    other
-            )
-            others
-        )
-
-
-{-| Nothing when it would leave nothing.
--}
-removeAt : Int -> NonEmpty a -> Maybe (NonEmpty a)
-removeAt index items =
-    toList items
-        |> List.indexedMap Tuple.pair
-        |> List.filter (\( position, _ ) -> position /= index)
-        |> List.map Tuple.second
-        |> fromList
 
 
 getCycling : Int -> NonEmpty a -> a

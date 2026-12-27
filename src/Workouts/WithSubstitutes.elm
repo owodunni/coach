@@ -1,4 +1,4 @@
-module Workouts.WithSubstitutes exposing (find, has, isOf, versions)
+module Workouts.WithSubstitutes exposing (find, isOf, versions)
 
 {-| A block with substitutes in place of some of its exercises.
 -}
@@ -121,8 +121,3 @@ separator =
 isOf : String -> Block -> Bool
 isOf blockId { id } =
     id == blockId || String.startsWith (blockId ++ separator) id
-
-
-has : Block -> Bool
-has { id } =
-    String.contains separator id

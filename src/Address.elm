@@ -128,8 +128,6 @@ canStartClock route =
             False
 
 
-{-| The tabs and the clock are only ever the screen.
--}
 opensBeside : Route -> Bool
 opensBeside route =
     case route of

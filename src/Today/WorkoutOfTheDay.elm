@@ -7,7 +7,7 @@ import NonEmpty
 import Workouts.Block exposing (Block)
 import Workouts.Composer as Composer
 import Workouts.Filter as Filter exposing (Filter)
-import Workouts.Workout exposing (Workout)
+import Workouts.Workout as Workout exposing (Workout)
 
 
 withComposed : Date -> Maybe Filter -> { library | exercises : List Exercise, blocks : List Block, workouts : List Workout } -> List Workout
@@ -41,14 +41,14 @@ spread workouts =
     let
         originals : List String
         originals =
-            workouts |> List.map originalOf |> Distinct.by identity
+            workouts |> List.map (Workout.original >> .id) |> Distinct.by identity
 
         places : Int -> String -> List ( Float, Workout )
         places number original =
             let
                 versions : List Workout
                 versions =
-                    List.filter (originalOf >> (==) original) workouts
+                    List.filter (Workout.original >> .id >> (==) original) workouts
             in
             versions
                 |> List.indexedMap
@@ -68,11 +68,6 @@ spread workouts =
 goingRound : Float -> Float
 goingRound place =
     place - toFloat (floor place)
-
-
-originalOf : Workout -> String
-originalOf { id, remix } =
-    remix |> Maybe.map (.original >> .id) |> Maybe.withDefault id
 
 
 {-| Skipping one gives the next, and after the last one the first.

@@ -1,11 +1,7 @@
 module Timer.FormatField exposing (amrap, view)
 
-{-| Chooses a format and its numbers, for a timer or a block.
--}
-
 import Html exposing (Html)
 import Html.Attributes as Attr
-import NonEmpty
 import Route exposing (Route)
 import Timer.Format as Format exposing (CappedRounds, Format(..))
 import UI.Choice as Choice
@@ -67,17 +63,11 @@ viewSettings links onChange format =
 
         viewRests : (Format.Rests -> msg) -> CappedRounds -> List (Html msg)
         viewRests onRests settings =
-            case ( settings.rounds, settings.rests ) of
-                ( 1, _ ) ->
-                    []
+            if settings.rounds == 1 then
+                []
 
-                ( _, ( only, [] ) ) ->
-                    [ rest { label = "Rest", lowest = 0 } 15 (\seconds -> onRests ( seconds, [] )) only ]
-
-                ( _, several ) ->
-                    NonEmpty.toList several
-                        |> List.take (settings.rounds - 1)
-                        |> List.indexedMap (\index -> rest { label = "Rest after round " ++ String.fromInt (index + 1), lowest = 0 } 15 (\seconds -> onRests (NonEmpty.updateAt index seconds several)))
+            else
+                [ rest { label = "Rest", lowest = 0 } 15 (\seconds -> onRests ( seconds, [] )) (Tuple.first settings.rests) ]
     in
     case format of
         ForTime settings ->

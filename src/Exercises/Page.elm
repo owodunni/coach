@@ -172,7 +172,7 @@ viewChoice toRoute { chosen, choose } { title, detail, about } change =
     in
     case about of
         Just exercise ->
-            row |> RowList.withButton (Link.icon { label = "About " ++ exercise.name, icon = Icon.book, href = Route.toHref (toRoute exercise) })
+            row |> RowList.withAction (Link.icon { label = "About " ++ exercise.name, icon = Icon.book, href = Route.toHref (toRoute exercise) })
 
         Nothing ->
             row

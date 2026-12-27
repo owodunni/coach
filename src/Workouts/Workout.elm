@@ -1,4 +1,4 @@
-module Workouts.Workout exposing (Remix, Workout, allSources, arrange, blocksToDo, changesIn, company, countName, describeWithNeeds, equipment, exercises, insert, sets, timeNeeded, totalSeconds, uses)
+module Workouts.Workout exposing (Changes, Remix, Workout, allSources, arrange, blocksToDo, changes, changesIn, company, countName, describeWithNeeds, equipment, exercises, insert, original, sets, timeNeeded, totalSeconds, uses)
 
 import Distinct
 import Exercises.Equipment exposing (Equipment)
@@ -30,8 +30,22 @@ zero: a workout can have the same block twice.
 -}
 type alias Remix =
     { original : { id : String, name : String }
-    , changes : List ( Int, ( Exercise, Change ) )
+    , changes : Changes
     }
+
+
+type alias Changes =
+    List ( Int, ( Exercise, Change ) )
+
+
+original : Workout -> { id : String, name : String }
+original { id, name, remix } =
+    remix |> Maybe.map .original |> Maybe.withDefault { id = id, name = name }
+
+
+changes : Workout -> Changes
+changes { remix } =
+    remix |> Maybe.map .changes |> Maybe.withDefault []
 
 
 {-| Says what is wrong when the blocks cannot be a workout in this order.
@@ -130,8 +144,8 @@ blocksToDo workout =
 
 
 changesIn : Int -> Workout -> List ( Exercise, Change )
-changesIn number { remix } =
-    remix |> Maybe.map .changes |> Maybe.withDefault [] |> List.filter (Tuple.first >> (==) number) |> List.map Tuple.second
+changesIn number =
+    changes >> List.filter (Tuple.first >> (==) number) >> List.map Tuple.second
 
 
 uses : Exercise -> Workout -> Bool

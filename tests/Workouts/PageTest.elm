@@ -16,9 +16,8 @@ import Workouts.Attempt as Attempt exposing (Change(..))
 import Workouts.Block as Block exposing (Kind(..), MainKind(..))
 import Workouts.Library
 import Workouts.Page as Page exposing (Effect(..), Model, Msg)
-import Workouts.Remix as Remix
 import Workouts.Set as Set
-import Workouts.Workout exposing (Workout)
+import Workouts.Workout as Workout exposing (Workout)
 
 
 suite : Test
@@ -53,7 +52,7 @@ suite =
                 Page.init
                     |> pressInSheet runOrRope (labelled "Double-unders")
                     |> Tuple.first
-                    |> Page.becomes { from = runOrRope.id, to = "own-1" }
+                    |> Page.movePicks { from = runOrRope.id, to = "own-1" }
                     |> view { runOrRope | id = "own-1" }
                     |> Query.hasNot [ Selector.exactText "Run" ]
         , Test.test "an option that you pick is what you do, and still Rx" <|
@@ -105,7 +104,7 @@ heavyFives =
     Workouts.Library.heavyFives
 
 
-pushUpsOnYourKnees : Remix.Changes
+pushUpsOnYourKnees : Workout.Changes
 pushUpsOnYourKnees =
     [ ( 0, ( Exercises.pushUp, Scale "on your knees" ) ) ]
 

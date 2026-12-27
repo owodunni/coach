@@ -1,4 +1,4 @@
-module Workouts.Favourites exposing (Favourites, first, fromIds, has, ids, moreOften, none, toggle)
+module Workouts.Favourites exposing (Favourites, fromIds, has, ids, moreOften, none, toggle)
 
 import Workouts.Workout as Workout exposing (Workout)
 
@@ -36,11 +36,6 @@ toggle id (Favourites favourites) =
         Favourites (favourites ++ [ id ])
 
 
-partition : Favourites -> List Workout -> ( List Workout, List Workout )
-partition favourites =
-    List.partition (Workout.equipment >> List.any (\{ id } -> has id favourites))
-
-
 {-| For going round and round: what needs a favourite is there twice, and the others once. No workout
 comes right after itself, so with fewer than two others there is no room for a second time.
 -}
@@ -48,7 +43,7 @@ moreOften : Favourites -> List Workout -> List Workout
 moreOften favourites workouts =
     let
         ( withFavourite, others ) =
-            partition favourites workouts
+            List.partition (Workout.equipment >> List.any (\{ id } -> has id favourites)) workouts
 
         half : Int
         half =
@@ -59,12 +54,3 @@ moreOften favourites workouts =
 
     else
         List.concat [ withFavourite, List.take half others, withFavourite, List.drop half others ]
-
-
-first : Favourites -> List Workout -> List Workout
-first favourites workouts =
-    let
-        ( withFavourite, others ) =
-            partition favourites workouts
-    in
-    withFavourite ++ others

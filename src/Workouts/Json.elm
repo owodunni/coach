@@ -22,14 +22,13 @@ import Workouts.Workout as Workout exposing (Remix, Workout)
 encode : Workout -> Value
 encode workout =
     Encode.object
-        ([ ( "id", Encode.string workout.id )
-         , ( "name", Encode.string workout.name )
-         , ( "blocks", encodeNonEmpty (.id >> Encode.string) workout.blocks )
-         , ( "video", Exercises.Json.encodeVideo workout.video )
-         , ( "sources", Exercises.Json.encodeSources workout.sources )
-         ]
-            ++ (workout.remix |> Maybe.map (\remix -> [ ( "remix", encodeRemix remix ) ]) |> Maybe.withDefault [])
-        )
+        [ ( "id", Encode.string workout.id )
+        , ( "name", Encode.string workout.name )
+        , ( "blocks", encodeNonEmpty (.id >> Encode.string) workout.blocks )
+        , ( "video", Exercises.Json.encodeVideo workout.video )
+        , ( "sources", Exercises.Json.encodeSources workout.sources )
+        , ( "remix", Exercises.Json.encodeMaybe encodeRemix workout.remix )
+        ]
 
 
 encodeRemix : Remix -> Value

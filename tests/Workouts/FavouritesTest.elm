@@ -1,17 +1,12 @@
 module Workouts.FavouritesTest exposing (suite)
 
 import Exercises.EquipmentLibrary as Equipment
-import Exercises.Exercise exposing (Exercise)
-import Exercises.Library as Exercises
 import Expect
 import Fuzz
 import Fuzzers
 import NonEmpty
 import Test exposing (Test)
-import Timer.Format exposing (Format(..))
-import Workouts.Block exposing (Kind(..), MainKind(..), unnamed)
 import Workouts.Favourites as Favourites exposing (Favourites)
-import Workouts.Set as Set
 import Workouts.Workout as Workout exposing (Workout)
 
 
@@ -45,14 +40,8 @@ suite =
                         Expect.pass
         , Test.fuzz Fuzzers.workouts "without favourites nothing changes" <|
             \workouts ->
-                ( Favourites.moreOften Favourites.none workouts, Favourites.first Favourites.none workouts )
-                    |> Expect.equal ( workouts, workouts )
-        , Test.test "what needs a favourite comes first, and the rest stays in order" <|
-            \() ->
-                [ workoutWith "squats" Exercises.airSquat, workoutWith "swings" Exercises.kettlebellSwing, workoutWith "deadlifts" Exercises.deadlift ]
-                    |> Favourites.first (Favourites.fromIds [ Equipment.barbell.id ])
-                    |> List.map .id
-                    |> Expect.equal [ "deadlifts", "squats", "swings" ]
+                Favourites.moreOften Favourites.none workouts
+                    |> Expect.equal workouts
         , Test.fuzz2 (Fuzz.oneOfValues Equipment.all) Fuzzers.favourites "a star goes on and off" <|
             \{ id } favourites ->
                 Favourites.toggle id favourites
@@ -64,14 +53,3 @@ suite =
 needsOneOf : Favourites -> Workout -> Bool
 needsOneOf favourites workout =
     Workout.equipment workout |> List.any (\{ id } -> Favourites.has id favourites)
-
-
-workoutWith : String -> Exercise -> Workout
-workoutWith id exercise =
-    { id = id
-    , name = id
-    , blocks = ( unnamed (Main Metcon) { format = Amrap { seconds = 60 }, rounds = ( [ Set.reps 1 exercise ], [] ) }, [] )
-    , video = Nothing
-    , sources = []
-    , remix = Nothing
-    }

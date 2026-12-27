@@ -54,7 +54,7 @@ someChange =
 
 change : ( Exercise, Maybe Change ) -> Workout -> Workout
 change ( exercise, chosen ) workout =
-    case Remix.apply { newId = "own-1", findWorkout = always (Just cindy) } (Remix.set 0 exercise chosen (Remix.changes workout)) workout of
+    case Remix.apply { newId = "own-1", findWorkout = always (Just cindy) } (Remix.set 0 exercise chosen (Workout.changes workout)) workout of
         Saved remix ->
             remix
 
@@ -67,9 +67,4 @@ change ( exercise, chosen ) workout =
 
 cindy : Workout
 cindy =
-    Workouts.Library.all |> ById.find "cindy" |> Maybe.withDefault heavyFives
-
-
-heavyFives : Workout
-heavyFives =
-    Workouts.Library.heavyFives
+    Workouts.Library.all |> ById.find "cindy" |> Maybe.withDefault Workouts.Library.heavyFives

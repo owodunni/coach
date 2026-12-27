@@ -1,4 +1,4 @@
-module UI.RowList exposing (AmountLink, amountLinks, button, card, doneTag, fact, labelled, link, links, numbered, shortLink, view, withButton)
+module UI.RowList exposing (AmountLink, amountLinks, button, card, doneTag, fact, labelled, link, links, numbered, shortLink, view, withAction)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -95,8 +95,6 @@ view rows =
         (List.map (\row -> Html.li [] [ row ]) rows)
 
 
-{-| The whole row does what the word at its end says.
--}
 button : { title : String, detail : String, action : String, for : String, onPress : msg } -> Html msg
 button { title, detail, action, for, onPress } =
     Html.button
@@ -111,10 +109,10 @@ button { title, detail, action, for, onPress } =
         ]
 
 
-withButton : Html msg -> Html msg -> Html msg
-withButton small row =
+withAction : Html msg -> Html msg -> Html msg
+withAction action row =
     Html.div [ Attr.class "flex items-center gap-1 pr-2" ]
-        [ Html.div [ Attr.class "min-w-0 flex-1" ] [ row ], small ]
+        [ Html.div [ Attr.class "min-w-0 flex-1" ] [ row ], action ]
 
 
 {-| The action is an icon to tap, in the place of the arrow.
@@ -138,10 +136,10 @@ amountLinks rows =
             (\{ amount, name, detail, href, action } ->
                 Html.li [ Attr.class "amount-row items-center" ]
                     (case action of
-                        Just { label, icon, onPress } ->
+                        Just tap ->
                             [ Html.a [ Attr.href href, Attr.class "amount-row-link min-h-12 items-center py-1.5 pl-2" ]
                                 [ viewAmount amount, viewName name detail ]
-                            , Button.icon { label = label, icon = icon, onPress = onPress }
+                            , Button.icon tap
                             ]
 
                         Nothing ->

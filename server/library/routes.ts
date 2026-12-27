@@ -54,7 +54,7 @@ const block = z.strictObject({
 });
 const workout = z.strictObject({ ...item, blocks: texts, ...videoAndSources });
 
-/** The app has a page at `/workouts/new`, and names what its user makes `own-1`. */
+/** Older apps have a page at `/workouts/new`, and the app names what is your own `own-1`. */
 const address = z.object({
   id: z
     .string()

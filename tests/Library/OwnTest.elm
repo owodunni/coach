@@ -2,6 +2,7 @@ module Library.OwnTest exposing (suite)
 
 import Exercises.EquipmentLibrary as Equipment
 import Exercises.Exercise exposing (Exercise, Skill(..))
+import Exercises.Json
 import Exercises.Library as Exercises
 import Exercises.Source as Source exposing (Source)
 import Exercises.Video as Video
@@ -13,14 +14,14 @@ import Json.Decode as Decode
 import Json.Encode as Encode
 import Library.Collection as Collection exposing (Items)
 import Library.Own as Own exposing (Own)
-import NonEmpty
 import Set as SetOf
 import Test exposing (Test)
 import Timer.Format exposing (Format(..))
 import Workouts.Attempt exposing (Change(..))
 import Workouts.Block exposing (Block, Kind(..), MainKind(..))
 import Workouts.Composer as Composer
-import Workouts.Library
+import Workouts.Json
+import Workouts.Library exposing (heavyFives)
 import Workouts.Set as Set exposing (Target(..))
 import Workouts.Workout exposing (Workout)
 
@@ -38,27 +39,11 @@ suite =
                     ownWorkout =
                         { workout | id = "own-3", blocks = ( { block | kind = Main Metcon }, [ { block | kind = Main Metcon } ] ) }
                 in
-                Own.none
-                    |> Own.saveExercise ownExercise
-                    |> Own.saveBlock { block | kind = Main Metcon }
-                    |> Own.saveWorkout ownWorkout
-                    |> restart
+                savedWith { exercises = [ ownExercise ], blocks = [ { block | kind = Main Metcon } ] }
+                    |> Result.map (Own.saveWorkout ownWorkout)
+                    |> Result.andThen restart
                     |> Result.map (Own.read library)
                     |> Expect.equal (Ok { equipment = [], exercises = [ ownExercise ], blocks = [ { block | kind = Main Metcon } ], workouts = [ ownWorkout ] })
-        , Test.fuzz (Fuzzers.block (Fuzz.oneOfValues Exercises.all)) "keeps the blocks with substitutes of a workout as your own" <|
-            \block ->
-                let
-                    changed : String -> Block
-                    changed substitute =
-                        { block | id = "annie~double-under~" ++ substitute, name = substitute, kind = Main Metcon }
-                in
-                Own.none
-                    |> Own.saveWorkout { id = "own-1", name = "Mine", blocks = ( changed "single-under", [ changed "jumping-jack" ] ), video = Nothing, sources = [], remix = Nothing }
-                    |> Own.read library
-                    |> Expect.all
-                        [ .blocks >> List.map .name >> Expect.equal [ "jumping-jack", "single-under" ]
-                        , .workouts >> List.map (.blocks >> NonEmpty.toList >> List.map .name) >> Expect.equal [ [ "single-under", "jumping-jack" ] ]
-                        ]
         , Test.fuzz (Fuzz.listOfLengthBetween 1 3 (Fuzz.oneOfValues [ Scale "lighter", ScaleTo ( Reps 5, [] ), SubstituteWith 2 Exercises.singleUnder ])) "a remix of a composed workout is the same after a restart, and leaves no block behind" <|
             \changes ->
                 let
@@ -71,16 +56,13 @@ suite =
                         composed |> Maybe.map (\workout -> { workout | id = "own-1", remix = Just { original = { id = workout.id, name = workout.name }, changes = List.map (\change -> ( 0, ( Exercises.sitUp, change ) )) changes } })
                 in
                 saved
-                    |> Maybe.map (\remix -> Own.none |> Own.saveWorkout remix |> restart |> Result.map (Own.read { library | blocks = Workouts.Library.blocks }))
+                    |> Maybe.map (\remix -> Own.none |> Own.saveWorkout remix |> restart |> Result.map (Own.read bundled))
                     |> Expect.equal (saved |> Maybe.map (\remix -> Ok { equipment = [], exercises = [], blocks = [], workouts = [ remix ] }))
         , Test.fuzz (Fuzzers.block (Fuzz.oneOfValues Exercises.all)) "can still read a block with twice as much of the most there can be" <|
             \block ->
-                Own.none
-                    |> Own.saveBlock { block | prescription = { format = Amrap { seconds = 60 }, rounds = ( [ Set.reps Set.highestAmount Exercises.doubleUnder |> Set.withSubstitute 2 Exercises.singleUnder ], [] ) } }
-                    |> Own.read library
-                    |> .blocks
-                    |> List.length
-                    |> Expect.equal 1
+                savedWith { exercises = [], blocks = [ { block | prescription = { format = Amrap { seconds = 60 }, rounds = ( [ Set.reps Set.highestAmount Exercises.doubleUnder |> Set.withSubstitute 2 Exercises.singleUnder ], [] ) } } ] }
+                    |> Result.map (Own.read library >> .blocks >> List.length)
+                    |> Expect.equal (Ok 1)
         , Test.fuzz (Fuzz.list (Fuzz.intRange 0 5)) "an id is never given twice, also after deleting" <|
             \deletions ->
                 deletions
@@ -88,8 +70,8 @@ suite =
                         (\deleted ( ids, own ) ->
                             ( Own.newId own :: ids
                             , own
-                                |> Own.saveExercise { ownExercise | id = Own.newId own }
-                                |> Own.removeExercise ("own-" ++ String.fromInt deleted)
+                                |> Own.saveWorkout { heavyFives | id = Own.newId own }
+                                |> Own.removeWorkout ("own-" ++ String.fromInt deleted)
                             )
                         )
                         ( [], Own.none )
@@ -98,11 +80,11 @@ suite =
         , Test.test "saving again replaces, and deleting removes" <|
             \() ->
                 Own.none
-                    |> Own.saveExercise ownExercise
-                    |> Own.saveExercise { ownExercise | name = "Better" }
+                    |> Own.saveWorkout { heavyFives | id = "own-1" }
+                    |> Own.saveWorkout { heavyFives | id = "own-1", name = "Better" }
                     |> Expect.all
-                        [ Own.read library >> .exercises >> List.map .name >> Expect.equal [ "Better" ]
-                        , Own.removeExercise ownExercise.id >> Own.read library >> .exercises >> Expect.equal []
+                        [ Own.read bundled >> .workouts >> List.map .name >> Expect.equal [ "Better" ]
+                        , Own.removeWorkout "own-1" >> Own.read bundled >> .workouts >> Expect.equal []
                         ]
         , Test.test "keeps what this version of the app cannot read" <|
             \() ->
@@ -134,6 +116,24 @@ suite =
 library : Items
 library =
     { equipment = Equipment.all, exercises = Exercises.all, blocks = [], workouts = [] }
+
+
+bundled : Items
+bundled =
+    { library | blocks = Workouts.Library.blocks }
+
+
+{-| Older apps saved exercises and blocks too.
+-}
+savedWith : { exercises : List Exercise, blocks : List Block } -> Result Decode.Error Own
+savedWith { exercises, blocks } =
+    Encode.object
+        [ ( "lastId", Encode.int 2 )
+        , ( "exercises", Encode.list Exercises.Json.encode exercises )
+        , ( "blocks", Encode.list Workouts.Json.encodeBlock blocks )
+        , ( "workouts", Encode.list Encode.object [] )
+        ]
+        |> Decode.decodeValue Own.decoder
 
 
 restart : Own -> Result Decode.Error Own

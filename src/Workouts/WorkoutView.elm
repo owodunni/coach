@@ -69,7 +69,7 @@ viewBlocks links heading workout blocks =
     let
         isWholeWorkout : Block -> Bool
         isWholeWorkout { name } =
-            NonEmpty.length blocks == 1 && name == (workout.remix |> Maybe.map (.original >> .name) |> Maybe.withDefault workout.name)
+            NonEmpty.length blocks == 1 && name == (Workout.original workout).name
     in
     Html.div [ Attr.class "flex flex-col gap-5" ]
         (NonEmpty.toList blocks

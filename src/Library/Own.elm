@@ -1,4 +1,4 @@
-module Library.Own exposing (Own, decoder, describeWorkout, encode, isOwn, newId, none, read, removeBlock, removeExercise, removeWorkout, saveBlock, saveExercise, saveWorkout, sayWhenOwn)
+module Library.Own exposing (Own, decoder, describeWorkout, encode, isOwn, newId, none, read, removeBlock, removeExercise, removeWorkout, saveWorkout, sayWhenOwn)
 
 {-| The workouts, blocks and exercises that the athlete made. They are kept as they were saved, so that one
 this version of the app cannot read is still there for the next.
@@ -9,14 +9,12 @@ import Exercises.Json
 import Json.Decode as Decode exposing (Decoder)
 import Json.Encode as Encode exposing (Value)
 import Library.Collection exposing (Items)
-import NonEmpty
 import Workouts.Block exposing (Block)
 import Workouts.Json
-import Workouts.WithSubstitutes as WithSubstitutes
 import Workouts.Workout as Workout exposing (Workout)
 
 
-{-| The last id is never given again, or an old pairing would mean another block.
+{-| The last id is never given again, or your history would mean another workout.
 -}
 type Own
     = Own Contents
@@ -61,41 +59,9 @@ numberIn =
     String.dropLeft (String.length prefix) >> String.toInt >> Maybe.withDefault 0
 
 
-saveExercise : Exercise -> Own -> Own
-saveExercise exercise (Own own) =
-    Own { own | lastId = max own.lastId (numberIn exercise.id), exercises = put exercise.id (Exercises.Json.encode exercise) own.exercises }
-
-
-saveBlock : Block -> Own -> Own
-saveBlock block (Own own) =
-    Own { own | lastId = max own.lastId (numberIn block.id), blocks = put block.id (Workouts.Json.encodeBlock block) own.blocks }
-
-
-{-| A block with substitutes is in no library, so it becomes one of your own too. Not that of a remix, because it would
-stay behind when you change the remix back.
--}
 saveWorkout : Workout -> Own -> Own
 saveWorkout workout (Own own) =
-    let
-        saved : Own
-        saved =
-            Own { own | lastId = max own.lastId (numberIn workout.id), workouts = put workout.id (Workouts.Json.encode workout) own.workouts }
-    in
-    case NonEmpty.toList workout.blocks |> List.filter (\block -> workout.remix == Nothing && WithSubstitutes.has block) of
-        [] ->
-            saved
-
-        changed :: _ ->
-            let
-                keep : Block -> Block
-                keep block =
-                    if block.id == changed.id then
-                        { block | id = newId saved }
-
-                    else
-                        block
-            in
-            saveWorkout { workout | blocks = NonEmpty.map keep workout.blocks } (saveBlock (keep changed) saved)
+    Own { own | lastId = max own.lastId (numberIn workout.id), workouts = put workout.id (Workouts.Json.encode workout) own.workouts }
 
 
 put : String -> Value -> List Saved -> List Saved

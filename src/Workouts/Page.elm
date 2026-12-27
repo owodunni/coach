@@ -1,4 +1,4 @@
-module Workouts.Page exposing (Effect(..), Model, Msg, Place, becomes, inBlock, init, update, view, viewBriefing, viewSheet, viewStart)
+module Workouts.Page exposing (Effect(..), Model, Msg, Place, inBlock, init, movePicks, update, view, viewBriefing, viewSheet, viewStart)
 
 import Dict exposing (Dict)
 import Distinct
@@ -40,8 +40,6 @@ type alias Place =
     ( String, Int, String )
 
 
-{-| An attempt at one of the blocks, with its number in the workout.
--}
 type alias Planned =
     { attempt : Attempt, workout : Workout, number : Int }
 
@@ -59,8 +57,8 @@ type Effect
     = NoEffect
     | OpenSheet Workout
     | CloseSheet
-    | SaveChanges Workout Remix.Changes
-    | SaveChangesAndLeaveExercise Workout Remix.Changes
+    | SaveChanges Workout Workout.Changes
+    | SaveChangesAndLeaveExercise Workout Workout.Changes
     | StartClock Workout (NonEmpty Attempt)
 
 
@@ -74,14 +72,14 @@ update msg model =
     case msg of
         OptionPicked workout number options option ->
             ( { model | picks = Dict.update (toPlace workout number options) (\_ -> option) model.picks }
-            , SaveChanges workout (Remix.clearOptions number options option (Remix.changes workout))
+            , SaveChanges workout (Remix.withoutChangesToOtherOptions number options option (Workout.changes workout))
             )
 
         ChangeChosen workout number exercise change ->
-            ( model, SaveChanges workout (Remix.set number exercise change (Remix.changes workout)) )
+            ( model, SaveChanges workout (Remix.set number exercise change (Workout.changes workout)) )
 
         ChangeChosenOnExercisePage workout number exercise change ->
-            ( model, SaveChangesAndLeaveExercise workout (Remix.set number exercise change (Remix.changes workout)) )
+            ( model, SaveChangesAndLeaveExercise workout (Remix.set number exercise change (Workout.changes workout)) )
 
         ChangePressed workout ->
             ( model, OpenSheet workout )
@@ -100,8 +98,8 @@ toPlace workout number options =
 
 {-| A remix keeps what you picked in its original, and the other way round.
 -}
-becomes : { from : String, to : String } -> Model -> Model
-becomes { from, to } model =
+movePicks : { from : String, to : String } -> Model -> Model
+movePicks { from, to } model =
     { model
         | picks =
             Dict.foldl

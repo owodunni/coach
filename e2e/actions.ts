@@ -28,13 +28,22 @@ export async function comeBackToApp(page: Page): Promise<void> {
   );
 }
 
-/** One workout with five squats. Lunges are their substitute, and the other way round. */
 export async function answerWithLibrary(page: Page): Promise<void> {
   const offered = (id: string, content: object): object => ({
     id,
     retired: false,
     ...content,
   });
+  const exercise = (id: string, name: string, substitute: string): object =>
+    offered(id, {
+      name,
+      equipment: [],
+      summary: "",
+      steps: [],
+      skills: [],
+      scalings: [],
+      substitutes: [substitute],
+    });
   const set = {
     target: { type: "reps", count: 5 },
     load: null,
@@ -45,24 +54,8 @@ export async function answerWithLibrary(page: Page): Promise<void> {
     route.fulfill({
       json: {
         exercises: [
-          offered("squat", {
-            name: "Squats",
-            equipment: [],
-            summary: "",
-            steps: [],
-            skills: [],
-            scalings: [],
-            substitutes: ["lunge"],
-          }),
-          offered("lunge", {
-            name: "Lunges",
-            equipment: [],
-            summary: "",
-            steps: [],
-            skills: [],
-            scalings: [],
-            substitutes: ["squat"],
-          }),
+          exercise("squat", "Squats", "lunge"),
+          exercise("lunge", "Lunges", "squat"),
         ],
         blocks: [
           offered("squats", {

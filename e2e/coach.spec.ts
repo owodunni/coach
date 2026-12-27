@@ -105,6 +105,7 @@ for (const { address, open, name } of [
   { address: "/", open: "Filters", name: "Workout of the day" },
   { address: "/", open: "Change", name: "Workout of the day" },
   { address: "/workouts", open: "Filters", name: "Workouts" },
+  { address: "/library", open: "Filters", name: "Library" },
   { address: "/workouts/cindy", open: "Change", name: "Cindy" },
 ]) {
   test(`going back closes “${open}” on ${address}, then leaves`, async ({

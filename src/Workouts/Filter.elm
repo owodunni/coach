@@ -1,4 +1,4 @@
-module Workouts.Filter exposing (Filter, TimeLimit(..), choiceCount, describe, fillsTime, fitsBesidesEquipment, hasTimeFor, init, matches, nothingFits, setEquipment, timeName, toggleTime)
+module Workouts.Filter exposing (Filter, TimeLimit(..), choiceCount, describe, fillsTime, fitsBesidesEquipment, hasTimeFor, init, matches, nothingFits, timeName, toggleTime)
 
 import Exercises.Equipment exposing (Equipment)
 import NonEmpty
@@ -36,23 +36,6 @@ toggleTime time filter =
 
             else
                 Just time
-    }
-
-
-setEquipment : List String -> Bool -> Filter -> Filter
-setEquipment ids isChosen filter =
-    let
-        others : List String
-        others =
-            List.filter (\id -> not (List.member id ids)) filter.equipment
-    in
-    { filter
-        | equipment =
-            if isChosen then
-                others ++ ids
-
-            else
-                others
     }
 
 

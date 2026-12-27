@@ -1,6 +1,7 @@
-module Library.Entry exposing (Entry, Topic(..), all, search)
+module Library.Entry exposing (Entry, Shown(..), Topic(..), all, everything, isShown, search)
 
 import Exercises.Exercise exposing (Exercise)
+import Exercises.Filter as Filter exposing (Filter)
 import Library.Own as Own
 import Route exposing (Route)
 import Wiki.Article as Article exposing (Article)
@@ -16,8 +17,34 @@ type alias Entry =
 
 
 type Topic
-    = Exercise
+    = Exercise Exercise
     | Word
+
+
+type Shown
+    = Matching Filter
+    | Words
+
+
+everything : Shown
+everything =
+    Matching Filter.init
+
+
+isShown : Shown -> Entry -> Bool
+isShown shown { topic } =
+    case ( shown, topic ) of
+        ( Matching filter, Exercise exercise ) ->
+            Filter.matches filter exercise
+
+        ( Matching _, Word ) ->
+            shown == everything
+
+        ( Words, Exercise _ ) ->
+            False
+
+        ( Words, Word ) ->
+            True
 
 
 {-| The exercises can be more than those the wiki knows: your own are among them.
@@ -31,7 +58,7 @@ all exercises contents =
 
 fromExercise : Exercise -> Entry
 fromExercise ({ id, name, summary } as exercise) =
-    { title = name, summary = Own.sayWhenOwn exercise summary, topic = Exercise, route = Route.Exercise id }
+    { title = name, summary = Own.sayWhenOwn exercise summary, topic = Exercise exercise, route = Route.Exercise id }
 
 
 fromArticle : Article -> Entry

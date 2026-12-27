@@ -1,14 +1,22 @@
-module Library.Page exposing (Model, Msg, init, update, view)
+module Library.Page exposing (Effect(..), Model, Msg, init, update, view, viewFilterButton, viewFilterSheet)
 
+import Distinct
+import Exercises.Equipment as Equipment exposing (Equipment, Group)
+import Exercises.Filter as Filter exposing (Filter)
+import Exercises.Zones as Zones exposing (Zone(..))
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Html.Lazy
-import Library.Entry as Entry exposing (Entry, Topic(..))
+import Library.Entry as Entry exposing (Entry, Shown(..), Topic(..))
 import Route exposing (Route)
+import UI.Button as Button
+import UI.CheckList as CheckList
 import UI.Choice as Choice
+import UI.Icon as Icon
 import UI.RowList as RowList
 import UI.Screen as Screen
 import UI.SearchField as SearchField
+import UI.Sheet as Sheet
 import Wiki.Glossary as Glossary
 import Wiki.Introduction as Introduction
 import Wiki.LinkedText as LinkedText
@@ -18,50 +26,96 @@ import Wiki.Word as Word
 
 type alias Model =
     { search : String
-    , onlyAbout : Maybe Topic
+    , shown : Shown
+    , unfolded : List Group
     , rowsDrawn : Int
     }
 
 
 type Msg
     = SearchTyped String
-    | TopicChosen (Maybe Topic)
+    | ShownChosen Shown
     | EndNeared
+    | FilterOpened
+    | FilterClosed
+    | EquipmentChosen (List Equipment) Bool
+    | NoEquipmentChosen Bool
+    | EquipmentCleared
+    | GroupToggled Group
+
+
+type Effect
+    = NoEffect
+    | OpenFilterSheet
+    | CloseFilterSheet
 
 
 init : Model
 init =
-    { search = "", onlyAbout = Nothing, rowsDrawn = RowList.rowsAtOnce }
+    { search = "", shown = Entry.everything, unfolded = [], rowsDrawn = RowList.rowsAtOnce }
 
 
-update : Msg -> Model -> Model
+update : Msg -> Model -> ( Model, Effect )
 update msg model =
     case msg of
         SearchTyped text ->
-            { model | search = text, rowsDrawn = RowList.rowsAtOnce }
+            ( { model | search = text, rowsDrawn = RowList.rowsAtOnce }, NoEffect )
 
-        TopicChosen topic ->
-            { model | onlyAbout = topic, rowsDrawn = RowList.rowsAtOnce }
+        ShownChosen shown ->
+            ( show shown model, NoEffect )
 
         EndNeared ->
-            { model | rowsDrawn = model.rowsDrawn + RowList.rowsAtOnce }
+            ( { model | rowsDrawn = model.rowsDrawn + RowList.rowsAtOnce }, NoEffect )
+
+        FilterOpened ->
+            ( model, OpenFilterSheet )
+
+        FilterClosed ->
+            ( model, CloseFilterSheet )
+
+        EquipmentChosen items isChosen ->
+            ( changeFilter (Equipment.choose items isChosen) model, NoEffect )
+
+        NoEquipmentChosen isChosen ->
+            ( changeFilter (\filter -> { filter | noEquipment = isChosen }) model, NoEffect )
+
+        EquipmentCleared ->
+            ( changeFilter (\filter -> { filter | equipment = [], noEquipment = False }) model, NoEffect )
+
+        GroupToggled group ->
+            ( { model | unfolded = Equipment.toggleGroup group model.unfolded }, NoEffect )
+
+
+changeFilter : (Filter -> Filter) -> Model -> Model
+changeFilter change model =
+    show (filterOf model |> change |> Matching) model
+
+
+show : Shown -> Model -> Model
+show shown model =
+    { model | shown = shown, rowsDrawn = RowList.rowsAtOnce }
+
+
+filterOf : Model -> Filter
+filterOf { shown } =
+    case shown of
+        Matching filter ->
+            filter
+
+        Words ->
+            Filter.init
 
 
 view : Links Route -> List Entry -> Model -> Html Msg
 view links entries model =
     Screen.view (LinkedText.viewTitle links (Word.definition Glossary.library) "Library")
         [ SearchField.view { label = "Search exercises and words", value = model.search, onInput = SearchTyped }
-        , Choice.viewUntitled
-            { label = "Show"
-            , options =
-                [ ( "All", Nothing ), ( "Exercises", Just Exercise ), ( "Words", Just Word ) ]
-                    |> List.map (\( label, topic ) -> { label = label, chosen = model.onlyAbout == topic, onPress = TopicChosen topic })
-            }
-        , if String.trim model.search /= "" || model.onlyAbout == Just Exercise then
-            Html.text ""
+        , viewChips model
+        , if String.trim model.search == "" && List.member model.shown [ Entry.everything, Words ] then
+            viewIntroduction
 
           else
-            viewIntroduction
+            Html.text ""
         , Html.Lazy.lazy2 viewFound entries model
         ]
 
@@ -69,29 +123,177 @@ view links entries model =
 {-| Lazy, as Main draws the screen again when you have scrolled.
 -}
 viewFound : List Entry -> Model -> Html Msg
-viewFound entries { search, onlyAbout, rowsDrawn } =
-    case List.filter (isShown onlyAbout) entries |> Entry.search search of
+viewFound entries model =
+    case found entries model of
         [] ->
-            Screen.message [ Html.text (nothingFound onlyAbout) ]
+            Screen.message [ Html.text (nothingFound model.shown) ]
 
-        found ->
+        some ->
             RowList.long
-                { drawn = rowsDrawn
+                { drawn = model.rowsDrawn
                 , onNearEnd = EndNeared
                 , toKey = .route >> Route.toHref
                 , viewItem =
-                    if onlyAbout == Nothing then
+                    if model.shown == Entry.everything then
                         viewWithTopic
 
                     else
                         viewWithoutTopic
                 }
-                found
+                some
 
 
-isShown : Maybe Topic -> Entry -> Bool
-isShown onlyAbout { topic } =
-    onlyAbout == Nothing || onlyAbout == Just topic
+found : List Entry -> Model -> List Entry
+found entries { shown, search } =
+    List.filter (Entry.isShown shown) entries |> Entry.search search
+
+
+viewChips : Model -> Html Msg
+viewChips model =
+    let
+        filter : Filter
+        filter =
+            filterOf model
+
+        chip : String -> Maybe (Html Msg) -> Shown -> Choice.Chip Msg
+        chip label icon shown =
+            { label = label, icon = icon, chosen = model.shown == shown, onPress = ShownChosen shown }
+    in
+    Choice.viewChips
+        { label = "Show"
+        , chips =
+            chip "All" Nothing (Matching { filter | zone = Nothing })
+                :: List.map (\zone -> chip (Zones.name zone) (Just (zoneIcon zone)) (Matching { filter | zone = Just zone })) Zones.all
+                ++ [ chip "Words" Nothing Words ]
+        }
+
+
+zoneIcon : Zone -> Html msg
+zoneIcon zone =
+    case zone of
+        Thighs ->
+            Icon.squatting
+
+        Hips ->
+            Icon.lifting
+
+        LowerLegs ->
+            Icon.running
+
+        Push ->
+            Icon.pressing
+
+        Pull ->
+            Icon.pullingUp
+
+        Core ->
+            Icon.planking
+
+
+viewFilterButton : { isOpen : Bool } -> Model -> Html Msg
+viewFilterButton { isOpen } model =
+    Button.opener
+        { label = "Filters"
+        , icon = Icon.filter
+        , count = Filter.equipmentCount (filterOf model)
+        , isOpen = isOpen
+        , onPress =
+            if isOpen then
+                FilterClosed
+
+            else
+                FilterOpened
+        }
+
+
+viewFilterSheet : Sheet.Place -> Links Route -> List Entry -> Model -> Html Msg
+viewFilterSheet place links entries model =
+    let
+        filter : Filter
+        filter =
+            filterOf model
+    in
+    Sheet.view place
+        { title = "Filters"
+        , corner =
+            if Filter.equipmentCount filter == 0 then
+                Html.text ""
+
+            else
+                Button.quiet { label = "Clear", onPress = EquipmentCleared }
+        , action =
+            case List.length (found entries model) of
+                0 ->
+                    Button.disabled (nothingFound model.shown)
+
+                count ->
+                    Button.primary { label = "Show " ++ countName model.shown count, onPress = FilterClosed }
+        , onClose = FilterClosed
+        }
+        [ Choice.viewTitled (LinkedText.viewTitle links (Word.definition Glossary.equipment) "Equipment")
+            (Html.div [ Attr.class "flex flex-col gap-2" ]
+                (Html.p [ Attr.class "text-detail text-ink-soft" ] [ Html.text "Shows the exercises that use any of what you choose." ]
+                    :: CheckList.single { name = "No equipment", isChecked = filter.noEquipment, onCheck = NoEquipmentChosen }
+                    :: List.map (viewGroup (entries |> List.concatMap equipmentOf |> Distinct.byId) filter model) Equipment.groups
+                )
+            )
+        ]
+
+
+equipmentOf : Entry -> List Equipment
+equipmentOf { topic } =
+    case topic of
+        Exercise { equipment } ->
+            equipment
+
+        Word ->
+            []
+
+
+viewGroup : List Equipment -> Filter -> Model -> Group -> Html Msg
+viewGroup used filter { unfolded } group =
+    case used |> List.filter (\item -> item.group == group) |> List.sortBy .name of
+        [] ->
+            Html.text ""
+
+        items ->
+            CheckList.view
+                { title = Equipment.groupName group
+                , isUnfolded = List.member group unfolded
+                , onToggle = GroupToggled group
+                , onCheckAll = EquipmentChosen items
+                }
+                (List.map
+                    (\item ->
+                        { name = item.name
+                        , isChecked = List.member item.id filter.equipment
+                        , onCheck = EquipmentChosen [ item ]
+                        , star = Nothing
+                        }
+                    )
+                    items
+                )
+
+
+countName : Shown -> Int -> String
+countName shown count =
+    if count == 1 then
+        "1 " ++ (names shown).one
+
+    else
+        String.fromInt count ++ " " ++ (names shown).many
+
+
+names : Shown -> { one : String, many : String }
+names shown =
+    if shown == Entry.everything then
+        { one = "exercise or word", many = "exercises and words" }
+
+    else if shown == Words then
+        { one = "word", many = "words" }
+
+    else
+        { one = "exercise", many = "exercises" }
 
 
 viewIntroduction : Html msg
@@ -123,21 +325,13 @@ viewEntry tag { title, summary, route } =
 topicName : Topic -> String
 topicName topic =
     case topic of
-        Exercise ->
+        Exercise _ ->
             "Exercise"
 
         Word ->
             "Word"
 
 
-nothingFound : Maybe Topic -> String
-nothingFound onlyAbout =
-    case onlyAbout of
-        Nothing ->
-            "No exercise or word matches."
-
-        Just Exercise ->
-            "No exercise matches."
-
-        Just Word ->
-            "No word matches."
+nothingFound : Shown -> String
+nothingFound shown =
+    "No " ++ (names shown).one ++ " matches."

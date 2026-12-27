@@ -714,6 +714,13 @@
   gap: 0.5rem;
 }
 
+/* Browsers that do not know this start at the first. */
+@utility starts-at-chosen {
+  & > [aria-pressed="true"] {
+    scroll-initial-target: nearest;
+  }
+}
+
 /* Behind the tab you are on. */
 @utility tab-chosen {
   background: var(--tab-chosen-fill);

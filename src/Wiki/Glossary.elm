@@ -761,7 +761,7 @@ library =
     Word.define
         { title = "Library"
         , summary = "All that everyone gets: workouts, blocks, exercises, equipment and words."
-        , details = [ "The app comes with a copy, and gets what is new by itself. The Library screen lists the exercises and the words, so that you can look one up. The workouts have a screen of their own, and the workout of the day is picked from them, from your own and from composed ones. The wiki explains the words." ]
+        , details = [ "The app comes with a copy, and gets what is new by itself. The Library screen lists the exercises and the words, so that you can look one up. It can show only the exercises for a zone, or those with the equipment you choose. The workouts have a screen of their own, and the workout of the day is picked from them, from your own and from composed ones. The wiki explains the words." ]
         }
 
 
@@ -797,7 +797,7 @@ filter =
     Word.define
         { title = "Filter"
         , summary = "What a workout must fit to suit you."
-        , details = [ "The time you have, your equipment and your company. The workout of the day, the workouts composed for you and the list of workouts share one filter. It stays until you change it.", "A workout takes no longer than the minutes you have. With 45 minutes or more there is no limit, but it takes at least half of that." ]
+        , details = [ "The time you have, your equipment and your company. The workout of the day, the workouts composed for you and the list of workouts share one filter. It stays until you change it. The filters of the library are its own.", "A workout takes no longer than the minutes you have. With 45 minutes or more there is no limit, but it takes at least half of that." ]
         }
 
 

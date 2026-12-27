@@ -1,4 +1,4 @@
-module UI.Icon exposing (another, back, book, calendar, check, clipboard, close, delete, down, filter, fold, forward, gear, less, more, pause, play, shuffle, star, starred, stopwatch, undo, unfold)
+module UI.Icon exposing (another, back, book, calendar, check, clipboard, close, delete, down, filter, fold, forward, gear, less, lifting, more, pause, planking, play, pressing, pullingUp, running, shuffle, squatting, star, starred, stopwatch, undo, unfold)
 
 import Html exposing (Html)
 import Html.Attributes as Attributes
@@ -141,6 +141,44 @@ unfold =
     view "unfold" [ line "M7.5 9.5L12 14l4.5-4.5" ]
 
 
+squatting : Html msg
+squatting =
+    person ( 12.5, 4 ) "M11 8.5L7 13.5h7l-1.5 7H15M11 8.5l7.5 1.5"
+
+
+lifting : Html msg
+lifting =
+    person ( 19, 6.5 ) "M15.5 9L6 8l3 6-1 6.5h2.5M15.5 9v6a2.75 2.75 0 1 0 0 5.5 2.75 2.75 0 0 0 0-5.5"
+
+
+running : Html msg
+running =
+    person ( 15, 4 ) "M12.5 8l-2 5.5 4.5 1.5-1 5.5M10.5 13.5L8.5 18H4M6.5 11.5L8 8.5l4.5-.5 2.5 3h3.5"
+
+
+pressing : Html msg
+pressing =
+    person ( 12, 7 ) "M2 3h20M2 1.5v3M22 1.5v3M7 3v5l5 3.5L17 8V3M12 11.5V16l-3 5M12 16l3 5"
+
+
+pullingUp : Html msg
+pullingUp =
+    person ( 12, 4 ) "M3 7h4M17 7h4M7 7v4l5-1.5 5 1.5V7M12 9.5v5.5l-2 3 1 3.5M12 15l2 3-1 3.5"
+
+
+planking : Html msg
+planking =
+    person ( 19.5, 8.5 ) "M16 11L4 16.5l-.5 2M16 11v7.5h4"
+
+
+person : ( Float, Float ) -> String -> Html msg
+person ( headX, headY ) body =
+    drawing []
+        [ Svg.circle [ Attr.cx (String.fromFloat headX), Attr.cy (String.fromFloat headY), Attr.r "1.5", Attr.fill "currentColor" ] []
+        , line body
+        ]
+
+
 {-| The style sheet says which character, so that a platform can have its own.
 -}
 character : String -> Html.Attribute msg -> Html msg
@@ -174,12 +212,17 @@ line path =
 -}
 view : String -> List (Svg msg) -> Html msg
 view name =
+    drawing [ called name ]
+
+
+drawing : List (Svg.Attribute msg) -> List (Svg msg) -> Html msg
+drawing attributes =
     Svg.svg
-        [ Attr.viewBox "0 0 24 24"
-        , Attr.class "size-icon icon-lines"
-        , called name
-        , Attributes.attribute "aria-hidden" "true"
-        ]
+        (Attr.viewBox "0 0 24 24"
+            :: Attr.class "size-icon icon-lines"
+            :: Attributes.attribute "aria-hidden" "true"
+            :: attributes
+        )
 
 
 {-| Lets the style sheet of a platform put its own image in place of this one.

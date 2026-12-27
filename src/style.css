@@ -384,6 +384,7 @@
     --empty-border: 2px dashed;
     --unchecked-border: 2px solid var(--color-handle);
     --actions-fill: var(--color-surface);
+    --actions-corner-fill: var(--color-surface);
     --separator: 1px solid var(--color-line);
 
     --link-word-style: italic;
@@ -632,11 +633,18 @@
   z-index: 5;
   justify-content: center;
   padding-inline: 3.25rem;
-  background: linear-gradient(
-    var(--title-fill) calc(100% - 0.75rem),
-    transparent
-  );
+  background: var(--title-fill);
   text-align: center;
+
+  /* Below the title, so that what scrolls behind it fades out clear of the icons. */
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 0.75rem;
+    background: linear-gradient(var(--title-fill), transparent);
+    pointer-events: none;
+  }
 
   @supports (animation-timeline: scroll()) {
     [data-screen="first"] & {
@@ -682,6 +690,28 @@
   margin-inline: -1rem;
   padding: 0.75rem 1rem calc(0.75rem + var(--bar-overlap));
   background: var(--actions-fill);
+
+  /* Rounds the bottom of a card where the button cuts it off. */
+  &::before {
+    content: "";
+    position: absolute;
+    inset: auto 1rem 100%;
+    height: var(--radius-card);
+    background:
+      radial-gradient(
+          circle at 100% 0,
+          transparent calc(var(--radius-card) - 0.5px),
+          var(--actions-corner-fill) var(--radius-card)
+        )
+        left / var(--radius-card) 100% no-repeat,
+      radial-gradient(
+          circle at 0 0,
+          transparent calc(var(--radius-card) - 0.5px),
+          var(--actions-corner-fill) var(--radius-card)
+        )
+        right / var(--radius-card) 100% no-repeat;
+    pointer-events: none;
+  }
 }
 
 /* A border, because a padding would replace the one the screen has. */

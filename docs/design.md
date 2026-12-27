@@ -12,7 +12,7 @@ place, and give iOS its own look. Views say what a thing is, not how it looks.
      `externalLink` for a link that looks like a button.
      `DeleteQuestion` asks before something is deleted
    - `Screen`: `view` for a page with its title, `viewWithActions` for one that ends in a
-     wide button, which stays at the bottom, `viewHeroTitle` for a page of the wiki, which draws the rest
+     wide button, which stays at the bottom and rounds the card it cuts off, `viewHeroTitle` for a page of the wiki, which draws the rest
      itself, `section`, `sectionUnlessEmpty`, `card` and `message`. `Main` puts the way
      back or the filters, and the gear, beside the title. Both stay at the top, and on the first screen of a tab the title starts large and shrinks into the bar.
    - `RowList`: rows that link somewhere, together in one card. `button` is a row that does
@@ -205,7 +205,7 @@ On an iPhone or an iPad, in Safari or in the web view of another app, `index.htm
   | -------------------------- | ----------------------------------------------------- |
   | `toolbar`, `toolbar-group` | the icons beside the title float in glass             |
   | `screen-title`             | leaves more room for those icons                      |
-  | `screen-actions`           | the wide button floats above the tabs                 |
+  | `screen-actions`           | the wide button floats, and what is behind fades out  |
   | `tab-bar`                  | a pill of glass, which the screen scrolls behind      |
   | `tab-rail`                 | on a tablet, a card of glass beside the screen        |
   | `segments`                 | a segmented control, for a few short choices          |

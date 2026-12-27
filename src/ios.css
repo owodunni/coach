@@ -47,6 +47,7 @@
   --bar-fill: none;
   --bar-overlap: var(--bar-height, 0px);
   --actions-fill: linear-gradient(transparent, var(--color-surface) 0.75rem);
+  --actions-corner-fill: transparent;
   --unchecked-border: 1.5px solid var(--color-handle);
   --link-action-line: none;
   --tab-chosen-fill: var(--color-control);

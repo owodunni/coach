@@ -1332,7 +1332,7 @@ viewPage model pane route =
         [ ( Route.toHref route
           , Html.div
                 [ Attr.id (paneId pane)
-                , Attr.class "min-h-0 flex-1 scroll-pt-12 overflow-y-auto"
+                , Attr.class "min-h-0 flex-1 scroll-pt-15 overflow-y-auto"
                 , Events.on "pointerdown" (scrolledFrom pane model.scrolledTo)
 
                 -- Without a finger or a mouse, as with a keyboard or a screen reader.

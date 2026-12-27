@@ -1,6 +1,7 @@
 module Main exposing (Closing, Flags, Left, Model, Msg, Panes, PreparedFrom, RecommendedFrom, SaveProblem, Window, main)
 
 import Address exposing (Address, Beside(..), Move(..))
+import Blocks.AddToToday as AddToToday
 import Blocks.ListPage as BlockList
 import Blocks.Page as Blocks
 import Browser
@@ -66,6 +67,7 @@ import Workouts.Listed as Listed exposing (Listed)
 import Workouts.Page as Briefing
 import Workouts.Remix as Remix
 import Workouts.Results as Results exposing (Results)
+import Workouts.WarmedUp as WarmedUp
 import Workouts.Workout as Workout exposing (Workout)
 
 
@@ -159,6 +161,7 @@ type Msg
     | WorkoutListMsg WorkoutList.Msg
     | WorkoutPicked Workout
     | BlockListMsg BlockList.Msg
+    | AddToTodayMsg AddToToday.Msg
     | BriefingMsg Briefing.Msg
     | TodayMsg Today.Msg
     | TimerMsg Timer.Msg
@@ -377,7 +380,14 @@ update msg model =
             followLink (Route.Workout workout.id) model
 
         BlockListMsg listMsg ->
-            ( { model | blockList = BlockList.update listMsg model.blockList }, Cmd.none )
+            let
+                ( blockList, effect ) =
+                    BlockList.update listMsg model.blockList
+            in
+            performBlockList effect { model | blockList = blockList }
+
+        AddToTodayMsg addMsg ->
+            changeBlocksOfToday (AddToToday.update addMsg) model
 
         BriefingMsg briefingMsg ->
             let
@@ -880,6 +890,41 @@ performWorkoutList effect model =
             updateFilter FilterSheet.Cleared model
 
 
+performBlockList : BlockList.Effect -> Model -> ( Model, Cmd Msg )
+performBlockList effect model =
+    case effect of
+        BlockList.NoEffect ->
+            ( model, Cmd.none )
+
+        BlockList.ChangeToday change ->
+            changeBlocksOfToday change model
+
+
+changeBlocksOfToday : AddToToday.Effect -> Model -> ( Model, Cmd Msg )
+changeBlocksOfToday effect =
+    case effect of
+        AddToToday.AddBlock today block ->
+            saveBlocks today (Remix.addBlock block today)
+
+        AddToToday.RemoveBlock today number ->
+            saveBlocks today (Remix.removeBlock number today)
+
+
+saveBlocks : Workout -> Maybe Remix.Edit -> Model -> ( Model, Cmd Msg )
+saveBlocks workout edit model =
+    case edit of
+        Just edited ->
+            unlessClosing model <|
+                let
+                    ( remixed, saved ) =
+                        saveChanges workout edited model |> mergeTwin
+                in
+                saved |> andThen (stayWith { from = workout.id, to = remixed, renumber = edited.renumber })
+
+        Nothing ->
+            ( model, Cmd.none )
+
+
 performBriefing : Briefing.Effect -> Model -> ( Model, Cmd Msg )
 performBriefing effect model =
     case effect of
@@ -904,15 +949,18 @@ performBriefing effect model =
             unlessClosing model <|
                 let
                     ( remixed, saved ) =
-                        saveChanges workout changes model
+                        saveChanges workout (Remix.changeExercises changes workout) model
                 in
-                saved |> andThen (stayWith { from = workout.id, to = remixed })
+                saved |> andThen (stayWith { from = workout.id, to = remixed, renumber = Just })
+
+        Briefing.RemoveBlock workout number ->
+            saveBlocks workout (Remix.removeBlock number workout) model
 
         Briefing.SaveChangesAndLeaveExercise workout changes ->
             unlessClosing model <|
                 let
                     ( remixed, saved ) =
-                        saveChanges workout changes model |> mergeTwin
+                        saveChanges workout (Remix.changeExercises changes workout) model |> mergeTwin
                 in
                 saved |> andThen (leaveExercise remixed)
 
@@ -957,25 +1005,31 @@ leaveExercise workout model =
                 model
 
 
-saveChanges : Workout -> Workout.Changes -> Model -> ( String, ( Model, Cmd Msg ) )
-saveChanges workout changes model =
+saveChanges : Workout -> Remix.Edit -> Model -> ( String, ( Model, Cmd Msg ) )
+saveChanges workout edit model =
     case model.own of
         Just own ->
-            case Remix.apply { newId = Own.newId own, findWorkout = \id -> Collection.findWorkout id model.collection } changes workout of
+            case Remix.apply { newId = Own.newId own, findWorkout = \id -> Collection.findWorkout id model.collection } edit workout of
                 Remix.Unchanged ->
                     ( workout.id, ( model, Cmd.none ) )
 
                 Remix.Saved remix ->
-                    ( remix.id, putInPlace { from = workout.id, to = remix.id } (Own.saveWorkout remix own) model )
+                    ( remix.id, putInPlace { from = workout.id, to = remix.id, renumber = edit.renumber } (Own.saveWorkout remix own) model )
 
                 Remix.BackTo { original } ->
-                    ( original, putInPlace { from = workout.id, to = original } (Own.removeWorkout workout.id own) model )
+                    ( original, putInPlace { from = workout.id, to = original, renumber = edit.renumber } (Own.removeWorkout (WarmedUp.idWithout workout.id) own) model )
 
         Nothing ->
             ( workout.id, ( { model | saveProblem = Just OwnCannotBeRead }, Cmd.none ) )
 
 
-putInPlace : { from : String, to : String } -> Own -> Model -> ( Model, Cmd Msg )
+{-| A workout that takes the place of another, and the numbers that the blocks get in it.
+-}
+type alias Replacing =
+    { from : String, to : String, renumber : Int -> Maybe Int }
+
+
+putInPlace : Replacing -> Own -> Model -> ( Model, Cmd Msg )
 putInPlace change own model =
     ( { model
         | leftAt = List.map (\left -> { left | became = Address.map (withWorkout change) left.became }) model.leftAt
@@ -999,29 +1053,32 @@ putInPlace change own model =
         |> recordToday
 
 
-withWorkout : { from : String, to : String } -> Route -> Route
-withWorkout { from, to } route =
-    let
-        replace : String -> String
-        replace id =
-            if id == from then
-                to
-
-            else
-                id
-    in
+{-| The page of an exercise whose block is gone becomes that of the workout.
+-}
+withWorkout : Replacing -> Route -> Route
+withWorkout { from, to, renumber } route =
     case route of
         Route.Workout id ->
-            Route.Workout (replace id)
+            if id == from then
+                Route.Workout to
+
+            else
+                route
 
         Route.WorkoutExercise place ->
-            Route.WorkoutExercise { place | workout = replace place.workout }
+            if place.workout == from then
+                renumber place.blockNumber
+                    |> Maybe.map (\number -> Route.WorkoutExercise { place | workout = to, blockNumber = number })
+                    |> Maybe.withDefault (Route.Workout to)
+
+            else
+                route
 
         _ ->
             route
 
 
-stayWith : { from : String, to : String } -> Model -> ( Model, Cmd Msg )
+stayWith : Replacing -> Model -> ( Model, Cmd Msg )
 stayWith change model =
     let
         address : Address
@@ -1079,7 +1136,7 @@ mergeTwin : ( String, ( Model, Cmd Msg ) ) -> ( String, ( Model, Cmd Msg ) )
 mergeTwin ( id, ( model, cmd ) ) =
     case Maybe.map2 Tuple.pair model.own (Collection.findWorkout id model.collection |> Maybe.andThen (Remix.twin model.collection.workouts)) of
         Just ( own, twin ) ->
-            ( twin.id, ( model, cmd ) |> andThen (putInPlace { from = id, to = twin.id } (Own.removeWorkout id own)) )
+            ( twin.id, ( model, cmd ) |> andThen (putInPlace { from = id, to = twin.id, renumber = Just } (Own.removeWorkout id own)) )
 
         Nothing ->
             ( id, ( model, cmd ) )
@@ -1103,8 +1160,8 @@ deletable collection route =
     case route of
         Route.Workout id ->
             Collection.findWorkout id collection
-                |> Maybe.map (\{ name } -> { name = name, usedBy = [], remove = Own.removeWorkout id, list = Route.Workouts })
-                |> ifOwn id
+                |> Maybe.map (\{ name } -> { name = name, usedBy = [], remove = Own.removeWorkout (WarmedUp.idWithout id), list = Route.Workouts })
+                |> ifOwn (WarmedUp.idWithout id)
 
         Route.Block id ->
             Collection.findBlock id collection
@@ -1625,7 +1682,7 @@ viewScreen model route =
                             , changed = changedToday model
                             , history = Maybe.withDefault History.none model.history
                             , collection = model.collection
-                            , viewBriefing = \workout -> Briefing.viewBriefing model.links Html.h3 model.collection.exercises workout model.briefing |> List.map (Html.map BriefingMsg)
+                            , viewBriefing = \workout -> Briefing.viewBriefing model.links Html.h3 model.collection.exercises workout model.briefing |> Html.map BriefingMsg
                             , viewStart = \workout -> Briefing.viewStart workout model.briefing |> Html.map BriefingMsg
                             , toMsg = TodayMsg
                             }
@@ -1654,7 +1711,7 @@ viewScreen model route =
                 |> Maybe.withDefault viewNotFound
 
         Route.Blocks ->
-            BlockList.view model.links model.collection.blocks model.blockList |> Html.map BlockListMsg
+            BlockList.view model.links (recommendedToday model) model.collection.blocks model.blockList |> Html.map BlockListMsg
 
         Route.Block id ->
             Collection.findBlock id model.collection
@@ -1745,13 +1802,15 @@ recommend prepared { date, trained, filter, favourites } =
         |> Maybe.withDefault []
 
 
-viewBlock : Model -> Block -> Html msg
-viewBlock { links, collection } block =
+viewBlock : Model -> Block -> Html Msg
+viewBlock ({ links, collection } as model) block =
     Blocks.viewBlock links
-        { paired = List.filter (Block.arePaired block) collection.blocks
+        { today = recommendedToday model
+        , paired = List.filter (Block.arePaired block) collection.blocks
         , workouts = Collection.blockUsers block.id collection
         }
         block
+        |> Html.map AddToTodayMsg
 
 
 viewDeleteQuestion : Collection -> Route -> Maybe (Html Msg)

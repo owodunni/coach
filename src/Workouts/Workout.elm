@@ -1,4 +1,4 @@
-module Workouts.Workout exposing (Changes, Remix, Workout, allSources, arrange, blocksToDo, changes, changesIn, company, countName, describeWithNeeds, equipment, exercises, insert, original, sets, timeNeeded, totalSeconds, uses)
+module Workouts.Workout exposing (Changes, Original, Remix, Workout, allSources, arrange, blocksToDo, changes, changesIn, company, countName, describeWithNeeds, equipment, exercises, hasOtherBlocks, insert, original, placeFor, sets, timeNeeded, totalSeconds, uses)
 
 import Distinct
 import Exercises.Equipment exposing (Equipment)
@@ -25,22 +25,35 @@ type alias Workout =
     }
 
 
-{-| The original keeps its name for when it is gone. A change is for the block with that number, counted from
+{-| A change is for the block with that number, counted from
 zero: a workout can have the same block twice.
 -}
 type alias Remix =
-    { original : { id : String, name : String }
+    { original : Original
     , changes : Changes
     }
+
+
+{-| It keeps its name for when it is gone, and its blocks to tell which ones were added and removed.
+-}
+type alias Original =
+    { id : String, name : String, blocks : List { id : String, name : String } }
 
 
 type alias Changes =
     List ( Int, ( Exercise, Change ) )
 
 
-original : Workout -> { id : String, name : String }
-original { id, name, remix } =
-    remix |> Maybe.map .original |> Maybe.withDefault { id = id, name = name }
+original : Workout -> Original
+original { id, name, blocks, remix } =
+    remix
+        |> Maybe.map .original
+        |> Maybe.withDefault { id = id, name = name, blocks = NonEmpty.toList blocks |> List.map (\block -> { id = block.id, name = block.name }) }
+
+
+hasOtherBlocks : Workout -> Bool
+hasOtherBlocks workout =
+    List.map .id (NonEmpty.toList workout.blocks) /= List.map .id (original workout).blocks
 
 
 changes : Workout -> Changes
@@ -90,33 +103,42 @@ place { kind } =
 insert : Block -> List Block -> List Block
 insert block blocks =
     let
+        number : Int
+        number =
+            placeFor block blocks
+    in
+    List.take number blocks ++ block :: List.drop number blocks
+
+
+{-| The number it gets when you insert it.
+-}
+placeFor : Block -> List Block -> Int
+placeFor block blocks =
+    let
         isPaired : Block -> Bool
         isPaired other =
             Block.isMain other && Block.arePaired block other
     in
     if block.kind /= SkillBlock then
-        insertBefore (\other -> place other > place block) block blocks
+        numberOfFirst (\other -> place other > place block) blocks
 
     else if List.any isPaired blocks then
-        insertBefore isPaired block blocks
+        numberOfFirst isPaired blocks
 
     else
-        insertBefore (\other -> Block.isMain other || other.kind == CoolDown) block blocks
+        numberOfFirst (\other -> Block.isMain other || other.kind == CoolDown) blocks
 
 
-insertBefore : (Block -> Bool) -> Block -> List Block -> List Block
-insertBefore isPlace block blocks =
-    let
-        index : Int
-        index =
-            blocks
-                |> List.indexedMap Tuple.pair
-                |> List.filter (Tuple.second >> isPlace)
-                |> List.head
-                |> Maybe.map Tuple.first
-                |> Maybe.withDefault (List.length blocks)
-    in
-    List.take index blocks ++ block :: List.drop index blocks
+{-| Or the number after the last, when there is none.
+-}
+numberOfFirst : (Block -> Bool) -> List Block -> Int
+numberOfFirst isIt blocks =
+    blocks
+        |> List.indexedMap Tuple.pair
+        |> List.filter (Tuple.second >> isIt)
+        |> List.head
+        |> Maybe.map Tuple.first
+        |> Maybe.withDefault (List.length blocks)
 
 
 totalSeconds : Workout -> Int

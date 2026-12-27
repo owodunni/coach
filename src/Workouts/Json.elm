@@ -34,7 +34,7 @@ encode workout =
 encodeRemix : Remix -> Value
 encodeRemix { original, changes } =
     Encode.object
-        [ ( "original", Encode.object [ ( "id", Encode.string original.id ), ( "name", Encode.string original.name ) ] )
+        [ ( "original", Encode.object [ ( "id", Encode.string original.id ), ( "name", Encode.string original.name ), ( "blocks", Encode.list (\{ id, name } -> Encode.object [ ( "id", Encode.string id ), ( "name", Encode.string name ) ]) original.blocks ) ] )
         , ( "changes", Encode.list (\( number, change ) -> Encode.object (( "block", Encode.int number ) :: encodeChange change)) changes )
         ]
 
@@ -211,7 +211,7 @@ encodeNonEmpty encodeItem =
 
 decoder : List Block -> Decoder Workout
 decoder blocks =
-    decoderWith (Exercises.Json.oneOf "block" .id blocks) (Decode.succeed Nothing)
+    decoderWith (Exercises.Json.oneOf "block" .id blocks) (\_ -> Decode.succeed Nothing)
 
 
 {-| Your own can be a remix, also of a composed workout that has a block with substitutes.
@@ -222,29 +222,43 @@ ownDecoder library =
         (Decode.string
             |> Decode.andThen (\id -> WithSubstitutes.find id library |> Maybe.map Decode.succeed |> Maybe.withDefault (Decode.fail ("There is no block “" ++ id ++ "”.")))
         )
-        (Exercises.Json.fieldOr Nothing "remix" (Decode.nullable (remixDecoder library.exercises)))
+        (\blocks -> Exercises.Json.fieldOr Nothing "remix" (Decode.nullable (remixDecoder library.exercises blocks)))
 
 
-decoderWith : Decoder Block -> Decoder (Maybe Remix) -> Decoder Workout
+decoderWith : Decoder Block -> (NonEmpty Block -> Decoder (Maybe Remix)) -> Decoder Workout
 decoderWith block remix =
-    Decode.map6 Workout
-        (Decode.field "id" Decode.string)
-        (Decode.field "name" Exercises.Json.nameDecoder)
-        (Decode.field "blocks" (Decode.list block |> Decode.andThen arrangedDecoder))
-        Exercises.Json.videoDecoder
-        Exercises.Json.sourcesDecoder
-        remix
+    Decode.field "blocks" (Decode.list block |> Decode.andThen arrangedDecoder)
+        |> Decode.andThen
+            (\blocks ->
+                Decode.map5 (\id name -> Workout id name blocks)
+                    (Decode.field "id" Decode.string)
+                    (Decode.field "name" Exercises.Json.nameDecoder)
+                    Exercises.Json.videoDecoder
+                    Exercises.Json.sourcesDecoder
+                    (remix blocks)
+            )
 
 
-remixDecoder : List Exercise -> Decoder Remix
-remixDecoder exercises =
+{-| Older apps did not save the blocks of the original: a remix always had the same ones.
+-}
+remixDecoder : List Exercise -> NonEmpty Block -> Decoder Remix
+remixDecoder exercises blocks =
     let
+        idAndName : Decoder { id : String, name : String }
+        idAndName =
+            Decode.map2 (\id name -> { id = id, name = name }) (Decode.field "id" Decode.string) (Decode.field "name" Decode.string)
+
         exercise : Decoder Exercise
         exercise =
             Exercises.Json.oneOf "exercise" .id exercises
     in
     Decode.map2 Remix
-        (Decode.field "original" (Decode.map2 (\id name -> { id = id, name = name }) (Decode.field "id" Decode.string) (Decode.field "name" Decode.string)))
+        (Decode.field "original"
+            (Decode.map2 (\{ id, name } originalBlocks -> { id = id, name = name, blocks = originalBlocks })
+                idAndName
+                (Exercises.Json.fieldOr (NonEmpty.toList blocks |> List.map (\{ id, name } -> { id = id, name = name })) "blocks" (Decode.list idAndName))
+            )
+        )
         (Decode.field "changes"
             (Decode.list
                 (Decode.map2 Tuple.pair

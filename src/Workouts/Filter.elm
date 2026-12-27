@@ -1,9 +1,10 @@
-module Workouts.Filter exposing (Filter, TimeLimit(..), choiceCount, describe, fillsTime, fitsBesidesEquipment, hasTimeFor, init, matches, nothingFits, timeName, toggleTime)
+module Workouts.Filter exposing (Filter, TimeLimit(..), choiceCount, describe, fillsTime, fits, fitsBesidesEquipment, hasTimeFor, init, matches, nothingFits, timeName, toggleTime)
 
 import Exercises.Equipment exposing (Equipment)
 import NonEmpty
 import Timer.Format as Format
 import Workouts.Block as Block exposing (Block, Company(..))
+import Workouts.Prescription as Prescription
 import Workouts.Set as Set exposing (Set)
 import Workouts.Workout as Workout exposing (Workout)
 
@@ -45,6 +46,11 @@ matches filter workout =
         && fillsTime filter workout
         && (Workout.company workout == filter.company)
         && hasEquipment filter (Workout.sets workout)
+
+
+fits : Filter -> Block -> Bool
+fits filter block =
+    fitsBesidesEquipment filter block && hasEquipment filter (Prescription.allSets block.prescription)
 
 
 {-| Partners can also do a block that is for one.

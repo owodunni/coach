@@ -51,6 +51,7 @@ type Msg
     | ChangeChosenOnExercisePage Workout Int Exercise (Maybe Change)
     | ChangePressed Workout
     | ChangingDone
+    | RemovePressed Workout Int
     | StartPressed Workout (NonEmpty Attempt)
 
 
@@ -60,6 +61,7 @@ type Effect
     | CloseSheet
     | SaveChanges Workout Workout.Changes
     | SaveChangesAndLeaveExercise Workout Workout.Changes
+    | RemoveBlock Workout Int
     | StartClock Workout (NonEmpty Attempt)
 
 
@@ -88,6 +90,9 @@ update msg model =
         ChangingDone ->
             ( model, CloseSheet )
 
+        RemovePressed workout number ->
+            ( model, RemoveBlock workout number )
+
         StartPressed workout attempts ->
             ( model, StartClock workout attempts )
 
@@ -97,22 +102,29 @@ toPlace workout number options =
     ( workout.id, number, NonEmpty.toList options |> List.map .id |> String.join " " )
 
 
-{-| A remix keeps what you picked in its original, and the other way round.
+{-| A remix keeps what you picked in its original, and the other way round. A block can have another number in it.
 -}
-movePicks : { from : String, to : String } -> Model -> Model
-movePicks { from, to } model =
+movePicks : { from : String, to : String, renumber : Int -> Maybe Int } -> Model -> Model
+movePicks { from, to, renumber } model =
+    let
+        ( ofWorkout, ofOthers ) =
+            Dict.partition (\( workout, _, _ ) _ -> workout == from) model.picks
+
+        moved : Dict Place Exercise
+        moved =
+            Dict.toList ofWorkout
+                |> List.filterMap (\( ( _, number, options ), picked ) -> renumber number |> Maybe.map (\place -> ( ( to, place, options ), picked )))
+                |> Dict.fromList
+    in
     { model
         | picks =
-            Dict.foldl
-                (\( workout, number, options ) picked ->
-                    if workout == from then
-                        Dict.insert ( to, number, options ) picked
+            Dict.union moved
+                (if from == to then
+                    ofOthers
 
-                    else
-                        identity
+                 else
+                    model.picks
                 )
-                model.picks
-                model.picks
     }
 
 
@@ -167,7 +179,7 @@ view links exercises workout model =
     Screen.viewWithActions [ viewStart workout model ]
         (Screen.titleBesideAction workout.name)
         [ WorkoutView.viewSummary links [ Attr.class "-mt-3 text-center text-ink-soft" ] workout
-        , Screen.card (viewBriefing links Html.h2 exercises workout model)
+        , viewBriefing links Html.h2 exercises workout model
         , planBlocks workout model
             |> NonEmpty.toList
             |> List.map .attempt
@@ -179,20 +191,27 @@ view links exercises workout model =
         ]
 
 
-{-| What you need to know and choose before the clock starts. Today has it in its card too.
+{-| What you need to know and choose before the clock starts. Today has it too.
 -}
-viewBriefing : Links Route -> BlockView.Heading Msg -> List Exercise -> Workout -> Model -> List (Html Msg)
+viewBriefing : Links Route -> BlockView.Heading Msg -> List Exercise -> Workout -> Model -> Html Msg
 viewBriefing links heading exercises workout model =
     let
         planned : NonEmpty Planned
         planned =
             planBlocks workout model
     in
-    [ viewRatingRow links exercises workout (NonEmpty.map .attempt planned)
-    , planned
-        |> NonEmpty.map (\each -> { block = each.attempt.block, rounds = Rounds.view (toRows each) (Attempt.overview each.attempt) })
-        |> WorkoutView.viewBlocks links heading workout
-    ]
+    Html.div [ Attr.class "flex flex-col gap-3" ]
+        [ viewRatingRow links exercises workout (NonEmpty.map .attempt planned)
+        , planned
+            |> NonEmpty.map
+                (\each ->
+                    { block = each.attempt.block
+                    , rounds = Rounds.view (toRows each) (Attempt.overview each.attempt)
+                    , onRemove = Remix.removeBlock each.number workout |> Maybe.map (\_ -> RemovePressed workout each.number)
+                    }
+                )
+            |> WorkoutView.viewBlocks links heading workout
+        ]
 
 
 viewStart : Workout -> Model -> Html Msg

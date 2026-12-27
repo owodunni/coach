@@ -51,7 +51,7 @@ recommended { recommendations, changed } { skipped } =
         changed
 
 
-view : Links Route -> Date -> { recommendations : List Workout, changed : Maybe Workout, history : History, collection : Collection, viewBriefing : Workout -> List (Html msg), viewStart : Workout -> Html msg, toMsg : Msg -> msg } -> Model -> Html msg
+view : Links Route -> Date -> { recommendations : List Workout, changed : Maybe Workout, history : History, collection : Collection, viewBriefing : Workout -> Html msg, viewStart : Workout -> Html msg, toMsg : Msg -> msg } -> Model -> Html msg
 view links date ({ recommendations, history, collection, viewBriefing, viewStart, toMsg } as today) model =
     let
         title : Html msg
@@ -118,10 +118,10 @@ viewEntry collection id name isDone =
         )
 
 
-viewWorkout : Links Route -> { hasOthers : Bool, isDone : Bool, onAnother : msg } -> Workout -> List (Html msg) -> Html msg
+viewWorkout : Links Route -> { hasOthers : Bool, isDone : Bool, onAnother : msg } -> Workout -> Html msg -> Html msg
 viewWorkout links { hasOthers, isDone, onAnother } workout briefing =
-    Screen.card
-        (Html.div [ Attr.class "flex items-start justify-between gap-2" ]
+    Html.div [ Attr.class "flex flex-col gap-3" ]
+        [ Html.div [ Attr.class "flex items-start justify-between gap-2" ]
             [ Html.div [ Attr.class "flex min-w-0 flex-col" ]
                 [ Html.h2 [ Attr.class "-my-2.5 text-heading" ] [ Link.name { name = workout.name, href = Route.toHref (Route.Workout workout.id) } ]
                 , WorkoutView.viewSummary links [ Attr.class "text-ink-soft" ] workout
@@ -137,5 +137,5 @@ viewWorkout links { hasOthers, isDone, onAnother } workout briefing =
               else
                 Html.text ""
             ]
-            :: briefing
-        )
+        , briefing
+        ]

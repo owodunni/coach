@@ -1,5 +1,6 @@
 module Blocks.Page exposing (viewBlock)
 
+import Blocks.AddToToday as AddToToday
 import Exercises.SourcesView as SourcesView
 import Exercises.VideoView as VideoView
 import Exercises.ZonesView as ZonesView
@@ -28,16 +29,26 @@ viewPaired =
         >> RowList.links
 
 
-viewBlock : Links Route -> { paired : List Block, workouts : List Workout } -> Block -> Html msg
-viewBlock links { paired, workouts } block =
-    Screen.view (Screen.titleBesideAction block.name)
+viewBlock : Links Route -> { today : Maybe Workout, paired : List Block, workouts : List Workout } -> Block -> Html AddToToday.Msg
+viewBlock links { today, paired, workouts } block =
+    let
+        viewScreen : Html AddToToday.Msg -> List (Html AddToToday.Msg) -> Html AddToToday.Msg
+        viewScreen =
+            case today |> Maybe.map (\workout -> AddToToday.viewButton workout block) |> Maybe.withDefault [] of
+                [] ->
+                    Screen.view
+
+                actions ->
+                    Screen.viewWithActions actions
+    in
+    viewScreen (Screen.titleBesideAction block.name)
         [ Html.p [ Attr.class "-mt-3 text-center text-ink-soft" ]
             (Format.timeNeeded (Format.totalSeconds block.prescription.format)
                 :: Block.needs { sets = Prescription.allSets block.prescription, company = block.company }
                 |> String.join " · "
                 |> LinkedText.view links
             )
-        , Screen.card [ BlockView.view links (Rounds.view (Rounds.toRows (.id >> Route.Exercise)) (Prescription.overview block.prescription)) block ]
+        , BlockView.view links (Rounds.view (Rounds.toRows (.id >> Route.Exercise)) (Prescription.overview block.prescription)) block
         , ZonesView.view links (Prescription.exercises block.prescription)
         , VideoView.view block
         , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.pairing) "Goes well with") viewPaired paired

@@ -226,6 +226,9 @@
   --text-score: 1.5rem;
   --text-score--line-height: 1.25;
   --text-score--font-weight: 700;
+  --text-kind: 0.8125rem;
+  --text-kind--line-height: calc(1.25 / 0.8125);
+  --text-kind--font-weight: 700;
   --text-count: 0.75rem;
   --text-count--line-height: 1;
   --text-count--font-weight: 700;

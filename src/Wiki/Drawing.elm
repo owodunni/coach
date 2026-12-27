@@ -1,6 +1,7 @@
 module Wiki.Drawing exposing (scoredBy, view, viewBlocks, viewPace, viewPaceLegend, viewResult, viewRounds, viewWaysToFit, viewZoom)
 
 import Exercises.Exercise as Exercise exposing (Exercise)
+import Exercises.ZonesView as ZonesView
 import Html exposing (Html)
 import Html.Attributes as Attr
 import NonEmpty
@@ -51,6 +52,9 @@ view links exercises picture =
 
         WaysToFit exercise ->
             viewWaysToFit links exercises exercise
+
+        Muscles exercise ->
+            ZonesView.view links [ exercise ]
 
         Scores blocks ->
             viewScores links blocks

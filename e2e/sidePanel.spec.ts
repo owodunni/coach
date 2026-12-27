@@ -39,9 +39,9 @@ test("going back in the panel scrolls only the panel to where it was", async ({
   await panel.getByRole("link", { name: "Pull-ups" }).click();
   await expect(panel.getByRole("heading", { name: "Pull-ups" })).toBeVisible();
   const next = panel.getByRole("link", { name: "Scap pull-ups" });
-  await panel.evaluate((element) => {
-    element.scrollTo(0, 120);
-  });
+  await next.scrollIntoViewIfNeeded();
+  const before = await panel.evaluate((e) => e.scrollTop);
+  expect(before).toBeGreaterThan(0);
   await next.click();
   await expect(
     panel.getByRole("heading", { name: "Scap pull-ups" }),
@@ -51,7 +51,7 @@ test("going back in the panel scrolls only the panel to where it was", async ({
     element.scrollTo(0, 300);
   });
   await panel.getByRole("button", { name: "Back" }).click();
-  await expect.poll(() => panel.evaluate((e) => e.scrollTop)).toBe(120);
+  await expect.poll(() => panel.evaluate((e) => e.scrollTop)).toBe(before);
   expect(await list.evaluate((e) => e.scrollTop)).toBe(300);
 });
 

@@ -17,4 +17,5 @@ type Picture
     | Pace Format
     | Result BlockResult
     | WaysToFit Exercise
+    | Muscles Exercise
     | Scores (List ( String, Block ))

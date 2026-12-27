@@ -13,6 +13,7 @@ import {
   type Draft,
   equipmentGroups,
   kinds,
+  muscles,
   zones,
 } from "./logic.ts";
 
@@ -28,21 +29,37 @@ const videoAndSources = {
 
 const equipment = z.strictObject({ ...item, group: z.enum(equipmentGroups) });
 /** What is in a prescription, and whether the ids exist, is for `src/Library/Check.elm`. */
-const exercise = z.strictObject({
-  ...item,
-  equipment: texts,
-  summary: z.string(),
-  steps: texts,
-  skills: texts,
-  scalings: texts,
-  substitutes: texts,
-  timesAsMuch: z.record(z.string(), z.number()).default({}),
-  ...videoAndSources,
-  zones: z.strictObject({
-    main: z.array(z.enum(zones)),
-    lesser: z.array(z.enum(zones)),
-  }),
-});
+const exercise = z
+  .strictObject({
+    ...item,
+    equipment: texts,
+    summary: z.string(),
+    steps: texts,
+    skills: texts,
+    scalings: texts,
+    substitutes: texts,
+    timesAsMuch: z.record(z.string(), z.number()).default({}),
+    ...videoAndSources,
+    zones: z
+      .strictObject({
+        main: z.array(z.enum(zones)),
+        lesser: z.array(z.enum(zones)),
+      })
+      .nullable()
+      .default(null),
+    muscles: z
+      .strictObject({
+        main: z.array(z.enum(muscles)),
+        lesser: z.array(z.enum(muscles)),
+      })
+      .nullable()
+      .default(null),
+  })
+  .refine((given) => (given.zones === null) !== (given.muscles === null), {
+    path: ["zones"],
+    error:
+      "Say its muscles, or its zones when you do not know those. Not both.",
+  });
 const block = z.strictObject({
   ...item,
   kind: z.enum(kinds),

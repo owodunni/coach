@@ -179,7 +179,7 @@ encodeDone date { startedAt, workout, result, splits } =
 
 exercisesIn : Attempt -> List Exercise
 exercisesIn { block, changes } =
-    (Prescription.allSets block.prescription |> List.concatMap (.options >> NonEmpty.toList))
+    Prescription.exercises block.prescription
         ++ List.filterMap (Tuple.second >> Attempt.substituteIn) changes
 
 

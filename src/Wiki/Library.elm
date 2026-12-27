@@ -6,6 +6,7 @@ import Exercises.Equipment as Equipment exposing (Equipment, Group(..))
 import Exercises.EquipmentLibrary as EquipmentLibrary
 import Exercises.Exercise exposing (Exercise, Skill(..), Substitute(..))
 import Exercises.Library as Exercises
+import Exercises.Muscle as Muscle exposing (Muscle(..))
 import Exercises.Source exposing (Source)
 import Exercises.Zones as Zones exposing (Zone(..))
 import Timer.Format exposing (CappedRounds, Format(..))
@@ -241,10 +242,13 @@ theExercise =
             |> field .substitutes (anyNumber (one Glossary.substitute))
             |> field .video (optional (called "Video"))
             |> field .sources (anyNumber (one Glossary.source))
-            |> field .zones (optional (called "Main and lesser zones"))
+            |> field .zones (optional (called "Main and lesser zones, or muscles"))
             |> endRecord
         )
     , Article.about Glossary.zone zone
+        |> Article.withPicture (Muscles Exercises.cleanAndJerk)
+    , Article.about Glossary.muscle muscle
+        |> Article.withPicture (Muscles Exercises.thruster)
     , Article.idea Glossary.function
     , Article.idea Glossary.modality
     , Article.idea Glossary.weightlifting
@@ -599,6 +603,74 @@ equipmentGroup =
         |> or (called (Equipment.groupName BarsAndRings))
         |> or (called (Equipment.groupName Machines))
         |> or (called (Equipment.groupName OddObjects))
+        |> endOneOf
+
+
+muscle : Parts Muscle
+muscle =
+    oneOf
+        (\quads glutes hamstrings lowerBack calves shins chest shoulders triceps upperBack traps biceps forearms abs obliques value ->
+            case value of
+                Quads ->
+                    quads
+
+                Glutes ->
+                    glutes
+
+                Hamstrings ->
+                    hamstrings
+
+                LowerBack ->
+                    lowerBack
+
+                Calves ->
+                    calves
+
+                Shins ->
+                    shins
+
+                Chest ->
+                    chest
+
+                Shoulders ->
+                    shoulders
+
+                Triceps ->
+                    triceps
+
+                UpperBack ->
+                    upperBack
+
+                Traps ->
+                    traps
+
+                Biceps ->
+                    biceps
+
+                Forearms ->
+                    forearms
+
+                Abs ->
+                    abs
+
+                Obliques ->
+                    obliques
+        )
+        |> or (called (Muscle.name Quads))
+        |> or (called (Muscle.name Glutes))
+        |> or (called (Muscle.name Hamstrings))
+        |> or (called (Muscle.name LowerBack))
+        |> or (called (Muscle.name Calves))
+        |> or (called (Muscle.name Shins))
+        |> or (called (Muscle.name Chest))
+        |> or (called (Muscle.name Shoulders))
+        |> or (called (Muscle.name Triceps))
+        |> or (called (Muscle.name UpperBack))
+        |> or (called (Muscle.name Traps))
+        |> or (called (Muscle.name Biceps))
+        |> or (called (Muscle.name Forearms))
+        |> or (called (Muscle.name Abs))
+        |> or (called (Muscle.name Obliques))
         |> endOneOf
 
 

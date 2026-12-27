@@ -77,6 +77,11 @@ To give the same exercise the same zones every time:
 - A stretch or mobility has no zones, and says so. An exercise that does not say, such as an old one of your
   own, is unknown: it neither helps nor hurts a workout.
 
+When we know its **muscles**, those take the place of its zones, which follow from them (`Zones.zoneOf`). They are for
+showing what an exercise trains: steering still goes by the zones alone. So the muscles have to give the main zones
+that the rules above ask for, and may add lesser ones. The first came from another app, and where its muscles gave an exercise other main zones, or
+left one out, we went by our rules. A squat there was as much for the glutes as for the quads, and a snatch only a little for the hips.
+
 What we do **not** need:
 
 - **Functions and modality.** They stay words in the wiki. By functions, rowing and running looked like rest, and in a

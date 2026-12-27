@@ -5,6 +5,7 @@ import Distinct
 import Exercises.Exercise exposing (Exercise)
 import Exercises.SourcesView as SourcesView
 import Exercises.VideoView as VideoView
+import Exercises.ZonesView as ZonesView
 import Html exposing (Html)
 import Html.Attributes as Attr
 import NonEmpty exposing (NonEmpty)
@@ -20,9 +21,9 @@ import Wiki.LinkedText as LinkedText
 import Wiki.Links exposing (Links)
 import Wiki.Word as Word
 import Workouts.Attempt as Attempt exposing (Attempt, Change, Choices, Rating(..))
-import Workouts.Block exposing (Block)
+import Workouts.Block as Block exposing (Block)
 import Workouts.BlockView as BlockView
-import Workouts.Prescription exposing (Row)
+import Workouts.Prescription as Prescription exposing (Row)
 import Workouts.Remix as Remix
 import Workouts.Rounds as Rounds
 import Workouts.Set as Set
@@ -167,6 +168,12 @@ view links exercises workout model =
         (Screen.titleBesideAction workout.name)
         [ WorkoutView.viewSummary links [ Attr.class "-mt-3 text-center text-ink-soft" ] workout
         , Screen.card (viewBriefing links Html.h2 exercises workout model)
+        , planBlocks workout model
+            |> NonEmpty.toList
+            |> List.map .attempt
+            |> List.filter (.block >> Block.isMain)
+            |> List.concatMap (Attempt.prescriptionToDo >> Prescription.exercises)
+            |> ZonesView.view links
         , VideoView.view workout
         , SourcesView.view links (Workout.allSources workout)
         ]

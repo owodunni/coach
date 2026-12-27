@@ -1,8 +1,9 @@
-module Wiki.Glossary exposing (amrap, arch, athlete, attempt, block, box, briefing, cap, change, chipper, clock, company, composedWorkout, compoundExercise, coolDown, couplet, cue, duration, emom, equipment, exercise, favourite, filter, fitness, forTime, format, function, goal, gymnastics, heavyDay, history, hollow, intensity, intervals, kind, kipping, level, library, load, mainBlock, measure, metcon, modality, monostructural, note, option, ownPace, ownWorkout, pairing, phase, practice, prescription, programming, rangeOfMotion, rating, remix, repScheme, rest, result, round, rx, scaled, scaling, score, set, skill, skillBlock, source, split, stimulus, strength, stretch, strict, substitute, target, taskPriority, timePriority, timeline, timer, transition, triplet, unbroken, variance, volume, warmUp, weightlifting, wiki, workCapacity, workout, workoutOfTheDay, zone)
+module Wiki.Glossary exposing (amrap, arch, athlete, attempt, block, box, briefing, cap, change, chipper, clock, company, composedWorkout, compoundExercise, coolDown, couplet, cue, duration, emom, equipment, exercise, favourite, filter, fitness, forTime, format, function, goal, gymnastics, heavyDay, history, hollow, intensity, intervals, kind, kipping, level, library, load, mainBlock, measure, metcon, modality, monostructural, muscle, note, option, ownPace, ownWorkout, pairing, phase, practice, prescription, programming, rangeOfMotion, rating, remix, repScheme, rest, result, round, rx, scaled, scaling, score, set, skill, skillBlock, source, split, stimulus, strength, stretch, strict, substitute, target, taskPriority, timePriority, timeline, timer, transition, triplet, unbroken, variance, volume, warmUp, weightlifting, wiki, workCapacity, workout, workoutOfTheDay, zone)
 
 import Clock.Timeline exposing (Cue, Phase, Timeline)
 import Exercises.Equipment exposing (Equipment)
 import Exercises.Exercise exposing (Exercise, Skill, Substitute)
+import Exercises.Muscle exposing (Muscle)
 import Exercises.Source exposing (Source)
 import Exercises.Zones exposing (Zone)
 import Timer.Format exposing (Format)
@@ -284,7 +285,16 @@ zone =
     Word.define
         { title = "Zone"
         , summary = "A part of the body that works in an exercise."
-        , details = [ "Thighs bend and straighten your knees, as in a squat. Hips fold and straighten you at the hips, as in a deadlift, and count your lower back too. Lower legs are for running and hopping. Push is your arms pressing or holding you up, and pull is your arms pulling or holding on, with your grip. Core bends your trunk or keeps it straight.", "The main zones are what the exercise is for, and the lesser ones only help. Rowing is for your thighs and hips, and your arms pull a little. A stretch has no zones." ]
+        , details = [ "Thighs bend and straighten your knees, as in a squat. Hips fold and straighten you at the hips, as in a deadlift, and count your lower back too. Lower legs are for running and hopping. Push is your arms pressing or holding you up, and pull is your arms pulling or holding on, with your grip. Core bends your trunk or keeps it straight.", "The main zones are what the exercise is for, and the lesser ones only help. Rowing is for your thighs and hips, and your arms pull a little. A stretch has no zones.", "When we know the muscles of an exercise, its zones follow from those." ]
+        }
+
+
+muscle : Word Muscle
+muscle =
+    Word.define
+        { title = "Muscle"
+        , summary = "What does the work in a zone, such as your quads in your thighs."
+        , details = [ "The main muscles are what the exercise is for, and the lesser ones only help. A thruster is for your quads and shoulders, and your glutes and abs help. The name can stand for a few that work together, such as your quads.", "We do not know the muscles of every exercise yet. Until then, its picture shows all those of its zones. A workout shows those of its main blocks together." ]
         }
 
 

@@ -89,7 +89,7 @@ does and why.
 - **Filters**, a sheet over Today and Workouts: your time, equipment, favourites and company.
 - **Timer**: the clock, set by hand.
 - **Library**: every exercise and every word of the wiki, to search and filter.
-- **Exercise**: how to do it, the zones it trains, what prepares for it, and what can take its
+- **Exercise**: how to do it, the muscles or zones it trains, what prepares for it, and what can take its
   place.
 - **Wiki**: an illustrated introduction, and an article for every word.
 - **Settings**: light or dark, a theme, and which builds are running. Opens from the gear on

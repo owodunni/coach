@@ -64,9 +64,11 @@ mistake that nobody can have used yet, with a key that may: `DELETE` the same ad
 
 ## Zones
 
-- Every exercise says which `zones` work: `"zones": {"main": ["push"], "lesser": ["core"]}`. `docs/results.md`
+- When you know which muscles work, say so in `muscles`, and leave out `zones`: `"muscles": {"main": ["quads"], "lesser": ["glutes"]}`.
+  They have to give the main zones that the rules ask for.
+- Any other exercise says which `zones` work: `"zones": {"main": ["push"], "lesser": ["core"]}`. `docs/results.md`
   says what each means and has the rules. A stretch has two empty lists.
-- Look at how a similar exercise has them, and show the zones to the user along with the rest.
+- Look at how a similar exercise has them, and show them to the user along with the rest.
 
 ## Videos and sources
 

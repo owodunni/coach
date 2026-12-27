@@ -1,4 +1,4 @@
-module Workouts.Prescription exposing (Overview(..), Prescription, Round, Row, SameRounds, allSets, amountWithLoad, describeRound, describeRow, mapSets, overview, overviewWith, roundRows, rowDetail, startsOver, withoutStrayRest)
+module Workouts.Prescription exposing (Overview(..), Prescription, Round, Row, SameRounds, allSets, amountWithLoad, describeRound, describeRow, exercises, mapSets, overview, overviewWith, roundRows, rowDetail, startsOver, withoutStrayRest)
 
 import Exercises.Exercise exposing (Exercise)
 import NonEmpty exposing (NonEmpty)
@@ -35,6 +35,11 @@ roundRows number { rounds } =
 allSets : Prescription -> List Set
 allSets { rounds } =
     NonEmpty.toList rounds |> List.concat
+
+
+exercises : Prescription -> List Exercise
+exercises =
+    allSets >> List.concatMap (.options >> NonEmpty.toList)
 
 
 mapSets : (Set -> Set) -> Prescription -> Prescription

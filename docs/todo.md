@@ -26,7 +26,8 @@ Each needs a [product decision](product.md#open-questions) first.
 
 - **Pick today's workout from your goals**, and more of what you like. It already steers away from
   what you trained in the last days.
-- **A profile** that shows what you have trained, and what is due for your goals.
+- **A profile** that shows what you have trained, and what is due for your goals. `Exercises/Body.elm` can draw what your
+  last workouts should make you feel.
 
 ## Coach more
 
@@ -55,6 +56,7 @@ Each needs a [product decision](product.md#open-questions) first.
   rings, wall ball, sandbag, sled and more. Only six pieces of equipment are used now. Running
   should perhaps need "Space to run", but then it is gone until you say that you have it.
 - **A video for the exercises that have none.**
+- **Muscles for the exercises that have only zones.** Look for more sources.
 - **Keep a video playing when you turn a small tablet** while it fills the screen. The page moves to the
   other pane, which loads the video again.
 

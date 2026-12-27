@@ -32,7 +32,28 @@ export const zones = [
   "pull",
   "core",
 ] as const;
-type Zone = (typeof zones)[number];
+export const muscles = [
+  "quads",
+  "glutes",
+  "hamstrings",
+  "lowerBack",
+  "calves",
+  "shins",
+  "chest",
+  "shoulders",
+  "triceps",
+  "upperBack",
+  "traps",
+  "biceps",
+  "forearms",
+  "abs",
+  "obliques",
+] as const;
+
+interface Working<Part> {
+  main: Part[];
+  lesser: Part[];
+}
 
 export const collections = [
   "equipment",
@@ -86,11 +107,13 @@ export const exercises = sqliteTable("exercises", {
     .notNull()
     .default({}),
   ...videoAndSources,
-  /** Empty for one from before there were zones. A stretch has none, and says so. */
-  zones: text("zones", { mode: "json" }).$type<{
-    main: Zone[];
-    lesser: Zone[];
-  }>(),
+  /** Empty when its muscles say so, and for one from before there were zones. A stretch has none, and says so. */
+  zones: text("zones", { mode: "json" }).$type<
+    Working<(typeof zones)[number]>
+  >(),
+  muscles: text("muscles", { mode: "json" }).$type<
+    Working<(typeof muscles)[number]>
+  >(),
 });
 
 export const blocks = sqliteTable("blocks", {

@@ -2,6 +2,7 @@ module Exercises.Library exposing (airSquat, all, boxJump, burpee, cleanAndJerk,
 
 import Exercises.EquipmentLibrary as Equipment
 import Exercises.Exercise exposing (Exercise, Skill(..), Substitute(..))
+import Exercises.Muscle exposing (Muscle(..))
 import Exercises.Video as Video
 import Exercises.Zones as Zones exposing (Zone(..))
 
@@ -72,7 +73,7 @@ pushUp =
     , substitutes = []
     , video = Video.fromId "0pkjOk0EiAk"
     , sources = []
-    , zones = Just (Zones.from { main = [ Push ], lesser = [ Core ] })
+    , zones = Just (Zones.fromMuscles { main = [ Chest, Triceps ], lesser = [ Abs ] })
     }
 
 
@@ -92,7 +93,7 @@ burpee =
     , substitutes = []
     , video = Video.fromId "auBLPXO8Fww"
     , sources = []
-    , zones = Just (Zones.from { main = [ Thighs, Push ], lesser = [ Core ] })
+    , zones = Just (Zones.fromMuscles { main = [ Quads, Chest ], lesser = [ Glutes, Hamstrings, Shoulders, Triceps, Abs ] })
     }
 
 
@@ -112,7 +113,7 @@ sitUp =
     , substitutes = []
     , video = Video.fromId "VIZX2Ru9qU8"
     , sources = []
-    , zones = Just (Zones.from { main = [ Core ], lesser = [] })
+    , zones = Just (Zones.fromMuscles { main = [ Abs, Obliques ], lesser = [] })
     }
 
 
@@ -132,7 +133,7 @@ lunge =
     , substitutes = []
     , video = Video.fromId "DlhojghkaQ0"
     , sources = []
-    , zones = Just (Zones.from { main = [ Thighs ], lesser = [] })
+    , zones = Just (Zones.fromMuscles { main = [ Quads ], lesser = [ Glutes ] })
     }
 
 
@@ -212,7 +213,7 @@ run =
     , substitutes = []
     , video = Nothing
     , sources = []
-    , zones = Just (Zones.from { main = [ LowerLegs ], lesser = [ Thighs ] })
+    , zones = Just (Zones.fromMuscles { main = [ Calves ], lesser = [ Quads, Glutes, Hamstrings, Shins ] })
     }
 
 
@@ -232,7 +233,7 @@ pullUp =
     , substitutes = []
     , video = Video.fromId "HRV5YKKaeVw"
     , sources = []
-    , zones = Just (Zones.from { main = [ Pull ], lesser = [] })
+    , zones = Just (Zones.fromMuscles { main = [ UpperBack, Biceps ], lesser = [] })
     }
 
 
@@ -252,7 +253,7 @@ toesToBar =
     , substitutes = [ Substitute 1 sitUp.id ]
     , video = Video.fromId "xX9Hzi7Onnw"
     , sources = []
-    , zones = Just (Zones.from { main = [ Core ], lesser = [ Pull ] })
+    , zones = Just (Zones.fromMuscles { main = [ Abs, Obliques ], lesser = [ Forearms ] })
     }
 
 
@@ -272,7 +273,7 @@ doubleUnder =
     , substitutes = [ Substitute 2 singleUnder.id, Substitute 1 jumpingJack.id ]
     , video = Video.fromId "82jNjDS19lg"
     , sources = []
-    , zones = Just (Zones.from { main = [ LowerLegs ], lesser = [] })
+    , zones = Just (Zones.fromMuscles { main = [ Calves ], lesser = [] })
     }
 
 
@@ -292,7 +293,7 @@ boxJump =
     , substitutes = [ Substitute 1 boxStepUp.id ]
     , video = Video.fromId "NBY9-kTuHEk"
     , sources = []
-    , zones = Just (Zones.from { main = [ Thighs ], lesser = [ LowerLegs ] })
+    , zones = Just (Zones.fromMuscles { main = [ Quads ], lesser = [ Glutes, Calves ] })
     }
 
 
@@ -312,7 +313,7 @@ kettlebellSwing =
     , substitutes = []
     , video = Nothing
     , sources = []
-    , zones = Just (Zones.from { main = [ Hips ], lesser = [ Pull ] })
+    , zones = Just (Zones.fromMuscles { main = [ Glutes, Hamstrings ], lesser = [ Forearms, Abs, Obliques ] })
     }
 
 
@@ -332,7 +333,7 @@ gobletSquat =
     , substitutes = [ Substitute 1 airSquat.id ]
     , video = Nothing
     , sources = []
-    , zones = Just (Zones.from { main = [ Thighs ], lesser = [ Hips ] })
+    , zones = Just (Zones.fromMuscles { main = [ Quads ], lesser = [ Glutes, Abs, Obliques ] })
     }
 
 
@@ -352,7 +353,7 @@ dumbbellSnatch =
     , substitutes = [ Substitute 1 kettlebellSwing.id ]
     , video = Nothing
     , sources = []
-    , zones = Just (Zones.from { main = [ Hips, Push ], lesser = [ Thighs, Pull ] })
+    , zones = Just (Zones.fromMuscles { main = [ Glutes, Shoulders ], lesser = [ Quads, Forearms, Abs, Obliques ] })
     }
 
 
@@ -372,7 +373,7 @@ devilsPress =
     , substitutes = [ Substitute 1 burpee.id ]
     , video = Nothing
     , sources = []
-    , zones = Just (Zones.from { main = [ Thighs, Hips, Push ], lesser = [ Core ] })
+    , zones = Just (Zones.fromMuscles { main = [ Quads, Glutes, Shoulders ], lesser = [ Abs, Obliques ] })
     }
 
 
@@ -392,7 +393,7 @@ deadlift =
     , substitutes = []
     , video = Video.fromId "1ZXobu7JvvE"
     , sources = []
-    , zones = Just (Zones.from { main = [ Hips ], lesser = [ Pull ] })
+    , zones = Just (Zones.fromMuscles { main = [ Glutes, Hamstrings ], lesser = [ LowerBack, UpperBack ] })
     }
 
 
@@ -412,7 +413,7 @@ thruster =
     , substitutes = []
     , video = Video.fromId "L219ltL15zk"
     , sources = []
-    , zones = Just (Zones.from { main = [ Thighs, Push ], lesser = [ Hips ] })
+    , zones = Just (Zones.fromMuscles { main = [ Quads, Shoulders ], lesser = [ Glutes, Abs, Obliques ] })
     }
 
 
@@ -512,7 +513,7 @@ singleUnder =
     , substitutes = [ Substitute 1 jumpingJack.id ]
     , video = Video.fromId "hCuXYrTOMxI"
     , sources = []
-    , zones = Just (Zones.from { main = [ LowerLegs ], lesser = [] })
+    , zones = Just (Zones.fromMuscles { main = [ Calves ], lesser = [] })
     }
 
 

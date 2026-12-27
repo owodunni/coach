@@ -257,7 +257,7 @@ Each feature has:
 - **Problem**: you do not know an exercise or a word, and do not want to know beforehand which
   of the two it is. And with more and more exercises, a plain list no longer shows what there is.
 - **How**: one list of both, with one search. Chips show one zone or only the words, and a sheet
-  like that of the workouts chooses equipment. An exercise has its steps, zones, equipment,
+  like that of the workouts chooses equipment. An exercise has its steps, muscles or zones, equipment,
   video, skills, scalings, substitutes, sources and the workouts with it.
 - **On purpose**: a stretch has no zones and says so, which is not the same as an exercise that
   does not say. The link to look for a video is only there when there is none. Matches in the
@@ -267,6 +267,21 @@ Each feature has:
   to be shown. Words have no equipment, so they are gone while some is chosen. A zone shows only
   the exercises that have it as a main zone.
 - **Check**: `tests/Library/EntryTest.elm`, `tests/Exercises/FilterTest.elm`, `e2e/library.spec.ts`
+
+### What it trains
+
+- **Goal**: It coaches.
+- **Problem**: the name of a zone does not show what an exercise is good for, and for a block or a workout you had
+  to add it up yourself.
+- **How**: a drawing of the body on the page of an exercise, a block and a workout, with what it is for in the
+  colour of the theme and what only helps in a paler one, and the names below.
+- **On purpose**: an exercise has muscles or zones, not both, as the zones follow from the muscles. Where we only know the zones,
+  the drawing shows all their muscles, but the names stay those of the zones, so that we do not claim more than we know. For a
+  block or a workout, the names are those of the zones as soon as we only know the zones of one of its exercises, and the
+  drawing still shows the muscles that we know of the others. A workout leaves out its warm-ups, skill blocks and
+  cool-downs, as steering does, and goes by your picks and changes. The front and the back are beside each other, so
+  that there is nothing to tap.
+- **Check**: `tests/Exercises/ZonesTest.elm`, `src/Exercises/ZonesView.elm`, [results.md](results.md#what-an-exercise-needs)
 
 ### Wiki
 

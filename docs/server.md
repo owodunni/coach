@@ -126,8 +126,12 @@ Content-Type: application/json
 - **Substitutes** are ids of other exercises. When one takes more or less of it, say so in
   `timesAsMuch`: `"substitutes": ["single-under"], "timesAsMuch": { "single-under": 2 }`.
 - **Zones** say which parts of the body an exercise is for, and which only help:
-  `"zones": { "main": ["push"], "lesser": ["core"] }`. Every exercise needs them, and a stretch has two empty lists. The
-  others are `thighs`, `hips`, `lowerLegs` and `pull`. A new zone needs a new version of the app first.
+  `"zones": { "main": ["push"], "lesser": ["core"] }`. A stretch has two empty lists. The
+  others are `thighs`, `hips`, `lowerLegs` and `pull`.
+- **Muscles** take the place of the zones when you know them, in the same form:
+  `"muscles": { "main": ["quads"], "lesser": ["glutes"] }`. The zones follow from them, so an exercise has one of the two.
+  `server/schema.ts` lists them. A new zone or muscle needs a new version of the app first. Apps from before
+  there were muscles take such an exercise for one that does not say its zones, until they have updated.
 - **A video** is the `id` that YouTube gives it: the 11 characters after `v=` in its address, as in
   `"video": "MiwAOXgZ8Qs"`. Leave it out when there is none. Exercises, blocks and workouts can have one.
 - **Sources** say where an exercise, a block or a workout comes from:
@@ -243,7 +247,8 @@ you push it: Cloudflare does not wait for the checks, and a migration can drop a
 
 A migration is applied once, so never change one that you pushed: add another. The old
 code runs until the deploy is done, so it has to work with the new tables: give a new
-column a default, or let it be empty.
+column a default, or let it be empty. Fill it in a second push, once the first is live: until then the old code sends the
+rows without it, and a phone does not ask for them again.
 
 ### On the phone
 

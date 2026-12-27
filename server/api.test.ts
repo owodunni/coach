@@ -639,6 +639,12 @@ void test("refuses what the app could not read or run", async () => {
     ["exercises/ring-row", { ...row, setps: [] }, "invalid", /setps/],
     ["exercises/ring-row", { ...row, name: 1 }, "invalid", /name/],
     ["exercises/ring-row", { ...row, zones: undefined }, "invalid", /zones/],
+    [
+      "exercises/ring-row",
+      { ...row, muscles: { main: ["biceps"], lesser: [] } },
+      "invalid",
+      /Not both/,
+    ],
     ["exercises/ring-row", { ...row, skills: ["ring-row"] }, "unreadable", /./],
     ["blocks/rows", block("air-squat", { kind: "wod" }), "invalid", /kind/],
     ["blocks/rows", block("ring-roww"), "unreadable", /“ring-roww”/],

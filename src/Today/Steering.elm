@@ -128,10 +128,10 @@ overlap (Trained { zones, lastDay }) workout =
 
 share : Zone -> Zones -> Float
 share zone zones =
-    if List.member zone (Zones.mainZones zones) then
+    if List.member zone (Zones.toZones zones).main then
         1
 
-    else if List.member zone (Zones.lesserZones zones) then
+    else if List.member zone (Zones.toZones zones).lesser then
         0.5
 
     else
@@ -140,7 +140,7 @@ share zone zones =
 
 exercisesOf : List Prescription -> List Exercise
 exercisesOf =
-    List.concatMap Prescription.allSets >> List.concatMap (.options >> NonEmpty.toList) >> Distinct.byId
+    List.concatMap Prescription.exercises >> Distinct.byId
 
 
 isHeavy : List Prescription -> Bool

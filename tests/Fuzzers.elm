@@ -3,9 +3,10 @@ module Fuzzers exposing (attempt, block, blocks, exercise, favourites, filter, f
 import Exercises.EquipmentLibrary as Equipment
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Library
+import Exercises.Muscle as Muscle
 import Exercises.Source as Source exposing (Source)
 import Exercises.Video as Video exposing (Video)
-import Exercises.Zones as Zones exposing (Zone)
+import Exercises.Zones as Zones exposing (Working)
 import Fuzz exposing (Fuzzer)
 import NonEmpty exposing (NonEmpty)
 import Timer.Format as Format exposing (Format(..))
@@ -171,12 +172,23 @@ exercise =
             { id = "test", name = "Tests", equipment = equipment, summary = "", steps = [], skills = [], scalings = [], substitutes = [], video = Nothing, sources = [], zones = zones }
         )
         (Fuzz.listOfLengthBetween 0 2 (Fuzz.oneOfValues Equipment.all))
-        (Fuzz.maybe (Fuzz.map2 (\main lesser -> Zones.from { main = main, lesser = lesser }) someZones someZones))
+        (Fuzz.maybe
+            (Fuzz.oneOf
+                [ Fuzz.map Zones.from (working Zones.all)
+                , Fuzz.map Zones.fromMuscles (working Muscle.all)
+                ]
+            )
+        )
 
 
-someZones : Fuzzer (List Zone)
-someZones =
-    Fuzz.listOfLengthBetween 0 3 (Fuzz.oneOfValues Zones.all)
+working : List part -> Fuzzer (Working part)
+working parts =
+    Fuzz.map2 Working (someOf parts) (someOf parts)
+
+
+someOf : List part -> Fuzzer (List part)
+someOf =
+    Fuzz.oneOfValues >> Fuzz.listOfLengthBetween 0 3
 
 
 workouts : Fuzzer (List Workout)

@@ -7,9 +7,10 @@ their id, so it needs the known equipment, and is only whole again once the skil
 import Dict exposing (Dict)
 import Exercises.Equipment as Equipment exposing (Equipment, Group(..))
 import Exercises.Exercise as Exercise exposing (Exercise, Skill(..), Substitute(..))
+import Exercises.Muscle as Muscle exposing (Muscle(..))
 import Exercises.Source as Source exposing (Source)
 import Exercises.Video as Video exposing (Video)
-import Exercises.Zones as Zones exposing (Zone(..), Zones)
+import Exercises.Zones as Zones exposing (Working, Zone(..), Zones)
 import Json.Decode as Decode exposing (Decoder)
 import Json.Encode as Encode exposing (Value)
 
@@ -36,7 +37,8 @@ encode exercise =
         , ( "timesAsMuch", Encode.object (List.map (\(Substitute timesAsMuch id) -> ( id, Encode.float timesAsMuch )) exercise.substitutes) )
         , ( "video", encodeVideo exercise.video )
         , ( "sources", encodeSources exercise.sources )
-        , ( "zones", encodeMaybe encodeZones exercise.zones )
+        , ( "zones", encodeMaybe (Zones.toZones >> encodeWorking zoneId) exercise.zones )
+        , ( "muscles", encodeMaybe (encodeWorking muscleId) (exercise.zones |> Maybe.andThen Zones.knownMuscles) )
         ]
 
 
@@ -70,27 +72,37 @@ withoutSkillsDecoder equipment =
         substitutesDecoder
         |> Decode.map2 (|>) videoDecoder
         |> Decode.map2 (|>) sourcesDecoder
-        |> Decode.map2 (|>) (fieldOr Nothing "zones" (Decode.nullable zonesDecoder))
+        |> Decode.map2 (|>) zonesDecoder
 
 
-encodeZones : Zones -> Value
-encodeZones zones =
+encodeWorking : (part -> String) -> Working part -> Value
+encodeWorking toId { main, lesser } =
     Encode.object
-        [ ( "main", Encode.list (zoneId >> Encode.string) (Zones.mainZones zones) )
-        , ( "lesser", Encode.list (zoneId >> Encode.string) (Zones.lesserZones zones) )
+        [ ( "main", Encode.list (toId >> Encode.string) main )
+        , ( "lesser", Encode.list (toId >> Encode.string) lesser )
         ]
 
 
-zonesDecoder : Decoder Zones
+zonesDecoder : Decoder (Maybe Zones)
 zonesDecoder =
-    Decode.map2 (\main lesser -> Zones.from { main = main, lesser = lesser })
-        (Decode.field "main" (Decode.list zoneDecoder))
-        (Decode.field "lesser" (Decode.list zoneDecoder))
+    fieldOr Nothing "muscles" (workingDecoder Zones.fromMuscles (oneOf "muscle" muscleId Muscle.all))
+        |> Decode.andThen
+            (\byMuscle ->
+                if byMuscle == Nothing then
+                    fieldOr Nothing "zones" (workingDecoder Zones.from (oneOf "zone" zoneId Zones.all))
+
+                else
+                    Decode.succeed byMuscle
+            )
 
 
-zoneDecoder : Decoder Zone
-zoneDecoder =
-    oneOf "zone" zoneId Zones.all
+workingDecoder : (Working part -> Zones) -> Decoder part -> Decoder (Maybe Zones)
+workingDecoder toZones partDecoder =
+    Decode.map2 Working
+        (Decode.field "main" (Decode.list partDecoder))
+        (Decode.field "lesser" (Decode.list partDecoder))
+        |> Decode.map toZones
+        |> Decode.nullable
 
 
 zoneId : Zone -> String
@@ -113,6 +125,55 @@ zoneId zone =
 
         Core ->
             "core"
+
+
+muscleId : Muscle -> String
+muscleId muscle =
+    case muscle of
+        Quads ->
+            "quads"
+
+        Glutes ->
+            "glutes"
+
+        Hamstrings ->
+            "hamstrings"
+
+        LowerBack ->
+            "lowerBack"
+
+        Calves ->
+            "calves"
+
+        Shins ->
+            "shins"
+
+        Chest ->
+            "chest"
+
+        Shoulders ->
+            "shoulders"
+
+        Triceps ->
+            "triceps"
+
+        UpperBack ->
+            "upperBack"
+
+        Traps ->
+            "traps"
+
+        Biceps ->
+            "biceps"
+
+        Forearms ->
+            "forearms"
+
+        Abs ->
+            "abs"
+
+        Obliques ->
+            "obliques"
 
 
 substitutesDecoder : Decoder (List Substitute)

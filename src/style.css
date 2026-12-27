@@ -152,6 +152,17 @@
   --color-on-warm-up: var(--palette-grey-900);
   --color-set: light-dark(var(--palette-red-600), var(--palette-red-500));
   --color-on-set: var(--palette-white);
+  --color-muscle-main: var(--color-accent);
+  --color-muscle-lesser: color-mix(
+    in srgb,
+    var(--color-accent) 45%,
+    var(--color-raised)
+  );
+  --color-muscle-resting: color-mix(
+    in srgb,
+    var(--color-ink) 12%,
+    var(--color-raised)
+  );
 
   /* Roles: shape. */
   --radius-card: 1rem;

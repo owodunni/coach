@@ -35,7 +35,7 @@ goesFor : Maybe Zone -> Exercise -> Bool
 goesFor wanted { zones } =
     case wanted of
         Just zone ->
-            zones |> Maybe.map (Zones.mainZones >> List.member zone) |> Maybe.withDefault False
+            zones |> Maybe.map (Zones.toZones >> .main >> List.member zone) |> Maybe.withDefault False
 
         Nothing ->
             True

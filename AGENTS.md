@@ -85,7 +85,8 @@ src/
                     screen.ts keeps the screen on
   Clock/Phone.elm   the port to phone.ts, which hands the clock to Android
   Library/          the library and your own, as they are saved and downloaded;
-                    Storage.elm is the port to storage.ts, and Check.elm runs on the server
+                    Storage.elm is the port to storage.ts, which downloads with changes.ts, and
+                    Check.elm runs on the server
   Builds/           updates and previews; Shell.elm is the port to updates.ts, and
                     offline/ keeps the web app in a browser
   Settings/         light, dark and the themes, put on by wear.ts, and which
@@ -97,7 +98,8 @@ src-tauri/src/      the Android shell; builds.rs picks the web app to run
 src-tauri/gen/android/  its Kotlin: ClockService.kt keeps the clock going in the background
 server/             the Worker with the library, and the migrations of its database
   library/          routes.ts, logic.ts and repository.ts, each a layer
-  deploy/           deploys, names previews, and signs the web build for the app
+  deploy/           deploys, copies the library to the previews and names them, and signs
+                    the web build for the app
 tests/              mirrors src/: src/A/B.elm is tested by tests/A/BTest.elm;
                     UI/ is tested through the pages that use it
 tla/                checks and formats the TLA+ specs, which sit beside the code they
@@ -152,6 +154,7 @@ e2e/                what only a browser can show, one spec per feature;
   `Exercises/Json.elm` changes, read the old form too. Released apps read what is
   published, and your own workouts are saved in it.
 - The server's tables are our words: one for equipment, one for exercises, one for blocks, one for workouts.
+  Triggers fill `changes` and `uses`: never write to those yourself.
   `routes.ts` asks `logic.ts`, and that asks `repository.ts`; a lint rule keeps it so.
   Keep what only one file uses in that file. Use what Hono comes with before you
   write middleware, Zod for what a request must look like, and Drizzle for every query.

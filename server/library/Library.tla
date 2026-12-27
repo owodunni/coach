@@ -7,6 +7,8 @@
 (* Others can write in between, so what it checked may be out of date.     *)
 (*                                                                         *)
 (* Left out: changing an item, which is like adding one with other needs.  *)
+(* A block of another kind can also break the workouts that use it.        *)
+(* logic.ts checks those too, and the revision guards that in the same way.*)
 (* Of two changes to the same item, the last one stays.                    *)
 (***************************************************************************)
 EXTENDS Naturals
@@ -33,7 +35,7 @@ Needs(item) == CASE item = "equipment" -> {}
                [] item = "block" -> { "exercise" }
                [] item = "workout" -> { "block" }
 Readable(items) == \A item \in items: Needs(item) \subseteq items
-\* Only what is around the item is checked, as the rest was readable before.
+\* Only what is around the item is checked, as adding one breaks no other.
 MayPut(items, item) == Needs(item) \subseteq items
 MayDelete(items, item) == \A other \in items: item \notin Needs(other)
 

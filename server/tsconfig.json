@@ -21,5 +21,11 @@
     "../.cloudflare/types"
   ],
   // These run in Node.
-  "exclude": ["*.test.ts", "deploy", "new-key.ts", "types/outside-worker.d.ts"]
+  "exclude": [
+    "*.test.ts",
+    "deploy",
+    "new-key.ts",
+    "read-library.ts",
+    "types/outside-worker.d.ts"
+  ]
 }

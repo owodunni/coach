@@ -1,13 +1,11 @@
 import { execFileSync } from "node:child_process";
 import { getTableColumns } from "drizzle-orm";
 import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
-import { blocks, equipment, exercises, workouts } from "../schema.ts";
+import { collections, tables } from "../schema.ts";
 import { catchUp } from "../../src/Library/changes.ts";
 import { cf, type Database } from "./database.ts";
-import type { Changes, Library } from "../library/repository.ts";
+import type { Changes, Collection, Library } from "../library/repository.ts";
 
-const tables = { equipment, exercises, blocks, workouts };
-type Collection = keyof typeof tables;
 type Items = readonly object[];
 
 /** What is on the real server. */
@@ -29,7 +27,7 @@ export async function readLibrary(): Promise<Library> {
 /** Adds what is on the real server, and replaces what has the same id. */
 export async function copyLibraryTo(database: Database): Promise<void> {
   const library = await readLibrary();
-  for (const collection of Object.keys(tables) as Collection[]) {
+  for (const collection of collections) {
     const items = library[collection];
     for (const part of inParts(items)) {
       cf(

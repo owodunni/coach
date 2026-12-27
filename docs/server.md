@@ -5,14 +5,14 @@ web app at `coach.jardoole.xyz`, and the [library](#the-library) under `/v1`. Th
 is in `server/`, with [Hono](https://hono.dev), [Zod](https://zod.dev) and
 [Drizzle](https://orm.drizzle.team).
 
-| File                           | Does                                                         |
-| ------------------------------ | ------------------------------------------------------------ |
-| `server/schema.ts`             | The tables. Drizzle writes the [migrations](#change-a-table) |
-| `server/library/routes.ts`     | Addresses, and what a request must look like                 |
-| `server/library/logic.ts`      | The rules. Knows nothing of HTTP or SQL                      |
-| `server/library/repository.ts` | The queries                                                  |
-| `server/keys.ts`               | What a key may do                                            |
-| `server/deploy/`               | Deploys, names previews, and signs the web build for the app |
+| File                           | Does                                                                                            |
+| ------------------------------ | ----------------------------------------------------------------------------------------------- |
+| `server/schema.ts`             | The tables. Drizzle writes the [migrations](#change-a-table)                                    |
+| `server/library/routes.ts`     | Addresses, and what a request must look like                                                    |
+| `server/library/logic.ts`      | The rules. Knows nothing of HTTP or SQL                                                         |
+| `server/library/repository.ts` | The queries                                                                                     |
+| `server/keys.ts`               | What a key may do                                                                               |
+| `server/deploy/`               | Deploys, copies the library to the previews and names them, and signs the web build for the app |
 
 Each layer of the library asks only the one below. `cf` writes its own files to
 `.cloudflare/`, and nothing of ours is there.
@@ -102,7 +102,7 @@ the skill in `.claude/skills/publish/`.
 
 There is a table for each: `equipment`, `exercises`, `blocks` and `workouts`. A row is one of them, with
 its fields as columns under our own words. An exercise names its equipment by its id, a block its exercises, and a
-workout its blocks. The server sends a row as it is.
+workout its blocks. The server sends a row as it is. `pnpm -s run library:read` prints all of them.
 
 | Request                 | Key          | Does                                                         |
 | ----------------------- | ------------ | ------------------------------------------------------------ |
@@ -158,7 +158,7 @@ Content-Type: application/json
 
 ### Only what changed
 
-Nothing that the Worker does should take longer because the library grew. So the app has a number, and asks
+Nothing that the app asks, and no change, should take the Worker longer because the library grew. So the app has a number, and asks
 what came after it:
 
 ```http
@@ -179,6 +179,9 @@ GET /v1/changes?series=91c2d8a4f0b7e635&since=4711
   again, as Drizzle does for some changes, loses its triggers and has to make them again. A test fails without them.
 - **A new column does not count as a change.** When phones need its default, start a new series in the
   migration: `UPDATE revision SET series = lower(hex(randomblob(8)))`.
+
+- **A new column that names other items** needs new triggers for `uses`: drop the `…_added` and `…_changed` of its table in a migration, and
+  make them again. Without that, the server lets you delete what the column names.
 
 [Sync.tla](../src/Library/Sync.tla) models this. `src/Library/changes.ts` is the side of the app.
 
@@ -252,8 +255,9 @@ library of its own code.
 
 Rust saves six files (`src-tauri/src/saved.rs`), and a browser uses its local storage:
 
-- `library`: the library as it was after the last download, and the number of its last change.
-- `own`: your own workouts, blocks and exercises. They never leave the phone, so nobody
+- `library`: the library as it was after the last download, which server it came from, and the series and number of its last
+  change.
+- `own`: your remixes, and the workouts, blocks and exercises you made with an older app. They never leave the phone, so nobody
   else's content needs moderating. Android backs up the app's files, up to 25 MB. An
   item that the app cannot read is kept as it is, for a version that can.
 - `choices`: which workouts today's is picked from. They are chosen once a day, so that
@@ -270,8 +274,9 @@ Your own ids start with `own-`, and the server refuses those.
 
 Checked in December 2026. The free plan allows 100,000 requests a day, and 10 ms of CPU
 for each. Waiting for the database does not count. With 925 items, on a computer, a page of 200 changes takes
-about 3 ms, a `PUT` 4 ms, and the answer that nothing changed far less than 1 ms. None of these grow with the library, but
-`GET /v1/library` does. Take it away once nobody has an app that asks for it.
+about 3 ms, a `PUT` 4 ms, and the answer that nothing changed far less than 1 ms. None of these grow with the library.
+`GET /v1/library` and the lists of one table do, but the app no longer asks for them. Take the first away once nobody has an
+app that does.
 
 Workouts from a box are published to everyone. Ask the box first, and write them in our
 own words.

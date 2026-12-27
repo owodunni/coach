@@ -285,7 +285,7 @@ Each feature has:
   last download. What it cannot read is left out, and the rest is kept. Retired items are no
   longer offered, but still work where they are used. Your filter and favourites are never
   sent.
-- **Check**: `tests/Library/DownloadTest.elm`, `server/`, [server.md](server.md)
+- **Check**: `tests/Library/DownloadTest.elm`, `e2e/own.spec.ts`, `src/Library/Sync.tla`, `server/`, [server.md](server.md)
 
 ### Updates
 

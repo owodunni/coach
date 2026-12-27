@@ -11,61 +11,54 @@ type Ask = (known: {
   readonly series: string;
   readonly since: string;
 }) => Promise<Changes>;
-interface Item {
-  readonly id: string;
-  readonly position: number;
-}
-type Items = Map<string, Item>;
+type Change = Pick<Changes["changes"][number], "collection" | "item">;
 
 /**
  * Only after the last page, because until then a block can lack its exercise. Null when
  * nothing changed.
  */
 export async function catchUp(
-  known: Known | null,
+  known: Partial<Known> | null,
   ask: Ask,
 ): Promise<Known | null> {
-  // Also collections that only a newer server has.
-  let collections = new Map<string, Items>(
-    Object.entries({ ...known?.library }).map(([collection, items]) => [
-      collection,
-      new Map(items.map((item): [string, Item] => [item.id, item])),
-    ]),
-  );
-  let { series, next } = known ?? { series: "", next: 0 };
+  // Also of collections that only a newer server has.
+  const latest = new Map<string, Change>();
+  for (const [collection, items] of Object.entries({ ...known?.library })) {
+    for (const item of items) {
+      latest.set(`${collection}/${item.id}`, { collection, item } as Change);
+    }
+  }
+  let { series = "", next = 0 } = known ?? {};
   let hasChanged = false;
   for (let more = true; more;) {
     const page = await ask({ series, since: String(next) });
     if (page.since === 0) {
-      hasChanged = true;
-      collections = new Map(
-        ["equipment", "exercises", "blocks", "workouts"].map((collection) => [
-          collection,
-          new Map<string, Item>(),
-        ]),
-      );
+      latest.clear();
     }
-    for (const { collection, id, item } of page.changes) {
-      hasChanged = true;
-      const items = collections.get(collection) ?? new Map<string, Item>();
-      collections.set(collection, items);
-      if (item === null) {
-        items.delete(id);
-      } else {
-        items.set(id, item);
-      }
+    for (const change of page.changes) {
+      latest.set(`${change.collection}/${change.id}`, change);
     }
+    hasChanged ||= page.since === 0 || page.changes.length > 0;
     ({ series, next, more } = page);
   }
-  return hasChanged ? { library: libraryOf(collections), series, next } : null;
+  return hasChanged ? { library: libraryOf(latest), series, next } : null;
 }
 
 /** In the order they were added in, which the workout of the day follows. */
-function libraryOf(collections: ReadonlyMap<string, Items>): Library {
-  return Object.fromEntries(
-    Array.from(collections, ([collection, items]) => [
-      collection,
-      [...items.values()].sort((a, b) => a.position - b.position),
-    ]),
-  ) as unknown as Library;
+function libraryOf(latest: ReadonlyMap<string, Change>): Library {
+  const library = {
+    equipment: [],
+    exercises: [],
+    blocks: [],
+    workouts: [],
+  } satisfies Library as Record<string, NonNullable<Change["item"]>[]>;
+  for (const { collection, item } of latest.values()) {
+    if (item !== null) {
+      (library[collection] ??= []).push(item);
+    }
+  }
+  for (const items of Object.values(library)) {
+    items.sort((a, b) => a.position - b.position);
+  }
+  return library as unknown as Library;
 }

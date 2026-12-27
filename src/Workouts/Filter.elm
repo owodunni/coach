@@ -1,4 +1,4 @@
-module Workouts.Filter exposing (Filter, TimeLimit(..), choiceCount, describe, fitsBlock, hasTimeFor, init, matches, nothingFits, setEquipment, timeName, toggleTime)
+module Workouts.Filter exposing (Filter, TimeLimit(..), choiceCount, describe, fillsTime, fitsBesidesEquipment, fitsBlock, hasTimeFor, init, matches, nothingFits, secondsLeft, setEquipment, timeName, toggleTime)
 
 import Exercises.Equipment exposing (Equipment)
 import NonEmpty
@@ -69,9 +69,14 @@ matches filter workout =
 -}
 fitsBlock : Filter -> Block -> Bool
 fitsBlock filter block =
+    fitsBesidesEquipment filter block
+        && hasEquipment filter (Prescription.allSets block.prescription)
+
+
+fitsBesidesEquipment : Filter -> Block -> Bool
+fitsBesidesEquipment filter block =
     hasTimeFor filter [ block ]
         && (block.company == Solo || block.company == filter.company)
-        && hasEquipment filter (Prescription.allSets block.prescription)
 
 
 hasEquipment : Filter -> List Set -> Bool
@@ -81,12 +86,19 @@ hasEquipment filter =
 
 hasTimeFor : Filter -> List Block -> Bool
 hasTimeFor filter blocks =
+    secondsLeft filter blocks |> Maybe.map (\seconds -> seconds >= 0) |> Maybe.withDefault True
+
+
+{-| After these blocks. Nothing when there is no limit.
+-}
+secondsLeft : Filter -> List Block -> Maybe Int
+secondsLeft filter blocks =
     case filter.time of
         Just (Minutes minutes) ->
-            (blocks |> List.map (.prescription >> .format >> Format.totalSeconds) |> List.sum) <= minutes * 60
+            Just (minutes * 60 - (blocks |> List.map (.prescription >> .format >> Format.totalSeconds) |> List.sum))
 
         _ ->
-            True
+            Nothing
 
 
 {-| Half is enough: setting up and resting between blocks take time that no clock counts.

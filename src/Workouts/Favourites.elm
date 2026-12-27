@@ -43,7 +43,7 @@ moreOften : Favourites -> List Workout -> List Workout
 moreOften favourites workouts =
     let
         ( withFavourite, others ) =
-            List.partition (Workout.equipment >> List.any (\{ id } -> has id favourites)) workouts
+            List.partition (Workout.exercises >> List.any (.equipment >> List.any (\{ id } -> has id favourites))) workouts
 
         half : Int
         half =

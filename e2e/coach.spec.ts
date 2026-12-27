@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { openFilters, startWorkout } from "./actions.ts";
 import { skip } from "./clockTime.ts";
 
@@ -250,3 +250,80 @@ test("keeps your score while you read about it in the wiki", async ({
   await expect(page.getByRole("heading", { name: "Rx" })).toBeVisible();
   await expect(bar).toBeHidden();
 });
+
+/** The library that comes with the app is too short to be drawn in parts. */
+async function saveLongLibrary(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const items = <T>(kind: string, more: (number: number) => T): T[] =>
+      Array.from({ length: 120 }, (_, index) => ({
+        id: `${kind.toLowerCase()}-${String(index + 1)}`,
+        name: `${kind} ${String(index + 1).padStart(3, "0")}`,
+        retired: false,
+        video: null,
+        sources: [],
+        ...more(index + 1),
+      }));
+    const library = {
+      exercises: items("Exercise", () => ({
+        equipment: [],
+        summary: "",
+        steps: [],
+        skills: [],
+        scalings: [],
+        substitutes: [],
+      })),
+      blocks: items("Block", (number) => ({
+        kind: number <= 50 ? "warmUp" : "metcon",
+        company: "solo",
+        prescription: {
+          format: { type: "amrap", seconds: 300 },
+          rounds: [
+            [
+              {
+                target: { type: "reps", count: 10 },
+                load: null,
+                exercise: "exercise-1",
+                note: null,
+              },
+            ],
+          ],
+        },
+        goal: null,
+        pairings: [],
+      })),
+      workouts: items("Workout", () => ({ blocks: ["block-120"] })),
+    };
+    localStorage.setItem(
+      "saved-library",
+      JSON.stringify({ from: location.origin, library }),
+    );
+  });
+}
+
+for (const { address, last } of [
+  { address: "/workouts", last: "Workout 120" },
+  // The warm-ups fill the first part exactly, so the metcons need the next one.
+  { address: "/blocks", last: "Block 120" },
+  { address: "/library", last: "Exercise 120" },
+]) {
+  test(`draws all of ${address} as you scroll, and comes back to where you were`, async ({
+    page,
+  }) => {
+    await saveLongLibrary(page);
+    await page.goto(address);
+    const row = page.getByRole("link", { name: last });
+    await expect(
+      page.getByRole("main").getByRole("link").first(),
+    ).toBeVisible();
+    await expect(row).toBeHidden();
+    await page.getByRole("main").hover();
+    await expect(async () => {
+      await page.mouse.wheel(0, 2000);
+      await expect(row).toBeInViewport({ timeout: 200 });
+    }).toPass();
+    await row.click();
+    await expect(page.getByRole("heading", { name: last })).toBeVisible();
+    await page.goBack();
+    await expect(row).toBeInViewport();
+  });
+}

@@ -13,6 +13,7 @@ import Wiki.Links as Links
 import Workouts.Filter as Filter exposing (Filter)
 import Workouts.Library as Library
 import Workouts.ListPage as Page exposing (Effect(..))
+import Workouts.Listed as Listed exposing (Listed)
 
 
 suite : Test
@@ -20,15 +21,15 @@ suite =
     Test.describe "Workouts.ListPage"
         [ Test.fuzz2 Fuzzers.filter (Fuzz.oneOfValues [ "", "burpee", "amrap" ]) "shows what fits both the filter and the search" <|
             \filter text ->
-                Page.found (Just filter) Library.all (searching text)
+                Page.found (Just filter) listed (searching text)
                     |> Expect.equal
-                        (Page.found Nothing Library.all (searching text) |> List.filter (Filter.matches filter))
+                        (Page.found Nothing listed (searching text) |> List.filter (.workout >> Filter.matches filter))
         , Test.test "picks one of the workouts shown" <|
             \() ->
                 press "Pick one for me" "fran"
                     |> Result.map Tuple.second
                     |> Expect.equal
-                        (case Page.found Nothing Library.all (searching "fran") of
+                        (case Page.found Nothing listed (searching "fran") |> List.map .workout of
                             first :: others ->
                                 Ok (OpenOneOf ( first, others ))
 
@@ -49,10 +50,15 @@ press label text =
 
 searching : String -> Page.Model
 searching text =
-    { search = text }
+    { search = text, rowsDrawn = 50 }
+
+
+listed : List Listed
+listed =
+    List.map Listed.from Library.all
 
 
 view : Maybe Filter -> String -> Query.Single Page.Msg
 view filter text =
-    Page.view (Links.fromNames []) Equipment.all filter Library.all (searching text)
+    Page.view (Links.fromNames []) Equipment.all filter listed (searching text)
         |> Query.fromHtml

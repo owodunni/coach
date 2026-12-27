@@ -300,7 +300,7 @@ names shown =
 viewIntroduction : Html msg
 viewIntroduction =
     Html.div [ Attr.class "rounded-card bg-accent-soft" ]
-        [ RowList.link
+        [ RowList.linkWithArrow
             { title = Introduction.title
             , detail = "From a whole workout down to one set"
             , href = Route.toHref Route.Wiki

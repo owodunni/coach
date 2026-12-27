@@ -75,7 +75,7 @@ view links equipment filter workouts model =
         (LinkedText.viewTitle links (Word.definition Glossary.workout) "Workouts")
         [ SearchField.view { label = "Search workouts and exercises", value = model.search, onInput = SearchTyped }
         , if String.trim model.search == "" then
-            RowList.links [ { title = "All blocks", detail = "What workouts are made of", href = Route.toHref Route.Blocks } ]
+            RowList.view [ RowList.linkWithArrow { title = "All blocks", detail = "What workouts are made of", href = Route.toHref Route.Blocks } ]
 
           else
             Html.text ""

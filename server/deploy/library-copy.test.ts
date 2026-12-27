@@ -2,7 +2,20 @@ import assert from "node:assert/strict";
 import { globSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
-import { copyInto } from "./library-copy.ts";
+import { copyInto, inParts } from "./library-copy.ts";
+
+void test("sends a large library in parts that fit in a command", () => {
+  const items = Array.from({ length: 50 }, (_, id) => ({
+    id,
+    summary: "é".repeat(5000),
+  }));
+  const parts = inParts(items);
+  assert.deepEqual(parts.flat(), items);
+  assert.ok(parts.length > 1);
+  for (const part of parts) {
+    assert.ok(Buffer.byteLength(JSON.stringify(part)) < 128 * 1024);
+  }
+});
 
 void test("adds new items in order, replaces old ones and keeps the rest", () => {
   const db = new DatabaseSync(":memory:");
@@ -22,7 +35,9 @@ void test("adds new items in order, replaces old ones and keeps the rest", () =>
     { id: first["id"], name: "New", retired: false, blocks: [], ...times },
     { id: "b", name: "Later", retired: false, blocks: [], ...times },
   ];
-  db.prepare(copyInto("workouts", items)).run(JSON.stringify(items));
+  const copy = db.prepare(copyInto("workouts", items));
+  copy.run(JSON.stringify(items));
+  assert.equal(copy.run(JSON.stringify(items)).changes, 0);
 
   const saved = { created_at: "2026-12-25", updated_at: "2026-12-26" };
   const row = { ...saved, retired: 0, blocks: "[]", only_here: "kept" };

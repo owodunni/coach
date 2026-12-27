@@ -33,7 +33,7 @@ if (preview === null) {
   cf("deploy");
 } else {
   try {
-    copyLibraryTo(database);
+    await copyLibraryTo(database);
   } catch (error) {
     // Such as a branch that renames a column.
     process.stderr.write(

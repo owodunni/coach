@@ -28,14 +28,48 @@ export async function comeBackToApp(page: Page): Promise<void> {
   );
 }
 
-export async function answerWithLibrary(page: Page): Promise<void> {
-  const offered = (id: string, content: object): object => ({
+export function offered(
+  collection: string,
+  id: string,
+  position: number,
+  content: object,
+): object {
+  return {
+    collection,
     id,
-    retired: false,
-    ...content,
+    item: { id, position, retired: false, ...content },
+  };
+}
+
+/** In two pages, with a workout before the block it needs. */
+export async function answerWithLibrary(page: Page): Promise<void> {
+  const set = {
+    target: { type: "reps", count: 5 },
+    load: null,
+    exercise: "squat",
+    note: null,
+  };
+  const workout = offered("workouts", "downloaded", 1, {
+    name: "Downloaded",
+    blocks: ["squats"],
   });
-  const exercise = (id: string, name: string, substitute: string): object =>
-    offered(id, {
+  const block = offered("blocks", "squats", 1, {
+    name: "Squats",
+    kind: "metcon",
+    company: "solo",
+    prescription: {
+      format: { type: "amrap", seconds: 600 },
+      rounds: [[set]],
+    },
+    pairings: [],
+  });
+  const exercise = (
+    id: string,
+    position: number,
+    name: string,
+    substitute: string,
+  ): object =>
+    offered("exercises", id, position, {
       name,
       equipment: [],
       summary: "",
@@ -44,35 +78,22 @@ export async function answerWithLibrary(page: Page): Promise<void> {
       scalings: [],
       substitutes: [substitute],
     });
-  const set = {
-    target: { type: "reps", count: 5 },
-    load: null,
-    exercise: "squat",
-    note: null,
-  };
-  await page.route("**/v1/library", (route) =>
-    route.fulfill({
-      json: {
-        exercises: [
-          exercise("squat", "Squats", "lunge"),
-          exercise("lunge", "Lunges", "squat"),
-        ],
-        blocks: [
-          offered("squats", {
-            name: "Squats",
-            kind: "metcon",
-            company: "solo",
-            prescription: {
-              format: { type: "amrap", seconds: 600 },
-              rounds: [[set]],
-            },
-            pairings: [],
-          }),
-        ],
-        workouts: [
-          offered("downloaded", { name: "Downloaded", blocks: ["squats"] }),
-        ],
-      },
-    }),
-  );
+  await page.route("**/v1/changes?*", (route) => {
+    const isFirst = route.request().url().endsWith("since=0");
+    return route.fulfill({
+      json: isFirst
+        ? { series: "a", since: 0, next: 1, more: true, changes: [workout] }
+        : {
+            series: "a",
+            since: 1,
+            next: 4,
+            more: false,
+            changes: [
+              block,
+              exercise("squat", 1, "Squats", "lunge"),
+              exercise("lunge", 2, "Lunges", "squat"),
+            ],
+          },
+    });
+  });
 }

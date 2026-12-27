@@ -18,7 +18,7 @@ the chat, and never write it in a file or a command.
 ## Steps
 
 1. Read the library, and keep the answer in your scratch folder until you are done: it is
-   how you undo a mistake. `curl -s https://coach.jardoole.xyz/v1/library`
+   how you undo a mistake. `pnpm -s run library:read > <file>`
 2. Look for exercises and blocks that you can use before you make new ones. Copy the form
    of an item that is there: `src/Workouts/Json.elm` and `src/Exercises/Json.elm` are the
    full truth.

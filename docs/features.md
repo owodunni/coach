@@ -279,8 +279,8 @@ Each feature has:
 
 - **Goal**: No planning.
 - **Problem**: new workouts should not wait for a new version of the app.
-- **How**: a server has the library. The app downloads it at every start and when you come back
-  to it.
+- **How**: a server has the library. The app downloads what changed in it at every start and when
+  you come back to it.
 - **On purpose**: the app works fully without the server, from the copy it came with or the
   last download. What it cannot read is left out, and the rest is kept. Retired items are no
   longer offered, but still work where they are used. Your filter and favourites are never

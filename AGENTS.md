@@ -203,6 +203,7 @@ e2e/                what only a browser can show, one spec per feature;
   syncing), model the design with TLA+ before you write it. The `tla` skill
   in `.claude/skills/tla/SKILL.md` says how. No check compares a spec with the code:
   change `src/Builds/Updates.tla` together with `builds.rs` and `updates.ts`,
-  `src/Builds/offline/Offline.tla` with `worker.ts`, and `src/Workouts/Results.tla` with
+  `src/Builds/offline/Offline.tla` with `worker.ts`, `src/Library/Sync.tla` with `changes.ts`,
+  `storage.ts` and the triggers in `server/migrations/`, and `src/Workouts/Results.tla` with
   `Results.elm`, `Clock/Page.elm` and `storage.ts`.
 - The e2e tests run in a browser, without the Android shell.

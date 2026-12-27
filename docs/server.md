@@ -106,7 +106,8 @@ workout its blocks. The server sends a row as it is.
 
 | Request                 | Key          | Does                                                         |
 | ----------------------- | ------------ | ------------------------------------------------------------ |
-| `GET /v1/library`       |              | Everything. What the app reads                               |
+| `GET /v1/changes`       |              | What [changed](#only-what-changed). What the app reads       |
+| `GET /v1/library`       |              | Everything, for apps from before `/v1/changes`               |
 | `GET /v1/workouts`      |              | All of one table. Also `equipment`, `exercises` and `blocks` |
 | `GET /v1/workouts/{id}` |              | One item                                                     |
 | `PUT /v1/workouts/{id}` | any          | Adds it (201), or replaces the whole of it (200)             |
@@ -145,13 +146,41 @@ Content-Type: application/json
   `oddObjects`. The filter lists it at once, also before an exercise needs it. When it is
   retired, nobody can choose it any more, so retire what needs it too. A new group needs a
   new version of the app first.
-- **The Worker reads the library with the app's own Elm code** (`src/Library/Check.elm`)
-  before it writes, and refuses a change that the app could not read or run.
+- **The Worker reads a new item with the app's own Elm code** (`src/Library/Check.elm`)
+  before it writes, and refuses a change that the app could not read or run. It checks only what is
+  around the item: what that needs, and the workouts with a changed block. The table `uses` says which items name
+  which. A test compares this with a check of the whole library.
 - **Of two changes at the same moment**, one gets a 409: send it again. Each was checked
   against a library without the other, and together they could break it.
   `server/library/Library.tla` shows how.
 - **Errors** are `application/problem+json` ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)).
   Go by the `type`, and read the `detail`.
+
+### Only what changed
+
+Nothing that the Worker does should take longer because the library grew. So the app has a number, and asks
+what came after it:
+
+```http
+GET /v1/changes?series=91c2d8a4f0b7e635&since=4711
+
+{ "series": "91c2d8a4f0b7e635", "since": 4711, "next": 4713, "more": false, "changes": [
+  { "collection": "blocks", "id": "cindy", "item": { … } },
+  { "collection": "exercises", "id": "hops", "item": null }
+] }
+```
+
+- **An item that is null** was deleted.
+- **With `more`**, ask again from `next`. The app uses what it read only after the last page, because until then a
+  block can lack its exercise.
+- **`since` is 0** when the answer starts from nothing. That is so for a new app, and for one whose numbers are of
+  another `series` or too high. Forget what you had.
+- **Triggers in the database give the numbers**, so a migration that changes rows needs to do nothing. One that makes a table
+  again, as Drizzle does for some changes, loses its triggers and has to make them again. A test fails without them.
+- **A new column does not count as a change.** When phones need its default, start a new series in the
+  migration: `UPDATE revision SET series = lower(hex(randomblob(8)))`.
+
+[Sync.tla](../src/Library/Sync.tla) models this. `src/Library/changes.ts` is the side of the app.
 
 ### When a key leaks
 
@@ -166,6 +195,13 @@ Then put the database back with [D1's Time
 Travel](https://developers.cloudflare.com/d1/reference/time-travel/), which keeps every
 minute of the last 7 days on the free plan. Take the key away again after that, because it
 comes back too. The database has only the hash of a key.
+
+Going back also takes back the numbers of the changes, which are then given again to others. Always start a new series after it,
+so that every phone downloads the library again:
+
+```sql
+UPDATE revision SET series = lower(hex(randomblob(8)))
+```
 
 ### Set it up
 
@@ -189,7 +225,7 @@ pnpm run key:new claude-code --previews  # for the library of the previews
 Give the key to Claude Code as a network secret for the host, never in a chat.
 
 Without its database, a deploy of main fails, and what was there stays. `pnpm run dev`
-starts without one: `/v1/library` fails and the app keeps the library it has.
+starts without one: `/v1/changes` fails and the app keeps the library it has.
 
 ### Change a table
 
@@ -209,14 +245,14 @@ column a default, or let it be empty.
 ### On the phone
 
 The app works without the server. It starts with the library that is compiled in
-(`Workouts/Library.elm`, `Exercises/Library.elm`, `Exercises/EquipmentLibrary.elm`), downloads the newest at every start
+(`Workouts/Library.elm`, `Exercises/Library.elm`, `Exercises/EquipmentLibrary.elm`), downloads what changed at every start
 and when you come back to it, and saves that. An item that this version of the app
 cannot read is left out, with what is made of it. An APK built on a computer keeps the
 library of its own code.
 
 Rust saves six files (`src-tauri/src/saved.rs`), and a browser uses its local storage:
 
-- `library`: the last download.
+- `library`: the library as it was after the last download, and the number of its last change.
 - `own`: your own workouts, blocks and exercises. They never leave the phone, so nobody
   else's content needs moderating. Android backs up the app's files, up to 25 MB. An
   item that the app cannot read is kept as it is, for a version that can.
@@ -233,8 +269,9 @@ Your own ids start with `own-`, and the server refuses those.
 ### Limits
 
 Checked in December 2026. The free plan allows 100,000 requests a day, and 10 ms of CPU
-for each. When nothing changed, the answer to a download is a 304 without the library.
-A change runs the Elm check on the whole library, and is the first to outgrow this.
+for each. Waiting for the database does not count. With 925 items, on a computer, a page of 200 changes takes
+about 3 ms, a `PUT` 4 ms, and the answer that nothing changed far less than 1 ms. None of these grow with the library, but
+`GET /v1/library` does. Take it away once nobody has an app that asks for it.
 
 Workouts from a box are published to everyone. Ask the box first, and write them in our
 own words.

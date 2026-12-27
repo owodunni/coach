@@ -3,7 +3,7 @@
 (* Two requests that change the library at the same moment. The rules are  *)
 (* in logic.ts, and the reading and writing in repository.ts.              *)
 (*                                                                         *)
-(* A request reads the library, checks what it would become, and writes.   *)
+(* A request reads what is around the item, checks that, and writes.       *)
 (* Others can write in between, so what it checked may be out of date.     *)
 (*                                                                         *)
 (* Left out: changing an item, which is like adding one with other needs.  *)
@@ -33,8 +33,15 @@ Needs(item) == CASE item = "equipment" -> {}
                [] item = "block" -> { "exercise" }
                [] item = "workout" -> { "block" }
 Readable(items) == \A item \in items: Needs(item) \subseteq items
+\* Only what is around the item is checked, as the rest was readable before.
+MayPut(items, item) == Needs(item) \subseteq items
+MayDelete(items, item) == \A other \in items: item \notin Needs(other)
 
 Methods == { "PUT", "DELETE" }
+Allowed(request) ==
+  IF request.method = "PUT"
+  THEN MayPut(request.read, request.item)
+  ELSE MayDelete(request.read, request.item)
 After(items, request) ==
   IF request.method = "PUT"
   THEN items \union { request.item }
@@ -70,13 +77,13 @@ Answer(r, state) == requests' = [requests EXCEPT ![r].state = state]
 
 RefuseUnreadable(r) ==
   /\ requests[r].state = "read"
-  /\ ~Readable(After(requests[r].read, requests[r]))
+  /\ ~Allowed(requests[r])
   /\ Answer(r, "unreadable")
   /\ UNCHANGED << library, revision >>
 
 Write(r) ==
   /\ requests[r].state = "read"
-  /\ Readable(After(requests[r].read, requests[r]))
+  /\ Allowed(requests[r])
   /\ ComparesRevision => requests[r].revision = revision
   /\ library' = After(library, requests[r])
   /\ revision' = revision + 1
@@ -84,7 +91,7 @@ Write(r) ==
 
 RefuseOutdated(r) ==
   /\ requests[r].state = "read"
-  /\ Readable(After(requests[r].read, requests[r]))
+  /\ Allowed(requests[r])
   /\ ComparesRevision
   /\ requests[r].revision # revision
   /\ Answer(r, "outdated")

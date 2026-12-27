@@ -291,11 +291,12 @@ viewArticle contents { definition, parts, picture } =
                    , Screen.sectionUnlessEmpty (Html.text "What it has") (viewParts links) others
                    , Screen.sectionUnlessEmpty (Html.text "One of these") (viewParts links) alternatives
                    , Screen.sectionUnlessEmpty (Html.text "Where it is used") viewLinks (List.filter (Article.mentions definition) (Contents.articles contents))
-                   , RowList.links
-                        [ { title = Introduction.title
-                          , detail = "How the words connect, and a list of them all"
-                          , href = Route.toHref Route.Wiki
-                          }
+                   , RowList.view
+                        [ RowList.linkWithArrow
+                            { title = Introduction.title
+                            , detail = "How the words connect, and a list of them all"
+                            , href = Route.toHref Route.Wiki
+                            }
                         ]
                    ]
             )
@@ -325,7 +326,7 @@ viewScreens { withEveryKind } definition =
                     Html.text ""
 
                 else
-                    RowList.links rows
+                    RowList.view (List.map RowList.linkWithArrow rows)
            )
 
 
@@ -341,7 +342,7 @@ viewParts links =
         (\{ name, quantity } ->
             case name of
                 Defined definition ->
-                    RowList.link { title = definition.title ++ quantityName quantity, detail = definition.summary, href = hrefOf definition }
+                    RowList.linkWithArrow { title = definition.title ++ quantityName quantity, detail = definition.summary, href = hrefOf definition }
 
                 Plain title ->
                     Html.p [ Attr.class "px-4 py-2 font-strong" ] (LinkedText.view links (title ++ quantityName quantity))

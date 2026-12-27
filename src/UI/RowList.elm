@@ -1,4 +1,4 @@
-module UI.RowList exposing (AmountLink, adding, amountLinks, button, card, doneTag, fact, keyed, labelled, link, links, long, nearEnd, numbered, rowsAtOnce, shortLink, view, withAction)
+module UI.RowList exposing (AmountLink, adding, amountLinks, button, card, doneTag, fact, keyed, labelled, link, linkWithArrow, links, long, nearEnd, numbered, rowsAtOnce, shortLink, view, withAction)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -15,9 +15,18 @@ links =
     List.map link >> view
 
 
+{-| Without an arrow, as every row of a list leads somewhere.
+-}
 link : { title : String, detail : String, href : String } -> Html msg
 link { title, detail, href } =
     viewLinkRow href [ viewName title detail ] []
+
+
+{-| For a row on its own, or between rows that lead nowhere, where only the arrow shows that it is a link.
+-}
+linkWithArrow : { title : String, detail : String, href : String } -> Html msg
+linkWithArrow { title, detail, href } =
+    viewLinkRow href [ viewName title detail ] [ Html.span [ Attr.class "-mr-2 text-ink-soft" ] [ Icon.forward ] ]
 
 
 {-| A card that leads to where you can add something.
@@ -71,8 +80,8 @@ doneTag =
 
 
 viewLinkRow : String -> List (Html msg) -> List (Html msg) -> Html msg
-viewLinkRow href texts tag =
-    Html.a [ Attr.href href, rowPlace, Attr.class "pr-2" ] (viewTexts texts :: tag ++ [ viewForward ])
+viewLinkRow href texts end =
+    Html.a [ Attr.href href, rowPlace, Attr.class "pr-4" ] (viewTexts texts :: end)
 
 
 rowPlace : Html.Attribute msg
@@ -83,11 +92,6 @@ rowPlace =
 viewTexts : List (Html msg) -> Html msg
 viewTexts =
     Html.span [ Attr.class "flex min-w-0 flex-1 flex-col" ]
-
-
-viewForward : Html msg
-viewForward =
-    Html.span [ Attr.class "text-ink-soft" ] [ Icon.forward ]
 
 
 {-| What something is called, and what it is.
@@ -171,7 +175,7 @@ withAction action row =
         [ Html.div [ Attr.class "min-w-0 flex-1" ] [ row ], action ]
 
 
-{-| The action is an icon to tap, in the place of the arrow.
+{-| The action is an icon to tap, at the end of the row.
 -}
 type alias AmountLink msg =
     { amount : String
@@ -202,7 +206,6 @@ amountLinks rows =
                             [ Html.a [ Attr.href href, Attr.class "amount-row min-h-12 items-center px-2 py-1.5" ]
                                 [ viewAmount amount
                                 , viewName name detail
-                                , Html.span [ Attr.class "flex justify-end" ] [ viewForward ]
                                 ]
                             ]
                     )

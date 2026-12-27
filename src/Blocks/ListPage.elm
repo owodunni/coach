@@ -1,6 +1,5 @@
-module Blocks.ListPage exposing (Effect(..), Model, Msg, init, update, view)
+module Blocks.ListPage exposing (Model, Msg, init, update, view)
 
-import Blocks.AddToToday as AddToToday
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Html.Lazy
@@ -28,12 +27,6 @@ type Msg
     = SearchTyped String
     | KindChosen (Maybe Kind)
     | EndNeared
-    | AddToTodayMsg AddToToday.Msg
-
-
-type Effect
-    = NoEffect
-    | ChangeToday AddToToday.Msg
 
 
 init : Model
@@ -41,20 +34,17 @@ init =
     { search = "", kind = Nothing, rowsDrawn = RowList.rowsAtOnce }
 
 
-update : Msg -> Model -> ( Model, Effect )
+update : Msg -> Model -> Model
 update msg model =
     case msg of
         SearchTyped text ->
-            ( { model | search = text, rowsDrawn = RowList.rowsAtOnce }, NoEffect )
+            { model | search = text, rowsDrawn = RowList.rowsAtOnce }
 
         KindChosen kind ->
-            ( { model | kind = kind, rowsDrawn = RowList.rowsAtOnce }, NoEffect )
+            { model | kind = kind, rowsDrawn = RowList.rowsAtOnce }
 
         EndNeared ->
-            ( { model | rowsDrawn = model.rowsDrawn + RowList.rowsAtOnce }, NoEffect )
-
-        AddToTodayMsg addMsg ->
-            ( model, ChangeToday addMsg )
+            { model | rowsDrawn = model.rowsDrawn + RowList.rowsAtOnce }
 
 
 view : Links Route -> Maybe Workout -> List Block -> Model -> Html Msg
@@ -63,7 +53,7 @@ view links today blocks model =
         [ today |> Maybe.map viewToday |> Maybe.withDefault (Html.text "")
         , SearchField.view { label = "Search blocks and exercises", value = model.search, onInput = SearchTyped }
         , viewChips model
-        , Html.Lazy.lazy4 viewKinds links today blocks model
+        , Html.Lazy.lazy3 viewKinds links blocks model
         ]
 
 
@@ -100,15 +90,15 @@ found blocks { search, kind } =
 viewToday : Workout -> Html msg
 viewToday { name } =
     Html.p [ Attr.class "text-ink-soft" ]
-        [ Html.text "Add a block to today's workout: "
+        [ Html.text "Open a block to add it to today's workout: "
         , Html.a [ Attr.href (Route.toHref Route.Today), Attr.class "py-3.5 link-word" ] [ Html.text name ]
         ]
 
 
 {-| Lazy, as Main draws the screen again when you have scrolled.
 -}
-viewKinds : Links Route -> Maybe Workout -> List Block -> Model -> Html Msg
-viewKinds links today blocks model =
+viewKinds : Links Route -> List Block -> Model -> Html Msg
+viewKinds links blocks model =
     let
         shown : List Block
         shown =
@@ -128,7 +118,7 @@ viewKinds links today blocks model =
                 List.concatMap (ofKind shown) Block.kinds |> List.take model.rowsDrawn
         in
         Html.div [ Attr.class "flex flex-col gap-4" ]
-            (List.map (\kind -> viewKind links today kind (ofKind drawn kind)) Block.kinds
+            (List.map (\kind -> viewKind links kind (ofKind drawn kind)) Block.kinds
                 ++ [ if List.length shown > model.rowsDrawn then
                         RowList.nearEnd { drawn = model.rowsDrawn, onNear = EndNeared }
 
@@ -138,16 +128,12 @@ viewKinds links today blocks model =
             )
 
 
-viewKind : Links Route -> Maybe Workout -> Kind -> List Block -> Html Msg
-viewKind links today kind =
+viewKind : Links Route -> Kind -> List Block -> Html Msg
+viewKind links kind =
     Screen.sectionUnlessEmpty (LinkedText.viewTitle links (WordFor.kind kind) (Block.kindName kind))
-        (RowList.keyed { toKey = .id, viewItem = viewRow today })
+        (RowList.keyed { toKey = .id, viewItem = viewRow })
 
 
-viewRow : Maybe Workout -> Block -> Html Msg
-viewRow today block =
+viewRow : Block -> Html msg
+viewRow block =
     RowList.link { title = block.name, detail = Own.sayWhenOwn block (Block.describeWork block), href = Route.toHref (Route.Block block.id) }
-        |> (today
-                |> Maybe.map (\workout -> AddToToday.viewIcon workout block |> Html.map AddToTodayMsg |> RowList.withAction)
-                |> Maybe.withDefault identity
-           )

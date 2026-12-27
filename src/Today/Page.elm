@@ -140,5 +140,5 @@ viewWorkout links { hasOthers, isDone, onAnother, note } workout briefing =
             ]
         , note |> Maybe.map (\text -> Html.p [ Attr.class "text-ink-soft" ] (LinkedText.view links text)) |> Maybe.withDefault (Html.text "")
         , briefing
-        , RowList.links [ { title = "Add a block", detail = "Such as a skill or a cool-down", href = Route.toHref Route.Blocks } ]
+        , RowList.adding { title = "Add a block", detail = "Such as a skill or a cool-down", href = Route.toHref Route.Blocks }
         ]

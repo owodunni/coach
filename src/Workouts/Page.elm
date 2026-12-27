@@ -8,6 +8,9 @@ import Exercises.VideoView as VideoView
 import Exercises.ZonesView as ZonesView
 import Html exposing (Html)
 import Html.Attributes as Attr
+import Html.Events as Events
+import Html.Keyed as Keyed
+import Json.Decode as Decode
 import NonEmpty exposing (NonEmpty)
 import Route exposing (Route)
 import UI.Button as Button
@@ -53,6 +56,7 @@ type Msg
     | ChangingDone
     | RemovePressed Workout Int
     | UndoPressed
+    | UndoFadedAway
     | AnotherWarmUpPressed Workout Workout
     | StartPressed Workout (NonEmpty Attempt)
 
@@ -65,6 +69,7 @@ type Effect
     | SaveChangesAndLeaveExercise Workout Workout.Changes
     | RemoveBlock Workout Int
     | UndoRemoval
+    | ForgetRemoval
     | ReplaceWith Workout Workout
     | StartClock Workout (NonEmpty Attempt)
 
@@ -105,6 +110,9 @@ update msg model =
 
         UndoPressed ->
             ( model, UndoRemoval )
+
+        UndoFadedAway ->
+            ( model, ForgetRemoval )
 
         AnotherWarmUpPressed workout next ->
             ( model, ReplaceWith workout next )
@@ -233,7 +241,7 @@ viewBriefing links heading exercises { withAnotherWarmUp, removed } workout mode
         withRemoved cards =
             case removed of
                 Just { number, name } ->
-                    List.take number cards ++ viewRemoved name :: List.drop number cards
+                    List.take number cards ++ viewRemoved { left = List.length cards } name :: List.drop number cards
 
                 Nothing ->
                     cards
@@ -244,9 +252,16 @@ viewBriefing links heading exercises { withAnotherWarmUp, removed } workout mode
         )
 
 
-viewRemoved : String -> Html Msg
-viewRemoved name =
-    Html.div [ Attr.class "flex min-h-14 items-center justify-between gap-2 rounded-card bg-accent-soft pr-2 pl-4", Attr.attribute "role" "status" ]
+{-| Every removal gets one of its own, so that it is there as long as the others.
+-}
+viewRemoved : { left : Int } -> String -> Html Msg
+viewRemoved { left } name =
+    Keyed.node "div" [] [ ( String.fromInt left ++ name, viewUndo name ) ]
+
+
+viewUndo : String -> Html Msg
+viewUndo name =
+    Html.div [ Events.on "animationend" (Decode.succeed UndoFadedAway), Attr.class "flex fades-away min-h-14 items-center justify-between gap-2 rounded-card bg-accent-soft pr-2 pl-4", Attr.attribute "role" "status" ]
         [ Html.span [] [ Html.text (name ++ " is removed") ]
         , Button.quiet { label = "Undo", onPress = UndoPressed }
         ]

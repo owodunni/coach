@@ -158,16 +158,11 @@ test("blocks you add to today's workout and remove again are still so after a re
   const [warmUp = "", ...others] = await blocks.allInnerTexts();
   await expect(main.getByText("Warm-up", { exact: true })).toBeVisible();
 
-  await page.goto("/blocks");
-  await page
-    .getByRole("button", { name: "Add Hinge practice to today's workout" })
-    .click();
-  await expect(
-    page.getByRole("button", {
-      name: "Remove Hinge practice from today's workout",
-    }),
-  ).toBeVisible();
-  await page.goto("/");
+  await page.getByRole("link", { name: "Add a block" }).click();
+  await page.getByRole("link", { name: "Hinge practice" }).click();
+  await page.getByRole("button", { name: "Add to today's workout" }).click();
+  await expect(page).toHaveURL("/");
+  await expect(page.getByRole("link", { name: "Add a block" })).toBeVisible();
   await expect(title).toHaveText(/ Hinge practice$/);
 
   const removeWarmUp = page.getByRole("button", { name: `Remove ${warmUp}` });
@@ -192,13 +187,10 @@ test("adding the warm-up of today again makes no remix", async ({ page }) => {
   await page.getByRole("button", { name: `Remove ${warmUp}` }).click();
   await expect(main.getByText("Warm-up", { exact: true })).toBeHidden();
   await page.goto("/blocks");
-  await page
-    .getByRole("button", { name: `Add ${warmUp} to today's workout` })
-    .click();
-  await expect(
-    page.getByRole("button", { name: `Remove ${warmUp} from` }),
-  ).toBeVisible();
-  await page.goto("/");
+  await page.getByRole("link", { name: warmUp }).click();
+  await page.getByRole("button", { name: "Add to today's workout" }).click();
+  await expect(page).toHaveURL("/");
+  await expect(page.getByRole("link", { name: "Add a block" })).toBeVisible();
   await expect(main.getByText("Warm-up", { exact: true })).toBeVisible();
   await expect(main.getByText("Remix of")).toBeHidden();
 });
@@ -218,6 +210,20 @@ test("a removed block can be put back, and the warm-up of today swapped, without
     .click();
   await expect(blocks).toHaveCount(before.length - 1);
   await page.getByRole("button", { name: "Undo" }).click();
+  await expect(blocks).toHaveText(before);
+
+  await page
+    .getByRole("button", { name: /^Remove / })
+    .first()
+    .click();
+  await expect(page.getByRole("button", { name: "Undo" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Undo" })).toBeHidden({
+    timeout: 8000,
+  });
+  await page.reload();
+  await page.getByRole("link", { name: "Add a block" }).click();
+  await page.getByRole("link", { name: before[0] ?? "" }).click();
+  await page.getByRole("button", { name: "Add to today's workout" }).click();
   await expect(blocks).toHaveText(before);
 
   await page.getByRole("button", { name: "Another warm-up" }).click();

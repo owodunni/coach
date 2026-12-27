@@ -487,6 +487,21 @@
   }
 }
 
+/* Leaves after five seconds, but waits for someone who gets to it with the keyboard. */
+@utility fades-away {
+  animation: fades-away 0.5s 4.5s both;
+
+  &:has(:focus-visible) {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes fades-away {
+  to {
+    opacity: 0;
+  }
+}
+
 @keyframes snap-start-from-a-quarter {
   from {
     scroll-snap-align: none;

@@ -22,6 +22,7 @@ import Wiki.Introduction as Introduction
 import Wiki.LinkedText as LinkedText
 import Wiki.Links exposing (Links)
 import Wiki.Word as Word
+import Wiki.WordFor as WordFor
 
 
 type alias Model =
@@ -163,7 +164,7 @@ viewChips model =
         { label = "Show"
         , chips =
             chip "All" Nothing (Matching { filter | zone = Nothing })
-                :: List.map (\zone -> chip (Zones.name zone) (Just (zoneIcon zone)) (Matching { filter | zone = Just zone })) Zones.all
+                :: List.map (\zone -> chip (Word.definition (WordFor.zone zone)).title (Just (zoneIcon zone)) (Matching { filter | zone = Just zone })) Zones.all
                 ++ [ chip "Words" Nothing Words ]
         }
 

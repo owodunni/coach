@@ -1,4 +1,4 @@
-module Exercises.Zones exposing (Working, Zone(..), Zones, all, from, fromMuscles, knownMuscles, muscles, musclesOf, name, toZones, together, zoneOf)
+module Exercises.Zones exposing (Working, Zone(..), Zones, all, from, fromMuscles, knownMuscles, muscles, musclesOf, toZones, together, zoneOf)
 
 {-| The parts of the body that work in an exercise. A stretch has none.
 -}
@@ -153,25 +153,3 @@ zoneOf muscle =
 
         Obliques ->
             Core
-
-
-name : Zone -> String
-name zone =
-    case zone of
-        Thighs ->
-            "Thighs"
-
-        Hips ->
-            "Hips"
-
-        LowerLegs ->
-            "Lower legs"
-
-        Push ->
-            "Push"
-
-        Pull ->
-            "Pull"
-
-        Core ->
-            "Core"

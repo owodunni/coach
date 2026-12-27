@@ -17,47 +17,37 @@ the keyboard skip the drawing, so give the names and the same links beside it.
 view : (Muscle -> Maybe String) -> Working Muscle -> Html msg
 view toHref { main, lesser } =
     let
-        workingMuscles : List ( Muscle, Svg.Attribute msg )
-        workingMuscles =
-            List.map (\muscle -> ( muscle, Attr.class "text-muscle-main" )) main
-                ++ List.map (\muscle -> ( muscle, Attr.class "text-muscle-lesser" )) lesser
-
         restingMuscles : List Muscle
         restingMuscles =
             Muscle.all |> List.filter (\muscle -> not (List.member muscle (main ++ lesser)))
+
+        viewAll : Svg.Attribute msg -> List Muscle -> List (Html msg)
+        viewAll colour =
+            List.map (\muscle -> viewWorking (toHref muscle) (viewShape colour (shape muscle)))
     in
     Html.div [ Html.Attributes.class "relative", Html.Attributes.attribute "aria-hidden" "true" ]
-        (viewCanvas (viewShape resting restOfBody :: List.map (shape >> viewShape resting) restingMuscles)
-            :: List.map (\( muscle, colour ) -> viewWorking (toHref muscle) (viewShape colour (shape muscle))) workingMuscles
+        (viewCanvas (List.map (viewShape (Attr.class "text-muscle-resting")) (restOfBody :: List.map shape restingMuscles))
+            :: viewAll (Attr.class "pointer-events-auto text-muscle-main") main
+            ++ viewAll (Attr.class "pointer-events-auto text-muscle-lesser") lesser
         )
 
 
 {-| Elm only follows links in HTML, not those inside an SVG. So each muscle lies over the body in a link of its
-own, which can be tapped only on the muscle itself.
+own, which can be tapped only on the muscle itself. Without an address it leads nowhere.
 -}
 viewWorking : Maybe String -> Svg msg -> Html msg
 viewWorking href muscle =
-    case href of
-        Just address ->
-            Html.a
-                [ Html.Attributes.href address
-                , Html.Attributes.tabindex -1
-                , Html.Attributes.class "pointer-events-none absolute inset-0"
-                ]
-                [ viewCanvas [ Svg.g [ Attr.class "pointer-events-auto" ] [ muscle ] ] ]
-
-        Nothing ->
-            Html.div [ Html.Attributes.class "pointer-events-none absolute inset-0" ] [ viewCanvas [ muscle ] ]
+    Html.a
+        (Html.Attributes.tabindex -1
+            :: Html.Attributes.class "pointer-events-none absolute inset-0"
+            :: (href |> Maybe.map (Html.Attributes.href >> List.singleton) |> Maybe.withDefault [])
+        )
+        [ viewCanvas [ muscle ] ]
 
 
 viewCanvas : List (Svg msg) -> Html msg
 viewCanvas =
     Svg.svg [ Attr.viewBox "50 100 1350 1250", Attr.class "w-full" ]
-
-
-resting : Svg.Attribute msg
-resting =
-    Attr.class "text-muscle-resting"
 
 
 viewShape : Svg.Attribute msg -> String -> Svg msg

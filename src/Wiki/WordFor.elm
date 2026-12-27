@@ -4,7 +4,7 @@ import Exercises.Muscle exposing (Muscle(..))
 import Exercises.Zones exposing (Zone(..))
 import Timer.Format exposing (Format(..))
 import Wiki.Glossary as Glossary
-import Wiki.Word as Word exposing (Definition)
+import Wiki.Word as Word exposing (Definition, Word)
 import Workouts.Block exposing (Kind(..), MainKind(..))
 
 
@@ -46,72 +46,72 @@ format given =
             Word.definition Glossary.intervals
 
 
-zone : Zone -> Definition
+zone : Zone -> Word Zone
 zone given =
     case given of
         Thighs ->
-            Word.definition Glossary.thighs
+            Glossary.thighs
 
         Hips ->
-            Word.definition Glossary.hips
+            Glossary.hips
 
         LowerLegs ->
-            Word.definition Glossary.lowerLegs
+            Glossary.lowerLegs
 
         Push ->
-            Word.definition Glossary.push
+            Glossary.push
 
         Pull ->
-            Word.definition Glossary.pull
+            Glossary.pull
 
         Core ->
-            Word.definition Glossary.core
+            Glossary.core
 
 
-muscle : Muscle -> Definition
+muscle : Muscle -> Word Muscle
 muscle given =
     case given of
         Quads ->
-            Word.definition Glossary.quads
+            Glossary.quads
 
         Glutes ->
-            Word.definition Glossary.glutes
+            Glossary.glutes
 
         Hamstrings ->
-            Word.definition Glossary.hamstrings
+            Glossary.hamstrings
 
         LowerBack ->
-            Word.definition Glossary.lowerBack
+            Glossary.lowerBack
 
         Calves ->
-            Word.definition Glossary.calves
+            Glossary.calves
 
         Shins ->
-            Word.definition Glossary.shins
+            Glossary.shins
 
         Chest ->
-            Word.definition Glossary.chest
+            Glossary.chest
 
         Shoulders ->
-            Word.definition Glossary.shoulders
+            Glossary.shoulders
 
         Triceps ->
-            Word.definition Glossary.triceps
+            Glossary.triceps
 
         UpperBack ->
-            Word.definition Glossary.upperBack
+            Glossary.upperBack
 
         Traps ->
-            Word.definition Glossary.traps
+            Glossary.traps
 
         Biceps ->
-            Word.definition Glossary.biceps
+            Glossary.biceps
 
         Forearms ->
-            Word.definition Glossary.forearms
+            Glossary.forearms
 
         Abs ->
-            Word.definition Glossary.abs
+            Glossary.abs
 
         Obliques ->
-            Word.definition Glossary.obliques
+            Glossary.obliques

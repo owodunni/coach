@@ -6,9 +6,9 @@ import Exercises.Equipment as Equipment exposing (Equipment, Group(..))
 import Exercises.EquipmentLibrary as EquipmentLibrary
 import Exercises.Exercise exposing (Exercise, Skill(..), Substitute(..))
 import Exercises.Library as Exercises
-import Exercises.Muscle exposing (Muscle(..))
+import Exercises.Muscle as Muscle exposing (Muscle(..))
 import Exercises.Source exposing (Source)
-import Exercises.Zones exposing (Zone(..))
+import Exercises.Zones as Zones exposing (Zone(..))
 import Timer.Format exposing (CappedRounds, Format(..))
 import Wiki.Article as Article exposing (Article, Section)
 import Wiki.Contents exposing (Contents)
@@ -16,6 +16,7 @@ import Wiki.Examples as Examples
 import Wiki.Glossary as Glossary
 import Wiki.Parts exposing (Parts, anyNumber, both, called, endOneOf, endRecord, field, inWords, knownAs, madeWith, notShown, numberOf, one, oneOf, oneOrMore, optional, or, record, secondsOf, with)
 import Wiki.Picture exposing (Picture(..))
+import Wiki.WordFor as WordFor
 import Workouts.Attempt exposing (Attempt, Change(..), Rating(..))
 import Workouts.Block exposing (Block, Company(..), Kind(..), MainKind(..))
 import Workouts.BlockResult exposing (BlockResult)
@@ -288,70 +289,9 @@ theBody =
         |> Article.withPicture (Muscles Exercises.cleanAndJerk)
     , Article.about Glossary.muscle muscle
         |> Article.withPicture (Muscles Exercises.thruster)
-    , Article.about Glossary.thighs
-        (madeWith Thighs)
-        |> Article.withPicture (OneZone Thighs)
-    , Article.about Glossary.hips
-        (madeWith Hips)
-        |> Article.withPicture (OneZone Hips)
-    , Article.about Glossary.lowerLegs
-        (madeWith LowerLegs)
-        |> Article.withPicture (OneZone LowerLegs)
-    , Article.about Glossary.push
-        (madeWith Push)
-        |> Article.withPicture (OneZone Push)
-    , Article.about Glossary.pull
-        (madeWith Pull)
-        |> Article.withPicture (OneZone Pull)
-    , Article.about Glossary.core
-        (madeWith Core)
-        |> Article.withPicture (OneZone Core)
-    , Article.about Glossary.quads
-        (madeWith Quads)
-        |> Article.withPicture (OneMuscle Quads)
-    , Article.about Glossary.glutes
-        (madeWith Glutes)
-        |> Article.withPicture (OneMuscle Glutes)
-    , Article.about Glossary.hamstrings
-        (madeWith Hamstrings)
-        |> Article.withPicture (OneMuscle Hamstrings)
-    , Article.about Glossary.lowerBack
-        (madeWith LowerBack)
-        |> Article.withPicture (OneMuscle LowerBack)
-    , Article.about Glossary.calves
-        (madeWith Calves)
-        |> Article.withPicture (OneMuscle Calves)
-    , Article.about Glossary.shins
-        (madeWith Shins)
-        |> Article.withPicture (OneMuscle Shins)
-    , Article.about Glossary.chest
-        (madeWith Chest)
-        |> Article.withPicture (OneMuscle Chest)
-    , Article.about Glossary.shoulders
-        (madeWith Shoulders)
-        |> Article.withPicture (OneMuscle Shoulders)
-    , Article.about Glossary.triceps
-        (madeWith Triceps)
-        |> Article.withPicture (OneMuscle Triceps)
-    , Article.about Glossary.upperBack
-        (madeWith UpperBack)
-        |> Article.withPicture (OneMuscle UpperBack)
-    , Article.about Glossary.traps
-        (madeWith Traps)
-        |> Article.withPicture (OneMuscle Traps)
-    , Article.about Glossary.biceps
-        (madeWith Biceps)
-        |> Article.withPicture (OneMuscle Biceps)
-    , Article.about Glossary.forearms
-        (madeWith Forearms)
-        |> Article.withPicture (OneMuscle Forearms)
-    , Article.about Glossary.abs
-        (madeWith Abs)
-        |> Article.withPicture (OneMuscle Abs)
-    , Article.about Glossary.obliques
-        (madeWith Obliques)
-        |> Article.withPicture (OneMuscle Obliques)
     ]
+        ++ List.map (\given -> Article.about (WordFor.zone given) (madeWith given) |> Article.withPicture (OneZone given)) Zones.all
+        ++ List.map (\given -> Article.about (WordFor.muscle given) (madeWith given) |> Article.withPicture (OneMuscle given)) Muscle.all
 
 
 whatYouDid : List Article

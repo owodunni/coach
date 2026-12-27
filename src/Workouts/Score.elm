@@ -45,6 +45,9 @@ measure { kind, prescription } =
         Main Metcon ->
             measureFormat prescription.format
 
+        Main Flow ->
+            measureFormat prescription.format
+
         CoolDown ->
             ByCompletion
 
@@ -65,6 +68,9 @@ measureFormat format =
             ByCompletion
 
         Intervals _ ->
+            ByCompletion
+
+        FollowAlong _ ->
             ByCompletion
 
 

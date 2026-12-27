@@ -11,10 +11,16 @@ import Timer.Format as Format exposing (Format(..))
 suite : Test
 suite =
     Test.describe "Clock.Timeline"
-        [ Test.fuzz Fuzzers.format "lasts as long as the format, after ten seconds to get ready" <|
+        [ Test.fuzz Fuzzers.format "lasts as long as the format, after ten seconds to get ready, unless it follows a video" <|
             \format ->
                 Timeline.durationMillis (Timeline.fromFormat format)
-                    |> Expect.equal ((10 + Format.totalSeconds format) * 1000)
+                    |> Expect.equal
+                        (if Format.isFollowAlong format then
+                            Format.totalSeconds format * 1000
+
+                         else
+                            (10 + Format.totalSeconds format) * 1000
+                        )
         , Test.fuzz2 Fuzzers.format (Fuzz.floatRange 0 0.999) "there is always a segment that contains the time, until the end" <|
             \format fraction ->
                 let

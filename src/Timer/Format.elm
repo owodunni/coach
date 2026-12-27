@@ -1,10 +1,13 @@
-module Timer.Format exposing (CappedRounds, Format(..), Rests, athleteEndsRounds, clockTime, describe, describeRounds, explain, fixedRoundCount, highestRoundCount, name, noRest, restAfter, restsVary, tabata, timeNeeded, totalSeconds)
+module Timer.Format exposing (CappedRounds, Format(..), Rests, athleteEndsRounds, clockTime, describe, describeRounds, equipment, explain, fixedRoundCount, highestRoundCount, isFollowAlong, name, noRest, restAfter, restsVary, tabata, timeNeeded, totalSeconds)
 
 import Distinct
+import Exercises.Equipment exposing (Equipment)
+import Exercises.Video exposing (Video)
 import NonEmpty exposing (NonEmpty)
 
 
-{-| Every number is at least 1, but for a rest, which can be 0.
+{-| Every number is at least 1, but for a rest, which can be 0. Nobody has to know which exercises are in a video, so
+a follow-along says itself what you need for it.
 -}
 type Format
     = ForTime CappedRounds
@@ -12,6 +15,7 @@ type Format
     | OwnPace CappedRounds
     | Emom { rounds : Int, everySeconds : Int }
     | Intervals { rounds : Int, workSeconds : Int, restSeconds : Int }
+    | FollowAlong { video : Video, seconds : Int, equipment : List Equipment }
 
 
 type alias CappedRounds =
@@ -54,6 +58,9 @@ restsBetweenRounds format =
         Intervals { rounds, restSeconds } ->
             List.repeat (rounds - 1) restSeconds
 
+        FollowAlong _ ->
+            []
+
 
 restAfter : Int -> Format -> Int
 restAfter round =
@@ -88,6 +95,31 @@ athleteEndsRounds format =
         Intervals _ ->
             False
 
+        FollowAlong _ ->
+            False
+
+
+isFollowAlong : Format -> Bool
+isFollowAlong format =
+    case format of
+        FollowAlong _ ->
+            True
+
+        _ ->
+            False
+
+
+{-| Besides that of the exercises.
+-}
+equipment : Format -> List Equipment
+equipment format =
+    case format of
+        FollowAlong followAlong ->
+            followAlong.equipment
+
+        _ ->
+            []
+
 
 {-| `Clock.Timeline` lays out every round, so an endless number would hang the phone.
 -}
@@ -114,6 +146,9 @@ fixedRoundCount format =
         Intervals { rounds } ->
             Just rounds
 
+        FollowAlong _ ->
+            Just 1
+
 
 totalSeconds : Format -> Int
 totalSeconds format =
@@ -132,6 +167,9 @@ totalSeconds format =
 
         Intervals { rounds, workSeconds, restSeconds } ->
             rounds * (workSeconds + restSeconds) - restSeconds
+
+        FollowAlong { seconds } ->
+            seconds
 
 
 {-| In whole minutes, for the seconds of one format or of several together.
@@ -163,6 +201,9 @@ describe format =
         Intervals _ ->
             describeRounds format
 
+        FollowAlong { seconds } ->
+            describeRounds format ++ " " ++ clockTime seconds
+
 
 {-| For beside the time needed, which it leaves out.
 -}
@@ -191,6 +232,9 @@ describeRounds format =
 
         Intervals { rounds, workSeconds, restSeconds } ->
             String.fromInt rounds ++ " × " ++ clockTime workSeconds ++ " work, " ++ clockTime restSeconds ++ " rest"
+
+        FollowAlong _ ->
+            name format
 
 
 countRounds : Int -> String
@@ -263,6 +307,9 @@ explain format =
         Intervals _ ->
             "Work until the clock says rest, then be ready to go again."
 
+        FollowAlong _ ->
+            "Do what you see in the video. It says when to work and when to rest, so there is no clock."
+
 
 name : Format -> String
 name format =
@@ -281,6 +328,9 @@ name format =
 
         Intervals _ ->
             "Intervals"
+
+        FollowAlong _ ->
+            "Follow-along"
 
 
 clockTime : Int -> String

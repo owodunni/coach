@@ -23,6 +23,9 @@ kind given =
         Main Metcon ->
             Word.definition Glossary.metcon
 
+        Main Flow ->
+            Word.definition Glossary.flow
+
         CoolDown ->
             Word.definition Glossary.coolDown
 
@@ -44,6 +47,9 @@ format given =
 
         Intervals _ ->
             Word.definition Glossary.intervals
+
+        FollowAlong _ ->
+            Word.definition Glossary.followAlong
 
 
 zone : Zone -> Word Zone

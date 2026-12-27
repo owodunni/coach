@@ -44,7 +44,7 @@ viewBlock links { today, paired, workouts } block =
     viewScreen (Screen.titleBesideAction block.name)
         [ Html.p [ Attr.class "-mt-3 text-center text-ink-soft" ]
             (Format.timeNeeded (Format.totalSeconds block.prescription.format)
-                :: Block.needs { sets = Prescription.allSets block.prescription, company = block.company }
+                :: Block.needs { prescriptions = [ block.prescription ], company = block.company }
                 |> String.join " · "
                 |> LinkedText.view links
             )

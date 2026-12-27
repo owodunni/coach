@@ -1,12 +1,14 @@
-module Workouts.Json exposing (blockDecoder, changeDecoder, companyDecoder, companyId, decoder, encode, encodeBlock, encodeChange, encodeVariant, named, nonEmptyDecoder, ownDecoder)
+module Workouts.Json exposing (blockDecoder, changeDecoder, companyDecoder, companyId, decoder, encode, encodeBlock, encodeChange, encodeVariant, named, nonEmptyDecoder, ownDecoder, styleDecoder, styleId)
 
 {-| Blocks and workouts as they are saved and sent. A block names its exercises by their id, and a
 workout its blocks.
 -}
 
 import Distinct
+import Exercises.Equipment exposing (Equipment)
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Json
+import Exercises.Video as Video
 import Json.Decode as Decode exposing (Decoder)
 import Json.Encode as Encode exposing (Value)
 import NonEmpty exposing (NonEmpty)
@@ -15,6 +17,7 @@ import Workouts.Attempt exposing (Change(..))
 import Workouts.Block as Block exposing (Block, Company(..), Kind(..), MainKind(..))
 import Workouts.Prescription as Prescription exposing (Prescription)
 import Workouts.Set as Set exposing (Amounts, Load(..), Set, Target(..))
+import Workouts.Style as Style exposing (Style)
 import Workouts.WithSubstitutes as WithSubstitutes
 import Workouts.Workout as Workout exposing (Named, Original, Remix, Workout)
 
@@ -60,6 +63,7 @@ encodeBlock block =
         ([ ( "id", Encode.string block.id )
          , ( "name", Encode.string block.name )
          , ( "kind", Encode.string (kindId block.kind) )
+         , ( "style", Encode.string (styleId block.style) )
          , ( "company", Encode.string (companyId block.company) )
          , ( "prescription", encodePrescription block.prescription )
          , ( "pairings", Encode.list Encode.string block.pairings )
@@ -80,6 +84,25 @@ companyId company =
             "withPartner"
 
 
+styleId : Style -> String
+styleId style =
+    case style of
+        Style.CrossFit ->
+            "crossFit"
+
+        Style.Hyrox ->
+            "hyrox"
+
+        Style.Tabata ->
+            "tabata"
+
+        Style.Hiit ->
+            "hiit"
+
+        Style.Flow ->
+            "flow"
+
+
 kindId : Kind -> String
 kindId kind =
     case kind of
@@ -94,6 +117,9 @@ kindId kind =
 
         Main Metcon ->
             "metcon"
+
+        Main Flow ->
+            "flow"
 
         CoolDown ->
             "coolDown"
@@ -131,6 +157,9 @@ encodeFormat format =
 
         Intervals { rounds, workSeconds, restSeconds } ->
             encodeVariant "intervals" [ ( "rounds", Encode.int rounds ), ( "workSeconds", Encode.int workSeconds ), ( "restSeconds", Encode.int restSeconds ) ]
+
+        FollowAlong { video, seconds, equipment } ->
+            encodeVariant "followAlong" [ ( "video", Encode.string (Video.id video) ), ( "seconds", Encode.int seconds ), ( "equipment", Encode.list (.id >> Encode.string) equipment ) ]
 
 
 {-| Apps from before a set could have options read only the first, as its exercise.
@@ -305,18 +334,34 @@ arrangedDecoder blocks =
             Decode.fail problem
 
 
-blockDecoder : List Exercise -> Decoder Block
-blockDecoder exercises =
-    Decode.map6 Block
+{-| Only a flow has the style flow. Blocks from before there were styles are CrossFit.
+-}
+blockDecoder : Decoder Equipment -> List Exercise -> Decoder Block
+blockDecoder equipment exercises =
+    Decode.map7 Block
         (Decode.field "id" Decode.string)
         (Decode.field "name" Exercises.Json.nameDecoder)
         (Decode.field "kind" kindDecoder)
+        (Exercises.Json.fieldOr Style.CrossFit "style" styleDecoder)
         (Decode.field "company" companyDecoder)
-        (Decode.field "prescription" (prescriptionDecoder exercises))
+        (Decode.field "prescription" (prescriptionDecoder equipment exercises))
         (Exercises.Json.fieldOr Nothing "goal" (Decode.nullable Decode.string))
         |> Decode.map2 (|>) (Decode.field "pairings" (Decode.list Decode.string))
         |> Decode.map2 (|>) Exercises.Json.videoDecoder
         |> Decode.map2 (|>) Exercises.Json.sourcesDecoder
+        |> Decode.andThen
+            (\block ->
+                if (block.kind == Main Flow) == (block.style == Style.Flow) then
+                    Decode.succeed block
+
+                else
+                    Decode.fail "A flow has the style “flow”, and nothing else has it."
+            )
+
+
+styleDecoder : Decoder Style
+styleDecoder =
+    Exercises.Json.oneOf "style" styleId Style.all
 
 
 companyDecoder : Decoder Company
@@ -329,10 +374,10 @@ kindDecoder =
     Exercises.Json.oneOf "kind" kindId Block.kinds
 
 
-prescriptionDecoder : List Exercise -> Decoder Prescription
-prescriptionDecoder exercises =
+prescriptionDecoder : Decoder Equipment -> List Exercise -> Decoder Prescription
+prescriptionDecoder equipment exercises =
     Decode.map2 Prescription
-        (Decode.field "format" formatDecoder)
+        (Decode.field "format" (formatDecoder equipment))
         (Decode.field "rounds" (nonEmptyDecoder (Decode.list (setDecoder exercises))))
         |> Decode.andThen
             (\prescription ->
@@ -344,8 +389,8 @@ prescriptionDecoder exercises =
             )
 
 
-formatDecoder : Decoder Format
-formatDecoder =
+formatDecoder : Decoder Equipment -> Decoder Format
+formatDecoder equipment =
     named "format"
         (Decode.field "type" Decode.string)
         (\format ->
@@ -364,6 +409,9 @@ formatDecoder =
 
                 "intervals" ->
                     Just (Decode.map3 (\rounds workSeconds restSeconds -> Intervals { rounds = rounds, workSeconds = workSeconds, restSeconds = restSeconds }) roundCount (secondsIn "workSeconds") (secondsIn "restSeconds"))
+
+                "followAlong" ->
+                    Just (Decode.map3 (\video seconds needed -> FollowAlong { video = video, seconds = seconds, equipment = needed }) (Decode.field "video" Exercises.Json.videoIdDecoder) (secondsIn "seconds") (Decode.field "equipment" (Decode.list equipment)))
 
                 _ ->
                     Nothing

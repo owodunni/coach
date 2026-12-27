@@ -13,6 +13,7 @@ import {
   type Draft,
   kinds,
   muscles,
+  styles,
   zones,
 } from "./logic.ts";
 
@@ -63,6 +64,7 @@ const exercise = z
 const block = z.strictObject({
   ...item,
   kind: z.enum(kinds),
+  style: z.enum(styles).default("crossFit"),
   company: z.enum(companies),
   prescription: z.record(z.string(), z.unknown()),
   goal: z.string().min(1).nullable().default(null),

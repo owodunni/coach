@@ -323,9 +323,10 @@ for (const { address, last } of [
     await expect(row).toBeHidden();
     await page.getByRole("main").hover();
     await expect(async () => {
-      await page.mouse.wheel(0, 2000);
-      await expect(row).toBeInViewport({ timeout: 200 });
-    }).toPass();
+      // Less than a screen, so that it cannot jump over the row.
+      await page.mouse.wheel(0, 600);
+      await expect(row).toBeInViewport({ timeout: 100 });
+    }).toPass({ intervals: [0] });
     await row.click();
     await expect(page.getByRole("heading", { name: last })).toBeVisible();
     await page.goBack();

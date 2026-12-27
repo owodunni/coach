@@ -100,7 +100,7 @@ read library (Own own) =
 
         blocks : List Block
         blocks =
-            readable (Workouts.Json.blockDecoder (exercises ++ library.exercises)) own.blocks
+            readable (Workouts.Json.blockDecoder (Exercises.Json.oneOf "equipment" .id library.equipment) (exercises ++ library.exercises)) own.blocks
     in
     { equipment = []
     , exercises = exercises

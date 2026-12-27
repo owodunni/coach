@@ -138,6 +138,11 @@ Content-Type: application/json
   `"sources": [{ "title": "The CrossFit Warm-Up", "address": "https://…" }]`. Only addresses that start with `https://`.
 - **A block** can have a `goal` in words: `"goal": "5–7 rounds"`. A set can have a `smallerTarget`, in the form of its
   `target`, for whom the target is too much.
+- **A block has a style**: `crossFit`, `hyrox`, `tabata`, `hiit` or `flow`. Without one it is `crossFit`. A block of the kind
+  `flow` has the style `flow`, and no other has.
+- **A follow-along** has a format with the `video`, the `seconds` and the `equipment` it needs, and one round without sets:
+  `"format": { "type": "followAlong", "video": "LxzLP2GQjNQ", "seconds": 1866, "equipment": ["macebell"] }, "rounds": [[]]`.
+  Apps from before there were styles leave out a flow and a follow-along, and every workout with one, until they have updated.
 - **Rest between rounds** is `restSeconds` in the format `roundsWithRest`, which the app calls "at your own pace". It is
   always there, and can be 0. When the rest differs, `rests` goes before it, has the seconds after each round, and starts
   over: `"restSeconds": 0, "rests": [0, 0, 120]`. The format `forTime` has only `rests`, and there is no rest without it.

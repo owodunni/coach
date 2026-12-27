@@ -1,0 +1,1 @@
+ALTER TABLE `blocks` ADD `style` text DEFAULT 'crossFit' NOT NULL;

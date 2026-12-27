@@ -90,6 +90,9 @@ viewSettings links onChange format =
             , rest { label = "Rest", lowest = 5 } 5 (\seconds -> onChange (Intervals { settings | restSeconds = seconds })) settings.restSeconds
             ]
 
+        FollowAlong _ ->
+            []
+
 
 duration : String -> Html msg -> Int -> (Int -> msg) -> Int -> Html msg
 duration label shownLabel step toMsg value =

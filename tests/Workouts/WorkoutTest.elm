@@ -11,13 +11,30 @@ import Timer.Format exposing (Format(..))
 import Workouts.Block as Block exposing (Block, Company(..), Kind(..), MainKind(..))
 import Workouts.Prescription as Prescription
 import Workouts.Set as Set
+import Workouts.Style as Style exposing (Style)
 import Workouts.Workout as Workout exposing (Workout)
 
 
 suite : Test
 suite =
     Test.describe "Workouts.Workout"
-        [ Test.test "needs the time and equipment of all its blocks" <|
+        [ Test.test "has the style of its main blocks, and is CrossFit when they differ" <|
+            \() ->
+                let
+                    styled : Kind -> Style -> Block
+                    styled kind itsStyle =
+                        { heavy | kind = kind, style = itsStyle }
+
+                    heavy : Block
+                    heavy =
+                        Block.unnamed (Main Strength) { format = Amrap { seconds = 60 }, rounds = ( [ Set.reps 5 Exercises.deadlift ], [] ) }
+                in
+                [ [ styled WarmUp Style.CrossFit, styled (Main Metcon) Style.Tabata, styled (Main Metcon) Style.Tabata ]
+                , [ heavy, styled (Main Metcon) Style.Tabata ]
+                ]
+                    |> List.map Workout.style
+                    |> Expect.equal [ Style.Tabata, Style.CrossFit ]
+        , Test.test "needs the time and equipment of all its blocks" <|
             \() ->
                 workout ( strength, [ metcon ] )
                     |> Expect.all
@@ -92,6 +109,7 @@ skill =
     { id = "skill"
     , name = "Test"
     , kind = SkillBlock
+    , style = Style.CrossFit
     , company = Solo
     , prescription =
         { format = Amrap { seconds = 60 }

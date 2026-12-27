@@ -329,7 +329,7 @@ subscriptions model =
         , Storage.failures SaveFailed
         , Phone.pauses (Clock.PausePressedOnPhone >> ClockMsg)
         , Phone.resumes (Clock.ResumePressedOnPhone >> ClockMsg)
-        , if model.clock |> Maybe.map Clock.isTicking |> Maybe.withDefault False then
+        , if model.clock |> Maybe.map Clock.needsTicks |> Maybe.withDefault False then
             Time.every 100 (Clock.Ticked >> ClockMsg)
 
           else

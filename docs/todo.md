@@ -8,6 +8,8 @@ the app's wiki explains the words used here. Remove a task when it is done.
 
 - **Try the clock with the phone locked for ten minutes**, and with YouTube Music: it works
   with Spotify.
+- **Try a follow-along on a phone.** Check that it goes on where it was when you leave it and come back, that the
+  screen stays on, and what a turned phone shows. YouTube refused to start partway in our automated browser.
 - **Keep your equipment when you clear the filter.** "Show all" now forgets it, though
   your favourites stay.
 - **Check that saved workouts survive a reinstall.** Android should back them
@@ -50,6 +52,10 @@ Each needs a [product decision](product.md#open-questions) first.
   metcons are not paired with anything.
 - **More substitutes.** The more of them, the more a composed metcon can vary. Strength
   blocks stay as they are, as a substitute has no load.
+- **More flows, HIIT and Hyrox.** Look through the YouTube channels for flows with a kettlebell, a macebell and
+  a clubbell. There is no Hyrox workout yet.
+- **Say which exercises are in a flow**, and its rounds. Now a follow-along trains every zone as far as steering knows,
+  and you cannot look up its exercises in the briefing.
 - **More workouts.** With no equipment and little time, the same ones soon come
   back, partner workouts most of all.
 - **Exercises for the equipment that has none**: rower and bike (which can count calories),

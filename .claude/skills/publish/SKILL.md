@@ -53,6 +53,16 @@ mistake that nobody can have used yet, with a key that may: `DELETE` the same ad
 - A warm-up without pairings is a general one, and the app adds it to any workout. Put the pairings of a specific one
   on the warm-up itself: if only the other blocks name it, the app takes it for a general one. The same goes for a cool-down.
 
+- A block has a `style`: `crossFit`, `hyrox`, `tabata`, `hiit` or `flow`. It is `tabata` only with 20 seconds of work and 10
+  of rest on one exercise or a few. A block of the kind `flow` has the style `flow`, and no other block has it.
+
+## Follow-alongs
+
+- A block that a video leads has the format `{"type": "followAlong", "video": "<id>", "seconds": 1866, "equipment": ["macebell"]}`
+  and `"rounds": [[]]`. Any style can have one.
+- `seconds` is where the training ends in the video, without the goodbye after it. The block ends there.
+- Name all the equipment, because no exercise says it. Give the page of the video as a source.
+
 ## Substitutes
 
 - A substitute does a similar job as the exercise. Say in `timesAsMuch` when it takes more
@@ -72,7 +82,7 @@ mistake that nobody can have used yet, with a key that may: `DELETE` the same ad
 
 ## Videos and sources
 
-- Give an exercise a `video` that shows that exercise, and not one like it. Look up its title and channel first:
+- Give an exercise a `video` that shows that exercise, and not one like it. Look up its title and channel first, also for a follow-along:
   `curl -s 'https://www.youtube.com/oembed?format=json&url=https://youtu.be/<id>'`. A 401 means that it cannot play in the app.
 - `PUT` replaces the whole exercise, so send the video it already has along with it.
   The same goes for the video and the sources of a block and a workout.

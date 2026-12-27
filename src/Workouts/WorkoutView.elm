@@ -43,7 +43,7 @@ viewTimeAndNeeds links workout =
     let
         equipment : List (Html msg)
         equipment =
-            case Block.equipmentNames (Workout.sets workout) of
+            case Block.equipmentNames (Workout.prescriptions workout) of
                 [] ->
                     []
 

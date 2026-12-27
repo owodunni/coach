@@ -14,6 +14,7 @@ import Workouts.Composer as Composer
 import Workouts.Filter as Filter exposing (Filter, TimeLimit(..))
 import Workouts.Library as Library
 import Workouts.Set as Set
+import Workouts.Style as Style
 import Workouts.Workout exposing (Workout)
 
 
@@ -49,7 +50,7 @@ suite =
                     |> Expect.equal (List.map Just composed)
         , Test.test "builds up to strength, and has the metcon last" <|
             \() ->
-                Composer.compose 0 { time = Nothing, equipment = List.map .id Equipment.all, company = Solo } (Composer.prepare (libraryWith Library.blocks))
+                Composer.compose 0 { time = Nothing, equipment = List.map .id Equipment.all, company = Solo, styles = [] } (Composer.prepare (libraryWith Library.blocks))
                     |> List.filter (\{ name } -> name == "Heavy deadlifts and Burpee engine")
                     |> List.head
                     |> Maybe.map (.blocks >> NonEmpty.toList >> List.map (.kind >> Block.kindName))
@@ -82,7 +83,7 @@ suite =
                 ]
                     |> List.concatMap
                         (\blocks ->
-                            Composer.compose 0 { time = Just (Minutes 30), equipment = [ Equipment.jumpRope.id ], company = Solo } (Composer.prepare (libraryWith blocks))
+                            Composer.compose 0 { time = Just (Minutes 30), equipment = [ Equipment.jumpRope.id ], company = Solo, styles = [] } (Composer.prepare (libraryWith blocks))
                                 |> List.map (.blocks >> NonEmpty.toList >> List.map .name)
                         )
                     |> Expect.equal [ [ "For Annie", "Annie" ], [ "General", "Annie" ], [ "Annie" ] ]
@@ -99,6 +100,7 @@ annie =
     { id = "annie"
     , name = "Annie"
     , kind = Main Metcon
+    , style = Style.CrossFit
     , company = Solo
     , prescription = { format = Amrap { seconds = 600 }, rounds = ( [ Set.reps 50 Exercises.doubleUnder, Set.reps 50 Exercises.sitUp ], [] ) }
     , goal = Nothing
@@ -120,7 +122,7 @@ warmUp name minutes pairings =
 
 composedFrom : List Block -> List String -> Int -> List (List String)
 composedFrom blocks equipment day =
-    Composer.compose day { time = Nothing, equipment = equipment, company = Solo } (Composer.prepare (libraryWith blocks))
+    Composer.compose day { time = Nothing, equipment = equipment, company = Solo, styles = [] } (Composer.prepare (libraryWith blocks))
         |> List.map (.blocks >> NonEmpty.toList >> List.map .name)
 
 
@@ -143,7 +145,8 @@ hasTwice blocks =
 
 filter : Fuzzer Filter
 filter =
-    Fuzz.map3 Filter
+    Fuzz.map4 Filter
         (Fuzz.maybe (Fuzz.oneOfValues [ Minutes 10, Minutes 30, Minutes 60, MinutesOrMore 45 ]))
         (Fuzz.oneOfValues [ [], List.map .id Equipment.all ])
         (Fuzz.oneOfValues [ Solo, WithPartner ])
+        (Fuzz.oneOfValues [ [], [ Style.CrossFit ], [ Style.Tabata, Style.Hiit ] ])

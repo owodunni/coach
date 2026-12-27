@@ -1,4 +1,4 @@
-module Workouts.Workout exposing (Changes, Named, Original, Remix, Workout, allSources, arrange, blocksToDo, changes, changesIn, company, countName, describeWithNeeds, equipment, exercises, hasOtherBlocks, insert, named, numberOfFirst, original, placeFor, sets, timeNeeded, totalSeconds, uses)
+module Workouts.Workout exposing (Changes, Named, Original, Remix, Workout, allSources, arrange, blocksToDo, changes, changesIn, company, countName, describeWithNeeds, equipment, exercises, hasOtherBlocks, insert, named, numberOfFirst, original, placeFor, prescriptions, sets, style, timeNeeded, totalSeconds, uses)
 
 import Distinct
 import Exercises.Equipment exposing (Equipment)
@@ -9,8 +9,9 @@ import NonEmpty exposing (NonEmpty)
 import Timer.Format as Format
 import Workouts.Attempt as Attempt exposing (Change)
 import Workouts.Block as Block exposing (Block, Company(..), Kind(..))
-import Workouts.Prescription as Prescription
+import Workouts.Prescription as Prescription exposing (Prescription)
 import Workouts.Set exposing (Set)
+import Workouts.Style as Style exposing (Style)
 
 
 {-| `arrange` makes the list of blocks.
@@ -87,7 +88,7 @@ arrange blocks =
                 Ok arranged
 
             _ ->
-                Err "A workout ends with a main block, strength or a metcon. Only cool-downs can come after it."
+                Err "A workout ends with a main block, strength, a metcon or a flow. Only cool-downs can come after it."
 
 
 place : Block -> Int
@@ -158,8 +159,13 @@ exercises =
 
 
 sets : Workout -> List Set
-sets workout =
-    NonEmpty.toList (blocksToDo workout) |> List.concatMap (.prescription >> Prescription.allSets)
+sets =
+    prescriptions >> List.concatMap Prescription.allSets
+
+
+prescriptions : Workout -> List Prescription
+prescriptions =
+    blocksToDo >> NonEmpty.toList >> List.map .prescription
 
 
 blocksToDo : Workout -> NonEmpty Block
@@ -184,13 +190,27 @@ uses { id } workout =
 {-| Of every option, though you need only one of them.
 -}
 equipment : Workout -> List Equipment
-equipment =
-    exercises >> List.concatMap .equipment >> Distinct.byId
+equipment workout =
+    List.concatMap (.format >> Format.equipment) (prescriptions workout)
+        ++ List.concatMap .equipment (exercises workout)
+        |> Distinct.byId
 
 
 allSources : Workout -> List Source
 allSources { blocks, sources } =
     sources ++ List.concatMap .sources (NonEmpty.toList blocks) |> Distinct.by (.address >> Source.href)
+
+
+{-| That of its main blocks. When those differ, it is as varied as CrossFit.
+-}
+style : List Block -> Style
+style blocks =
+    case blocks |> List.filter Block.isMain |> List.map .style |> Distinct.by identity of
+        [ only ] ->
+            only
+
+        _ ->
+            Style.CrossFit
 
 
 {-| One block for partners is enough to need one.
@@ -225,7 +245,7 @@ describe workout =
 describeWithNeeds : Workout -> String
 describeWithNeeds workout =
     describe workout
-        :: Block.needs { sets = sets workout, company = company workout }
+        :: Block.needs { prescriptions = prescriptions workout, company = company workout }
         |> String.join " · "
 
 

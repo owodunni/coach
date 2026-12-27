@@ -1,5 +1,6 @@
 module Fuzzers exposing (attempt, block, blocks, exercise, favourites, filter, format, prescription, workout, workoutOf, workouts)
 
+import Distinct
 import Exercises.EquipmentLibrary as Equipment
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Library
@@ -16,18 +17,28 @@ import Workouts.Favourites as Favourites exposing (Favourites)
 import Workouts.Filter exposing (Filter, TimeLimit(..))
 import Workouts.Prescription as Prescription exposing (Prescription, Round)
 import Workouts.Set as Set exposing (Amounts, Load(..), Set, Target(..))
+import Workouts.Style as Style exposing (Style)
 import Workouts.Workout as Workout exposing (Workout)
 
 
 format : Fuzzer Format
 format =
     Fuzz.oneOf
-        [ Fuzz.map3 (\rounds rests seconds -> ForTime { rounds = rounds, rests = rests, capSeconds = seconds }) roundCount someRests secondCount
-        , Fuzz.map (\seconds -> Amrap { seconds = seconds }) secondCount
-        , Fuzz.map3 (\rounds rests cap -> OwnPace { rounds = rounds, rests = rests, capSeconds = cap }) roundCount someRests secondCount
-        , Fuzz.map2 (\rounds seconds -> Emom { rounds = rounds, everySeconds = seconds }) roundCount secondCount
-        , Fuzz.map3 (\rounds work rest -> Intervals { rounds = rounds, workSeconds = work, restSeconds = rest }) roundCount secondCount secondCount
-        ]
+        ([ Fuzz.map3 (\rounds rests seconds -> ForTime { rounds = rounds, rests = rests, capSeconds = seconds }) roundCount someRests secondCount
+         , Fuzz.map (\seconds -> Amrap { seconds = seconds }) secondCount
+         , Fuzz.map3 (\rounds rests cap -> OwnPace { rounds = rounds, rests = rests, capSeconds = cap }) roundCount someRests secondCount
+         , Fuzz.map2 (\rounds seconds -> Emom { rounds = rounds, everySeconds = seconds }) roundCount secondCount
+         , Fuzz.map3 (\rounds work rest -> Intervals { rounds = rounds, workSeconds = work, restSeconds = rest }) roundCount secondCount secondCount
+         ]
+            ++ (Video.fromId "82jNjDS19lg" |> Maybe.map (followAlong >> List.singleton) |> Maybe.withDefault [])
+        )
+
+
+followAlong : Video -> Fuzzer Format
+followAlong video =
+    Fuzz.map2 (\seconds equipment -> FollowAlong { video = video, seconds = seconds, equipment = equipment })
+        secondCount
+        (Fuzz.listOfLengthBetween 0 2 (Fuzz.oneOfValues Equipment.all))
 
 
 roundCount : Fuzzer Int
@@ -60,8 +71,8 @@ workoutOf someBlock =
             , name = "Test workout"
             , blocks =
                 List.filter (\other -> other.kind /= WarmUp && other.kind /= CoolDown) others
-                    ++ ({ main | kind = Main Metcon } :: List.filter (.kind >> (==) CoolDown) others)
-                    |> List.append (warmUp |> Maybe.map (\found -> [ { found | kind = WarmUp } ]) |> Maybe.withDefault [])
+                    ++ ({ main | kind = Main Metcon, style = notOfFlow main.style } :: List.filter (.kind >> (==) CoolDown) others)
+                    |> List.append (warmUp |> Maybe.map (\found -> [ { found | kind = WarmUp, style = notOfFlow found.style } ]) |> Maybe.withDefault [])
                     |> Workout.arrange
                     |> Result.withDefault ( main, [] )
             , video = video
@@ -84,9 +95,8 @@ blocks =
 
 block : Fuzzer Exercise -> Fuzzer Block
 block someExercise =
-    Fuzz.map8 (Block "test")
-        (Fuzz.constant "Test block")
-        kind
+    Fuzz.map7 (\( itsKind, itsStyle ) -> Block "test" "Test block" itsKind itsStyle)
+        kindAndStyle
         (Fuzz.oneOfValues [ Solo, WithPartner ])
         (prescription someExercise)
         (Fuzz.maybe (Fuzz.constant "5–7 rounds"))
@@ -108,9 +118,27 @@ someSources =
         |> Fuzz.map (List.filterMap identity)
 
 
-kind : Fuzzer Kind
-kind =
-    Fuzz.oneOfValues Block.kinds
+kindAndStyle : Fuzzer ( Kind, Style )
+kindAndStyle =
+    Fuzz.map2
+        (\kind style ->
+            if kind == Main Flow then
+                ( kind, Style.Flow )
+
+            else
+                ( kind, notOfFlow style )
+        )
+        (Fuzz.oneOfValues Block.kinds)
+        (Fuzz.oneOfValues Style.all)
+
+
+notOfFlow : Style -> Style
+notOfFlow style =
+    if style == Style.Flow then
+        Style.CrossFit
+
+    else
+        style
 
 
 nonEmpty : Fuzzer a -> Fuzzer (NonEmpty a)
@@ -199,7 +227,7 @@ workouts =
 
 filter : Fuzzer Filter
 filter =
-    Fuzz.map3 Filter
+    Fuzz.map4 Filter
         (Fuzz.maybe (Fuzz.oneOfValues [ Minutes 10, Minutes 20, Minutes 30, MinutesOrMore 45 ]))
         (Equipment.all
             |> List.map (\{ id } -> Fuzz.maybe (Fuzz.constant id))
@@ -207,6 +235,7 @@ filter =
             |> Fuzz.map (List.filterMap identity)
         )
         (Fuzz.oneOfValues [ Solo, WithPartner ])
+        (Fuzz.listOfLengthBetween 0 2 (Fuzz.oneOfValues Style.all) |> Fuzz.map (Distinct.by identity))
 
 
 favourites : Fuzzer Favourites

@@ -1,7 +1,7 @@
-module Clock.Timeline exposing (Cue(..), Phase(..), Segment, Timeline, cues, durationMillis, endRound, finish, fromFormat, fromPrescription, getReadyMillis, latestCueBetween, segmentAt, segments)
+module Clock.Timeline exposing (Cue(..), Phase(..), Segment, Timeline, cues, durationMillis, endRound, finish, fromFormat, fromPrescription, latestCueBetween, segmentAt, segments, workStartsAt)
 
 import NonEmpty
-import Timer.Format exposing (Format(..))
+import Timer.Format as Format exposing (Format(..))
 import Workouts.Prescription exposing (Prescription)
 
 
@@ -35,14 +35,22 @@ getReadySeconds =
     10
 
 
-getReadyMillis : Int
-getReadyMillis =
-    getReadySeconds * 1000
+{-| Before it, you get ready.
+-}
+workStartsAt : Timeline -> Int
+workStartsAt =
+    segments >> List.filter (.phase >> (/=) GetReady) >> List.head >> Maybe.map .startMillis >> Maybe.withDefault 0
 
 
 fromFormat : Format -> Timeline
 fromFormat format =
-    (( GetReady, 1, getReadySeconds ) :: work format)
+    (case format of
+        FollowAlong _ ->
+            work format
+
+        _ ->
+            ( GetReady, 1, getReadySeconds ) :: work format
+    )
         |> List.foldl append []
         |> List.reverse
         |> ConsecutiveSegments
@@ -53,7 +61,7 @@ fromPrescription { format, rounds } =
     segments (fromFormat format)
         |> List.map
             (\segment ->
-                if segment.phase == Work && List.isEmpty (NonEmpty.getCycling (segment.round - 1) rounds) then
+                if segment.phase == Work && not (Format.isFollowAlong format) && List.isEmpty (NonEmpty.getCycling (segment.round - 1) rounds) then
                     { segment | phase = Rest }
 
                 else
@@ -81,6 +89,9 @@ work format =
             List.range 1 rounds
                 |> List.concatMap (\round -> [ ( Rest, round - 1, restSeconds ), ( Work, round, workSeconds ) ])
                 |> List.drop 1
+
+        FollowAlong { seconds } ->
+            [ ( Work, 1, seconds ) ]
 
 
 append : ( Phase, Int, Int ) -> List Segment -> List Segment

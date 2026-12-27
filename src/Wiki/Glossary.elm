@@ -3,9 +3,9 @@ module Wiki.Glossary exposing (abs, amrap, arch, athlete, attempt, biceps, block
 import Clock.Timeline exposing (Cue, Phase, Timeline)
 import Exercises.Equipment exposing (Equipment)
 import Exercises.Exercise exposing (Exercise, Skill, Substitute)
-import Exercises.Muscle as Muscle exposing (Muscle(..))
+import Exercises.Muscle exposing (Muscle)
 import Exercises.Source exposing (Source)
-import Exercises.Zones as Zones exposing (Zone(..))
+import Exercises.Zones exposing (Zone)
 import Timer.Format exposing (Format)
 import Wiki.Word as Word exposing (Word)
 import Workouts.Attempt exposing (Attempt, Change, Rating)
@@ -292,34 +292,34 @@ zone =
 thighs : Word Zone
 thighs =
     Word.define
-        { title = Zones.name Thighs
-        , summary = "The front of your legs, which bends and straightens your knees."
-        , details = [ "Your quads do the work. Squats, lunges and box jumps are for your thighs.", "A squat needs your hips too, all the more with a load." ]
+        { title = "Thighs"
+        , summary = "The front of your legs above the knee, which works when your knees bend and straighten."
+        , details = [ "Your quads do the work. Squats, lunges and box jumps are for your thighs.", "With a load, a squat needs your hips too." ]
         }
 
 
 hips : Word Zone
 hips =
     Word.define
-        { title = Zones.name Hips
-        , summary = "The back of your body from your knees to your waist, which folds and straightens you at the hips."
-        , details = [ "Your glutes, hamstrings and lower back do the work. Deadlifts and kettlebell swings are for your hips.", "They fold in a squat too, but there your thighs do most." ]
+        { title = "Hips"
+        , summary = "The back of your body from your knees to your waist, which works when you fold forward and stand up straight."
+        , details = [ "Your glutes, hamstrings and lower back do the work. Deadlifts and kettlebell swings are for your hips.", "You fold in a squat too, but there your thighs do most." ]
         }
 
 
 lowerLegs : Word Zone
 lowerLegs =
     Word.define
-        { title = Zones.name LowerLegs
+        { title = "Lower legs"
         , summary = "Your legs below the knee, which carry you when you run or hop."
-        , details = [ "Your calves push you off the floor, and your shins lift your toes. Running and double-unders are for your lower legs." ]
+        , details = [ "Your calves lift your heels, and your shins lift your toes. Running and double-unders are for your lower legs." ]
         }
 
 
 push : Word Zone
 push =
     Word.define
-        { title = Zones.name Push
+        { title = "Push"
         , summary = "Your arms pressing, or holding you up."
         , details = [ "Your chest, shoulders and triceps do the work. Push-ups, presses and handstands count as push.", "Its opposite is pull, so the two go well together: one recovers while the other works." ]
         }
@@ -328,18 +328,18 @@ push =
 pull : Word Zone
 pull =
     Word.define
-        { title = Zones.name Pull
+        { title = "Pull"
         , summary = "Your arms pulling, or holding on."
-        , details = [ "Your upper back, traps, biceps and forearms do the work. Pull-ups, rows and rope climbs count as pull, and so does anything heavy that hangs from your hands.", "Its opposite is push." ]
+        , details = [ "Your upper back, traps, biceps and forearms do the work. Pull-ups, rows and rope climbs count as pull. A load that hangs from your hands counts too.", "Its opposite is push." ]
         }
 
 
 core : Word Zone
 core =
     Word.define
-        { title = Zones.name Core
-        , summary = "Your trunk, which bends or stays straight."
-        , details = [ "Your abs and obliques do the work. Sit-ups and toes-to-bar bend it, and a plank keeps it straight.", "It helps in most other exercises, as it carries the force between your hips and your shoulders." ]
+        { title = "Core"
+        , summary = "The front and sides of your trunk, which bend it or keep it straight."
+        , details = [ "Your abs and obliques do the work. Sit-ups and toes-to-bar bend it, and a plank keeps it straight.", "It helps in many other exercises, as it carries the force between your legs and your arms." ]
         }
 
 
@@ -348,14 +348,14 @@ muscle =
     Word.define
         { title = "Muscle"
         , summary = "What does the work in a zone, such as your quads in your thighs."
-        , details = [ "The main muscles are what the exercise is for, and the lesser ones only help. A thruster is for your quads and shoulders, and your glutes and abs help. The name can stand for a few that work together, such as your quads.", "We do not know the muscles of every exercise yet. Until then, its picture shows all those of its zones. A workout shows those of its main blocks together." ]
+        , details = [ "The main muscles are what the exercise is for, and the lesser ones only help. A thruster is for your quads and shoulders, and your glutes and abs help. One name can stand for a few that work together.", "We do not know the muscles of every exercise yet. Until then, its picture shows all those of its zones. A workout shows those of its main blocks together." ]
         }
 
 
 quads : Word Muscle
 quads =
     Word.define
-        { title = Muscle.name Quads
+        { title = "Quads"
         , summary = "The front of your thighs. They straighten your knees."
         , details = [ "Short for quadriceps, four muscles that work together. They stand you up from a squat, with help from your glutes." ]
         }
@@ -364,25 +364,25 @@ quads =
 glutes : Word Muscle
 glutes =
     Word.define
-        { title = Muscle.name Glutes
+        { title = "Glutes"
         , summary = "Your buttocks. They straighten your hips."
-        , details = [ "Short for gluteal muscles. They finish a deadlift and a kettlebell swing, together with your hamstrings, and help your quads out of a deep squat." ]
+        , details = [ "Short for gluteal muscles. They finish a deadlift and a kettlebell swing, together with your hamstrings." ]
         }
 
 
 hamstrings : Word Muscle
 hamstrings =
     Word.define
-        { title = Muscle.name Hamstrings
+        { title = "Hamstrings"
         , summary = "The back of your legs, from your hips to your knees."
-        , details = [ "They straighten your hips together with your glutes, and bend your knees. You feel them pull tight when you fold forward with straight legs." ]
+        , details = [ "They straighten your hips together with your glutes, and bend your knees. You feel them when you fold forward with straight legs." ]
         }
 
 
 lowerBack : Word Muscle
 lowerBack =
     Word.define
-        { title = Muscle.name LowerBack
+        { title = "Lower back"
         , summary = "The muscles along the lower part of your spine. They keep it straight."
         , details = [ "In a deadlift they hold your back flat while your glutes and hamstrings lift. Your abs do the same from the front." ]
         }
@@ -391,8 +391,8 @@ lowerBack =
 calves : Word Muscle
 calves =
     Word.define
-        { title = Muscle.name Calves
-        , summary = "The back of your lower legs. They push you up onto your toes."
+        { title = "Calves"
+        , summary = "The back of your lower legs. They lift your heels."
         , details = [ "They work in every step of a run and every jump over a rope. The shins are on the other side." ]
         }
 
@@ -400,7 +400,7 @@ calves =
 shins : Word Muscle
 shins =
     Word.define
-        { title = Muscle.name Shins
+        { title = "Shins"
         , summary = "The front of your lower legs. They lift your toes."
         , details = [ "They lower your foot gently when you land on your heel in a run. The calves do the opposite." ]
         }
@@ -409,16 +409,16 @@ shins =
 chest : Word Muscle
 chest =
     Word.define
-        { title = Muscle.name Chest
+        { title = "Chest"
         , summary = "The front of your upper body. It brings your arms forward and together."
-        , details = [ "It pushes you off the floor in a push-up, with your triceps and shoulders." ]
+        , details = [ "It pushes you off the floor in a push-up, together with your triceps." ]
         }
 
 
 shoulders : Word Muscle
 shoulders =
     Word.define
-        { title = Muscle.name Shoulders
+        { title = "Shoulders"
         , summary = "The muscles around the top of your arms. They lift your arms."
         , details = [ "They press a barbell over your head, together with your triceps, and carry you in a handstand." ]
         }
@@ -427,7 +427,7 @@ shoulders =
 triceps : Word Muscle
 triceps =
     Word.define
-        { title = Muscle.name Triceps
+        { title = "Triceps"
         , summary = "The back of your upper arms. They straighten your elbows."
         , details = [ "They finish every press and push-up. The biceps do the opposite." ]
         }
@@ -436,17 +436,17 @@ triceps =
 upperBack : Word Muscle
 upperBack =
     Word.define
-        { title = Muscle.name UpperBack
-        , summary = "The muscles from your shoulder blades to your waist. They pull your arms down and back."
-        , details = [ "They do most of a pull-up and of a row, with help from your biceps. We count your lats among them." ]
+        { title = "Upper back"
+        , summary = "The sides of your back, from your armpits to your waist. They pull your arms down and back."
+        , details = [ "They lift you in a pull-up, together with your biceps, and do most of a row. Your lats are the biggest of them." ]
         }
 
 
 traps : Word Muscle
 traps =
     Word.define
-        { title = Muscle.name Traps
-        , summary = "The muscles from your neck to your shoulders and down between your shoulder blades. They lift your shoulders and pull them back."
+        { title = "Traps"
+        , summary = "The muscles from your neck to your shoulders and down the middle of your back. They lift your shoulders and draw them back."
         , details = [ "Short for trapezius. They shrug the bar up in a clean or a snatch, and work with your upper back in a row." ]
         }
 
@@ -454,16 +454,16 @@ traps =
 biceps : Word Muscle
 biceps =
     Word.define
-        { title = Muscle.name Biceps
+        { title = "Biceps"
         , summary = "The front of your upper arms. They bend your elbows."
-        , details = [ "They help your upper back in a pull-up and a row. The triceps do the opposite." ]
+        , details = [ "They work with your upper back in a pull-up, and help it in a row. The triceps do the opposite." ]
         }
 
 
 forearms : Word Muscle
 forearms =
     Word.define
-        { title = Muscle.name Forearms
+        { title = "Forearms"
         , summary = "Your arms below the elbow. They close your hands."
         , details = [ "They are your grip: on the bar, the kettlebell and the rope. In a long hang they often tire before your upper back does." ]
         }
@@ -472,8 +472,8 @@ forearms =
 abs : Word Muscle
 abs =
     Word.define
-        { title = Muscle.name Abs
-        , summary = "The front of your stomach. They bend you forward, and keep you from leaning back."
+        { title = "Abs"
+        , summary = "The front of your trunk. They bend you forward, and keep you from leaning back."
         , details = [ "Short for abdominal muscles. They bend you in a sit-up and keep you straight in a plank, together with your obliques." ]
         }
 
@@ -481,9 +481,9 @@ abs =
 obliques : Word Muscle
 obliques =
     Word.define
-        { title = Muscle.name Obliques
-        , summary = "The sides of your stomach. They turn you and bend you sideways, or keep you from it."
-        , details = [ "They work with your abs, all the more when a load is on one side, as in a dumbbell snatch." ]
+        { title = "Obliques"
+        , summary = "The sides of your trunk. They turn you and bend you sideways, or keep you from it."
+        , details = [ "They work with your abs, all the more when a load is on one side, as in dumbbell snatches." ]
         }
 
 
@@ -590,7 +590,7 @@ strict : Word Never
 strict =
     Word.define
         { title = "Strict"
-        , summary = "With strength alone, without a swing or a push from your legs."
+        , summary = "With strength alone, without a swing or help from your legs."
         , details = [ "A prescription that says strict means it: with kipping, you have not done it Rx. Get strong this way first, because a swing puts much more than your own weight on your shoulders." ]
         }
 
@@ -618,7 +618,7 @@ arch =
     Word.define
         { title = "Arch"
         , summary = "A long, tight body, bent slightly backward: chest forward and glutes tight."
-        , details = [ "Learn it on your stomach, with your chest and legs off the floor. It is the opposite of the hollow, and kipping gets its power from the change between them." ]
+        , details = [ "Learn it on your stomach, with your chest and legs off the floor. It is the opposite of the hollow, and kipping gets its power from going from one to the other." ]
         }
 
 

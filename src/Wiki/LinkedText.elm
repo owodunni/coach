@@ -33,20 +33,12 @@ viewWord =
 viewWords : Links Route -> List Definition -> Html msg
 viewWords links definitions =
     Html.span [ Attr.class "flex flex-wrap justify-end gap-x-1" ]
-        (List.indexedMap
-            (\index definition ->
-                Html.span [ Attr.class "flex min-h-11 items-center" ]
-                    [ viewWord links definition definition.title
-                    , Html.text
-                        (if index < List.length definitions - 1 then
-                            ", "
-
-                         else
-                            ""
-                        )
-                    ]
+        (List.map2
+            (\definition comma ->
+                Html.span [ Attr.class "flex min-h-11 items-center" ] [ viewWord links definition definition.title, Html.text comma ]
             )
             definitions
+            (List.repeat (List.length definitions - 1) "," ++ [ "" ])
         )
 
 

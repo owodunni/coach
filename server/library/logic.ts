@@ -1,5 +1,6 @@
 import type { Elm as ElmModules } from "../../src/Library/Check.elm";
 import type {
+  Changes,
   Collection,
   Draft,
   Item,
@@ -39,6 +40,9 @@ export class Refusal extends Error {
   }
 }
 
+/** So that a page takes a small part of the Worker's 10 ms, however long the library gets. */
+const pageSize = 200;
+
 /** `Library.tla` checks what happens when two requests change it at the same moment. */
 export class LibraryLogic {
   readonly #repository: LibraryRepository;
@@ -50,11 +54,23 @@ export class LibraryLogic {
   }
 
   async all(): Promise<Library> {
-    return (await this.#repository.read()).library;
+    return this.#repository.all();
+  }
+
+  async changesSince(series: string, number: number): Promise<Changes> {
+    return this.#repository.changesSince(series, number, pageSize);
+  }
+
+  async list(collection: Collection): Promise<readonly Item[]> {
+    return this.#repository.list(collection);
   }
 
   async find(collection: Collection, id: string): Promise<Item> {
-    return existing(await this.all(), collection, id);
+    const item = await this.#repository.find(collection, id);
+    if (item === undefined) {
+      throw new Refusal("not-found", `There is no ${collection}/${id}.`);
+    }
+    return item;
   }
 
   /** Adds it, or replaces the whole of it. */
@@ -63,10 +79,15 @@ export class LibraryLogic {
     id: string,
     draft: Draft,
   ): Promise<{ item: Item; isNew: boolean }> {
-    const { library, revision } = await this.#repository.read();
-    const problems = await this.#problemsWith(library, collection, id, [
-      { ...draft, id },
-    ]);
+    const { library, revision } = await this.#repository.around(
+      collection,
+      id,
+      draft,
+    );
+    const problems = await this.#problemsWith(library, collection, {
+      ...draft,
+      id,
+    });
     if (problems !== "") {
       throw new Refusal("unreadable", problems);
     }
@@ -78,11 +99,15 @@ export class LibraryLogic {
   }
 
   async delete(collection: Collection, id: string): Promise<void> {
-    const { library, revision } = await this.#repository.read();
-    existing(library, collection, id);
-    const problems = await this.#problemsWith(library, collection, id, []);
-    if (problems !== "") {
-      throw new Refusal("in-use", problems);
+    const { users, revision } = await this.#repository.usersOf(collection, id);
+    await this.find(collection, id);
+    if (users.length > 0) {
+      throw new Refusal(
+        "in-use",
+        users
+          .map((user) => `${user.collection}/${user.id} uses it.`)
+          .join("\n"),
+      );
     }
     if (!(await this.#repository.delete(collection, id, revision))) {
       throw outdated();
@@ -90,23 +115,23 @@ export class LibraryLogic {
   }
 
   /**
-   * What goes wrong when these take the place of the item, also elsewhere: an exercise
-   * can break a block that uses it. Not what was wrong before.
+   * What goes wrong when this takes the place of the item, also elsewhere: a block can break a
+   * workout that uses it. Not what was wrong before, such as the substitutes that `around` left out.
    */
   async #problemsWith(
-    library: Library,
+    around: Library,
     collection: Collection,
-    id: string,
-    replacement: readonly unknown[],
+    replacement: { readonly id: string },
   ): Promise<string> {
+    const { id } = replacement;
     const after = await this.#check({
-      ...library,
+      ...around,
       [collection]: [
-        ...library[collection].filter((item) => item.id !== id),
-        ...replacement,
+        ...around[collection].filter((item) => item.id !== id),
+        replacement,
       ],
     });
-    const before = after.length === 0 ? [] : await this.#check(library);
+    const before = after.length === 0 ? [] : await this.#check(around);
     return after
       .filter(
         (found) =>
@@ -118,14 +143,6 @@ export class LibraryLogic {
       .map((found) => `${found.collection}/${found.id}: ${found.detail}`)
       .join("\n");
   }
-}
-
-function existing(library: Library, collection: Collection, id: string): Item {
-  const item = library[collection].find((found) => found.id === id);
-  if (item === undefined) {
-    throw new Refusal("not-found", `There is no ${collection}/${id}.`);
-  }
-  return item;
 }
 
 function outdated(): Refusal {

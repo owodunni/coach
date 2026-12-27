@@ -1,14 +1,15 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { hc } from "hono/client";
 import type { Api } from "../../server/api.ts";
+import type { Changes } from "../../server/library/repository.ts";
 import { serverAddress } from "../Builds/updates.ts";
 import type { Ports, Saved } from "../Main.elm";
 import { onComeBack } from "../comeBack.ts";
+import { catchUp, type Known } from "./changes.ts";
 
 /** The library as it was downloaded, and where from: a preview has its own. */
-interface Download {
+interface Download extends Known {
   readonly from: string;
-  readonly library: unknown;
 }
 
 const nothingOwn = { lastId: 0, exercises: [], blocks: [], workouts: [] };
@@ -55,25 +56,49 @@ export function connectStorage(ports: Ports): void {
   });
 }
 
-/** Without a network, or a server that has one, the app keeps what it has. */
+let downloading = new AbortController();
+
+/**
+ * Asks for what changed since the library that was saved. Without a network, or a server that
+ * has one, the app keeps what it has. Who comes back starts over: `Sync.tla` models this.
+ */
 async function downloadLibrary(ports: Ports): Promise<void> {
+  downloading.abort();
+  const { signal } = (downloading = new AbortController());
   try {
     const from = await serverAddress();
     if (from === null) {
       return;
     }
-    // The browser sends the ETag, and answers from its cache when nothing changed.
-    const response: Response = await hc<Api>(from).v1.library.$get(
-      {},
-      { init: { cache: "no-cache" } },
-    );
-    if (response.ok) {
-      const library = (await response.json()) as unknown;
-      ports.libraryDownloads.send({ from, library } satisfies Download);
+    const known = await catchUp(await loadKnown(from), async (query) => {
+      const response: Response = await hc<Api>(from).v1.changes.$get(
+        { query },
+        { init: { signal } },
+      );
+      if (!response.ok) {
+        throw new Error(`The server answered ${String(response.status)}.`);
+      }
+      return (await response.json()) as Changes;
+    });
+    if (known !== null && !signal.aborted) {
+      ports.libraryDownloads.send({ from, ...known } satisfies Download);
     }
   } catch {
     return;
   }
+}
+
+/** Null for another server, and for what was saved before the server numbered its changes. */
+async function loadKnown(from: string): Promise<Known | null> {
+  const saved = (await load("library").catch(
+    () => null,
+  )) as Partial<Download> | null;
+  return saved?.from === from &&
+    saved.library !== undefined &&
+    saved.series !== undefined &&
+    saved.next !== undefined
+    ? { library: saved.library, series: saved.series, next: saved.next }
+    : null;
 }
 
 /** Null when it cannot be read, so that Elm does not save over it. */

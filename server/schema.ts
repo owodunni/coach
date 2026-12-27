@@ -1,4 +1,11 @@
-import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import {
+  index,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+  unique,
+} from "drizzle-orm/sqlite-core";
 
 /** `src/Wiki/Glossary.elm` says what the words in here mean. */
 export const kinds = [
@@ -26,6 +33,13 @@ export const zones = [
   "core",
 ] as const;
 type Zone = (typeof zones)[number];
+
+export const collections = [
+  "equipment",
+  "exercises",
+  "blocks",
+  "workouts",
+] as const;
 
 /** What every item has. */
 const item = {
@@ -100,10 +114,48 @@ export const workouts = sqliteTable("workouts", {
   ...videoAndSources,
 });
 
-/** One row, which every write raises: `library/Library.tla` says why. */
+/**
+ * One row. The triggers raise the number with every change: `library/Library.tla` and
+ * `src/Library/Sync.tla` say why.
+ */
 export const revision = sqliteTable("revision", {
   number: integer("number").notNull(),
+  /** Another one when the numbers start over, as after restoring a backup. */
+  series: text("series").notNull().default(""),
 });
+
+/**
+ * The last change to each item, also to one that is gone. The triggers write it, so that a
+ * migration cannot forget to.
+ */
+export const changes = sqliteTable(
+  "changes",
+  {
+    number: integer("number").primaryKey(),
+    collection: text("collection", { enum: collections }).notNull(),
+    id: text("id").notNull(),
+  },
+  (table) => [unique().on(table.collection, table.id)],
+);
+
+/** Which items an item names. The triggers write it too. */
+export const uses = sqliteTable(
+  "uses",
+  {
+    collection: text("collection", { enum: collections }).notNull(),
+    id: text("id").notNull(),
+    usedCollection: text("used_collection", { enum: collections }).notNull(),
+    usedId: text("used_id").notNull(),
+    /** Not for a substitute or a pairing: the app can read the item without. */
+    toBeRead: integer("to_be_read", { mode: "boolean" }).notNull(),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.collection, table.id, table.usedCollection, table.usedId],
+    }),
+    index("uses_by_used").on(table.usedCollection, table.usedId),
+  ],
+);
 
 /** Every key can add and change. Only the hash, so that a copy of this opens nothing. */
 export const apiKeys = sqliteTable("api_keys", {

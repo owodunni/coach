@@ -65,6 +65,12 @@ const address = z.object({
     ),
 });
 
+/** What the app has: nothing yet when it does not say. */
+const known = z.object({
+  series: z.string().default(""),
+  since: z.coerce.number().int().min(0).default(0),
+});
+
 function refuseInvalid(
   result: { success: true } | { success: false; error: z.core.$ZodError },
   c: Context,
@@ -73,7 +79,10 @@ function refuseInvalid(
     return undefined;
   }
   // Hono does not read a body that does not say it is JSON.
-  if (c.req.header("Content-Type")?.includes("json") !== true) {
+  if (
+    c.req.method === "PUT" &&
+    c.req.header("Content-Type")?.includes("json") !== true
+  ) {
     return problem(
       c,
       415,
@@ -95,7 +104,7 @@ function itemRoutes<C extends Collection>(
   const routes = new Hono<Environment>();
   routes
     .get("/", async (c) =>
-      c.json({ [collection]: (await c.var.library.all())[collection] }),
+      c.json({ [collection]: await c.var.library.list(collection) }),
     )
     .get("/:id", async (c) =>
       c.json(await c.var.library.find(collection, c.req.param("id"))),
@@ -128,6 +137,7 @@ function itemRoutes<C extends Collection>(
 /** Everyone can read the library. A key can add and change, and some can delete. */
 export const libraryRoutes = new Hono<Environment>()
   .use(cors({ allowMethods: ["GET"] }))
+  // For apps from before `/changes`.
   .get(
     "/library",
     etag({
@@ -139,6 +149,12 @@ export const libraryRoutes = new Hono<Environment>()
         "Cache-Control": "public, no-cache",
       }),
   )
+  .get("/changes", zValidator("query", known, refuseInvalid), async (c) => {
+    const { series, since } = c.req.valid("query");
+    return c.json(await c.var.library.changesSince(series, since), 200, {
+      "Cache-Control": "no-store",
+    });
+  })
   .route("/equipment", itemRoutes("equipment", equipment))
   .route("/exercises", itemRoutes("exercises", exercise))
   .route("/blocks", itemRoutes("blocks", block))

@@ -10,9 +10,15 @@ import { Miniflare } from "miniflare";
 import type { Elm as ElmModules } from "../src/Library/Check.elm";
 import { drizzle } from "drizzle-orm/d1";
 import { migrate } from "drizzle-orm/d1/migrator";
+import { catchUp, type Known } from "../src/Library/changes.ts";
 import { api } from "./api.ts";
 import { type Check, checkWith } from "./library/logic.ts";
-import type { Item, Library } from "./library/repository.ts";
+import type {
+  Changes,
+  Collection,
+  Item,
+  Library,
+} from "./library/repository.ts";
 
 const writer = "coach_writer";
 const deleter = "coach_deleter";
@@ -22,7 +28,7 @@ let db: Awaited<ReturnType<typeof server.getD1Database>>;
 
 /** One for each test. Starting a server takes much longer than adding a database. */
 const names = Array.from(
-  { length: 20 },
+  { length: 30 },
   (_, index) => `LIBRARY_${String(index)}`,
 );
 const server = new Miniflare({
@@ -96,11 +102,13 @@ async function send(
     body,
     headers = {},
     checkedBy = check,
+    afterFirstRead,
   }: {
     key?: string;
     body?: string;
     headers?: Record<string, string>;
     checkedBy?: Check;
+    afterFirstRead?: () => Promise<void>;
   } = {},
 ): Promise<Response> {
   return api.request(
@@ -113,8 +121,29 @@ async function send(
       },
       ...(body !== undefined && { body }),
     },
-    { db: drizzle(db), check: checkedBy },
+    {
+      db: drizzle(
+        afterFirstRead === undefined ? db : interrupted(db, afterFirstRead),
+      ),
+      check: checkedBy,
+    },
   );
+}
+
+/** Lets something else happen between the first batch of a request and the next. */
+function interrupted(database: typeof db, act: () => Promise<void>): typeof db {
+  let isFirst = true;
+  return {
+    prepare: (query: string) => database.prepare(query),
+    batch: async (statements: Parameters<typeof db.batch>[0]) => {
+      const results = await database.batch(statements);
+      if (isFirst) {
+        isFirst = false;
+        await act();
+      }
+      return results;
+    },
+  } as unknown as typeof db;
 }
 
 async function put(
@@ -130,8 +159,8 @@ async function put(
   });
 }
 
-async function remove(path: string, checkedBy = check): Promise<Response> {
-  return send("DELETE", path, { key: deleter, checkedBy });
+async function remove(path: string): Promise<Response> {
+  return send("DELETE", path, { key: deleter });
 }
 
 async function read<T>(response: Response): Promise<T> {
@@ -309,6 +338,222 @@ void test("sends the library again only when it changed", async () => {
   assert.equal((await send("GET", "library", { headers })).status, 200);
 });
 
+/** As the app does, and says what each page had. */
+async function catchUpWith(
+  known: Known | null,
+  meanwhile: () => Promise<void> = () => Promise.resolve(),
+): Promise<{ known: Known | null; pages: string[][] }> {
+  const pages: string[][] = [];
+  const caughtUp = await catchUp(known, async (query) => {
+    if (pages.length === 1) {
+      await meanwhile();
+    }
+    const page = await read<Changes>(
+      await send("GET", `changes?${new URLSearchParams(query).toString()}`),
+    );
+    pages.push(page.changes.map(({ collection, id }) => `${collection}/${id}`));
+    return page;
+  });
+  return { known: caughtUp, pages };
+}
+
+async function download(): Promise<Known> {
+  const { known } = await catchUpWith(null);
+  assert.ok(known !== null);
+  return known;
+}
+
+void test("sends only what changed since the app last asked", async () => {
+  const before = await download();
+  assert.deepEqual(before.library, await library());
+  assert.deepEqual(await catchUpWith(before), { known: null, pages: [[]] });
+
+  await put("exercises/ring-row", row);
+  await put("exercises/ring-row", { ...row, name: "Rows" });
+  await put("exercises/hops", row);
+  await remove("exercises/hops");
+  // As a migration and a new preview do.
+  await db.prepare("UPDATE blocks SET goal = 'More' WHERE id = 'cindy'").run();
+  const { known, pages } = await catchUpWith(before);
+  assert.deepEqual(pages, [
+    ["exercises/ring-row", "exercises/hops", "blocks/cindy"],
+  ]);
+  assert.deepEqual(known?.library, await library());
+});
+
+void test("sends a long library in pages, also when it changes meanwhile", async () => {
+  await db
+    .prepare(
+      `WITH RECURSIVE numbers (value) AS (SELECT 1 UNION ALL SELECT value + 1 FROM numbers WHERE value < 450)
+       INSERT INTO equipment (id, name, "group", created_at, updated_at)
+       SELECT 'extra-' || value, 'Extra', 'machines', '', '' FROM numbers`,
+    )
+    .run();
+  const { known, pages } = await catchUpWith(null, async () => {
+    await put("exercises/push-up", row);
+    await remove("equipment/extra-1");
+  });
+  assert.deepEqual(
+    pages.map(({ length }) => length),
+    [200, 200, 156],
+  );
+  assert.deepEqual(known?.library, await library());
+});
+
+void test("starts from nothing for an app with numbers from before a backup was restored", async () => {
+  const { library: found, series, next } = await download();
+  const [first] = found.workouts;
+  assert.ok(first !== undefined);
+  const lost = {
+    ...found,
+    workouts: [...found.workouts, { ...first, id: "lost" }],
+  };
+  for (const known of [
+    { library: lost, series: "before", next },
+    { library: lost, series, next: next + 10 },
+  ]) {
+    const caughtUp = await catchUpWith(known);
+    assert.deepEqual(caughtUp.known?.library, await library());
+  }
+  await assertProblem(await send("GET", "changes?since=x"), 422, "invalid");
+});
+
+void test("counts every way to change each table", async () => {
+  let known = await download();
+  for (const collection of ["equipment", "exercises", "blocks", "workouts"]) {
+    const columns = (
+      await db
+        .prepare(`SELECT name FROM pragma_table_info('${collection}')`)
+        .all<{ name: string }>()
+    ).results
+      .map(({ name }) => `"${name}"`)
+      .filter((name) => !['"position"', '"id"'].includes(name))
+      .join(", ");
+    for (const change of [
+      `INSERT INTO ${collection} (id, ${columns}) SELECT 'copy', ${columns} FROM ${collection} LIMIT 1`,
+      `UPDATE ${collection} SET id = 'renamed' WHERE id = 'copy'`,
+      `DELETE FROM ${collection} WHERE id = 'renamed'`,
+    ]) {
+      await db.prepare(change).run();
+      const caughtUp = await catchUpWith(known);
+      assert.ok(caughtUp.known !== null, change);
+      ({ known } = caughtUp as { known: Known });
+      assert.deepEqual(known.library, await library(), change);
+    }
+  }
+});
+
+function draftOf(item: object): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(item).filter(
+      ([field]) =>
+        !["position", "id", "createdAt", "updatedAt"].includes(field),
+    ),
+  );
+}
+
+/** Each item gets one of these in turn, some of them wrong. Those that are right stay. */
+function edits(
+  collection: Collection,
+  { id }: Item,
+  { exercises, blocks }: Library,
+): object[] {
+  switch (collection) {
+    case "equipment":
+      return [{}, { name: "x" }];
+    case "exercises":
+      return [
+        {},
+        {
+          skills: exercises
+            .filter(({ skills }) => skills.includes(id))
+            .map((user) => user.id),
+        },
+        { equipment: ["gone"] },
+        { substitutes: [id], timesAsMuch: {} },
+        { substitutes: ["run", "push-up"], timesAsMuch: {} },
+      ];
+    case "blocks":
+      return [
+        {},
+        { kind: "coolDown" },
+        { kind: "metcon" },
+        { pairings: ["gone"] },
+        { prescription: draftOf(block("gone"))["prescription"] },
+        { pairings: blocks.slice(0, 5).map((other) => other.id) },
+      ];
+    case "workouts":
+      return [
+        {},
+        { blocks: [] },
+        { blocks: ["cindy", "jacks-and-squats"] },
+        { blocks: ["jacks-and-squats", "cindy"] },
+      ];
+  }
+}
+
+void test("finds the same mistakes around an item as in the whole library", async () => {
+  const seen = { right: 0, wrong: 0 };
+  let around = 0;
+  for (const collection of [
+    "equipment",
+    "exercises",
+    "blocks",
+    "workouts",
+  ] as const) {
+    const items = (await library())[collection];
+    for (const [index, item] of items.entries()) {
+      const all = await library();
+      const possible = edits(collection, item, all);
+      const draft = {
+        ...draftOf(item),
+        ...possible[index % possible.length],
+      };
+      const inWhole = await check({
+        ...all,
+        [collection]: [
+          ...(all[collection] as Item[]).filter(({ id }) => id !== item.id),
+          { ...draft, id: item.id },
+        ],
+      });
+      const response = await put(
+        `${collection}/${item.id}`,
+        draft,
+        async (part) => {
+          around = Math.max(
+            around,
+            Object.values(part as Library).flat().length,
+          );
+          return check(part);
+        },
+      );
+      // When the item itself is wrong, what needs it is too, and only the whole library says so.
+      const own = inWhole.filter(
+        (found) => found.collection === collection && found.id === item.id,
+      );
+      const expected = (own.length > 0 ? own : inWhole).map(
+        (found) => `${found.collection}/${found.id}: ${found.detail}`,
+      );
+      const attempt = `${collection}/${item.id} ${JSON.stringify(draft)}`;
+      assert.equal(response.ok, expected.length === 0, attempt);
+      if (!response.ok) {
+        const { detail } = await read<{ detail: string }>(response);
+        for (const problem of expected) {
+          assert.ok(
+            detail.includes(problem),
+            `${attempt}\n${problem}\n${detail}`,
+          );
+        }
+      }
+      seen[response.ok ? "right" : "wrong"]++;
+    }
+  }
+  assert.ok(
+    seen.right > 20 && seen.wrong > 20 && around < 60,
+    JSON.stringify({ ...seen, around }),
+  );
+});
+
 void test("adds an exercise, a block with it and a workout with that", async () => {
   for (const [path, content] of [
     ["exercises/ring-row", row],
@@ -472,14 +717,28 @@ void test("keeps a retired exercise for the blocks that use it", async () => {
 // The order that broke `library/Library.tla` before it compared the revision.
 void test("refuses to delete an exercise that a block began to use meanwhile", async () => {
   await put("exercises/ring-row", row);
-  const response = await remove("exercises/ring-row", async (found) => {
-    const problems = await check(found);
-    assert.equal(
-      (await put("blocks/many-rows", block("ring-row"))).status,
-      201,
-    );
-    return problems;
+  const response = await send("DELETE", "exercises/ring-row", {
+    key: deleter,
+    afterFirstRead: async () => {
+      const added = await put("blocks/many-rows", block("ring-row"));
+      assert.equal(added.status, 201);
+    },
   });
+  await assertProblem(response, 409, "outdated");
+  assert.deepEqual(await check(await library()), []);
+});
+
+void test("refuses a block with an exercise that was deleted meanwhile", async () => {
+  await put("exercises/ring-row", row);
+  const response = await put(
+    "blocks/many-rows",
+    block("ring-row"),
+    async (found) => {
+      const problems = await check(found);
+      assert.equal((await remove("exercises/ring-row")).status, 204);
+      return problems;
+    },
+  );
   await assertProblem(response, 409, "outdated");
   assert.deepEqual(await check(await library()), []);
 });

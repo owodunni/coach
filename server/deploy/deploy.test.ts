@@ -6,10 +6,19 @@ import { join, resolve } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
 
 const library = {
-  equipment: [{ id: "rope" }],
-  exercises: [{ id: "rope-climb" }],
-  blocks: [{ id: "climbs" }],
-  workouts: [{ id: "climb" }],
+  equipment: [{ id: "rope", position: 1 }],
+  exercises: [{ id: "rope-climb", position: 1 }],
+  blocks: [{ id: "climbs", position: 1 }],
+  workouts: [{ id: "climb", position: 1 }],
+};
+const page = {
+  series: "a",
+  since: 0,
+  next: 4,
+  more: false,
+  changes: Object.entries(library).flatMap(([collection, items]) =>
+    items.map((item) => ({ collection, id: item.id, item })),
+  ),
 };
 const apply =
   "d1 migrations apply its-id --dir server/migrations --pattern server/migrations/*/migration.sql";
@@ -29,7 +38,7 @@ afterEach(() => {
 function deploy(
   branch: string,
   databases: string[],
-  production: object | null = library,
+  production: object | null = page,
 ): { asked: string[]; succeeded: boolean; said: string } {
   const list = JSON.stringify(
     databases.map((name) => ({

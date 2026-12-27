@@ -37,6 +37,11 @@ Each needs a [product decision](product.md#open-questions) first.
 
 ## Library
 
+- **Keep a library many times as large on the phone.** A browser's local storage holds about 5 MB, seven
+  times what the library takes now: IndexedDB holds far more. And `Library/Download.elm` looks for each item in a
+  list, which gets slow: use a `Dict`.
+- **Take away `GET /v1/library`** when nobody has an app from before `/v1/changes`. It
+  sends everything, and is over the 10 ms of the free plan.
 - **Say so when your own item cannot be read.** A block in the library that becomes another
   kind can make your own workout with it impossible. It is still saved, but no longer
   shown. The server cannot know, as your own workouts are only on your phone.

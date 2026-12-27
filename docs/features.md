@@ -255,14 +255,15 @@ Each feature has:
 
 - **Goal**: It coaches.
 - **Problem**: you do not know an exercise or a word, and do not want to know beforehand which
-  of the two it is.
+  of the two it is. And with more and more exercises, a plain list no longer shows what there is.
 - **How**: one list of both, with one search. Chips show one zone or only the words, and a sheet
   like that of the workouts chooses equipment. An exercise has its steps, zones, equipment,
   video, skills, scalings, substitutes, sources and the workouts with it.
 - **On purpose**: a stretch has no zones and says so, which is not the same as an exercise that
   does not say. The link to look for a video is only there when there is none. Matches in the
   title come first. The workouts are not in this list: they have a screen of their own.
-  Choosing equipment here changes no workout, and an exercise needs only one of the chosen pieces
+  The list of exercises stays, with filters, instead of going away as it grows: it is where you
+  see what the app has. Choosing equipment here changes no workout, and an exercise needs only one of the chosen pieces
   to be shown. Words have no equipment, so they are gone while some is chosen. A zone shows only
   the exercises that have it as a main zone.
 - **Check**: `tests/Library/EntryTest.elm`, `tests/Exercises/FilterTest.elm`, `e2e/library.spec.ts`

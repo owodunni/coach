@@ -52,8 +52,8 @@ viewNames links word plural toName { main, lesser } =
             (\( colour, title, parts ) ->
                 RowList.fact
                     { name =
-                        Html.span [ Attr.class "flex shrink-0 items-center gap-2" ]
-                            [ Html.span [ Attr.class "size-3 rounded-swatch", colour ] []
+                        Html.span [ Attr.class "flex items-center gap-2" ]
+                            [ Html.span [ Attr.class "size-3 shrink-0 rounded-swatch", colour ] []
                             , LinkedText.viewTitle links word title
                             ]
                     , value = Html.text (List.map toName parts |> String.join ", ")

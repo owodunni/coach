@@ -8,8 +8,8 @@ import type { Changes, Collection, Library } from "../library/repository.ts";
 
 type Items = readonly object[];
 
-/** What is on the real server. */
-export async function readLibrary(): Promise<Library> {
+/** What is on the real server, which can lack a collection that is new on this branch. */
+export async function readLibrary(): Promise<Partial<Library>> {
   const known = await catchUp(null, (query) => {
     const address = `https://coach.jardoole.xyz/v1/changes?${new URLSearchParams(query).toString()}`;
     const page = execFileSync("curl", ["--fail", "--silent", address], {
@@ -28,7 +28,7 @@ export async function readLibrary(): Promise<Library> {
 export async function copyLibraryTo(database: Database): Promise<void> {
   const library = await readLibrary();
   for (const collection of collections) {
-    const items = library[collection];
+    const items = library[collection] ?? [];
     for (const part of inParts(items)) {
       cf(
         ...["d1", "query", database.uuid],

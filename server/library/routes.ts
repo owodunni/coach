@@ -11,7 +11,6 @@ import {
   type Collection,
   companies,
   type Draft,
-  equipmentGroups,
   kinds,
   muscles,
   zones,
@@ -27,8 +26,9 @@ const videoAndSources = {
     .default([]),
 };
 
-const equipment = z.strictObject({ ...item, group: z.enum(equipmentGroups) });
+const group = z.strictObject(item);
 /** What is in a prescription, and whether the ids exist, is for `src/Library/Check.elm`. */
+const equipment = z.strictObject({ ...item, group: z.string() });
 const exercise = z
   .strictObject({
     ...item,
@@ -71,13 +71,13 @@ const block = z.strictObject({
 });
 const workout = z.strictObject({ ...item, blocks: texts, ...videoAndSources });
 
-/** Older apps have a page at `/workouts/new`, and the app names what is your own `own-1`. */
+/** Older apps have a page at `/workouts/new` and know these groups. Your own items are `own-1`. */
 const address = z.object({
   id: z
     .string()
     .max(60)
     .regex(
-      /^(?!new$|own-)[a-z0-9]+(-[a-z0-9]+)*$/,
+      /^(?!new$|own-)([a-z0-9]+(-[a-z0-9]+)*|freeWeights|barsAndRings|oddObjects)$/,
       "An id is lower-case words with dashes. “new” and “own-…” are taken.",
     ),
 });
@@ -172,6 +172,7 @@ export const libraryRoutes = new Hono<Environment>()
       "Cache-Control": "no-store",
     });
   })
+  .route("/groups", itemRoutes("groups", group))
   .route("/equipment", itemRoutes("equipment", equipment))
   .route("/exercises", itemRoutes("exercises", exercise))
   .route("/blocks", itemRoutes("blocks", block))

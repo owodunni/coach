@@ -153,7 +153,7 @@ e2e/                what only a browser can show, one spec per feature;
 - The library in the database has to stay readable: when `Workouts/Json.elm` or
   `Exercises/Json.elm` changes, read the old form too. Released apps read what is
   published, and your own workouts are saved in it.
-- The server's tables are our words: one for equipment, one for exercises, one for blocks, one for workouts.
+- The server's tables are our words: one for groups of equipment, one for equipment, one for exercises, one for blocks, one for workouts.
   Triggers fill `changes` and `uses`: never write to those yourself.
   `routes.ts` asks `logic.ts`, and that asks `repository.ts`; a lint rule keeps it so.
   Keep what only one file uses in that file. Use what Hono comes with before you

@@ -1,6 +1,6 @@
-module Exercises.EquipmentLibrary exposing (all, barbell, dumbbells, jumpRope, kettlebell, plyoBox, pullUpBar)
+module Exercises.EquipmentLibrary exposing (all, barbell, dumbbells, freeWeights, jumpRope, kettlebell, machines, plyoBox, pullUpBar)
 
-import Exercises.Equipment exposing (Equipment, Group(..))
+import Exercises.Equipment exposing (Equipment, Group)
 
 
 all : List Equipment
@@ -8,56 +8,76 @@ all =
     [ barbell
     , dumbbells
     , kettlebell
-    , Equipment "weighted-ball" "Weighted ball" FreeWeights
-    , Equipment "weight-vest" "Weight vest" FreeWeights
+    , Equipment "weighted-ball" "Weighted ball" freeWeights
+    , Equipment "weight-vest" "Weight vest" freeWeights
     , pullUpBar
-    , Equipment "gymnastic-rings" "Gymnastic rings" BarsAndRings
-    , Equipment "dip-bars" "Dip bars" BarsAndRings
-    , Equipment "suspension-trainer" "Suspension trainer" BarsAndRings
-    , Equipment "wall" "Wall" BarsAndRings
+    , Equipment "gymnastic-rings" "Gymnastic rings" barsAndRings
+    , Equipment "dip-bars" "Dip bars" barsAndRings
+    , Equipment "suspension-trainer" "Suspension trainer" barsAndRings
+    , Equipment "wall" "Wall" barsAndRings
     , plyoBox
-    , Equipment "climbing-rope" "Rope to climb" BarsAndRings
-    , Equipment "ghd-machine" "GHD machine" BarsAndRings
-    , Equipment "rowing-machine" "Rowing machine" Machines
-    , Equipment "ski-erg" "SkiErg" Machines
-    , Equipment "bike" "BikeErg or bicycle" Machines
-    , Equipment "assault-bike" "Assault Bike" Machines
-    , Equipment "space-to-run" "Space to run" Machines
+    , Equipment "climbing-rope" "Rope to climb" barsAndRings
+    , Equipment "ghd-machine" "GHD machine" barsAndRings
+    , Equipment "rowing-machine" "Rowing machine" machines
+    , Equipment "ski-erg" "SkiErg" machines
+    , Equipment "bike" "BikeErg or bicycle" machines
+    , Equipment "assault-bike" "Assault Bike" machines
+    , Equipment "space-to-run" "Space to run" machines
     , jumpRope
-    , Equipment "swimming-pool" "Swimming pool" Machines
-    , Equipment "sandbag" "Sandbag" OddObjects
-    , Equipment "sled" "Sled" OddObjects
-    , Equipment "tyre" "Tyre" OddObjects
-    , Equipment "sledgehammer" "Sledgehammer" OddObjects
-    , Equipment "battle-rope" "Battle rope" OddObjects
+    , Equipment "swimming-pool" "Swimming pool" machines
+    , Equipment "sandbag" "Sandbag" oddObjects
+    , Equipment "sled" "Sled" oddObjects
+    , Equipment "tyre" "Tyre" oddObjects
+    , Equipment "sledgehammer" "Sledgehammer" oddObjects
+    , Equipment "battle-rope" "Battle rope" oddObjects
     ]
 
 
 barbell : Equipment
 barbell =
-    Equipment "barbell" "Barbell" FreeWeights
+    Equipment "barbell" "Barbell" freeWeights
 
 
 dumbbells : Equipment
 dumbbells =
-    Equipment "dumbbells" "Dumbbells" FreeWeights
+    Equipment "dumbbells" "Dumbbells" freeWeights
 
 
 kettlebell : Equipment
 kettlebell =
-    Equipment "kettlebell" "Kettlebell" FreeWeights
+    Equipment "kettlebell" "Kettlebell" freeWeights
 
 
 pullUpBar : Equipment
 pullUpBar =
-    Equipment "pull-up-bar" "Pull-up bar" BarsAndRings
+    Equipment "pull-up-bar" "Pull-up bar" barsAndRings
 
 
 plyoBox : Equipment
 plyoBox =
-    Equipment "plyo-box" "Plyo box" BarsAndRings
+    Equipment "plyo-box" "Plyo box" barsAndRings
 
 
 jumpRope : Equipment
 jumpRope =
-    Equipment "jump-rope" "Jump rope" Machines
+    Equipment "jump-rope" "Jump rope" machines
+
+
+freeWeights : Group
+freeWeights =
+    Group "freeWeights" "Free weights" 1
+
+
+barsAndRings : Group
+barsAndRings =
+    Group "barsAndRings" "Bars, rings and bodyweight" 2
+
+
+machines : Group
+machines =
+    Group "machines" "Machines and cardio" 3
+
+
+oddObjects : Group
+oddObjects =
+    Group "oddObjects" "Sandbags and odd objects" 4

@@ -96,22 +96,22 @@ The dashboard cannot give production and previews different values.
 
 ## The library
 
-The equipment, exercises, blocks and workouts that everyone gets are in D1, Cloudflare's SQLite.
+The equipment and its groups, exercises, blocks and workouts that everyone gets are in D1, Cloudflare's SQLite.
 Anyone can read them. Changing them needs a key, and is mostly done by Claude Code, with
 the skill in `.claude/skills/publish/`.
 
-There is a table for each: `equipment`, `exercises`, `blocks` and `workouts`. A row is one of them, with
-its fields as columns under our own words. An exercise names its equipment by its id, a block its exercises, and a
+There is a table for each: `groups`, `equipment`, `exercises`, `blocks` and `workouts`. A row is one of them, with
+its fields as columns under our own words. Equipment names its group by its id, an exercise its equipment, a block its exercises, and a
 workout its blocks. The server sends a row as it is. `pnpm -s run library:read` prints all of them.
 
-| Request                 | Key          | Does                                                         |
-| ----------------------- | ------------ | ------------------------------------------------------------ |
-| `GET /v1/changes`       |              | What [changed](#only-what-changed). What the app reads       |
-| `GET /v1/library`       |              | Everything, for apps from before `/v1/changes`               |
-| `GET /v1/workouts`      |              | All of one table. Also `equipment`, `exercises` and `blocks` |
-| `GET /v1/workouts/{id}` |              | One item                                                     |
-| `PUT /v1/workouts/{id}` | any          | Adds it (201), or replaces the whole of it (200)             |
-| `DELETE` the same       | `may_delete` | Deletes it (204), unless something else uses it (409)        |
+| Request                 | Key          | Does                                                   |
+| ----------------------- | ------------ | ------------------------------------------------------ |
+| `GET /v1/changes`       |              | What [changed](#only-what-changed). What the app reads |
+| `GET /v1/library`       |              | Everything, for apps from before `/v1/changes`         |
+| `GET /v1/workouts`      |              | All of one table. The same for the other four          |
+| `GET /v1/workouts/{id}` |              | One item                                               |
+| `PUT /v1/workouts/{id}` | any          | Adds it (201), or replaces the whole of it (200)       |
+| `DELETE` the same       | `may_delete` | Deletes it (204), unless something else uses it (409)  |
 
 ```http
 PUT /v1/workouts/heavy-only
@@ -121,7 +121,7 @@ Content-Type: application/json
 { "name": "Heavy only", "blocks": ["hinge-practice", "heavy-deadlifts"] }
 ```
 
-- **One at a time, in order:** new equipment, then an exercise that needs it, then a block with that, then a workout with
+- **One at a time, in order:** a new group, then equipment in it, then an exercise that needs it, then a block with that, then a workout with
   the block. To delete, go the other way.
 - **Substitutes** are ids of other exercises. When one takes more or less of it, say so in
   `timesAsMuch`: `"substitutes": ["single-under"], "timesAsMuch": { "single-under": 2 }`.
@@ -146,10 +146,11 @@ Content-Type: application/json
 - **To stop offering an item**, `PUT` it with `"retired": true`. It is still there for
   whatever uses it. Prefer this to deleting: the server cannot see who has the item in a
   workout of their own, and without it that workout is gone from their screen.
-- **Equipment** has a `name` and a `group`: `freeWeights`, `barsAndRings`, `machines` or
-  `oddObjects`. The filter lists it at once, also before an exercise needs it. When it is
-  retired, nobody can choose it any more, so retire what needs it too. A new group needs a
-  new version of the app first.
+- **Groups** have only a `name`. The filter shows those with equipment, in the order they were added in. Apps from before
+  there were groups know only `freeWeights`, `barsAndRings`, `machines` and `oddObjects`, and leave out equipment in any
+  other, with what needs it. So put nothing in another until everyone has updated.
+- **Equipment** has a `name` and a `group`, the id of one. The filter lists it at once, also before an exercise needs it. When it is
+  retired, nobody can choose it any more, so retire what needs it too.
 - **The Worker reads a new item with the app's own Elm code** (`src/Library/Check.elm`)
   before it writes, and refuses a change that the app could not read or run. It checks only what is
   around the item: what that needs, and the workouts with a changed block. The table `uses` says which items name

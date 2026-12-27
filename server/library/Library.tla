@@ -29,8 +29,9 @@ VARIABLE requests
 
 vars == << library, revision, requests >>
 
-Items == { "equipment", "exercise", "block", "workout" }
-Needs(item) == CASE item = "equipment" -> {}
+Items == { "group", "equipment", "exercise", "block", "workout" }
+Needs(item) == CASE item = "group" -> {}
+               [] item = "equipment" -> { "group" }
                [] item = "exercise" -> { "equipment" }
                [] item = "block" -> { "exercise" }
                [] item = "workout" -> { "block" }

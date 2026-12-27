@@ -5,6 +5,7 @@ import Exercises.Exercise exposing (Exercise)
 import Exercises.Library as Exercises
 import Expect
 import Fuzz exposing (Fuzzer)
+import NonEmpty
 import Test exposing (Test)
 import Workouts.Attempt exposing (Change(..))
 import Workouts.Library
@@ -22,7 +23,7 @@ suite =
                     remix =
                         List.foldl change cindy (steps ++ [ ( Exercises.pushUp, Just (Scale "on your knees") ) ])
                 in
-                Remix.apply { newId = "own-2", findWorkout = always (Just cindy) } [] remix
+                Remix.apply { newId = "own-2", findWorkout = always (Just cindy) } (Remix.changeExercises [] remix) remix
                     |> Expect.equal (BackTo { original = cindy.id })
         , Test.test "a remix is named after its changes" <|
             \() ->
@@ -36,6 +37,39 @@ suite =
                 ]
                     |> List.map .name
                     |> Expect.equal [ "Cindy with burpees", "Cindy with burpees and push-ups on your knees" ]
+        , Test.fuzz (Fuzz.pair (Fuzz.listOfLengthBetween 0 3 someChange) (Fuzz.oneOfValues Workouts.Library.blocks)) "adding a block and removing it changes nothing, and the changes stay with their block" <|
+            \( steps, block ) ->
+                let
+                    remix : Workout
+                    remix =
+                        List.foldl change cindy (steps ++ [ ( Exercises.pushUp, Just (Scale "slowly") ) ])
+
+                    outcomeOf : Workout -> Maybe Remix.Edit -> Maybe Outcome
+                    outcomeOf workout =
+                        Maybe.map (\edit -> Remix.apply { newId = "own-2", findWorkout = always (Just cindy) } edit workout)
+                in
+                case Remix.addBlock block remix |> outcomeOf remix of
+                    Just (Saved added) ->
+                        let
+                            place : Int
+                            place =
+                                Workout.placeFor block (NonEmpty.toList remix.blocks)
+                        in
+                        Expect.all
+                            [ \_ -> Remix.removeBlock place added |> outcomeOf added |> Expect.equal (Just (Saved remix))
+                            , \_ -> Workout.changes added |> List.map (\( number, _ ) -> number == place) |> List.member True |> Expect.equal False
+                            ]
+                            ()
+
+                    _ ->
+                        Expect.fail "Adding a block should save a remix."
+        , Test.test "a remix is named after its blocks too" <|
+            \() ->
+                [ ById.find "jacks-and-squats" Workouts.Library.blocks |> Maybe.andThen (\block -> Remix.addBlock block cindy) |> Maybe.map (\edit -> ( edit, cindy ))
+                , Remix.removeBlock 0 Workouts.Library.heavyFives |> Maybe.map (\edit -> ( edit, Workouts.Library.heavyFives ))
+                ]
+                    |> List.map (Maybe.map (\( edit, workout ) -> Remix.apply { newId = "own-1", findWorkout = always Nothing } edit workout |> nameOf))
+                    |> Expect.equal [ Just "Cindy with Jacks and squats", Just "Heavy fives without Jacks and squats" ]
         , Test.test "a remix needs what its substitutes need, and not what they replace" <|
             \() ->
                 change ( Exercises.pullUp, Just (SubstituteWith 1 Exercises.kettlebellSwing) ) cindy
@@ -43,6 +77,16 @@ suite =
                     |> List.map .name
                     |> Expect.equal [ "Kettlebell" ]
         ]
+
+
+nameOf : Outcome -> String
+nameOf outcome =
+    case outcome of
+        Saved { name } ->
+            name
+
+        _ ->
+            ""
 
 
 someChange : Fuzzer ( Exercise, Maybe Change )
@@ -54,7 +98,7 @@ someChange =
 
 change : ( Exercise, Maybe Change ) -> Workout -> Workout
 change ( exercise, chosen ) workout =
-    case Remix.apply { newId = "own-1", findWorkout = always (Just cindy) } (Remix.set 0 exercise chosen (Workout.changes workout)) workout of
+    case Remix.apply { newId = "own-1", findWorkout = always (Just cindy) } (Remix.changeExercises (Remix.set 0 exercise chosen (Workout.changes workout)) workout) workout of
         Saved remix ->
             remix
 

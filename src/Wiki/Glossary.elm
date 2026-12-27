@@ -69,7 +69,7 @@ warmUp =
     Word.define
         { title = "Warm-up"
         , summary = "Easy work that raises your heart rate and loosens you up."
-        , details = [ "It comes first. A workout can have more than one, such as an easy one and then one that prepares you for the main block.", "A general one fits any workout. A good one works your whole body: a stretch, a squat, something for your core, a push and a pull, each through its full range of motion.", "A specific one prepares you for what comes next, such as squats. Its pairings say which blocks those are.", "Neither should tire you out, which makes a warm-up a good place for practice." ]
+        , details = [ "It comes first. A workout can have more than one, such as an easy one and then one that prepares you for the main block.", "A general one fits any workout. A good one works your whole body: a stretch, a squat, something for your core, a push and a pull, each through its full range of motion.", "A specific one prepares you for what comes next, such as squats. Its pairings say which blocks those are.", "Neither should tire you out, which makes a warm-up a good place for practice.", "The app puts one in front of the workout of the day when that has none and you have the time for it. You can remove it." ]
         }
 
 
@@ -789,7 +789,7 @@ remix =
     Word.define
         { title = "Remix"
         , summary = "A workout with your changes, saved as one of your own."
-        , details = [ "Change one exercise of Cindy, and you have a remix of Cindy, named after what you changed. It leads back to its original, which stays as it was. A workout can have several, and any of them can be the workout of the day.", "What you change in a remix is saved in it. Change everything back, and the remix is gone. Picking an option makes none, because the workout offers it." ]
+        , details = [ "Change one exercise of Cindy, or add a block to it, and you have a remix of Cindy, named after what you changed. It leads back to its original, which stays as it was. A workout can have several, and any of them can be the workout of the day.", "You add a block to the workout of the day from the list of blocks or on the page of a block, and remove one in the briefing.", "What you change in a remix is saved in it. Change everything back, and the remix is gone. Picking an option makes none, because the workout offers it." ]
         }
 
 
@@ -816,7 +816,7 @@ workoutOfTheDay =
     Word.define
         { title = "Workout of the day"
         , summary = "The one workout the app picks for today."
-        , details = [ "It comes from the library, is an own workout or is a composed workout, and it fits your filter. It goes for other zones than you trained in the three days before, and for another duration. The same filter and favourites give the same workout all day. Ask for another, and you get the next that fits. The history has those of the days before." ]
+        , details = [ "It comes from the library, is an own workout or is a composed workout, and it fits your filter. It goes for other zones than you trained in the three days before, and for another duration. When it has no warm-up, it gets one that fits, if there is time. The same filter and favourites give the same workout all day. Ask for another, and you get the next that fits. The history has those of the days before." ]
         }
 
 

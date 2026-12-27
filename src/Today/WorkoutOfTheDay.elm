@@ -7,10 +7,11 @@ import Exercises.Exercise exposing (Exercise)
 import NonEmpty
 import Set exposing (Set)
 import Today.Steering as Steering exposing (Trained)
-import Workouts.Block exposing (Block)
+import Workouts.Block exposing (Block, Kind(..))
 import Workouts.Composer as Composer
 import Workouts.Favourites as Favourites exposing (Favourites)
 import Workouts.Filter as Filter exposing (Filter)
+import Workouts.WarmedUp as WarmedUp
 import Workouts.Workout as Workout exposing (Workout)
 
 
@@ -25,31 +26,49 @@ recommendations date trained favourites =
 
 
 type Prepared
-    = Prepared { workouts : List Workout, prescribed : Set (List String), blocks : Composer.Prepared }
+    = Prepared { workouts : List Workout, prescribed : Set (List String), warmUps : List Block, blocks : Composer.Prepared }
 
 
 prepare : { library | exercises : List Exercise, blocks : List Block, workouts : List Workout } -> Prepared
 prepare library =
     Prepared
         { workouts = library.workouts
-        , prescribed = library.workouts |> List.filter (.remix >> (==) Nothing) |> List.map blockIds |> Set.fromList
+        , prescribed = library.workouts |> List.filter (.remix >> (==) Nothing) |> List.map besidesWarmUp |> Set.fromList
+        , warmUps = List.filter (.kind >> (==) WarmUp) library.blocks
         , blocks = Composer.prepare library
         }
 
 
-{-| Those composed for the filter fit already.
+{-| Those composed for the filter fit already, and have a warm-up when there is time for it. The others get one too.
 -}
 fittingWithComposed : Date -> Maybe Filter -> Prepared -> List Workout
-fittingWithComposed date filter (Prepared { workouts, prescribed, blocks }) =
-    fitting filter workouts
-        ++ (Composer.compose (Date.toRataDie date) (Maybe.withDefault Filter.init filter) blocks
-                |> List.filter (\composed -> not (Set.member (blockIds composed) prescribed))
+fittingWithComposed date filter (Prepared { workouts, prescribed, warmUps, blocks }) =
+    let
+        chosen : Filter
+        chosen =
+            Maybe.withDefault Filter.init filter
+
+        day : Int
+        day =
+            Date.toRataDie date
+
+        fittingWarmUps : List Block
+        fittingWarmUps =
+            List.filter (Filter.fits chosen) warmUps
+
+        warmedUp : Int -> Workout -> Workout
+        warmedUp place =
+            WarmedUp.add { number = day + place, filter = chosen, warmUps = fittingWarmUps }
+    in
+    fitting filter (List.indexedMap warmedUp workouts)
+        ++ (Composer.compose day chosen blocks
+                |> List.filter (\composed -> not (Set.member (besidesWarmUp composed) prescribed))
            )
 
 
-blockIds : Workout -> List String
-blockIds =
-    .blocks >> NonEmpty.toList >> List.map .id
+besidesWarmUp : Workout -> List String
+besidesWarmUp =
+    .blocks >> NonEmpty.toList >> List.filter (.kind >> (/=) WarmUp) >> List.map .id
 
 
 {-| Before you set a filter, a workout fits when it needs neither equipment nor a partner.
@@ -66,7 +85,7 @@ spread workouts =
     let
         originalId : Workout -> String
         originalId =
-            Workout.original >> .id
+            Workout.original >> .id >> WarmedUp.idWithout
 
         versions : Dict String (List Workout)
         versions =

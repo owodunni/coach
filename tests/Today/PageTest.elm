@@ -83,5 +83,5 @@ airSquats =
 
 view : Maybe Filter -> List Workout -> Page.Model -> Query.Single Page.Msg
 view filter workouts model =
-    Page.view (Links.fromNames []) (Date.fromRataDie 1) { changed = Nothing, recommendations = WorkoutOfTheDay.recommendations (Date.fromRataDie 1) Nothing Favourites.none (WorkoutOfTheDay.fitting filter workouts), history = History.none, collection = { equipment = [], exercises = [], blocks = [], workouts = [], retired = { equipment = [], exercises = [], blocks = [], workouts = [] } }, viewBriefing = always [], viewStart = always (Html.text ""), toMsg = identity } model
+    Page.view (Links.fromNames []) (Date.fromRataDie 1) { changed = Nothing, recommendations = WorkoutOfTheDay.recommendations (Date.fromRataDie 1) Nothing Favourites.none (WorkoutOfTheDay.fitting filter workouts), history = History.none, collection = { equipment = [], exercises = [], blocks = [], workouts = [], retired = { equipment = [], exercises = [], blocks = [], workouts = [] } }, viewBriefing = always (Html.text ""), viewStart = always (Html.text ""), toMsg = identity } model
         |> Query.fromHtml

@@ -117,6 +117,31 @@ Each feature has:
 - **On purpose**: a pairing counts both ways, also when only one of the blocks names it.
 - **Check**: `tests/Workouts/WorkoutTest.elm`, `src/Workouts/Block.elm`
 
+### Warm-up for today
+
+- **Goal**: No planning.
+- **Problem**: hardly any workout in the library has a warm-up, so you had to think of one yourself.
+- **How**: the workout of the day gets one by itself: one that is paired with its blocks, or else a
+  general one. A tap on its cross removes it.
+- **On purpose**: it is always there, without asking. It counts towards the time in your filter, so
+  there is none when the workout leaves no time for it: leaving such workouts out would leave
+  almost nothing for ten minutes. Only today's workout gets one, not those you open from the list. It
+  makes no remix, as it is not your change. A remix whose blocks you chose yourself gets none, and
+  without the warm-up it is the workout itself again, also when it is a composed one. Its id says what it is made of, like that of a composed workout.
+- **Check**: `tests/Workouts/WarmedUpTest.elm`, `src/Today/WorkoutOfTheDay.elm`
+
+### Adding and removing blocks
+
+- **Goal**: It fits your situation.
+- **Problem**: today's workout can miss something you want to do, or have a block too many.
+- **How**: add a block to today's workout from the list of blocks or on its page, where it can be taken
+  out again. The cross on a block in the briefing removes it. Either makes a [remix](#remixes).
+- **On purpose**: a block goes where it belongs, so there is nothing to move. Only blocks can be
+  added, not a whole workout: in a workout, the name of a block leads to its page, which has the button.
+  A button on each block there seemed too much. It stays Rx, because every block is still done as written. The
+  last main block cannot be removed.
+- **Check**: `tests/Workouts/RemixTest.elm`, `e2e/remix.spec.ts`
+
 ### Composed workouts
 
 - **Goal**: It fits your situation.
@@ -137,11 +162,12 @@ Each feature has:
 - **Goal**: It coaches.
 - **Problem**: with the clock running, it is too late to find out what an exercise is or what
   the format means.
-- **How**: every block before you start, with its format explained and every exercise a link to
-  how it is done. Today shows it right on its card, so that you can start from there.
+- **How**: every block before you start, each on a card of its own with its kind as a label, its format explained and every exercise a link to
+  how it is done. Today shows it too, so that you can start from there.
 - **On purpose**: rounds are written as one, such as 21-15-9, only when nothing but the
   repetitions differs. Starting stays in reach at the bottom, and the tabs stay too, so that
-  nothing jumps on the way to it.
+  nothing jumps on the way to it. All blocks used to share one card, with the kind in small text: it was hard
+  to see what each was for and where the next began.
 - **Check**: `tests/Workouts/PrescriptionTest.elm`, `tests/Workouts/PageTest.elm`,
   `e2e/workouts.spec.ts`
 
@@ -177,7 +203,8 @@ Each feature has:
   Picking an option makes no remix. The workout that you changed stays today's, also when it no
   longer fits the filter, until you ask for another. Going back leads to the remix where you
   changed the original. What it needs and trains goes by the exercises you do. Results stay
-  when a remix is gone. This is the only way to change a workout: there were editors for
+  when a remix is gone. Swapping and scaling exercises, and [adding and removing blocks](#adding-and-removing-blocks), are the
+  only ways to change a workout: there were editors for
   workouts, blocks and exercises, and they were not good enough to keep. What people made with
   them still works and can be deleted, unless something else of theirs uses it. Your own stay
   on your phone, so nobody's content needs moderating. What cannot be read is kept and never

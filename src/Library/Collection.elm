@@ -6,6 +6,7 @@ import Exercises.Exercise as Exercise exposing (Exercise)
 import NonEmpty
 import Workouts.Block as Block exposing (Block)
 import Workouts.Composer as Composer
+import Workouts.WarmedUp as WarmedUp
 import Workouts.WithSubstitutes as WithSubstitutes
 import Workouts.Workout as Workout exposing (Workout)
 
@@ -62,6 +63,20 @@ findBlock id =
 
 findWorkout : String -> Collection -> Maybe Workout
 findWorkout id collection =
+    case findWithoutWarmUp id collection of
+        Just workout ->
+            Just workout
+
+        Nothing ->
+            WarmedUp.find
+                { findWorkout = \workoutId -> findWithoutWarmUp workoutId collection
+                , findBlock = \blockId -> findBlock blockId collection
+                }
+                id
+
+
+findWithoutWarmUp : String -> Collection -> Maybe Workout
+findWithoutWarmUp id collection =
     case ById.find id (known collection).workouts of
         Just workout ->
             Just workout

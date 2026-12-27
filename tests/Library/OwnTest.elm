@@ -23,7 +23,7 @@ import Workouts.Composer as Composer
 import Workouts.Json
 import Workouts.Library exposing (heavyFives)
 import Workouts.Set as Set exposing (Target(..))
-import Workouts.Workout exposing (Workout)
+import Workouts.Workout as Workout exposing (Workout)
 
 
 suite : Test
@@ -53,7 +53,7 @@ suite =
 
                     saved : Maybe Workout
                     saved =
-                        composed |> Maybe.map (\workout -> { workout | id = "own-1", remix = Just { original = { id = workout.id, name = workout.name }, changes = List.map (\change -> ( 0, ( Exercises.sitUp, change ) )) changes } })
+                        composed |> Maybe.map (\workout -> { workout | id = "own-1", remix = Just { original = Workout.original workout, changes = List.map (\change -> ( 0, ( Exercises.sitUp, change ) )) changes } })
                 in
                 saved
                     |> Maybe.map (\remix -> Own.none |> Own.saveWorkout remix |> restart |> Result.map (Own.read bundled))
@@ -97,6 +97,11 @@ suite =
                             )
                         )
                     |> Expect.equal (Ok ( [], "own-8", """{"lastId":7,"exercises":[{"id":"own-7","from":"the future"}],"blocks":[],"workouts":[]}""" ))
+        , Test.test "reads a remix from before it could have other blocks than its original" <|
+            \() ->
+                Decode.decodeString Own.decoder """{"lastId":1,"exercises":[],"blocks":[],"workouts":[{"id":"own-1","name":"Mine","blocks":["cindy"],"video":null,"sources":[],"remix":{"original":{"id":"cindy","name":"Cindy"},"changes":[]}}]}"""
+                    |> Result.map (Own.read bundled >> .workouts >> List.map (Workout.original >> .blocks >> List.map .id))
+                    |> Expect.equal (Ok [ [ "cindy" ] ])
         , Test.fuzz (Fuzzers.block (Fuzz.constant ownExercise)) "knows what still uses an exercise or a block" <|
             \block ->
                 { equipment = []

@@ -38,7 +38,7 @@ suite =
                     remixes : List Workout
                     remixes =
                         List.head workouts
-                            |> Maybe.map (\workout -> List.range 1 count |> List.map (\number -> { workout | id = "own-" ++ String.fromInt number, remix = Just { original = { id = "cindy", name = "Cindy" }, changes = [] } }))
+                            |> Maybe.map (\workout -> List.range 1 count |> List.map (\number -> { workout | id = "own-" ++ String.fromInt number, remix = Just { original = { id = "cindy", name = "Cindy", blocks = [] }, changes = [] } }))
                             |> Maybe.withDefault []
 
                     days : List Workout

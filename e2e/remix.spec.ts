@@ -144,6 +144,39 @@ test("a substitute chosen on its own page leads back to Today", async ({
   await expect(page).toHaveURL("/");
 });
 
+test("blocks you add to today's workout and remove again are still so after a restart", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-01-01T12:00:00"));
+  await page.goto("/");
+  const main = page.getByRole("main");
+  const title = main.getByRole("heading", { level: 2 });
+  const blocks = main.getByRole("heading", { level: 3 });
+  const original = await title.innerText();
+  const [warmUp = "", ...others] = await blocks.allInnerTexts();
+  await expect(main.getByText("Warm-up", { exact: true })).toBeVisible();
+
+  await page.goto("/blocks");
+  await page
+    .getByRole("button", { name: "Add Hinge practice to today's workout" })
+    .click();
+  await expect(
+    page.getByRole("button", {
+      name: "Remove Hinge practice from today's workout",
+    }),
+  ).toBeVisible();
+  await page.goto("/");
+  await expect(title).toHaveText(/ Hinge practice$/);
+
+  await page.getByRole("button", { name: `Remove ${warmUp}` }).click();
+  await page.getByRole("button", { name: "Remove Hinge practice" }).click();
+  await expect(title).toHaveText(original);
+  await page.reload();
+  await expect(title).toHaveText(original);
+  await expect(main.getByText("Warm-up", { exact: true })).toBeHidden();
+  expect(others.length).toBeGreaterThan(0);
+});
+
 test("tapping anywhere on a substitute chooses it", async ({ page }) => {
   await page.goto("/workouts/bar-and-rope");
   await page.getByRole("link", { name: "Double-unders" }).click();

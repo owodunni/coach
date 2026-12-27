@@ -163,6 +163,7 @@ iOS uses its own.
 | `text-detail`                                              | what you can skip                           |
 | `text-value`, `text-score`                                 | a value you set, a result                   |
 | `text-button`, `text-amount`, `text-count`, `text-drawing` | labels on those                             |
+| `text-kind`                                                | the kind of a block, as a label on its card |
 | `text-icon`, `text-icon-large`                             | the size of an icon                         |
 | `text-clock`, `text-clock-phase`, `text-clock-rounds`      | the clock, read from the floor              |
 | `text-clock-sets`, `text-clock-many-sets`                  | the sets on it, smaller when there are many |

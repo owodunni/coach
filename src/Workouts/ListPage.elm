@@ -1,9 +1,10 @@
-module Workouts.ListPage exposing (Effect(..), Model, Msg, backToFirstRows, found, init, update, view)
+module Workouts.ListPage exposing (Effect(..), Model, Msg, found, init, update, view)
 
 import Exercises.Equipment exposing (Equipment)
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Html.Lazy
+import Library.Own as Own
 import NonEmpty exposing (NonEmpty)
 import Route exposing (Route)
 import UI.Button as Button
@@ -46,7 +47,7 @@ update : Msg -> Model -> ( Model, Effect )
 update msg model =
     case msg of
         SearchTyped text ->
-            ( backToFirstRows { model | search = text }, NoEffect )
+            ( { model | search = text, rowsDrawn = RowList.rowsAtOnce }, NoEffect )
 
         PickPressed workouts ->
             ( model, OpenOneOf workouts )
@@ -56,13 +57,6 @@ update msg model =
 
         EndNeared ->
             ( { model | rowsDrawn = model.rowsDrawn + RowList.rowsAtOnce }, NoEffect )
-
-
-{-| For another filter, which leaves other workouts.
--}
-backToFirstRows : Model -> Model
-backToFirstRows model =
-    { model | rowsDrawn = RowList.rowsAtOnce }
 
 
 found : Maybe Filter -> List Listed -> Model -> List Listed
@@ -89,7 +83,7 @@ view links equipment filter workouts model =
         ]
 
 
-{-| Lazy, as it goes through all the workouts, and Main draws the screen again when you have scrolled.
+{-| Lazy, as Main draws the screen again when you have scrolled.
 -}
 viewFound : Links Route -> List Equipment -> Maybe Filter -> List Listed -> Model -> Html Msg
 viewFound links equipment filter workouts model =
@@ -109,8 +103,8 @@ viewFound links equipment filter workouts model =
 
 
 viewRow : Listed -> Html msg
-viewRow { workout, detail } =
-    RowList.link { title = workout.name, detail = detail, href = Route.toHref (Route.Workout workout.id) }
+viewRow { workout } =
+    RowList.link { title = workout.name, detail = Own.describeWorkout workout, href = Route.toHref (Route.Workout workout.id) }
 
 
 viewSummary : Links Route -> List Equipment -> Maybe Filter -> List Workout -> Html Msg

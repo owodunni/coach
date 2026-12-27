@@ -10,6 +10,7 @@ import Exercises.Json exposing (Unlinked)
 import Json.Decode as Decode exposing (Decoder)
 import Json.Encode exposing (Value)
 import Library.Collection exposing (Collection)
+import Set exposing (Set)
 import Workouts.Json
 
 
@@ -99,8 +100,13 @@ readItems builtInEquipment equipmentItems exerciseItems blockItems workoutItems 
 
 
 isRetiredIn : List Item -> { a | id : String } -> Bool
-isRetiredIn items { id } =
-    List.any (\item -> item.id == id && item.isRetired) items
+isRetiredIn items =
+    let
+        retired : Set String
+        retired =
+            List.filter .isRetired items |> List.map .id |> Set.fromList
+    in
+    \{ id } -> Set.member id retired
 
 
 unlinkedProblem : List Exercise -> Unlinked -> Maybe Problem

@@ -1,10 +1,12 @@
-module Today.Page exposing (Model, Msg, init, recommended, update, view, viewDaysBefore)
+module Today.Page exposing (Model, Msg, init, recommended, update, view)
 
 import Date exposing (Date)
 import Html exposing (Html)
 import Html.Attributes as Attr
+import Html.Lazy
+import Library.Collection as Collection exposing (Collection)
 import Route exposing (Route)
-import Today.History as History exposing (Day, Entry, History)
+import Today.History as History exposing (Day, History)
 import Today.WorkoutOfTheDay as WorkoutOfTheDay
 import UI.Button as Button
 import UI.Icon as Icon
@@ -49,8 +51,8 @@ recommended { recommendations, changed } { skipped } =
         changed
 
 
-view : Links Route -> Date -> { recommendations : List Workout, changed : Maybe Workout, history : History, daysBefore : Html msg, viewBriefing : Workout -> List (Html msg), viewStart : Workout -> Html msg, toMsg : Msg -> msg } -> Model -> Html msg
-view links date ({ recommendations, history, daysBefore, viewBriefing, viewStart, toMsg } as today) model =
+view : Links Route -> Date -> { recommendations : List Workout, changed : Maybe Workout, history : History, collection : Collection, viewBriefing : Workout -> List (Html msg), viewStart : Workout -> Html msg, toMsg : Msg -> msg } -> Model -> Html msg
+view links date ({ recommendations, history, collection, viewBriefing, viewStart, toMsg } as today) model =
     let
         title : Html msg
         title =
@@ -62,7 +64,7 @@ view links date ({ recommendations, history, daysBefore, viewBriefing, viewStart
                 []
 
             else
-                [ daysBefore ]
+                [ Html.Lazy.lazy3 viewDaysBefore date collection history ]
     in
     case recommended today model of
         Nothing ->
@@ -76,9 +78,9 @@ view links date ({ recommendations, history, daysBefore, viewBriefing, viewStart
                 )
 
 
-viewDaysBefore : Date -> (String -> Maybe Workout) -> History -> Html msg
-viewDaysBefore date findWorkout history =
-    Html.div [ Attr.class "flex flex-col gap-4" ] (History.before date history |> List.map (viewDay date findWorkout))
+viewDaysBefore : Date -> Collection -> History -> Html msg
+viewDaysBefore date collection history =
+    Html.div [ Attr.class "flex flex-col gap-4" ] (History.before date history |> List.map (viewDay date collection))
 
 
 isDoneOn : Date -> History -> Workout -> Bool
@@ -86,10 +88,10 @@ isDoneOn date history { id } =
     History.on date history |> List.any (\entry -> entry.isDone && entry.id == id)
 
 
-viewDay : Date -> (String -> Maybe Workout) -> Day -> Html msg
-viewDay today findWorkout { date, workouts } =
+viewDay : Date -> Collection -> Day -> Html msg
+viewDay today collection { date, workouts } =
     Screen.section (Html.text (dayName today date))
-        (Html.div [ Attr.class "flex flex-col gap-2" ] (List.map (viewEntry findWorkout) workouts))
+        (Html.div [ Attr.class "flex flex-col gap-2" ] (List.map (\{ id, name, isDone } -> Html.Lazy.lazy4 viewEntry collection id name isDone) workouts))
 
 
 dayName : Date -> Date -> String
@@ -104,10 +106,10 @@ dayName today date =
         Date.format "EEEE d MMMM y" date
 
 
-viewEntry : (String -> Maybe Workout) -> Entry -> Html msg
-viewEntry findWorkout { id, name, isDone } =
+viewEntry : Collection -> String -> String -> Bool -> Html msg
+viewEntry collection id name isDone =
     RowList.card
-        (case findWorkout id of
+        (case Collection.findWorkout id collection of
             Just workout ->
                 { title = workout.name, detail = Workout.describeWithNeeds workout, isDone = isDone, href = Just (Route.toHref (Route.Workout id)) }
 

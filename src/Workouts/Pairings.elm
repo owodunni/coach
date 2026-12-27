@@ -1,19 +1,14 @@
-module Workouts.Pairings exposing (InOrder, Pairings, among, group, with)
-
-{-| Finds the blocks that are paired with one, without looking at all the others.
--}
+module Workouts.Pairings exposing (BlocksByPlace, Pairings, among, group, with)
 
 import Dict exposing (Dict)
 import Workouts.Block exposing (Block)
 
 
 type Pairings
-    = Pairings { byId : Dict String InOrder, naming : Dict String InOrder }
+    = Pairings { byId : Dict String BlocksByPlace, naming : Dict String BlocksByPlace }
 
 
-{-| By their place in the list they came from. They keep its order when they are put together.
--}
-type alias InOrder =
+type alias BlocksByPlace =
     Dict Int Block
 
 
@@ -24,14 +19,14 @@ among blocks =
 
 {-| The same as every block that `Block.arePaired` with it.
 -}
-with : Block -> Pairings -> InOrder
+with : Block -> Pairings -> BlocksByPlace
 with { id, pairings } (Pairings { byId, naming }) =
     pairings
         |> List.filterMap (\other -> Dict.get other byId)
         |> List.foldl Dict.union (Dict.get id naming |> Maybe.withDefault Dict.empty)
 
 
-group : (Block -> List String) -> List Block -> Dict String InOrder
+group : (Block -> List String) -> List Block -> Dict String BlocksByPlace
 group toKeys blocks =
     blocks
         |> List.indexedMap Tuple.pair

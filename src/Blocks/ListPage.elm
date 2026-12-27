@@ -41,7 +41,7 @@ view links blocks { rowsDrawn } =
         [ Html.Lazy.lazy3 viewKinds links blocks rowsDrawn ]
 
 
-{-| Lazy, as it goes through all the blocks, and Main draws the screen again when you have scrolled.
+{-| Lazy, as Main draws the screen again when you have scrolled.
 -}
 viewKinds : Links Route -> List Block -> Int -> Html Msg
 viewKinds links blocks rowsDrawn =

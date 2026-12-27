@@ -1,4 +1,4 @@
-module Workouts.WithSubstitutes exposing (Index, Paired, Versions, find, indexed, isOf, paired, version, versions)
+module Workouts.WithSubstitutes exposing (Index, Paired, Replaceable, Replacement, Versions, find, indexed, isOf, version, versions)
 
 {-| A block with substitutes in place of some of its exercises.
 -}
@@ -8,8 +8,8 @@ import Dict exposing (Dict)
 import Distinct
 import Exercises.Exercise as Exercise exposing (Exercise)
 import NonEmpty
-import Workouts.Block as Block exposing (Block, Kind(..))
-import Workouts.Pairings as Pairings exposing (InOrder, Pairings)
+import Workouts.Block as Block exposing (Block, Kind(..), MainKind(..))
+import Workouts.Pairings as Pairings exposing (BlocksByPlace, Pairings)
 import Workouts.Prescription as Prescription exposing (Prescription)
 import Workouts.Set as Set exposing (Set)
 
@@ -18,10 +18,8 @@ type alias Replacement =
     { exercise : Exercise, timesAsMuch : Float, substitute : Exercise }
 
 
-{-| For the versions of many blocks: what each of them needs, it finds without going through the library.
--}
 type Index
-    = Index { exercises : Dict String Exercise, pairings : Pairings, practice : Dict String InOrder }
+    = Index { exercises : Dict String Exercise, pairings : Pairings, practice : Dict String BlocksByPlace }
 
 
 indexed : { library | exercises : List Exercise, blocks : List Block } -> Index
@@ -42,52 +40,52 @@ indexed { exercises, blocks } =
         }
 
 
-{-| A block, and the places in the library of what it is paired with.
--}
 type alias Paired =
-    { block : Block, pairedWith : List Int }
+    { block : Block, pairedPlaces : List Int }
 
 
-paired : Index -> Block -> Paired
-paired (Index { pairings }) block =
-    { block = block, pairedWith = Pairings.with block pairings |> Dict.keys }
-
-
-{-| Every version of a block. Which of them you have the equipment for can be told without making them.
+{-| What tells which versions of a block you have the equipment for, without making them.
 -}
-type Versions
-    = Versions { block : Block, paired : InOrder, replaceable : List Replaceable, setsWithOptions : List Set }
+type alias Versions =
+    { block : Block, paired : BlocksByPlace, replaceable : List Replaceable, setsWithOptions : List Set }
 
 
 type alias Replaceable =
     { exercise : Exercise, replacements : List Replacement }
 
 
+{-| Only a metcon has more than one. Strength is about its exercise and its load, and a substitute would lose both.
+-}
 versions : Index -> Block -> Versions
 versions (Index { exercises, pairings }) block =
     let
         sets : List Set
         sets =
             Prescription.allSets block.prescription
+
+        replacements : Exercise -> List Replacement
+        replacements =
+            if block.kind == Main Metcon then
+                replacementsFor (\id -> Dict.get id exercises) block
+
+            else
+                always []
     in
-    Versions
-        { block = block
-        , paired = Pairings.with block pairings
-        , replaceable =
-            exercisesIn sets
-                |> List.map (\exercise -> { exercise = exercise, replacements = replacementsFor (\id -> Dict.get id exercises) block exercise })
-        , setsWithOptions = List.filter (\set -> Set.onlyExercise set == Nothing) sets
-        }
+    { block = block
+    , paired = Pairings.with block pairings
+    , replaceable = exercisesIn sets |> List.map (\exercise -> { exercise = exercise, replacements = replacements exercise })
+    , setsWithOptions = List.filter (\set -> Set.onlyExercise set == Nothing) sets
+    }
 
 
 {-| One of the versions that you have the equipment for: the number says which.
 -}
 version : Index -> { equipment : List String, number : Int } -> Versions -> Maybe Paired
-version index { equipment, number } (Versions ({ block, replaceable, setsWithOptions } as all)) =
+version index { equipment, number } { block, paired, replaceable, setsWithOptions } =
     if List.all (Set.canBeDoneWith equipment) setsWithOptions then
         replacementsOfEach equipment replaceable
             |> NonEmpty.fromList
-            |> Maybe.map (NonEmpty.getCycling number >> replaceWith index block all.paired)
+            |> Maybe.map (NonEmpty.getCycling number >> replaceWith index block paired)
 
     else
         Nothing
@@ -111,40 +109,47 @@ replacementsOfEach equipment replaceable =
                 |> List.filter (\choice -> List.length (Distinct.by (.substitute >> .id) choice) == List.length choice)
 
 
-replaceWith : Index -> Block -> InOrder -> List Replacement -> Paired
+replaceWith : Index -> Block -> BlocksByPlace -> List Replacement -> Paired
 replaceWith (Index { practice }) block before replacements =
     if List.isEmpty replacements then
-        { block = block, pairedWith = Dict.keys before }
+        { block = block, pairedPlaces = Dict.keys before }
 
     else
         let
-            practiceFor : InOrder
+            practiceFor : BlocksByPlace
             practiceFor =
                 List.map .substitute replacements
                     |> Exercise.withAllSkills
                     |> List.filterMap (\{ id } -> Dict.get id practice)
                     |> List.foldl Dict.union Dict.empty
 
-            stillPaired : InOrder
+            stillPaired : BlocksByPlace
             stillPaired =
                 Dict.union practiceFor (Dict.filter (\_ -> staysPaired block replacements) before)
         in
-        { block = replaceIn block replacements (Dict.values stillPaired), pairedWith = Dict.keys stillPaired }
+        { block = replaceIn block replacements (Dict.values stillPaired), pairedPlaces = Dict.keys stillPaired }
 
 
 find : String -> { library | exercises : List Exercise, blocks : List Block } -> Maybe Block
 find id library =
     let
+        ( blockId, replacementIds ) =
+            NonEmpty.fromList (String.split separator id) |> Maybe.withDefault ( id, [] )
+
         replaced : Block -> Block
         replaced block =
-            exercisesIn (Prescription.allSets block.prescription)
-                |> List.concatMap (replacementsFor (\exerciseId -> ById.find exerciseId library.exercises) block)
-                |> List.filter (\replacement -> List.member (replacementId replacement) (String.split separator id))
-                |> replaceAmong library.blocks block
+            if List.isEmpty replacementIds then
+                block
+
+            else
+                exercisesIn (Prescription.allSets block.prescription)
+                    |> List.concatMap (replacementsFor (\exerciseId -> ById.find exerciseId library.exercises) block)
+                    |> List.filter (\replacement -> List.member (replacementId replacement) replacementIds)
+                    |> replaceAmong library.blocks block
     in
-    library.blocks
-        ++ (library.blocks |> List.filter (\block -> String.startsWith (block.id ++ separator) id) |> List.map replaced)
-        |> ById.find id
+    ById.find blockId library.blocks
+        |> Maybe.map (replaced >> List.singleton)
+        |> Maybe.andThen (ById.find id)
 
 
 replacementsFor : (String -> Maybe Exercise) -> Block -> Exercise -> List Replacement

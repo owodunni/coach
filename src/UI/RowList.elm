@@ -102,8 +102,7 @@ rowsLook =
     Attr.class "flex flex-col separated-rows material-card rounded-card"
 
 
-{-| For a list that can have any length. It draws only the first ones, and asks for more when you come near the
-end of those.
+{-| It draws only the first ones, and asks for more when you come near the end of those.
 -}
 long : { drawn : Int, onNearEnd : msg, toKey : item -> String, viewItem : item -> Html msg } -> List item -> Html msg
 long { drawn, onNearEnd, toKey, viewItem } items =
@@ -117,7 +116,7 @@ long { drawn, onNearEnd, toKey, viewItem } items =
         ]
 
 
-{-| How many rows a long list starts with, and how many it adds: more than fit on a screen.
+{-| More than fit on a screen.
 -}
 rowsAtOnce : Int
 rowsAtOnce =
@@ -132,8 +131,7 @@ keyed { toKey, viewItem } items =
     Keyed.ul [ rowsLook ] (List.map (\item -> ( toKey item, Html.Lazy.lazy2 viewListItem viewItem item )) items)
 
 
-{-| Goes after the rows, for as long as there are more than those drawn. It tells only once, so every time there
-are more rows it is a new one.
+{-| It tells only once, so every time there are more rows it is a new one.
 -}
 nearEnd : { drawn : Int, onNear : msg } -> Html msg
 nearEnd { drawn, onNear } =

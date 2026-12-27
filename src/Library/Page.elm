@@ -66,7 +66,7 @@ view links entries model =
         ]
 
 
-{-| Lazy, as it goes through all the entries, and Main draws the screen again when you have scrolled.
+{-| Lazy, as Main draws the screen again when you have scrolled.
 -}
 viewFound : List Entry -> Model -> Html Msg
 viewFound entries { search, onlyAbout, rowsDrawn } =

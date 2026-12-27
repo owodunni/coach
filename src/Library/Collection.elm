@@ -1,7 +1,6 @@
-module Library.Collection exposing (Collection, Items, blockUsers, exerciseUsers, findBlock, findExercise, findWorkout, known, withOwn, workoutFinder)
+module Library.Collection exposing (Collection, Items, blockUsers, exerciseUsers, findBlock, findExercise, findWorkout, known, withOwn)
 
 import ById
-import Dict exposing (Dict)
 import Exercises.Equipment exposing (Equipment)
 import Exercises.Exercise as Exercise exposing (Exercise)
 import NonEmpty
@@ -69,28 +68,6 @@ findWorkout id collection =
 
         Nothing ->
             Composer.find id (known collection)
-
-
-{-| For finding many: give it only the collection, and use what you get for each of them.
--}
-workoutFinder : Collection -> (String -> Maybe Workout)
-workoutFinder collection =
-    let
-        items : Items
-        items =
-            known collection
-
-        workouts : Dict String Workout
-        workouts =
-            ById.toDict items.workouts
-    in
-    \id ->
-        case Dict.get id workouts of
-            Just workout ->
-                Just workout
-
-            Nothing ->
-                Composer.find id items
 
 
 {-| The names of what would be incomplete without the exercise. What has it as a substitute can do without.

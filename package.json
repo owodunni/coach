@@ -13,7 +13,7 @@
     "deploy": "node server/deploy/deploy.ts",
     "deploy:preview": "node server/deploy/deploy.ts",
     "migration:new": "drizzle-kit generate",
-    "library:read": "node server/deploy/read-library.ts",
+    "library:read": "node server/read-library.ts",
     "key:new": "node server/new-key.ts",
     "tauri": "tauri",
     "format": "run-s format:*",

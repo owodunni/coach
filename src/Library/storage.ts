@@ -12,22 +12,25 @@ interface Download extends Known {
   readonly from: string;
 }
 
+/** Without a number when it was saved before the server numbered its changes. */
+type SavedDownload = Pick<Download, "from" | "library"> & Partial<Known>;
+
 const nothingOwn = { lastId: 0, exercises: [], blocks: [], workouts: [] };
 
 /** What was saved before, for the app to start with. */
 export async function loadSaved(): Promise<Saved> {
-  const [address, library, own, choices, history, results, filter] =
-    await Promise.all([
-      serverAddress().catch(() => null),
-      load("library").catch(() => null),
-      loadOr("own", nothingOwn),
-      load("choices").catch(() => null),
-      loadOr("history", []),
-      loadOr("results", []),
-      load("filter").catch(() => null),
-    ]);
+  const [library, own, choices, history, results, filter] = await Promise.all([
+    serverAddress()
+      .catch(() => null)
+      .then(loadLibrary),
+    loadOr("own", nothingOwn),
+    load("choices").catch(() => null),
+    loadOr("history", []),
+    loadOr("results", []),
+    load("filter").catch(() => null),
+  ]);
   return {
-    library: (library as Download | null)?.from === address ? library : null,
+    library,
     own,
     choices,
     history,
@@ -70,7 +73,7 @@ async function downloadLibrary(ports: Ports): Promise<void> {
     if (from === null) {
       return;
     }
-    const known = await catchUp(await loadKnown(from), async (query) => {
+    const known = await catchUp(await loadLibrary(from), async (query) => {
       const response: Response = await hc<Api>(from).v1.changes.$get(
         { query },
         { init: { signal } },
@@ -88,17 +91,12 @@ async function downloadLibrary(ports: Ports): Promise<void> {
   }
 }
 
-/** Null for another server, and for what was saved before the server numbered its changes. */
-async function loadKnown(from: string): Promise<Known | null> {
+/** Null for another server: a preview has a library of its own. */
+async function loadLibrary(from: string | null): Promise<SavedDownload | null> {
   const saved = (await load("library").catch(
     () => null,
-  )) as Partial<Download> | null;
-  return saved?.from === from &&
-    saved.library !== undefined &&
-    saved.series !== undefined &&
-    saved.next !== undefined
-    ? { library: saved.library, series: saved.series, next: saved.next }
-    : null;
+  )) as SavedDownload | null;
+  return saved?.from === from ? saved : null;
 }
 
 /** Null when it cannot be read, so that Elm does not save over it. */

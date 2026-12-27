@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, max, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, gt, type SQL, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 import type { RunnableQuery } from "drizzle-orm/runnable-query";
@@ -9,11 +9,10 @@ import {
   equipment,
   exercises,
   revision,
+  tables,
   uses,
   workouts,
 } from "../schema.ts";
-
-const tables = { equipment, exercises, blocks, workouts };
 
 export interface Library {
   readonly equipment: readonly (typeof equipment.$inferSelect)[];
@@ -43,14 +42,6 @@ export type Draft<C extends Collection = Collection> = Omit<
   Item<C>,
   "position" | "id" | "createdAt" | "updatedAt"
 >;
-
-/** What an item can name. */
-const namedBy: Record<Collection, readonly Collection[]> = {
-  equipment: [],
-  exercises: ["equipment", "exercises"],
-  blocks: ["exercises", "blocks"],
-  workouts: ["blocks"],
-};
 
 /** `src/Library/Sync.tla` says how the app keeps up with these. */
 export interface Changes {
@@ -98,47 +89,54 @@ export class LibraryRepository {
     most: number,
   ): Promise<Changes> {
     const since = sql<number>`(SELECT CASE WHEN ${revision.series} = ${series} AND ${revision.number} >= ${number} THEN ${number} ELSE 0 END FROM ${revision})`;
+    // Cut off before the items are looked up, or the first page would read them all.
     const page = this.#db
       .select()
       .from(changes)
       .where(gt(changes.number, since))
       .orderBy(asc(changes.number))
-      .limit(most);
-    const [states, changed, ...items] = await this.#db.batch([
-      this.#db
-        .select({
-          series: revision.series,
-          since,
-          newest: sql<number>`(${this.#db.select({ newest: max(changes.number) }).from(changes)})`,
-        })
-        .from(revision),
-      page,
-      ...this.#items(
-        (collection) =>
-          sql`(SELECT id FROM (${page}) WHERE collection = ${collection})`,
-      ),
-    ]);
-    const state = onlyRow(states);
-    const next = changed.at(-1)?.number ?? state.since;
-    const library = libraryOf(items);
-    const found = new Map(
-      collections.map((collection) => [
-        collection,
-        new Map(
-          library[collection].map((item): [string, Item] => [item.id, item]),
-        ),
-      ]),
-    );
+      .limit(most)
+      .as("page");
+    const isChanged = (collection: Collection): SQL | undefined =>
+      and(eq(page.collection, collection), eq(page.id, tables[collection].id));
+    const rows = await this.#db
+      .select({
+        series: revision.series,
+        since,
+        newest: sql<number>`(SELECT max(number) FROM ${changes})`,
+        change: {
+          number: page.number,
+          collection: page.collection,
+          id: page.id,
+        },
+        equipment,
+        exercises,
+        blocks,
+        workouts,
+      })
+      .from(revision)
+      .leftJoin(page, sql`true`)
+      .leftJoin(equipment, isChanged("equipment"))
+      .leftJoin(exercises, isChanged("exercises"))
+      .leftJoin(blocks, isChanged("blocks"))
+      .leftJoin(workouts, isChanged("workouts"))
+      .orderBy(asc(page.number));
+    const state = onlyRow(rows);
+    const next = rows.at(-1)?.change?.number ?? state.since;
     return {
       series: state.series,
       since: state.since,
       next,
       more: next < state.newest,
-      changes: changed.map(({ collection, id }) => ({
-        collection,
-        id,
-        item: found.get(collection)?.get(id) ?? null,
-      })),
+      changes: rows.flatMap(({ change, ...items }) =>
+        change === null
+          ? []
+          : {
+              collection: change.collection,
+              id: change.id,
+              item: items[change.collection],
+            },
+      ),
     };
   }
 
@@ -151,23 +149,20 @@ export class LibraryRepository {
     id: string,
     draft: Draft,
   ): Promise<{ revision: number; library: Library }> {
-    // Any text could name something, so that this need not know the fields.
-    const named = namedBy[collection].map(
-      (other) =>
-        sql`UNION SELECT ${other}, atom FROM json_tree(${JSON.stringify(draft)}) WHERE type = 'text'`,
-    );
-    const users =
-      collection === "blocks"
-        ? sql`UNION SELECT ${uses.collection}, ${uses.id} FROM ${uses} WHERE ${and(eq(uses.usedCollection, collection), eq(uses.usedId, id), eq(uses.collection, "workouts"))}`
-        : sql``;
     const [states, ...items] = await this.#db.batch([
       this.#db.select().from(revision),
       ...this.#items(
         (other) => sql`(
-          WITH RECURSIVE start (collection, id) AS (
-            SELECT ${collection}, ${id} ${sql.join(named, sql` `)} ${users}
-          ), needed (collection, id) AS (
-            SELECT collection, id FROM start
+          WITH RECURSIVE needed (collection, id) AS (
+            SELECT ${collection}, ${id}
+            UNION
+            -- Any text could name something, so that this need not know the fields.
+            SELECT kind.value, named.atom
+            FROM json_each(${JSON.stringify(collections)}) AS kind, json_tree(${JSON.stringify(draft)}) AS named
+            WHERE named.type = 'text'
+            UNION
+            SELECT ${uses.collection}, ${uses.id} FROM ${uses}
+            WHERE ${uses.usedCollection} = ${collection} AND ${uses.usedId} = ${id} AND ${uses.collection} = 'workouts'
             UNION
             SELECT ${uses.usedCollection}, ${uses.usedId} FROM needed
             JOIN ${uses} ON ${uses.collection} = needed.collection AND ${uses.id} = needed.id

@@ -114,6 +114,8 @@ export const workouts = sqliteTable("workouts", {
   ...videoAndSources,
 });
 
+export const tables = { equipment, exercises, blocks, workouts };
+
 /**
  * One row. The triggers raise the number with every change: `library/Library.tla` and
  * `src/Library/Sync.tla` say why.

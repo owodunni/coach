@@ -13,6 +13,8 @@ import { migrate } from "drizzle-orm/d1/migrator";
 import { catchUp, type Known } from "../src/Library/changes.ts";
 import { api } from "./api.ts";
 import { type Check, checkWith } from "./library/logic.ts";
+import { collections } from "./schema.ts";
+import { LibraryRepository } from "./library/repository.ts";
 import type {
   Changes,
   Collection,
@@ -231,12 +233,7 @@ void test("starts with a library that the app can read", async () => {
 
 void test("lists and finds exercises, blocks and workouts by themselves", async () => {
   const all = await library();
-  for (const collection of [
-    "equipment",
-    "exercises",
-    "blocks",
-    "workouts",
-  ] as const) {
+  for (const collection of collections) {
     assert.deepEqual(await read(await send("GET", collection)), {
       [collection]: all[collection],
     });
@@ -280,10 +277,7 @@ void test("keeps the video and the sources of an exercise, a block and a workout
   };
   await put("exercises/hops", row);
   for (const path of ["exercises/hops", "blocks/cindy", "workouts/cindy"]) {
-    const draft = await read<Record<string, unknown>>(await send("GET", path));
-    for (const field of ["position", "id", "createdAt", "updatedAt"]) {
-      Reflect.deleteProperty(draft, field);
-    }
+    const draft = draftOf(await read<Item>(await send("GET", path)));
     assert.deepEqual([draft["video"], draft["sources"]], [null, []]);
     assert.equal(
       (await put(path, { ...draft, ...videoAndSources })).status,
@@ -420,7 +414,7 @@ void test("starts from nothing for an app with numbers from before a backup was 
 
 void test("counts every way to change each table", async () => {
   let known = await download();
-  for (const collection of ["equipment", "exercises", "blocks", "workouts"]) {
+  for (const collection of collections) {
     const columns = (
       await db
         .prepare(`SELECT name FROM pragma_table_info('${collection}')`)
@@ -437,7 +431,7 @@ void test("counts every way to change each table", async () => {
       await db.prepare(change).run();
       const caughtUp = await catchUpWith(known);
       assert.ok(caughtUp.known !== null, change);
-      ({ known } = caughtUp as { known: Known });
+      known = caughtUp.known;
       assert.deepEqual(known.library, await library(), change);
     }
   }
@@ -495,12 +489,7 @@ function edits(
 void test("finds the same mistakes around an item as in the whole library", async () => {
   const seen = { right: 0, wrong: 0 };
   let around = 0;
-  for (const collection of [
-    "equipment",
-    "exercises",
-    "blocks",
-    "workouts",
-  ] as const) {
+  for (const collection of collections) {
     const items = (await library())[collection];
     for (const [index, item] of items.entries()) {
       const all = await library();
@@ -552,6 +541,26 @@ void test("finds the same mistakes around an item as in the whole library", asyn
     seen.right > 20 && seen.wrong > 20 && around < 60,
     JSON.stringify({ ...seen, around }),
   );
+});
+
+void test("knows what uses an item as well as a check without it does", async () => {
+  const all = await library();
+  const repository = new LibraryRepository(drizzle(db));
+  for (const collection of collections) {
+    for (const { id } of all[collection]) {
+      const without = (all[collection] as Item[]).filter(
+        (item) => item.id !== id,
+      );
+      const broken = (await check({ ...all, [collection]: without })).map(
+        (found) => `${found.collection}/${found.id}`,
+      );
+      const { users } = await repository.usersOf(collection, id);
+      assert.equal(users.length > 0, broken.length > 0, `${collection}/${id}`);
+      for (const user of users) {
+        assert.ok(broken.includes(`${user.collection}/${user.id}`), id);
+      }
+    }
+  }
 });
 
 void test("adds an exercise, a block with it and a workout with that", async () => {

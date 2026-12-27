@@ -1,50 +1,55 @@
 module Library.Page exposing (Model, Msg, init, update, view)
 
-import Exercises.Exercise as Exercises
 import Html exposing (Html)
 import Html.Attributes as Attr
+import Html.Lazy
 import Library.Entry as Entry exposing (Entry, Topic(..))
-import Route
+import Route exposing (Route)
 import UI.Choice as Choice
 import UI.RowList as RowList
 import UI.Screen as Screen
 import UI.SearchField as SearchField
-import Wiki.Contents as Contents exposing (Contents)
 import Wiki.Glossary as Glossary
 import Wiki.Introduction as Introduction
 import Wiki.LinkedText as LinkedText
+import Wiki.Links exposing (Links)
 import Wiki.Word as Word
 
 
 type alias Model =
     { search : String
     , onlyAbout : Maybe Topic
+    , rowsDrawn : Int
     }
 
 
 type Msg
     = SearchTyped String
     | TopicChosen (Maybe Topic)
+    | EndNeared
 
 
 init : Model
 init =
-    { search = "", onlyAbout = Nothing }
+    { search = "", onlyAbout = Nothing, rowsDrawn = RowList.rowsAtOnce }
 
 
 update : Msg -> Model -> Model
 update msg model =
     case msg of
         SearchTyped text ->
-            { model | search = text }
+            { model | search = text, rowsDrawn = RowList.rowsAtOnce }
 
         TopicChosen topic ->
-            { model | onlyAbout = topic }
+            { model | onlyAbout = topic, rowsDrawn = RowList.rowsAtOnce }
+
+        EndNeared ->
+            { model | rowsDrawn = model.rowsDrawn + RowList.rowsAtOnce }
 
 
-view : Contents -> List Exercises.Exercise -> Model -> Html Msg
-view contents exercises model =
-    Screen.view (LinkedText.viewTitle (Contents.links contents) (Word.definition Glossary.library) "Library")
+view : Links Route -> List Entry -> Model -> Html Msg
+view links entries model =
+    Screen.view (LinkedText.viewTitle links (Word.definition Glossary.library) "Library")
         [ SearchField.view { label = "Search exercises and words", value = model.search, onInput = SearchTyped }
         , Choice.viewUntitled
             { label = "Show"
@@ -57,13 +62,31 @@ view contents exercises model =
 
           else
             viewIntroduction
-        , case Entry.all exercises contents |> List.filter (isShown model.onlyAbout) |> Entry.search model.search of
-            [] ->
-                Screen.message [ Html.text (nothingFound model.onlyAbout) ]
-
-            found ->
-                found |> List.map (viewEntry model.onlyAbout) |> RowList.view
+        , Html.Lazy.lazy2 viewFound entries model
         ]
+
+
+{-| Lazy, as it goes through all the entries, and Main draws the screen again when you have scrolled.
+-}
+viewFound : List Entry -> Model -> Html Msg
+viewFound entries { search, onlyAbout, rowsDrawn } =
+    case List.filter (isShown onlyAbout) entries |> Entry.search search of
+        [] ->
+            Screen.message [ Html.text (nothingFound onlyAbout) ]
+
+        found ->
+            RowList.long
+                { drawn = rowsDrawn
+                , onNearEnd = EndNeared
+                , toKey = .route >> Route.toHref
+                , viewItem =
+                    if onlyAbout == Nothing then
+                        viewWithTopic
+
+                    else
+                        viewWithoutTopic
+                }
+                found
 
 
 isShown : Maybe Topic -> Entry -> Bool
@@ -82,19 +105,19 @@ viewIntroduction =
         ]
 
 
-viewEntry : Maybe Topic -> Entry -> Html msg
-viewEntry onlyAbout { title, summary, topic, route } =
-    RowList.shortLink
-        { title = title
-        , detail = summary
-        , tag =
-            if onlyAbout == Nothing then
-                Just (topicName topic)
+viewWithTopic : Entry -> Html msg
+viewWithTopic entry =
+    viewEntry (Just (topicName entry.topic)) entry
 
-            else
-                Nothing
-        , href = Route.toHref route
-        }
+
+viewWithoutTopic : Entry -> Html msg
+viewWithoutTopic =
+    viewEntry Nothing
+
+
+viewEntry : Maybe String -> Entry -> Html msg
+viewEntry tag { title, summary, route } =
+    RowList.shortLink { title = title, detail = summary, tag = tag, href = Route.toHref route }
 
 
 topicName : Topic -> String

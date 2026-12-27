@@ -1,4 +1,4 @@
-module Blocks.Page exposing (viewBlock, viewList)
+module Blocks.Page exposing (viewBlock)
 
 import Exercises.SourcesView as SourcesView
 import Exercises.VideoView as VideoView
@@ -13,7 +13,6 @@ import Wiki.Glossary as Glossary
 import Wiki.LinkedText as LinkedText
 import Wiki.Links exposing (Links)
 import Wiki.Word as Word
-import Wiki.WordFor as WordFor
 import Workouts.Block as Block exposing (Block)
 import Workouts.BlockView as BlockView
 import Workouts.Prescription as Prescription
@@ -22,22 +21,9 @@ import Workouts.Workout exposing (Workout)
 import Workouts.WorkoutView as WorkoutView
 
 
-viewList : Links Route -> List Block -> Html msg
-viewList links blocks =
-    Screen.view (LinkedText.viewTitle links (Word.definition Glossary.block) "Blocks")
-        (Block.kinds
-            |> List.map
-                (\kind ->
-                    blocks
-                        |> List.filter (\block -> block.kind == kind)
-                        |> Screen.sectionUnlessEmpty (LinkedText.viewTitle links (WordFor.kind kind) (Block.kindName kind)) (viewRows Block.describeWork)
-                )
-        )
-
-
-viewRows : (Block -> String) -> List Block -> Html msg
-viewRows describe =
-    List.map (\block -> { title = block.name, detail = Own.sayWhenOwn block (describe block), href = Route.toHref (Route.Block block.id) })
+viewPaired : List Block -> Html msg
+viewPaired =
+    List.map (\block -> { title = block.name, detail = Own.sayWhenOwn block (Block.describeWithNeeds block), href = Route.toHref (Route.Block block.id) })
         >> RowList.links
 
 
@@ -52,7 +38,7 @@ viewBlock links { paired, workouts } block =
             )
         , Screen.card [ BlockView.view links (Rounds.view (Rounds.toRows (.id >> Route.Exercise)) (Prescription.overview block.prescription)) block ]
         , VideoView.view block
-        , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.pairing) "Goes well with") (viewRows Block.describeWithNeeds) paired
+        , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.pairing) "Goes well with") viewPaired paired
         , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.workout) "Workouts with this block") WorkoutView.viewList workouts
         , SourcesView.view links block.sources
         ]

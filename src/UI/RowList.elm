@@ -1,8 +1,11 @@
-module UI.RowList exposing (AmountLink, amountLinks, button, card, doneTag, fact, labelled, link, links, numbered, shortLink, view, withAction)
+module UI.RowList exposing (AmountLink, amountLinks, button, card, doneTag, fact, keyed, labelled, link, links, long, nearEnd, numbered, rowsAtOnce, shortLink, view, withAction)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Html.Events as Events
+import Html.Keyed as Keyed
+import Html.Lazy
+import Json.Decode as Decode
 import UI.Button as Button
 import UI.Icon as Icon
 
@@ -91,8 +94,55 @@ fact { name, value } =
 
 view : List (Html msg) -> Html msg
 view rows =
-    Html.ul [ Attr.class "flex flex-col separated-rows material-card rounded-card" ]
-        (List.map (\row -> Html.li [] [ row ]) rows)
+    Html.ul [ rowsLook ] (List.map (\row -> Html.li [] [ row ]) rows)
+
+
+rowsLook : Html.Attribute msg
+rowsLook =
+    Attr.class "flex flex-col separated-rows material-card rounded-card"
+
+
+{-| For a list that can have any length. It draws only the first ones, and asks for more when you come near the
+end of those.
+-}
+long : { drawn : Int, onNearEnd : msg, toKey : item -> String, viewItem : item -> Html msg } -> List item -> Html msg
+long { drawn, onNearEnd, toKey, viewItem } items =
+    Html.div []
+        [ keyed { toKey = toKey, viewItem = viewItem } (List.take drawn items)
+        , if List.isEmpty (List.drop drawn items) then
+            Html.text ""
+
+          else
+            nearEnd { drawn = drawn, onNear = onNearEnd }
+        ]
+
+
+{-| How many rows a long list starts with, and how many it adds: more than fit on a screen.
+-}
+rowsAtOnce : Int
+rowsAtOnce =
+    50
+
+
+{-| A row is only drawn again when its item changes, so give it a `viewItem` from the top level, and
+items that stay the same values in memory.
+-}
+keyed : { toKey : item -> String, viewItem : item -> Html msg } -> List item -> Html msg
+keyed { toKey, viewItem } items =
+    Keyed.ul [ rowsLook ] (List.map (\item -> ( toKey item, Html.Lazy.lazy2 viewListItem viewItem item )) items)
+
+
+{-| Goes after the rows, for as long as there are more than those drawn. It tells only once, so every time there
+are more rows it is a new one.
+-}
+nearEnd : { drawn : Int, onNear : msg } -> Html msg
+nearEnd { drawn, onNear } =
+    Keyed.node "div" [] [ ( String.fromInt drawn, Html.node "near-end" [ Attr.class "block", Events.on "nearend" (Decode.succeed onNear) ] [] ) ]
+
+
+viewListItem : (item -> Html msg) -> item -> Html msg
+viewListItem viewItem item =
+    Html.li [] [ viewItem item ]
 
 
 button : { title : String, detail : String, action : String, for : String, onPress : msg } -> Html msg

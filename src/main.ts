@@ -8,8 +8,10 @@ import { Elm } from "./Main.elm";
 import { connectLook, lookAtStart } from "./Settings/wear.ts";
 import "./style.css";
 import { behaveLikeIos } from "./UI/ios.ts";
+import { tellNearEnd } from "./UI/nearEnd.ts";
 
 async function start(): Promise<void> {
+  tellNearEnd();
   const app = Elm.Main.init({
     flags: {
       look: lookAtStart(),

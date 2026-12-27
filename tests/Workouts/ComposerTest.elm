@@ -22,7 +22,7 @@ suite =
     Test.describe "Workouts.Composer"
         [ Test.fuzz3 Fuzz.int filter Fuzzers.blocks "composes only workouts that fit, and has every main block that fits by itself in one" <|
             \number chosen blocks ->
-                Composer.compose number chosen (libraryWith blocks)
+                Composer.compose number chosen (Composer.prepare (libraryWith blocks))
                     |> Expect.all
                         [ List.filter (Filter.matches chosen >> not) >> Expect.equal []
                         , \composed ->
@@ -33,7 +33,7 @@ suite =
                         ]
         , Test.fuzz3 Fuzz.int filter Fuzzers.blocks "uses only pairings, apart from the warm-up and the cool-down, and no block twice" <|
             \number chosen blocks ->
-                Composer.compose number chosen (libraryWith blocks)
+                Composer.compose number chosen (Composer.prepare (libraryWith blocks))
                     |> List.map (.blocks >> NonEmpty.toList)
                     |> List.filter (\composed -> hasStranger composed || hasTwice composed)
                     |> Expect.equal []
@@ -42,14 +42,14 @@ suite =
                 let
                     composed : List Workout
                     composed =
-                        Composer.compose number chosen (libraryWith blocks)
+                        Composer.compose number chosen (Composer.prepare (libraryWith blocks))
                 in
                 composed
                     |> List.map (\{ id } -> Composer.find id (libraryWith blocks))
                     |> Expect.equal (List.map Just composed)
         , Test.test "builds up to strength, and has the metcon last" <|
             \() ->
-                Composer.compose 0 { time = Nothing, equipment = List.map .id Equipment.all, company = Solo } (libraryWith Library.blocks)
+                Composer.compose 0 { time = Nothing, equipment = List.map .id Equipment.all, company = Solo } (Composer.prepare (libraryWith Library.blocks))
                     |> List.filter (\{ name } -> name == "Heavy deadlifts and Burpee engine")
                     |> List.head
                     |> Maybe.map (.blocks >> NonEmpty.toList >> List.map (.kind >> Block.kindName))
@@ -82,7 +82,7 @@ suite =
                 ]
                     |> List.concatMap
                         (\blocks ->
-                            Composer.compose 0 { time = Just (Minutes 30), equipment = [ Equipment.jumpRope.id ], company = Solo } (libraryWith blocks)
+                            Composer.compose 0 { time = Just (Minutes 30), equipment = [ Equipment.jumpRope.id ], company = Solo } (Composer.prepare (libraryWith blocks))
                                 |> List.map (.blocks >> NonEmpty.toList >> List.map .name)
                         )
                     |> Expect.equal [ [ "For Annie", "Annie" ], [ "General", "Annie" ], [ "Annie" ] ]
@@ -120,7 +120,7 @@ warmUp name minutes pairings =
 
 composedFrom : List Block -> List String -> Int -> List (List String)
 composedFrom blocks equipment day =
-    Composer.compose day { time = Nothing, equipment = equipment, company = Solo } (libraryWith blocks)
+    Composer.compose day { time = Nothing, equipment = equipment, company = Solo } (Composer.prepare (libraryWith blocks))
         |> List.map (.blocks >> NonEmpty.toList >> List.map .name)
 
 

@@ -20,14 +20,14 @@ suite =
         , Test.fuzz3 Fuzzers.workouts Fuzzers.workouts (Fuzz.intRange 700000 800000) "skipping goes through every workout before repeating one, the better half first" <|
             \better others today ->
                 List.range 0 (List.length better + List.length others - 1)
-                    |> List.filterMap (\skipped -> WorkoutOfTheDay.choose (Date.fromRataDie today) { skipped = skipped } ( better, others ))
+                    |> List.filterMap (\skipped -> WorkoutOfTheDay.choose { skipped = skipped } (WorkoutOfTheDay.inTurn (Date.fromRataDie today) ( better, others )))
                     |> List.map .id
                     |> (\ids -> ( List.sort (List.take (List.length better) ids), List.sort (List.drop (List.length better) ids) ))
                     |> Expect.equal ( List.sort (List.map .id better), List.sort (List.map .id others) )
         , Test.fuzz3 Fuzzers.workout Fuzzers.workouts (Fuzz.intRange 700000 800000) "tomorrow has the next workout, when nothing steers it" <|
             \first others today ->
-                WorkoutOfTheDay.choose (Date.fromRataDie (today + 1)) { skipped = 0 } ( first :: others, [] )
-                    |> Expect.equal (WorkoutOfTheDay.choose (Date.fromRataDie today) { skipped = 1 } ( first :: others, [] ))
+                WorkoutOfTheDay.choose { skipped = 0 } (WorkoutOfTheDay.inTurn (Date.fromRataDie (today + 1)) ( first :: others, [] ))
+                    |> Expect.equal (WorkoutOfTheDay.choose { skipped = 1 } (WorkoutOfTheDay.inTurn (Date.fromRataDie today) ( first :: others, [] )))
         , Test.fuzz2 Fuzzers.workouts (Fuzz.intRange 1 6) "every remix gets its day, and none comes right after another of the same workout when others can go between" <|
             \workouts count ->
                 let

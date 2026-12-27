@@ -1,18 +1,20 @@
-module Library.Entry exposing (Entry, Topic(..), all, search)
+module Library.Entry exposing (Entry, Topic(..), all, from, search)
 
 import Exercises.Exercise exposing (Exercise)
 import Library.Own as Own
 import Route exposing (Route)
-import Search
 import Wiki.Article as Article exposing (Article)
 import Wiki.Contents as Contents exposing (Contents)
 
 
+{-| What a search looks in is made once, as you search again with every letter.
+-}
 type alias Entry =
     { title : String
     , summary : String
     , topic : Topic
     , route : Route
+    , searched : { title : String, summary : String }
     }
 
 
@@ -27,29 +29,39 @@ all : List Exercise -> Contents -> List Entry
 all exercises contents =
     List.map fromExercise exercises
         ++ List.map fromArticle (Contents.articles contents)
-        |> List.sortBy (.title >> String.toLower)
+        |> List.sortBy (.searched >> .title)
+
+
+from : { title : String, summary : String, topic : Topic, route : Route } -> Entry
+from { title, summary, topic, route } =
+    { title = title
+    , summary = summary
+    , topic = topic
+    , route = route
+    , searched = { title = String.toLower title, summary = String.toLower summary }
+    }
 
 
 fromExercise : Exercise -> Entry
 fromExercise ({ id, name, summary } as exercise) =
-    { title = name, summary = Own.sayWhenOwn exercise summary, topic = Exercise, route = Route.Exercise id }
+    from { title = name, summary = Own.sayWhenOwn exercise summary, topic = Exercise, route = Route.Exercise id }
 
 
 fromArticle : Article -> Entry
 fromArticle { definition } =
-    { title = definition.title, summary = definition.summary, topic = Word, route = Article.route definition }
+    from { title = definition.title, summary = definition.summary, topic = Word, route = Article.route definition }
 
 
 {-| The entries with a match in their title come first. Otherwise they stay in order.
 -}
 search : String -> List Entry -> List Entry
-search searched entries =
+search text entries =
     let
-        matches : String -> Bool
-        matches text =
-            Search.isIn text searched
+        wanted : String
+        wanted =
+            text |> String.trim |> String.toLower
 
         ( inTitle, others ) =
-            List.partition (.title >> matches) entries
+            List.partition (.searched >> .title >> String.contains wanted) entries
     in
-    inTitle ++ List.filter (.summary >> matches) others
+    inTitle ++ List.filter (.searched >> .summary >> String.contains wanted) others

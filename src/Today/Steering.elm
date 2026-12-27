@@ -76,15 +76,21 @@ betterHalf trained workouts =
 
         Just before ->
             let
+                overlaps : List ( Int, Workout )
+                overlaps =
+                    List.map (\workout -> ( overlap before workout, workout )) workouts
+
                 highestInHalf : Int
                 highestInHalf =
-                    List.map (overlap before) workouts
+                    List.map Tuple.first overlaps
                         |> List.sort
                         |> List.drop ((List.length workouts - 1) // 2)
                         |> List.head
                         |> Maybe.withDefault 0
             in
-            List.partition (\workout -> overlap before workout <= highestInHalf) workouts
+            overlaps
+                |> List.partition (\( itsOverlap, _ ) -> itsOverlap <= highestInHalf)
+                |> Tuple.mapBoth (List.map Tuple.second) (List.map Tuple.second)
 
 
 {-| In thousandths, because sums of the same fractions in another order are not always equal.

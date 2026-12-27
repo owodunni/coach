@@ -1,4 +1,4 @@
-module Exercises.Exercise exposing (Exercise, Skill(..), Substitute(..), needs, skills, substituteName, substitutes)
+module Exercises.Exercise exposing (Exercise, Skill(..), Substitute(..), needs, skills, substituteName, substitutes, substitutesBy, withAllSkills)
 
 import ById
 import Exercises.Equipment exposing (Equipment)
@@ -40,10 +40,15 @@ skills exercise =
 
 
 substitutes : List Exercise -> Exercise -> List ( Float, Exercise )
-substitutes exercises exercise =
+substitutes exercises =
+    substitutesBy (\id -> ById.find id exercises)
+
+
+substitutesBy : (String -> Maybe Exercise) -> Exercise -> List ( Float, Exercise )
+substitutesBy find exercise =
     exercise.substitutes
         |> List.filterMap
-            (\(Substitute timesAsMuch id) -> ById.find id exercises |> Maybe.map (Tuple.pair timesAsMuch))
+            (\(Substitute timesAsMuch id) -> find id |> Maybe.map (Tuple.pair timesAsMuch))
 
 
 substituteName : ( Float, Exercise ) -> String
@@ -59,18 +64,21 @@ substituteName ( timesAsMuch, { name } ) =
 -}
 needs : String -> Exercise -> Bool
 needs id exercise =
-    anyNeeds id [ exercise ]
+    withAllSkills [ exercise ] |> List.any (\needed -> needed.id == id)
 
 
-anyNeeds : String -> List Exercise -> Bool
-anyNeeds id exercises =
+{-| With their skills, the skills of those, and so on.
+-}
+withAllSkills : List Exercise -> List Exercise
+withAllSkills =
+    addWithSkills []
+
+
+addWithSkills : List Exercise -> List Exercise -> List Exercise
+addWithSkills found exercises =
     case exercises of
         first :: others ->
-            if first.id == id then
-                True
-
-            else
-                anyNeeds id (skills first ++ others)
+            addWithSkills (first :: found) (skills first ++ others)
 
         [] ->
-            False
+            found

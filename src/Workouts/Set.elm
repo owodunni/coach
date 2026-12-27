@@ -1,4 +1,4 @@
-module Workouts.Set exposing (Amounts, Load(..), Set, Target(..), canBeDoneWith, differOnlyInReps, doing, forEveryone, hasOption, highestAmount, isReps, isSmallerThan, isWeighed, lifting, loadName, name, onlyExercise, optionsName, reps, targetInWords, targetName, withNote, withOption, withSmallerTarget, withSubstitute)
+module Workouts.Set exposing (Amounts, Load(..), Set, Target(..), canBeDoneWith, differOnlyInReps, doing, forEveryone, hasEquipmentFor, hasOption, highestAmount, isReps, isSmallerThan, isWeighed, lifting, loadName, name, onlyExercise, optionsName, reps, targetInWords, targetName, withNote, withOption, withSmallerTarget, withSubstitute)
 
 import Exercises.Exercise exposing (Exercise)
 import NonEmpty exposing (NonEmpty)
@@ -91,7 +91,12 @@ hasOption id { options } =
 -}
 canBeDoneWith : List String -> Set -> Bool
 canBeDoneWith equipment { options } =
-    NonEmpty.toList options |> List.any (.equipment >> List.all (\{ id } -> List.member id equipment))
+    NonEmpty.toList options |> List.any (hasEquipmentFor equipment)
+
+
+hasEquipmentFor : List String -> Exercise -> Bool
+hasEquipmentFor equipment exercise =
+    List.all (\{ id } -> List.member id equipment) exercise.equipment
 
 
 isWeighed : Set -> Bool

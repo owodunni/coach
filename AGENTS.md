@@ -114,6 +114,11 @@ e2e/                what only a browser can show, one spec per feature;
 - What two pages share belongs to `Main`, which hands it to both: `Workouts.FilterSheet`
   holds the filter for Today and for the list of workouts, and `Main` draws it over them.
   Today gets the briefing of its workout from `Workouts.Page`, with your changes.
+- Composing goes through the whole library, so `Main` keeps today's recommendations
+  (`Remembered`) and works them out again only when what they come from changes. What does not
+  depend on the filter belongs in `Composer.prepare`, which runs once for a library. Never compose
+  in a `view` that is drawn while you scroll, and look blocks up (`Workouts.Pairings`) instead
+  of comparing each with all the others.
 - A page's `update` returns its own `Effect`, not a `Cmd`; `Main` turns it into
   one. This lets tests see what a page asked for. A page without effects returns
   only its model, and one without state is only a view.

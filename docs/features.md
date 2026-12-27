@@ -102,8 +102,9 @@ Each feature has:
 - **How**: every workout, to search by name, format, equipment or exercise. "Pick one for me"
   opens one of those shown, for when you cannot decide.
 - **On purpose**: the search and the filter count together, and the search is still there when
-  you come back.
-- **Check**: `tests/Workouts/ListPageTest.elm`, `e2e/workouts.spec.ts`
+  you come back. Only the first rows are drawn, and more as you scroll, so that the list is as
+  fast in a large library; the lists of blocks and the Library tab do the same.
+- **Check**: `tests/Workouts/ListPageTest.elm`, `e2e/workouts.spec.ts`, `e2e/coach.spec.ts`
 
 ## What a workout is made of
 

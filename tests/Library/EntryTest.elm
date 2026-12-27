@@ -39,7 +39,7 @@ entries =
 
 exercise : String -> String -> Entry
 exercise title summary =
-    { title = title, summary = summary, topic = Exercise, route = Route.Library }
+    Entry.from { title = title, summary = summary, topic = Exercise, route = Route.Library }
 
 
 blank : Fuzzer String

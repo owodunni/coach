@@ -13,6 +13,7 @@ import Test.Html.Selector as Selector exposing (Selector)
 import Timer.Format exposing (Format(..))
 import Today.History as History
 import Today.Page as Page
+import Today.WorkoutOfTheDay as WorkoutOfTheDay
 import Wiki.Links as Links
 import Workouts.Block exposing (Block, Company(..), Kind(..), MainKind(..))
 import Workouts.Favourites as Favourites
@@ -82,5 +83,5 @@ airSquats =
 
 view : Maybe Filter -> List Workout -> Page.Model -> Query.Single Page.Msg
 view filter workouts model =
-    Page.view (Links.fromNames []) (Date.fromRataDie 1) { filter = filter, favourites = Favourites.none } { workouts = workouts, changed = Nothing, trained = Nothing, history = History.none, findWorkout = always Nothing, viewBriefing = always [], viewStart = always (Html.text ""), toMsg = identity } model
+    Page.view (Links.fromNames []) (Date.fromRataDie 1) { changed = Nothing, recommendations = WorkoutOfTheDay.recommendations (Date.fromRataDie 1) Nothing Favourites.none (WorkoutOfTheDay.fitting filter workouts), history = History.none, daysBefore = Html.text "", viewBriefing = always [], viewStart = always (Html.text ""), toMsg = identity } model
         |> Query.fromHtml

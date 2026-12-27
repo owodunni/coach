@@ -1,87 +1,207 @@
-module Workouts.Composer exposing (compose, find)
+module Workouts.Composer exposing (Prepared, compose, find, prepare)
 
 {-| Puts new workouts together from the blocks, for a filter.
 -}
 
+import Array exposing (Array)
 import ById
+import Dict
 import Distinct
 import Exercises.Exercise exposing (Exercise)
+import Timer.Format as Format
 import Workouts.Block as Block exposing (Block, Kind(..), MainKind(..))
 import Workouts.Filter as Filter exposing (Filter)
-import Workouts.WithSubstitutes as WithSubstitutes
+import Workouts.WithSubstitutes as WithSubstitutes exposing (Paired, Versions)
 import Workouts.Workout as Workout exposing (Workout)
 
 
-{-| One workout for every main block that fits, unless it stays too short. The number, such as the day,
-changes what comes with it, and which substitutes a metcon has.
+{-| What composing needs of the library whatever the filter is, so that another filter does not have to find it again.
 -}
-compose : Int -> Filter -> { library | exercises : List Exercise, blocks : List Block } -> List Workout
-compose number filter library =
-    let
-        fitting : List Block
-        fitting =
-            library.blocks
-                |> List.indexedMap (\index -> versions library filter >> pick (number + index))
-                |> List.filterMap identity
-    in
-    fitting
-        |> List.filter (\block -> Block.isMain block && block.company == filter.company)
-        |> List.indexedMap (\index main -> composeAround main (number + index) filter fitting)
-        |> List.filterMap fromBlocks
-        |> List.filter (Filter.matches filter)
-        |> Distinct.byId
+type Prepared
+    = Prepared { index : WithSubstitutes.Index, blocks : List Candidate }
+
+
+type Candidate
+    = AsItIs Paired
+    | WithVersions Block Versions
 
 
 {-| Strength is about its exercise and its load, and a substitute would lose both.
 -}
-versions : { library | exercises : List Exercise, blocks : List Block } -> Filter -> Block -> List Block
-versions library filter block =
-    (if block.kind == Main Metcon then
-        WithSubstitutes.versions library filter.equipment block
+prepare : { library | exercises : List Exercise, blocks : List Block } -> Prepared
+prepare library =
+    let
+        index : WithSubstitutes.Index
+        index =
+            WithSubstitutes.indexed library
+    in
+    Prepared
+        { index = index
+        , blocks =
+            library.blocks
+                |> List.map
+                    (\block ->
+                        if block.kind == Main Metcon then
+                            WithVersions block (WithSubstitutes.versions index block)
 
-     else
-        [ block ]
-    )
-        |> List.filter (Filter.fitsBlock filter)
+                        else
+                            AsItIs (WithSubstitutes.paired index block)
+                    )
+        }
+
+
+{-| One workout for every main block that fits, unless it stays too short. The number, such as the day,
+changes what comes with it, and which substitutes a metcon has. It only adds what still fits, so there is nothing
+else to check in the end.
+-}
+compose : Int -> Filter -> Prepared -> List Workout
+compose number filter (Prepared { index, blocks }) =
+    let
+        byPlace : List (Maybe Paired)
+        byPlace =
+            List.indexedMap (\place -> fittingVersion index filter (number + place)) blocks
+
+        fitting : List Paired
+        fitting =
+            List.filterMap identity byPlace
+
+        shelf : Shelf
+        shelf =
+            { byPlace = Array.fromList byPlace
+            , warmUps = general WarmUp (List.map .block fitting)
+            , coolDowns = general CoolDown (List.map .block fitting)
+            }
+    in
+    fitting
+        |> List.filter (\{ block } -> Block.isMain block && block.company == filter.company)
+        |> List.indexedMap (\place main -> composeAround main (number + place) filter shelf)
+        |> List.filterMap fromBlocks
+        |> List.filter (Filter.fillsTime filter)
+        |> Distinct.byId
+
+
+{-| The blocks that fit, by their place in the library: there every main block finds what goes with it.
+-}
+type alias Shelf =
+    { byPlace : Array (Maybe Paired), warmUps : General, coolDowns : General }
+
+
+{-| Those of a kind without pairings, for every main block to pick from. For each time that one of them takes,
+the longest first, it has all that take no longer.
+-}
+type alias General =
+    List ( Int, Array Block )
+
+
+general : Kind -> List Block -> General
+general kind blocks =
+    let
+        timed : List ( Int, Block )
+        timed =
+            blocks
+                |> List.filter (\block -> block.kind == kind && List.isEmpty block.pairings)
+                |> List.map (\block -> ( Format.totalSeconds block.prescription.format, block ))
+    in
+    timed
+        |> List.map (\( seconds, _ ) -> ( seconds, () ))
+        |> Dict.fromList
+        |> Dict.keys
+        |> List.reverse
+        |> List.map (\longest -> ( longest, timed |> List.filter (\( seconds, _ ) -> seconds <= longest) |> List.map Tuple.second |> Array.fromList ))
+
+
+pickGeneral : Int -> Maybe Int -> General -> Maybe Block
+pickGeneral number secondsLeft choices =
+    choices
+        |> List.filter (\( longest, _ ) -> secondsLeft |> Maybe.map (\seconds -> longest <= seconds) |> Maybe.withDefault True)
+        |> List.head
+        |> Maybe.andThen (\( _, blocks ) -> Array.get (modBy (max 1 (Array.length blocks)) number) blocks)
+
+
+fittingVersion : WithSubstitutes.Index -> Filter -> Int -> Candidate -> Maybe Paired
+fittingVersion index filter number candidate =
+    case candidate of
+        AsItIs asItIs ->
+            if Filter.fitsBlock filter asItIs.block then
+                Just asItIs
+
+            else
+                Nothing
+
+        WithVersions block versions ->
+            if Filter.fitsBesidesEquipment filter block then
+                WithSubstitutes.version index { equipment = filter.equipment, number = number } versions
+
+            else
+                Nothing
 
 
 {-| What matters most comes first, for as long as there is time: a warm-up, another main block, the
 skills, and then a cool-down. A warm-up or a cool-down that is not paired with the main block has no pairings at all.
 -}
-composeAround : Block -> Int -> Filter -> List Block -> List Block
-composeAround main number filter blocks =
+composeAround : Paired -> Int -> Filter -> Shelf -> List Block
+composeAround main number filter { byPlace, warmUps, coolDowns } =
     let
-        addSkill : Block -> List Block -> List Block
-        addSkill mainBlock =
-            add (List.filter (\block -> block.kind == SkillBlock && Block.arePaired block mainBlock) blocks)
+        fittingWith : Paired -> List Paired
+        fittingWith { pairedWith } =
+            List.filterMap (\place -> Array.get place byPlace |> Maybe.andThen identity) pairedWith
 
-        add : List Block -> List Block -> List Block
-        add candidates chosen =
-            candidates
-                |> List.filter (\block -> Filter.hasTimeFor filter (block :: chosen) && not (List.member block chosen))
-                |> pick number
-                |> Maybe.map (\block -> addInOrder block chosen)
-                |> Maybe.withDefault chosen
+        withMain : List Paired
+        withMain =
+            fittingWith main
 
-        addPairedOrGeneral : Kind -> List Block -> List Block
-        addPairedOrGeneral kind chosen =
-            let
-                ofKind : List Block
-                ofKind =
-                    List.filter (.kind >> (==) kind) blocks
-            in
-            case List.filter (\block -> Block.arePaired main block && Filter.hasTimeFor filter (block :: chosen)) ofKind of
-                [] ->
-                    add (List.filter (.pairings >> List.isEmpty) ofKind) chosen
+        pickWithTime : List Block -> List Paired -> Maybe Paired
+        pickWithTime chosen =
+            List.filter (\{ block } -> Filter.hasTimeFor filter (block :: chosen) && not (List.any (\{ id } -> id == block.id) chosen))
+                >> pick number
 
-                paired ->
-                    add paired chosen
+        addSkill : Paired -> List Block -> List Block
+        addSkill mainBlock chosen =
+            fittingWith mainBlock
+                |> List.filter (\{ block } -> block.kind == SkillBlock)
+                |> pickWithTime chosen
+                |> addTo chosen
 
-        withOtherMain : List Block
-        withOtherMain =
-            add (List.filter (\block -> Block.isMain block && block.kind /= main.kind && Block.arePaired block main) blocks) (addPairedOrGeneral WarmUp [ main ])
+        addPairedOrGeneral : Kind -> General -> List Block -> List Block
+        addPairedOrGeneral kind others chosen =
+            case List.filter (\{ block } -> block.kind == kind) withMain |> pickWithTime chosen of
+                Nothing ->
+                    pickGeneral number (Filter.secondsLeft filter chosen) others
+                        |> Maybe.map (\block -> addInOrder block chosen)
+                        |> Maybe.withDefault chosen
+
+                found ->
+                    addTo chosen found
+
+        warmedUp : List Block
+        warmedUp =
+            addPairedOrGeneral WarmUp warmUps [ main.block ]
+
+        otherMain : Maybe Paired
+        otherMain =
+            withMain
+                |> List.filter (\{ block } -> Block.isMain block && block.kind /= main.block.kind)
+                |> pickWithTime warmedUp
+
+        mains : List Paired
+        mains =
+            case otherMain of
+                Nothing ->
+                    [ main ]
+
+                Just other ->
+                    if other.block.kind == Main Strength then
+                        [ other, main ]
+
+                    else
+                        [ main, other ]
     in
-    List.foldl addSkill withOtherMain (List.filter Block.isMain withOtherMain) |> addPairedOrGeneral CoolDown
+    List.foldl addSkill (addTo warmedUp otherMain) mains |> addPairedOrGeneral CoolDown coolDowns
+
+
+addTo : List Block -> Maybe Paired -> List Block
+addTo chosen =
+    Maybe.map (\{ block } -> addInOrder block chosen) >> Maybe.withDefault chosen
 
 
 {-| Strength comes before a metcon, while you are fresh.

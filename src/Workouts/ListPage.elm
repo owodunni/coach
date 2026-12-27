@@ -1,8 +1,9 @@
-module Workouts.ListPage exposing (Effect(..), Model, Msg, found, init, update, view)
+module Workouts.ListPage exposing (Effect(..), Model, Msg, backToFirstRows, found, init, update, view)
 
 import Exercises.Equipment exposing (Equipment)
 import Html exposing (Html)
 import Html.Attributes as Attr
+import Html.Lazy
 import NonEmpty exposing (NonEmpty)
 import Route exposing (Route)
 import UI.Button as Button
@@ -15,19 +16,19 @@ import Wiki.LinkedText as LinkedText
 import Wiki.Links exposing (Links)
 import Wiki.Word as Word
 import Workouts.Filter as Filter exposing (Filter)
-import Workouts.Search as Search
+import Workouts.Listed as Listed exposing (Listed)
 import Workouts.Workout as Workout exposing (Workout)
-import Workouts.WorkoutView as WorkoutView
 
 
 type alias Model =
-    { search : String }
+    { search : String, rowsDrawn : Int }
 
 
 type Msg
     = SearchTyped String
     | PickPressed (NonEmpty Workout)
     | ShowAllPressed
+    | EndNeared
 
 
 type Effect
@@ -38,14 +39,14 @@ type Effect
 
 init : Model
 init =
-    { search = "" }
+    { search = "", rowsDrawn = RowList.rowsAtOnce }
 
 
 update : Msg -> Model -> ( Model, Effect )
 update msg model =
     case msg of
         SearchTyped text ->
-            ( { model | search = text }, NoEffect )
+            ( backToFirstRows { model | search = text }, NoEffect )
 
         PickPressed workouts ->
             ( model, OpenOneOf workouts )
@@ -53,21 +54,29 @@ update msg model =
         ShowAllPressed ->
             ( model, ClearFilter )
 
+        EndNeared ->
+            ( { model | rowsDrawn = model.rowsDrawn + RowList.rowsAtOnce }, NoEffect )
 
-found : Maybe Filter -> List Workout -> Model -> List Workout
+
+{-| For another filter, which leaves other workouts.
+-}
+backToFirstRows : Model -> Model
+backToFirstRows model =
+    { model | rowsDrawn = RowList.rowsAtOnce }
+
+
+found : Maybe Filter -> List Listed -> Model -> List Listed
 found filter workouts { search } =
-    workouts
-        |> List.filter (\workout -> filter |> Maybe.map (\chosen -> Filter.matches chosen workout) |> Maybe.withDefault True)
-        |> List.filter (Search.matches search)
-
-
-view : Links Route -> List Equipment -> Maybe Filter -> List Workout -> Model -> Html Msg
-view links equipment filter workouts model =
     let
-        shown : List Workout
-        shown =
-            found filter workouts model
+        fits : Listed -> Bool
+        fits { workout } =
+            filter |> Maybe.map (\chosen -> Filter.matches chosen workout) |> Maybe.withDefault True
     in
+    Listed.matches search workouts |> List.filter fits
+
+
+view : Links Route -> List Equipment -> Maybe Filter -> List Listed -> Model -> Html Msg
+view links equipment filter workouts model =
     Screen.view
         (LinkedText.viewTitle links (Word.definition Glossary.workout) "Workouts")
         [ SearchField.view { label = "Search workouts and exercises", value = model.search, onInput = SearchTyped }
@@ -76,13 +85,32 @@ view links equipment filter workouts model =
 
           else
             Html.text ""
-        , viewSummary links equipment filter shown
+        , Html.Lazy.lazy5 viewFound links equipment filter workouts model
+        ]
+
+
+{-| Lazy, as it goes through all the workouts, and Main draws the screen again when you have scrolled.
+-}
+viewFound : Links Route -> List Equipment -> Maybe Filter -> List Listed -> Model -> Html Msg
+viewFound links equipment filter workouts model =
+    let
+        shown : List Listed
+        shown =
+            found filter workouts model
+    in
+    Html.div [ Attr.class "flex flex-col gap-4" ]
+        [ viewSummary links equipment filter (List.map .workout shown)
         , if List.isEmpty shown then
             Screen.message (LinkedText.view links (nothingFound filter model))
 
           else
-            WorkoutView.viewList shown
+            RowList.long { drawn = model.rowsDrawn, onNearEnd = EndNeared, toKey = .workout >> .id, viewItem = viewRow } shown
         ]
+
+
+viewRow : Listed -> Html msg
+viewRow { workout, detail } =
+    RowList.link { title = workout.name, detail = detail, href = Route.toHref (Route.Workout workout.id) }
 
 
 viewSummary : Links Route -> List Equipment -> Maybe Filter -> List Workout -> Html Msg

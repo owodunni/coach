@@ -7,6 +7,7 @@ want to do, also when it no longer fits the filter.
 
 import ById
 import Date exposing (Date)
+import Dict exposing (Dict)
 import Exercises.Json
 import Json.Decode as Decode exposing (Decoder)
 import Json.Encode as Encode exposing (Value)
@@ -47,10 +48,21 @@ isFor day (Choices { date }) =
 -}
 among : Collection -> Choices -> Collection
 among collection (Choices { workouts, blocks }) =
-    { collection
-        | workouts = List.filterMap (\id -> ById.find id (Collection.known collection).workouts) workouts
-        , blocks = List.filterMap (\id -> ById.find id (Collection.known collection).blocks) blocks
-    }
+    let
+        known : Collection.Items
+        known =
+            Collection.known collection
+
+        findAll : List String -> List { a | id : String } -> List { a | id : String }
+        findAll ids items =
+            let
+                byId : Dict String { a | id : String }
+                byId =
+                    ById.toDict items
+            in
+            List.filterMap (\id -> Dict.get id byId) ids
+    in
+    { collection | workouts = findAll workouts known.workouts, blocks = findAll blocks known.blocks }
 
 
 encode : Choices -> Value

@@ -52,14 +52,6 @@ suite =
                 Page.init
                     |> pressInSheet runOrRope (labelled "Double-unders")
                     |> Tuple.first
-                    |> Page.movePicks { from = runOrRope.id, to = "own-1", renumber = Just }
-                    |> view { runOrRope | id = "own-1" }
-                    |> Query.hasNot [ Selector.exactText "Run" ]
-        , Test.test "the options that you picked move along with their block" <|
-            \() ->
-                Page.init
-                    |> pressInSheet runOrRope (labelled "Double-unders")
-                    |> Tuple.first
                     |> Page.movePicks { from = runOrRope.id, to = "own-1", renumber = \number -> Just (number + 1) }
                     |> view { runOrRope | id = "own-1", blocks = ( NonEmpty.last heavyFives.blocks, NonEmpty.toList runOrRope.blocks ) }
                     |> Query.hasNot [ Selector.exactText "Run" ]

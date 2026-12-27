@@ -16,7 +16,7 @@ import Workouts.Block as Block exposing (Block, Company(..), Kind(..), MainKind(
 import Workouts.Prescription as Prescription exposing (Prescription)
 import Workouts.Set as Set exposing (Amounts, Load(..), Set, Target(..))
 import Workouts.WithSubstitutes as WithSubstitutes
-import Workouts.Workout as Workout exposing (Remix, Workout)
+import Workouts.Workout as Workout exposing (Named, Original, Remix, Workout)
 
 
 encode : Workout -> Value
@@ -211,32 +211,38 @@ encodeNonEmpty encodeItem =
 
 decoder : List Block -> Decoder Workout
 decoder blocks =
-    decoderWith (Exercises.Json.oneOf "block" .id blocks) (\_ -> Decode.succeed Nothing)
+    decoderWith (blocksDecoder (Exercises.Json.oneOf "block" .id blocks)) (Decode.succeed Nothing)
 
 
 {-| Your own can be a remix, also of a composed workout that has a block with substitutes.
 -}
 ownDecoder : { library | exercises : List Exercise, blocks : List Block } -> Decoder Workout
 ownDecoder library =
-    decoderWith
-        (Decode.string
-            |> Decode.andThen (\id -> WithSubstitutes.find id library |> Maybe.map Decode.succeed |> Maybe.withDefault (Decode.fail ("There is no block “" ++ id ++ "”.")))
-        )
-        (\blocks -> Exercises.Json.fieldOr Nothing "remix" (Decode.nullable (remixDecoder library.exercises blocks)))
+    let
+        blocks : Decoder (NonEmpty Block)
+        blocks =
+            Decode.string
+                |> Decode.andThen (\id -> WithSubstitutes.find id library |> Maybe.map Decode.succeed |> Maybe.withDefault (Decode.fail ("There is no block “" ++ id ++ "”.")))
+                |> blocksDecoder
+    in
+    decoderWith blocks
+        (blocks |> Decode.andThen (\found -> Exercises.Json.fieldOr Nothing "remix" (Decode.nullable (remixDecoder library.exercises found))))
 
 
-decoderWith : Decoder Block -> (NonEmpty Block -> Decoder (Maybe Remix)) -> Decoder Workout
-decoderWith block remix =
+blocksDecoder : Decoder Block -> Decoder (NonEmpty Block)
+blocksDecoder block =
     Decode.field "blocks" (Decode.list block |> Decode.andThen arrangedDecoder)
-        |> Decode.andThen
-            (\blocks ->
-                Decode.map5 (\id name -> Workout id name blocks)
-                    (Decode.field "id" Decode.string)
-                    (Decode.field "name" Exercises.Json.nameDecoder)
-                    Exercises.Json.videoDecoder
-                    Exercises.Json.sourcesDecoder
-                    (remix blocks)
-            )
+
+
+decoderWith : Decoder (NonEmpty Block) -> Decoder (Maybe Remix) -> Decoder Workout
+decoderWith blocks remix =
+    Decode.map6 Workout
+        (Decode.field "id" Decode.string)
+        (Decode.field "name" Exercises.Json.nameDecoder)
+        blocks
+        Exercises.Json.videoDecoder
+        Exercises.Json.sourcesDecoder
+        remix
 
 
 {-| Older apps did not save the blocks of the original: a remix always had the same ones.
@@ -244,19 +250,19 @@ decoderWith block remix =
 remixDecoder : List Exercise -> NonEmpty Block -> Decoder Remix
 remixDecoder exercises blocks =
     let
-        idAndName : Decoder { id : String, name : String }
-        idAndName =
-            Decode.map2 (\id name -> { id = id, name = name }) (Decode.field "id" Decode.string) (Decode.field "name" Decode.string)
-
         exercise : Decoder Exercise
         exercise =
             Exercises.Json.oneOf "exercise" .id exercises
     in
     Decode.map2 Remix
         (Decode.field "original"
-            (Decode.map2 (\{ id, name } originalBlocks -> { id = id, name = name, blocks = originalBlocks })
-                idAndName
-                (Exercises.Json.fieldOr (NonEmpty.toList blocks |> List.map (\{ id, name } -> { id = id, name = name })) "blocks" (Decode.list idAndName))
+            (Decode.map3 Original
+                (Decode.field "id" Decode.string)
+                (Decode.field "name" Decode.string)
+                (Exercises.Json.fieldOr (NonEmpty.toList blocks |> List.map Workout.named)
+                    "blocks"
+                    (Decode.list (Decode.map2 Named (Decode.field "id" Decode.string) (Decode.field "name" Decode.string)))
+                )
             )
         )
         (Decode.field "changes"

@@ -11,7 +11,9 @@ test("the filter decides which workout you get", async ({ page }) => {
   await page.getByRole("button", { name: "10 min", exact: true }).click();
   await page.getByRole("button", { name: "Show 1 workout" }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
-  await expect(page.getByRole("heading", { name: "Quick pair" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Quick pair", level: 2 }),
+  ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Another workout" }),
   ).toBeHidden();

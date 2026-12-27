@@ -119,7 +119,9 @@ test("closes the changes when you leave the screen", async ({ page }) => {
   await page.getByRole("dialog").getByRole("link", { name: "Rx" }).click();
   await expect(page.getByRole("heading", { name: "Rx" })).toBeVisible();
   await page.goBack();
-  await expect(page.getByRole("heading", { name: "Cindy" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Cindy", level: 1 }),
+  ).toBeVisible();
   await expect(page.getByRole("dialog")).toBeHidden();
 });
 

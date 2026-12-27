@@ -387,7 +387,7 @@ update msg model =
             performBlockList effect { model | blockList = blockList }
 
         AddToTodayMsg addMsg ->
-            changeBlocksOfToday (AddToToday.update addMsg) model
+            changeToday addMsg model
 
         BriefingMsg briefingMsg ->
             let
@@ -897,12 +897,12 @@ performBlockList effect model =
             ( model, Cmd.none )
 
         BlockList.ChangeToday change ->
-            changeBlocksOfToday change model
+            changeToday change model
 
 
-changeBlocksOfToday : AddToToday.Effect -> Model -> ( Model, Cmd Msg )
-changeBlocksOfToday effect =
-    case effect of
+changeToday : AddToToday.Msg -> Model -> ( Model, Cmd Msg )
+changeToday change =
+    case change of
         AddToToday.AddBlock today block ->
             saveBlocks today (Remix.addBlock block today)
 
@@ -919,7 +919,7 @@ saveBlocks workout edit model =
                     ( remixed, saved ) =
                         saveChanges workout edited model |> mergeTwin
                 in
-                saved |> andThen (stayWith { from = workout.id, to = remixed, renumber = edited.renumber })
+                saved |> andThen (stayWith (replacements workout edited remixed))
 
         Nothing ->
             ( model, Cmd.none )
@@ -948,10 +948,14 @@ performBriefing effect model =
         Briefing.SaveChanges workout changes ->
             unlessClosing model <|
                 let
+                    edit : Remix.Edit
+                    edit =
+                        Remix.changeExercises changes workout
+
                     ( remixed, saved ) =
-                        saveChanges workout (Remix.changeExercises changes workout) model
+                        saveChanges workout edit model
                 in
-                saved |> andThen (stayWith { from = workout.id, to = remixed, renumber = Just })
+                saved |> andThen (stayWith (replacements workout edit remixed))
 
         Briefing.RemoveBlock workout number ->
             saveBlocks workout (Remix.removeBlock number workout) model
@@ -1007,54 +1011,81 @@ leaveExercise workout model =
 
 saveChanges : Workout -> Remix.Edit -> Model -> ( String, ( Model, Cmd Msg ) )
 saveChanges workout edit model =
+    let
+        replaceWith : String -> Own -> ( String, ( Model, Cmd Msg ) )
+        replaceWith id own =
+            ( id, putInPlace (replacements workout edit id) own model )
+    in
     case model.own of
         Just own ->
-            case Remix.apply { newId = Own.newId own, findWorkout = \id -> Collection.findWorkout id model.collection } edit workout of
-                Remix.Unchanged ->
+            case ( Remix.recommendedAgain (Remembered.value model.recommendations) edit workout, Remix.apply { newId = Own.newId own, findWorkout = \id -> Collection.findWorkout id model.collection } edit workout ) of
+                ( _, Remix.Unchanged ) ->
                     ( workout.id, ( model, Cmd.none ) )
 
-                Remix.Saved remix ->
-                    ( remix.id, putInPlace { from = workout.id, to = remix.id, renumber = edit.renumber } (Own.saveWorkout remix own) model )
+                ( Just recommended, _ ) ->
+                    replaceWith recommended.id own
 
-                Remix.BackTo { original } ->
-                    ( original, putInPlace { from = workout.id, to = original, renumber = edit.renumber } (Own.removeWorkout (WarmedUp.idWithout workout.id) own) model )
+                ( Nothing, Remix.Saved remix ) ->
+                    replaceWith remix.id (Own.saveWorkout remix own)
+
+                ( Nothing, Remix.BackTo { original } ) ->
+                    replaceWith original (Own.removeWorkout (WarmedUp.idWithout workout.id) own)
 
         Nothing ->
             ( workout.id, ( { model | saveProblem = Just OwnCannotBeRead }, Cmd.none ) )
 
 
-{-| A workout that takes the place of another, and the numbers that the blocks get in it.
+{-| Changing your remix with a warm-up that Coach put in front of it changes that remix too, where each block is one
+place earlier.
 -}
+replacements : Workout -> Remix.Edit -> String -> List Replacing
+replacements workout { renumber } to =
+    let
+        withoutWarmUp : String
+        withoutWarmUp =
+            WarmedUp.idWithout workout.id
+    in
+    if workout.remix /= Nothing && withoutWarmUp /= workout.id then
+        [ { from = withoutWarmUp, to = to, renumber = (+) 1 >> renumber }, { from = workout.id, to = to, renumber = renumber } ]
+
+    else
+        [ { from = workout.id, to = to, renumber = renumber } ]
+
+
 type alias Replacing =
     { from : String, to : String, renumber : Int -> Maybe Int }
 
 
-putInPlace : Replacing -> Own -> Model -> ( Model, Cmd Msg )
-putInPlace change own model =
+putInPlace : List Replacing -> Own -> Model -> ( Model, Cmd Msg )
+putInPlace changes own model =
     ( { model
-        | leftAt = List.map (\left -> { left | became = Address.map (withWorkout change) left.became }) model.leftAt
-        , briefing = Briefing.movePicks change model.briefing
+        | leftAt = List.map (\left -> { left | became = Address.map (withWorkouts changes) left.became }) model.leftAt
+        , briefing = List.foldl Briefing.movePicks model.briefing changes
         , startedAt =
             if model.startedAt == model.address.screen then
                 model.startedAt
 
             else
-                withWorkout change model.startedAt
+                withWorkouts changes model.startedAt
       }
         |> withSaved own
     , Storage.saveOwn own
     )
-        |> (if Maybe.map .id (recommendedToday model) == Just change.from then
-                changeChoices (Choices.showChanged { workout = change.to })
+        |> (case List.filter (\{ from } -> Maybe.map .id (recommendedToday model) == Just from) changes of
+                { to } :: _ ->
+                    changeChoices (Choices.showChanged { workout = to })
 
-            else
-                identity
+                [] ->
+                    identity
            )
         |> recordToday
 
 
-{-| The page of an exercise whose block is gone becomes that of the workout.
--}
+withWorkouts : List Replacing -> Route -> Route
+withWorkouts changes route =
+    List.foldl withWorkout route changes
+
+
 withWorkout : Replacing -> Route -> Route
 withWorkout { from, to, renumber } route =
     case route of
@@ -1078,18 +1109,18 @@ withWorkout { from, to, renumber } route =
             route
 
 
-stayWith : Replacing -> Model -> ( Model, Cmd Msg )
-stayWith change model =
+stayWith : List Replacing -> Model -> ( Model, Cmd Msg )
+stayWith changes model =
     let
         address : Address
         address =
-            Address.map (withWorkout change) model.address
+            Address.map (withWorkouts changes) model.address
     in
     if address == model.address then
         ( model, Cmd.none )
 
     else
-        ( { model | address = address, startedAt = withWorkout change model.startedAt }
+        ( { model | address = address, startedAt = withWorkouts changes model.startedAt }
         , Nav.replaceUrl model.key (Address.toHref address)
         )
 
@@ -1136,7 +1167,7 @@ mergeTwin : ( String, ( Model, Cmd Msg ) ) -> ( String, ( Model, Cmd Msg ) )
 mergeTwin ( id, ( model, cmd ) ) =
     case Maybe.map2 Tuple.pair model.own (Collection.findWorkout id model.collection |> Maybe.andThen (Remix.twin model.collection.workouts)) of
         Just ( own, twin ) ->
-            ( twin.id, ( model, cmd ) |> andThen (putInPlace { from = id, to = twin.id, renumber = Just } (Own.removeWorkout id own)) )
+            ( twin.id, ( model, cmd ) |> andThen (putInPlace [ { from = id, to = twin.id, renumber = Just } ] (Own.removeWorkout id own)) )
 
         Nothing ->
             ( id, ( model, cmd ) )

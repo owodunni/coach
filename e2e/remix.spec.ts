@@ -10,7 +10,9 @@ async function change(page: Page, label: string): Promise<void> {
 }
 
 async function expectHeading(page: Page, name: string): Promise<void> {
-  await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name, exact: true, level: 1 }),
+  ).toBeVisible();
 }
 
 test("a change makes a remix, and going back never leads to the original in its place", async ({
@@ -31,7 +33,7 @@ test("a change makes a remix, and going back never leads to the original in its 
   await expect(page.getByText("Scaled with your changes")).toBeVisible();
 
   await page
-    .getByRole("main")
+    .getByRole("paragraph")
     .getByRole("link", { name: "Cindy", exact: true })
     .click();
   await expect(page.getByText("Rx as prescribed")).toBeVisible();
@@ -168,13 +170,64 @@ test("blocks you add to today's workout and remove again are still so after a re
   await page.goto("/");
   await expect(title).toHaveText(/ Hinge practice$/);
 
-  await page.getByRole("button", { name: `Remove ${warmUp}` }).click();
+  const removeWarmUp = page.getByRole("button", { name: `Remove ${warmUp}` });
+  await removeWarmUp.click();
+  await expect(removeWarmUp).toBeHidden();
   await page.getByRole("button", { name: "Remove Hinge practice" }).click();
   await expect(title).toHaveText(original);
   await page.reload();
   await expect(title).toHaveText(original);
   await expect(main.getByText("Warm-up", { exact: true })).toBeHidden();
   expect(others.length).toBeGreaterThan(0);
+});
+
+test("adding the warm-up of today again makes no remix", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-01-01T12:00:00"));
+  await page.goto("/");
+  const main = page.getByRole("main");
+  const warmUp = await main
+    .getByRole("heading", { level: 3 })
+    .first()
+    .innerText();
+  await page.getByRole("button", { name: `Remove ${warmUp}` }).click();
+  await expect(main.getByText("Warm-up", { exact: true })).toBeHidden();
+  await page.goto("/blocks");
+  await page
+    .getByRole("button", { name: `Add ${warmUp} to today's workout` })
+    .click();
+  await expect(
+    page.getByRole("button", { name: `Remove ${warmUp} from` }),
+  ).toBeVisible();
+  await page.goto("/");
+  await expect(main.getByText("Warm-up", { exact: true })).toBeVisible();
+  await expect(main.getByText("Remix of")).toBeHidden();
+});
+
+test("changing your remix with today's warm-up back leads to its original, also from its exercise", async ({
+  page,
+}) => {
+  await page.goto("/workouts/cindy");
+  await openChanges(page);
+  await change(page, "On your knees");
+  await expect(page).toHaveURL(/own-1/);
+  await page.evaluate(() => {
+    const choices = JSON.parse(
+      localStorage.getItem("saved-choices") ?? "{}",
+    ) as object;
+    localStorage.setItem(
+      "saved-choices",
+      JSON.stringify({ ...choices, changed: "squat-and-climb_own-1" }),
+    );
+  });
+  await page.goto("/workouts/own-1");
+  await page.getByRole("link", { name: "Air squats" }).click();
+  await expectHeading(page, "Air squats");
+  await page.getByRole("link", { name: "Today" }).click();
+  await page.getByRole("button", { name: "Do Push-ups as prescribed" }).click();
+  await expect(page.getByText("Remix of")).toBeHidden();
+  await page.goBack();
+  await expectHeading(page, "Air squats");
+  await expect(page).toHaveURL(/squat-and-climb_cindy.*1/);
 });
 
 test("tapping anywhere on a substitute chooses it", async ({ page }) => {

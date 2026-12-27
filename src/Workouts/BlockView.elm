@@ -25,15 +25,13 @@ type alias Heading msg =
 -}
 view : Links Route -> Html msg -> Block -> Html msg
 view links =
-    viewCard links { time = [], name = Html.text "" }
+    viewCard links { besideKind = [], name = Html.text "" }
 
 
-{-| A block that is all of the workout often has the same name, which is then left out.
--}
-viewInWorkout : Links Route -> { heading : Heading msg, isWholeWorkout : Bool, onRemove : Maybe msg } -> Html msg -> Block -> Html msg
-viewInWorkout links { heading, isWholeWorkout, onRemove } rounds block =
+viewInWorkout : Links Route -> { heading : Heading msg, onRemove : Maybe msg } -> Html msg -> Block -> Html msg
+viewInWorkout links { heading, onRemove } rounds block =
     viewCard links
-        { time =
+        { besideKind =
             [ Html.span [ Attr.class "ml-auto font-strong" ] [ Html.text (Format.timeNeeded (Format.totalSeconds block.prescription.format)) ]
             , case onRemove of
                 Just remove ->
@@ -42,12 +40,7 @@ viewInWorkout links { heading, isWholeWorkout, onRemove } rounds block =
                 Nothing ->
                     Html.text ""
             ]
-        , name =
-            if isWholeWorkout then
-                Html.text ""
-
-            else
-                viewName heading block
+        , name = viewName heading block
         }
         rounds
         block
@@ -60,10 +53,10 @@ viewName heading { id, name } =
     heading [ Attr.class "-my-1.5 text-subsection" ] [ Link.name { name = name, href = Route.toHref (Route.Block id) } ]
 
 
-viewCard : Links Route -> { time : List (Html msg), name : Html msg } -> Html msg -> Block -> Html msg
-viewCard links { time, name } rounds { kind, prescription, goal } =
+viewCard : Links Route -> { besideKind : List (Html msg), name : Html msg } -> Html msg -> Block -> Html msg
+viewCard links { besideKind, name } rounds { kind, prescription, goal } =
     Html.section [ Attr.class "flex flex-col gap-1 material-card rounded-card p-4" ]
-        [ Html.div [ Attr.class "flex min-h-6 items-center gap-2" ] (viewKind links kind :: time)
+        [ Html.div [ Attr.class "flex min-h-6 items-center gap-2" ] (viewKind links kind :: besideKind)
         , name
         , Html.div [ Attr.class "flex flex-col" ]
             [ Html.p [ Attr.class "text-ink-soft" ] [ LinkedText.viewWord links (WordFor.format prescription.format) (Format.describeRounds prescription.format) ]
@@ -79,8 +72,6 @@ viewCard links { time, name } rounds { kind, prescription, goal } =
         ]
 
 
-{-| What prepares you or calms you down has the colour of a warm-up, and the main blocks stand out most.
--}
 viewKind : Links Route -> Kind -> Html msg
 viewKind links kind =
     Html.span

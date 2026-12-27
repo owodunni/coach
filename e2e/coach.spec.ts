@@ -28,7 +28,9 @@ test("the clock goes on while you look around, and waits in a bar above the tabs
   await skip(page, 70_000);
   await page.getByRole("button", { name: "Round done" }).click();
   await page.getByRole("button", { name: "Back" }).click();
-  await expect(page.getByRole("heading", { name: "Cindy" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Cindy", level: 1 }),
+  ).toBeVisible();
 
   await page.getByRole("link", { name: "Library" }).click();
   const bar = page.getByRole("region", { name: "Clock" });
@@ -96,7 +98,9 @@ test("goes back to where you came from, and to the settings from anywhere", asyn
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Settings" })).toBeHidden();
   await page.getByRole("button", { name: "Back" }).click();
-  await expect(page.getByRole("heading", { name: "Cindy" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Cindy", level: 1 }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Back" }).click();
   await expect(page.getByRole("heading", { name: "Workouts" })).toBeVisible();
 });

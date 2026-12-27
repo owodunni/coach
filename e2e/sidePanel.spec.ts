@@ -14,13 +14,17 @@ test("a link opens beside the screen, which stays where it was", async ({
   const cindy = list.getByRole("link", { name: "Cindy" });
   await cindy.scrollIntoViewIfNeeded();
   await cindy.click();
-  await expect(panel.getByRole("heading", { name: "Cindy" })).toBeVisible();
+  await expect(
+    panel.getByRole("heading", { name: "Cindy", level: 1 }),
+  ).toBeVisible();
   await expect(cindy).toBeInViewport();
   await panel.getByRole("link", { name: "Pull-ups" }).click();
   await expect(panel.getByRole("heading", { name: "Pull-ups" })).toBeVisible();
 
   await panel.getByRole("button", { name: "Back" }).click();
-  await expect(panel.getByRole("heading", { name: "Cindy" })).toBeVisible();
+  await expect(
+    panel.getByRole("heading", { name: "Cindy", level: 1 }),
+  ).toBeVisible();
   await expect(panel.getByRole("button", { name: "Back" })).toBeHidden();
   await panel.getByRole("link", { name: "Pull-ups" }).click();
   await panel.getByRole("button", { name: "Close" }).dblclick();
@@ -99,11 +103,15 @@ test("changes and starts a workout beside the list, and comes back to both", asy
   });
   await openChanges(page);
   await panel.getByRole("button", { name: "Close" }).click();
-  await expect(panel.getByRole("heading", { name: "Cindy" })).toBeVisible();
+  await expect(
+    panel.getByRole("heading", { name: "Cindy", level: 1 }),
+  ).toBeVisible();
   await startWorkout(page);
   await expect(panel).toBeHidden();
   await page.getByRole("button", { name: "Stop" }).click();
-  await expect(panel.getByRole("heading", { name: "Cindy" })).toBeVisible();
+  await expect(
+    panel.getByRole("heading", { name: "Cindy", level: 1 }),
+  ).toBeVisible();
   await expect.poll(() => list.evaluate((e) => e.scrollTop)).toBe(300);
 });
 

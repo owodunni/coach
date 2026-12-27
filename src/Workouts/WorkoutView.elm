@@ -64,17 +64,9 @@ viewTimeAndNeeds links workout =
     Html.text (Workout.timeNeeded workout) :: equipment ++ company |> List.intersperse (Html.text " · ")
 
 
-viewBlocks : Links Route -> BlockView.Heading msg -> Workout -> NonEmpty { block : Block, rounds : Html msg, onRemove : Maybe msg } -> Html msg
-viewBlocks links heading workout blocks =
-    let
-        isWholeWorkout : Block -> Bool
-        isWholeWorkout { name } =
-            NonEmpty.length blocks == 1 && name == (Workout.original workout).name
-    in
+viewBlocks : Links Route -> BlockView.Heading msg -> NonEmpty { block : Block, rounds : Html msg, onRemove : Maybe msg } -> Html msg
+viewBlocks links heading blocks =
     Html.div [ Attr.class "flex flex-col gap-3" ]
         (NonEmpty.toList blocks
-            |> List.map
-                (\{ block, rounds, onRemove } ->
-                    BlockView.viewInWorkout links { heading = heading, isWholeWorkout = isWholeWorkout block, onRemove = onRemove } rounds block
-                )
+            |> List.map (\{ block, rounds, onRemove } -> BlockView.viewInWorkout links { heading = heading, onRemove = onRemove } rounds block)
         )

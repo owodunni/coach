@@ -1,7 +1,7 @@
 /** How far before the end it tells, so that more rows are there before you see that they were not. */
 const margin = "1500px 0px";
 
-/** The last thing in a list that is not all drawn yet. It tells once, when you come near it: `UI/RowList.elm`. */
+/** Tells once, when you come near it: `UI/RowList.elm`. */
 class NearEnd extends HTMLElement {
   private observer: IntersectionObserver | undefined;
 

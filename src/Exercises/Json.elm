@@ -237,7 +237,7 @@ linkMore known waiting linked =
     else
         linkMore
             (Dict.union (Dict.fromList ready) known)
-            (List.filter (\{ exercise } -> List.all (Tuple.first >> (/=) exercise.id) ready) waiting)
+            (List.filter (linkOne known >> (==) Nothing) waiting)
             (linked ++ ready)
 
 
@@ -292,11 +292,10 @@ groupDecoder =
 
 oneOf : String -> (a -> String) -> List a -> Decoder a
 oneOf what toId items =
+    let
+        byId : Dict String a
+        byId =
+            List.foldr (\item -> Dict.insert (toId item) item) Dict.empty items
+    in
     Decode.string
-        |> Decode.andThen
-            (\id ->
-                items
-                    |> List.filter (\item -> toId item == id)
-                    |> List.head
-                    |> orFail ("There is no " ++ what ++ " “" ++ id ++ "”.")
-            )
+        |> Decode.andThen (\id -> Dict.get id byId |> orFail ("There is no " ++ what ++ " “" ++ id ++ "”."))

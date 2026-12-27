@@ -67,18 +67,6 @@ needs id exercise =
     withAllSkills [ exercise ] |> List.any (\needed -> needed.id == id)
 
 
-{-| With their skills, the skills of those, and so on.
--}
 withAllSkills : List Exercise -> List Exercise
 withAllSkills =
-    addWithSkills []
-
-
-addWithSkills : List Exercise -> List Exercise -> List Exercise
-addWithSkills found exercises =
-    case exercises of
-        first :: others ->
-            addWithSkills (first :: found) (skills first ++ others)
-
-        [] ->
-            found
+    List.concatMap (\exercise -> exercise :: withAllSkills (skills exercise))

@@ -8,7 +8,7 @@ by toKey =
     List.foldr (\item others -> item :: List.filter (\other -> toKey other /= toKey item) others) []
 
 
-{-| Also for long lists: the time it takes grows with the list, and not with its square, as `by` does.
+{-| Faster than `by` for a long list.
 -}
 byId : List { a | id : String } -> List { a | id : String }
 byId items =

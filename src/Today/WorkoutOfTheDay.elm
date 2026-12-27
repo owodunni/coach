@@ -14,7 +14,7 @@ import Workouts.Filter as Filter exposing (Filter)
 import Workouts.Workout as Workout exposing (Workout)
 
 
-{-| In the order in which they are recommended. One that needs a favourite can be there twice.
+{-| One that needs a favourite can be there twice.
 -}
 recommendations : Date -> Maybe Trained -> Favourites -> List Workout -> List Workout
 recommendations date trained favourites =
@@ -24,8 +24,6 @@ recommendations date trained favourites =
         >> inTurn date
 
 
-{-| The workouts and blocks to recommend from, whatever the filter is.
--}
 type Prepared
     = Prepared { workouts : List Workout, prescribed : Set (List String), blocks : Composer.Prepared }
 
@@ -39,7 +37,7 @@ prepare library =
         }
 
 
-{-| Those in the library that fit, and those composed for the filter, which fit already.
+{-| Those composed for the filter fit already.
 -}
 fittingWithComposed : Date -> Maybe Filter -> Prepared -> List Workout
 fittingWithComposed date filter (Prepared { workouts, prescribed, blocks }) =

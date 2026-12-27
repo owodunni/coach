@@ -1,29 +1,30 @@
-module Remembered exposing (Remembered, from, refresh, value)
+module Remembered exposing (Remembered, notYet, refresh, value)
 
-{-| What takes long to work out, together with what it was worked out from. It is only worked out again
-when that changes.
+{-| What takes long to work out, together with what it was worked out from.
 -}
 
 
 type Remembered input output
-    = Remembered input output
+    = Remembered (Maybe input) output
 
 
-from : (input -> output) -> input -> Remembered input output
-from workOut input =
-    Remembered input (workOut input)
+notYet : output -> Remembered input output
+notYet =
+    Remembered Nothing
 
 
-{-| Comparing takes no time while the parts of the input are the same values in memory, as in a model
-that did not change.
+{-| It always keeps the new input: values that are the same in memory take no time to compare, and a library that
+was downloaded again is equal, but not the same.
 -}
 refresh : (input -> output) -> input -> Remembered input output -> Remembered input output
-refresh workOut input ((Remembered before _) as remembered) =
-    if input == before then
-        remembered
+refresh workOut input (Remembered before output) =
+    Remembered (Just input)
+        (if before == Just input then
+            output
 
-    else
-        from workOut input
+         else
+            workOut input
+        )
 
 
 value : Remembered input output -> output

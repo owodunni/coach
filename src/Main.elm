@@ -1,4 +1,4 @@
-module Main exposing (Closing, Flags, Left, Model, Msg, Panes, PreparedFrom, RecommendedFrom, SaveProblem, TrainedFrom, Window, main)
+module Main exposing (Closing, Flags, Left, Model, Msg, Panes, PreparedFrom, RecommendedFrom, SaveProblem, Window, main)
 
 import Address exposing (Address, Beside(..), Move(..))
 import Blocks.ListPage as BlockList
@@ -24,7 +24,6 @@ import Html exposing (Html)
 import Html.Attributes as Attr
 import Html.Events as Events
 import Html.Keyed as Keyed
-import Html.Lazy
 import Json.Decode as Decode exposing (Decoder)
 import Json.Encode exposing (Value)
 import Library.Collection as Collection exposing (Collection)
@@ -90,7 +89,6 @@ type alias Model =
     , choices : Maybe Choices
     , history : Maybe History
     , results : Maybe Results
-    , trained : Remembered TrainedFrom (Maybe Trained)
     , prepared : Remembered PreparedFrom (Maybe WorkoutOfTheDay.Prepared)
     , recommendations : Remembered RecommendedFrom (List Workout)
     , today : Today.Model
@@ -115,16 +113,12 @@ type alias Left =
     { address : Address, became : Address, scrolledTo : Panes Float }
 
 
-type alias TrainedFrom =
-    { date : Maybe Date, collection : Collection, results : Maybe Results }
-
-
 type alias PreparedFrom =
     { choices : Maybe Choices, collection : Collection }
 
 
 type alias RecommendedFrom =
-    { date : Maybe Date, choices : Maybe Choices, collection : Collection, trained : Maybe Trained, filter : Maybe Filter, favourites : Favourites }
+    { date : Maybe Date, preparedFrom : PreparedFrom, trained : Maybe Trained, filter : Maybe Filter, favourites : Favourites }
 
 
 {-| The address says what is open: a sheet, or a page beside the screen. Closing it goes back in the
@@ -194,7 +188,7 @@ main : Program Flags Model Msg
 main =
     Browser.application
         { init = init
-        , update = \msg model -> update msg model |> Tuple.mapFirst refreshRecommendations |> tellPhone
+        , update = \msg model -> update msg model |> tellPhone
         , view = view
         , subscriptions = subscriptions
         , onUrlRequest = LinkClicked
@@ -223,14 +217,6 @@ init flags url key =
         collection : Collection
         collection =
             withOwn saved.own library
-
-        filterSheet : FilterSheet.Model
-        filterSheet =
-            FilterSheet.init saved.filter
-
-        prepared : Remembered PreparedFrom (Maybe WorkoutOfTheDay.Prepared)
-        prepared =
-            Remembered.from prepare { choices = saved.choices, collection = collection }
 
         address : Address
         address =
@@ -270,13 +256,10 @@ init flags url key =
                 , choices = saved.choices
                 , history = saved.history
                 , results = saved.results
-                , trained = Remembered.from trainedBefore { date = Nothing, collection = collection, results = saved.results }
-                , prepared = prepared
-                , recommendations =
-                    Remembered.from (recommend (Remembered.value prepared))
-                        { date = Nothing, choices = saved.choices, collection = collection, trained = Nothing, filter = filterSheet.filter, favourites = filterSheet.favourites }
+                , prepared = Remembered.notYet Nothing
+                , recommendations = Remembered.notYet []
                 , today = Today.init
-                , filterSheet = filterSheet
+                , filterSheet = FilterSheet.init saved.filter
                 , workoutList = WorkoutList.init
                 , blockList = BlockList.init
                 , briefing = Briefing.init
@@ -777,27 +760,12 @@ updateFilter msg model =
     let
         ( filterSheet, effect ) =
             FilterSheet.update msg model.filterSheet
-
-        isSameFilter : Bool
-        isSameFilter =
-            filterSheet.filter == model.filterSheet.filter
     in
-    (if isSameFilter && filterSheet.favourites == model.filterSheet.favourites then
+    (if filterSheet.filter == model.filterSheet.filter && filterSheet.favourites == model.filterSheet.favourites then
         performFilter effect { model | filterSheet = filterSheet }
 
      else
-        performFilter effect
-            { model
-                | filterSheet = filterSheet
-                , today = Today.init
-                , workoutList =
-                    if isSameFilter then
-                        model.workoutList
-
-                    else
-                        WorkoutList.backToFirstRows model.workoutList
-            }
-            |> changeChoices Choices.forgetChanged
+        performFilter effect { model | filterSheet = filterSheet, today = Today.init } |> changeChoices Choices.forgetChanged
     )
         |> recordToday
 
@@ -1631,7 +1599,7 @@ viewScreen model route =
                             { recommendations = Remembered.value model.recommendations
                             , changed = changedToday model
                             , history = Maybe.withDefault History.none model.history
-                            , daysBefore = Html.Lazy.lazy3 viewDaysBefore date model.collection (Maybe.withDefault History.none model.history)
+                            , collection = model.collection
                             , viewBriefing = \workout -> Briefing.viewBriefing model.links Html.h3 model.collection.exercises workout model.briefing |> List.map (Html.map BriefingMsg)
                             , viewStart = \workout -> Briefing.viewStart workout model.briefing |> Html.map BriefingMsg
                             , toMsg = TodayMsg
@@ -1703,13 +1671,6 @@ viewScreen model route =
                 model.running
 
 
-{-| Lazy, as there are more of them every day, and each is looked up in the library.
--}
-viewDaysBefore : Date -> Collection -> History -> Html msg
-viewDaysBefore date collection =
-    Today.viewDaysBefore date (Collection.workoutFinder collection)
-
-
 recommendedToday : Model -> Maybe Workout
 recommendedToday model =
     Today.recommended { recommendations = Remembered.value model.recommendations, changed = changedToday model } model.today
@@ -1720,32 +1681,29 @@ changedToday { choices, collection } =
     choices |> Maybe.andThen Choices.changed |> Maybe.andThen (\id -> Collection.findWorkout id collection)
 
 
-{-| Composing goes through the whole library, so it only happens when something it depends on changed. What you
-do today leaves what you trained before as it is, so a result does not make it compose again. What does not depend
-on the filter is kept apart, as you change the filter several times in a row.
+{-| What does not depend on the filter is kept apart, as you change the filter several times in a row.
 -}
 refreshRecommendations : Model -> Model
-refreshRecommendations ({ date, choices, collection, results, filterSheet } as model) =
+refreshRecommendations ({ date, choices, collection, filterSheet } as model) =
     let
-        trained : Remembered TrainedFrom (Maybe Trained)
-        trained =
-            Remembered.refresh trainedBefore { date = date, collection = collection, results = results } model.trained
+        preparedFrom : PreparedFrom
+        preparedFrom =
+            { choices = Maybe.map Choices.forgetChanged choices, collection = collection }
 
         prepared : Remembered PreparedFrom (Maybe WorkoutOfTheDay.Prepared)
         prepared =
-            Remembered.refresh prepare { choices = choices, collection = collection } model.prepared
+            Remembered.refresh prepare preparedFrom model.prepared
     in
     { model
-        | trained = trained
-        , prepared = prepared
+        | prepared = prepared
         , recommendations =
             Remembered.refresh (recommend (Remembered.value prepared))
-                { date = date, choices = choices, collection = collection, trained = Remembered.value trained, filter = filterSheet.filter, favourites = filterSheet.favourites }
+                { date = date, preparedFrom = preparedFrom, trained = trainedBefore model, filter = filterSheet.filter, favourites = filterSheet.favourites }
                 model.recommendations
     }
 
 
-trainedBefore : TrainedFrom -> Maybe Trained
+trainedBefore : Model -> Maybe Trained
 trainedBefore { date, collection, results } =
     Maybe.map2 (\day -> Steering.trainedBefore day (Collection.known collection).exercises) date results
         |> Maybe.andThen identity
@@ -1758,13 +1716,8 @@ prepare { choices, collection } =
 
 recommend : Maybe WorkoutOfTheDay.Prepared -> RecommendedFrom -> List Workout
 recommend prepared { date, trained, filter, favourites } =
-    case Maybe.map2 Tuple.pair date prepared of
-        Just ( day, workouts ) ->
-            WorkoutOfTheDay.fittingWithComposed day filter workouts
-                |> WorkoutOfTheDay.recommendations day trained favourites
-
-        Nothing ->
-            []
+    Maybe.map2 (\day -> WorkoutOfTheDay.fittingWithComposed day filter >> WorkoutOfTheDay.recommendations day trained favourites) date prepared
+        |> Maybe.withDefault []
 
 
 viewBlock : Model -> Block -> Html msg

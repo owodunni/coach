@@ -17,13 +17,6 @@ export const kinds = [
 ] as const;
 export const companies = ["solo", "withPartner"] as const;
 
-export const equipmentGroups = [
-  "freeWeights",
-  "barsAndRings",
-  "machines",
-  "oddObjects",
-] as const;
-
 export const zones = [
   "thighs",
   "hips",
@@ -56,6 +49,7 @@ interface Working<Part> {
 }
 
 export const collections = [
+  "groups",
   "equipment",
   "exercises",
   "blocks",
@@ -74,9 +68,12 @@ const item = {
   updatedAt: text("updated_at").notNull(),
 };
 
+export const groups = sqliteTable("groups", item);
+
 export const equipment = sqliteTable("equipment", {
   ...item,
-  group: text("group", { enum: equipmentGroups }).notNull(),
+  /** The id of a group. */
+  group: text("group").notNull(),
 });
 
 const videoAndSources = {
@@ -137,7 +134,7 @@ export const workouts = sqliteTable("workouts", {
   ...videoAndSources,
 });
 
-export const tables = { equipment, exercises, blocks, workouts };
+export const tables = { groups, equipment, exercises, blocks, workouts };
 
 /**
  * One row. The triggers raise the number with every change: `library/Library.tla` and

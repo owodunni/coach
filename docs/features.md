@@ -66,7 +66,8 @@ Each feature has:
   counts the whole workout, up to its caps. "45+ min" leaves out what takes less than half of
   that; half is enough, because no clock counts setting up and resting between blocks. With a
   partner you get only workouts for partners. Of a set with options, the equipment for one is
-  enough.
+  enough. The groups of equipment come from the server, so that we can change them without a new version of
+  the app: a macebell among the odd objects was hard to find. A group without equipment is not shown.
 - **Check**: `tests/Workouts/FilterTest.elm`, `tests/Workouts/FilterSheetTest.elm`,
   `src/Workouts/Filter.elm`
 

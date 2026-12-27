@@ -195,7 +195,7 @@ viewChoices links equipment filter model =
     , Choice.viewTitled (LinkedText.viewTitle links (Word.definition Glossary.equipment) "Equipment you have")
         (Html.div [ Attr.class "flex flex-col gap-2" ]
             (Html.p [ Attr.class "text-detail text-ink-soft" ] (LinkedText.view links "Star your favourites, and they come up more often.")
-                :: List.map (viewGroup equipment (\{ id } -> isChosen (.equipment >> List.member id)) model) Equipment.groups
+                :: List.map (viewGroup (\{ id } -> isChosen (.equipment >> List.member id)) model) (Equipment.byGroup equipment)
             )
         )
     , Choice.view
@@ -207,26 +207,21 @@ viewChoices links equipment filter model =
     ]
 
 
-viewGroup : List Equipment -> (Equipment -> Bool) -> Model -> Group -> Html Msg
-viewGroup equipment isChosen { favourites, unfolded } group =
-    case List.filter (\item -> item.group == group) equipment of
-        [] ->
-            Html.text ""
-
-        items ->
-            CheckList.view
-                { title = Equipment.groupName group
-                , isUnfolded = List.member group unfolded
-                , onToggle = GroupToggled group
-                , onCheckAll = EquipmentChosen items
+viewGroup : (Equipment -> Bool) -> Model -> ( Group, List Equipment ) -> Html Msg
+viewGroup isChosen { favourites, unfolded } ( group, items ) =
+    CheckList.view
+        { title = group.name
+        , isUnfolded = List.member group unfolded
+        , onToggle = GroupToggled group
+        , onCheckAll = EquipmentChosen items
+        }
+        (List.map
+            (\item ->
+                { name = item.name
+                , isChecked = isChosen item
+                , onCheck = EquipmentChosen [ item ]
+                , star = Just { isStarred = Favourites.has item.id favourites, onStar = FavouriteToggled item }
                 }
-                (List.map
-                    (\item ->
-                        { name = item.name
-                        , isChecked = isChosen item
-                        , onCheck = EquipmentChosen [ item ]
-                        , star = Just { isStarred = Favourites.has item.id favourites, onStar = FavouriteToggled item }
-                        }
-                    )
-                    items
-                )
+            )
+            items
+        )

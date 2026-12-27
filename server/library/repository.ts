@@ -8,6 +8,7 @@ import {
   collections,
   equipment,
   exercises,
+  groups,
   revision,
   tables,
   uses,
@@ -15,6 +16,7 @@ import {
 } from "../schema.ts";
 
 export interface Library {
+  readonly groups: readonly (typeof groups.$inferSelect)[];
   readonly equipment: readonly (typeof equipment.$inferSelect)[];
   readonly exercises: readonly (typeof exercises.$inferSelect)[];
   readonly blocks: readonly (typeof blocks.$inferSelect)[];
@@ -24,6 +26,7 @@ export type Collection = keyof Library;
 export type Item<C extends Collection = Collection> = Library[C][number];
 
 type Rows = readonly [
+  Library["groups"],
   Library["equipment"],
   Library["exercises"],
   Library["blocks"],
@@ -31,6 +34,7 @@ type Rows = readonly [
 ];
 type Query<Row> = RunnableQuery<readonly Row[], "sqlite">;
 type ItemQueries = [
+  Query<Item<"groups">>,
   Query<Item<"equipment">>,
   Query<Item<"exercises">>,
   Query<Item<"blocks">>,
@@ -109,6 +113,7 @@ export class LibraryRepository {
           collection: page.collection,
           id: page.id,
         },
+        groups,
         equipment,
         exercises,
         blocks,
@@ -116,6 +121,7 @@ export class LibraryRepository {
       })
       .from(revision)
       .leftJoin(page, sql`true`)
+      .leftJoin(groups, isChanged("groups"))
       .leftJoin(equipment, isChanged("equipment"))
       .leftJoin(exercises, isChanged("exercises"))
       .leftJoin(blocks, isChanged("blocks"))
@@ -210,6 +216,11 @@ export class LibraryRepository {
     return [
       db
         .select()
+        .from(groups)
+        .where(isIn("groups"))
+        .orderBy(asc(groups.position)),
+      db
+        .select()
         .from(equipment)
         .where(isIn("equipment"))
         .orderBy(asc(equipment.position)),
@@ -294,8 +305,14 @@ export class LibraryRepository {
   }
 }
 
-function libraryOf([equipment, exercises, blocks, workouts]: Rows): Library {
-  return { equipment, exercises, blocks, workouts };
+function libraryOf([
+  groups,
+  equipment,
+  exercises,
+  blocks,
+  workouts,
+]: Rows): Library {
+  return { groups, equipment, exercises, blocks, workouts };
 }
 
 function onlyRow<T>([found]: readonly T[]): T {

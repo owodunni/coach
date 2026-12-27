@@ -1,6 +1,5 @@
 module Workouts.FilterSheetTest exposing (suite)
 
-import Exercises.Equipment exposing (Group(..))
 import Exercises.EquipmentLibrary as Equipment
 import Expect
 import Fuzz
@@ -61,13 +60,13 @@ suite =
                         .filter >> Maybe.map .equipment
                 in
                 Expect.all
-                    [ \() -> pressAll (after []) |> Result.map equipmentOf |> Expect.equal (Ok (Just (Equipment.all |> List.filter (.group >> (==) FreeWeights) |> List.map .id)))
+                    [ \() -> pressAll (after []) |> Result.map equipmentOf |> Expect.equal (Ok (Just (Equipment.all |> List.filter (.group >> (==) Equipment.freeWeights) |> List.map .id)))
                     , \() -> pressAll (after []) |> Result.andThen pressAll |> Result.map equipmentOf |> Expect.equal (Ok (Just []))
                     ]
                     ()
         , Test.test "every choice is saved, but not what is unfolded" <|
             \() ->
-                [ TimeToggled (MinutesOrMore 45), EquipmentChosen [ Equipment.barbell ] True, FavouriteToggled Equipment.barbell, Cleared, GroupToggled Machines ]
+                [ TimeToggled (MinutesOrMore 45), EquipmentChosen [ Equipment.barbell ] True, FavouriteToggled Equipment.barbell, Cleared, GroupToggled Equipment.machines ]
                     |> List.map (\msg -> FilterSheet.update msg (FilterSheet.init Nothing) |> Tuple.second |> (/=) NoEffect)
                     |> Expect.equal [ True, True, True, True, False ]
         ]

@@ -2,7 +2,7 @@ module Wiki.Library exposing (all, contents, find)
 
 import ById
 import Clock.Timeline as Timeline exposing (Cue(..), Phase(..))
-import Exercises.Equipment as Equipment exposing (Equipment, Group(..))
+import Exercises.Equipment exposing (Equipment)
 import Exercises.EquipmentLibrary as EquipmentLibrary
 import Exercises.Exercise exposing (Exercise, Skill(..), Substitute(..))
 import Exercises.Library as Exercises
@@ -257,7 +257,7 @@ theExercise =
         (record Equipment
             |> field .id notShown
             |> field .name (called "Name")
-            |> field .group equipmentGroup
+            |> field .group (called "Its group in the filter")
             |> endRecord
         )
     , Article.about Glossary.favourite
@@ -588,30 +588,6 @@ timeLimit =
         |> or (called "As much time as it takes, until you choose")
         |> or (called "The minutes you have")
         |> or (called "The minutes you have, or more")
-        |> endOneOf
-
-
-equipmentGroup : Parts Group
-equipmentGroup =
-    oneOf
-        (\freeWeights barsAndRings machines oddObjects value ->
-            case value of
-                FreeWeights ->
-                    freeWeights
-
-                BarsAndRings ->
-                    barsAndRings
-
-                Machines ->
-                    machines
-
-                OddObjects ->
-                    oddObjects
-        )
-        |> or (called (Equipment.groupName FreeWeights))
-        |> or (called (Equipment.groupName BarsAndRings))
-        |> or (called (Equipment.groupName Machines))
-        |> or (called (Equipment.groupName OddObjects))
         |> endOneOf
 
 

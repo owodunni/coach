@@ -34,12 +34,13 @@ type alias Item =
     }
 
 
-{-| Before the library had equipment, the exercises used what the app itself knew.
+{-| Before the library had equipment or its groups, it used what the app itself knew.
 -}
 read : List Equipment -> Value -> Result Decode.Error Read
 read builtInEquipment =
     Decode.decodeValue
-        (Decode.map4 (readItems builtInEquipment)
+        (Decode.map5 (readItems builtInEquipment)
+            (Decode.maybe (Decode.field "groups" (Decode.list itemDecoder)))
             (Decode.maybe (Decode.field "equipment" (Decode.list itemDecoder)))
             (Decode.field "exercises" (Decode.list itemDecoder))
             (Decode.field "blocks" (Decode.list itemDecoder))
@@ -55,12 +56,17 @@ itemDecoder =
         Decode.value
 
 
-readItems : List Equipment -> Maybe (List Item) -> List Item -> List Item -> List Item -> Read
-readItems builtInEquipment equipmentItems exerciseItems blockItems workoutItems =
+readItems : List Equipment -> Maybe (List Item) -> Maybe (List Item) -> List Item -> List Item -> List Item -> Read
+readItems builtInEquipment groupItems equipmentItems exerciseItems blockItems workoutItems =
     let
+        ( groups, unreadableGroups ) =
+            groupItems
+                |> Maybe.map (readEach "groups" Exercises.Json.groupDecoder)
+                |> Maybe.withDefault ( List.map .group builtInEquipment, [] )
+
         ( equipment, unreadableEquipment ) =
             equipmentItems
-                |> Maybe.map (readEach "equipment" Exercises.Json.equipmentDecoder)
+                |> Maybe.map (readEach "equipment" (Exercises.Json.equipmentDecoder groups))
                 |> Maybe.withDefault ( builtInEquipment, [] )
 
         ( unlinked, unreadableExercises ) =
@@ -95,7 +101,7 @@ readItems builtInEquipment equipmentItems exerciseItems blockItems workoutItems 
         , workouts = offeredWorkouts
         , retired = { equipment = retiredEquipment, exercises = retiredExercises, blocks = retiredBlocks, workouts = retiredWorkouts }
         }
-    , problems = unreadableEquipment ++ unreadableExercises ++ List.filterMap (unlinkedProblem exercises) unlinked ++ unreadableBlocks ++ unreadableWorkouts
+    , problems = unreadableGroups ++ unreadableEquipment ++ unreadableExercises ++ List.filterMap (unlinkedProblem exercises) unlinked ++ unreadableBlocks ++ unreadableWorkouts
     }
 
 

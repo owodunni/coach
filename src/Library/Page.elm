@@ -235,7 +235,7 @@ viewFilterSheet place links entries model =
             (Html.div [ Attr.class "flex flex-col gap-2" ]
                 (Html.p [ Attr.class "text-detail text-ink-soft" ] [ Html.text "Shows the exercises that use any of what you choose." ]
                     :: CheckList.single { name = "No equipment", isChecked = filter.noEquipment, onCheck = NoEquipmentChosen }
-                    :: List.map (viewGroup (entries |> List.concatMap equipmentOf |> Distinct.byId) filter model) Equipment.groups
+                    :: List.map (viewGroup filter model) (entries |> List.concatMap equipmentOf |> Distinct.byId |> List.sortBy .name |> Equipment.byGroup)
                 )
             )
         ]
@@ -251,29 +251,24 @@ equipmentOf { topic } =
             []
 
 
-viewGroup : List Equipment -> Filter -> Model -> Group -> Html Msg
-viewGroup used filter { unfolded } group =
-    case used |> List.filter (\item -> item.group == group) |> List.sortBy .name of
-        [] ->
-            Html.text ""
-
-        items ->
-            CheckList.view
-                { title = Equipment.groupName group
-                , isUnfolded = List.member group unfolded
-                , onToggle = GroupToggled group
-                , onCheckAll = EquipmentChosen items
+viewGroup : Filter -> Model -> ( Group, List Equipment ) -> Html Msg
+viewGroup filter { unfolded } ( group, items ) =
+    CheckList.view
+        { title = group.name
+        , isUnfolded = List.member group unfolded
+        , onToggle = GroupToggled group
+        , onCheckAll = EquipmentChosen items
+        }
+        (List.map
+            (\item ->
+                { name = item.name
+                , isChecked = List.member item.id filter.equipment
+                , onCheck = EquipmentChosen [ item ]
+                , star = Nothing
                 }
-                (List.map
-                    (\item ->
-                        { name = item.name
-                        , isChecked = List.member item.id filter.equipment
-                        , onCheck = EquipmentChosen [ item ]
-                        , star = Nothing
-                        }
-                    )
-                    items
-                )
+            )
+            items
+        )
 
 
 countName : Shown -> Int -> String

@@ -1,4 +1,6 @@
-module Exercises.Equipment exposing (Equipment, Group(..), choose, groupName, groups, toggleGroup)
+module Exercises.Equipment exposing (Equipment, Group, byGroup, choose, toggleGroup)
+
+import Distinct
 
 
 type alias Equipment =
@@ -8,32 +10,20 @@ type alias Equipment =
     }
 
 
-type Group
-    = FreeWeights
-    | BarsAndRings
-    | Machines
-    | OddObjects
+type alias Group =
+    { id : String
+    , name : String
+    , position : Int
+    }
 
 
-groups : List Group
-groups =
-    [ FreeWeights, BarsAndRings, Machines, OddObjects ]
-
-
-groupName : Group -> String
-groupName group =
-    case group of
-        FreeWeights ->
-            "Free weights"
-
-        BarsAndRings ->
-            "Bars, rings and bodyweight"
-
-        Machines ->
-            "Machines and cardio"
-
-        OddObjects ->
-            "Sandbags and odd objects"
+byGroup : List Equipment -> List ( Group, List Equipment )
+byGroup equipment =
+    equipment
+        |> List.map .group
+        |> Distinct.byId
+        |> List.sortBy .position
+        |> List.map (\group -> ( group, List.filter (\item -> item.group.id == group.id) equipment ))
 
 
 choose : List Equipment -> Bool -> { filter | equipment : List String } -> { filter | equipment : List String }

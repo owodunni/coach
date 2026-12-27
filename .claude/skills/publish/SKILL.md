@@ -23,7 +23,7 @@ the chat, and never write it in a file or a command.
    of an item that is there: `src/Workouts/Json.elm` and `src/Exercises/Json.elm` are the
    full truth.
 3. Show the user the workout as an athlete would read it, not as JSON, and ask.
-4. Send each item by itself: new equipment first, then exercises, then blocks, then workouts. The id is in
+4. Send each item by itself: a new group first, then equipment, then exercises, then blocks, then workouts. The id is in
    the address, in lower-case words with dashes. Send the whole item, without `id`, `position`,
    `createdAt` and `updatedAt`:
 

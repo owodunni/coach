@@ -1,5 +1,6 @@
 module Library.DownloadTest exposing (suite)
 
+import Exercises.Equipment
 import Exercises.EquipmentLibrary as Equipment
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Json
@@ -90,6 +91,27 @@ suite =
                     |> read
                     |> Result.map (\{ collection, problems } -> ( List.map .id collection.equipment, List.map .id collection.exercises, List.map .id problems ))
                     |> Expect.equal (Ok ( [ "yoke" ], [ "yoke-carry" ], [ "odd", "odd-carry" ] ))
+        , Test.test "shows equipment in the groups of the server, in their order" <|
+            \() ->
+                let
+                    group : String -> Int -> String -> Value
+                    group id position name =
+                        item id False [ ( "name", Encode.string name ), ( "position", Encode.int position ) ]
+
+                    in_ : String -> String -> Value
+                    in_ groupId id =
+                        item id False [ ( "name", Encode.string id ), ( "group", Encode.string groupId ) ]
+                in
+                Encode.object
+                    [ ( "groups", Encode.list identity [ group "recovery" 7 "For recovery", group "freeWeights" 1 "Weights", group "empty" 2 "Empty" ] )
+                    , ( "equipment", Encode.list identity [ in_ "recovery" "roller", in_ "freeWeights" "barbell" ] )
+                    , ( "exercises", Encode.list identity [] )
+                    , ( "blocks", Encode.list identity [] )
+                    , ( "workouts", Encode.list identity [] )
+                    ]
+                    |> read
+                    |> Result.map (.collection >> .equipment >> Exercises.Equipment.byGroup >> List.map (Tuple.mapBoth .name (List.map .id)))
+                    |> Expect.equal (Ok [ ( "Weights", [ "barbell" ] ), ( "For recovery", [ "roller" ] ) ])
         , Test.test "refuses a number that would keep the clock busy forever" <|
             \() ->
                 canReadAfter "\"seconds\":1200" "\"seconds\":1200000000" "cindy"

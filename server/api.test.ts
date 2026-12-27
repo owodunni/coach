@@ -222,12 +222,13 @@ void test("starts with a library that the app can read", async () => {
   assert.deepEqual(await check(found), []);
   assert.deepEqual(
     [
+      found.groups.length,
       found.equipment.length,
       found.exercises.length,
       found.blocks.length,
       found.workouts.length,
     ],
-    [25, 24, 32, 23],
+    [7, 25, 24, 32, 23],
   );
 });
 
@@ -375,6 +376,19 @@ void test("sends only what changed since the app last asked", async () => {
   assert.deepEqual(known?.library, await library());
 });
 
+void test("leaves the groups to the app when an older server has none", async () => {
+  const known = await catchUp(null, () =>
+    Promise.resolve({
+      series: "old",
+      since: 0,
+      next: 1,
+      more: false,
+      changes: [],
+    }),
+  );
+  assert.ok(known !== null && !("groups" in known.library));
+});
+
 void test("sends a long library in pages, also when it changes meanwhile", async () => {
   await db
     .prepare(
@@ -389,7 +403,7 @@ void test("sends a long library in pages, also when it changes meanwhile", async
   });
   assert.deepEqual(
     pages.map(({ length }) => length),
-    [200, 200, 156],
+    [200, 200, 163],
   );
   assert.deepEqual(known?.library, await library());
 });
@@ -453,8 +467,10 @@ function edits(
   { exercises, blocks }: Library,
 ): object[] {
   switch (collection) {
-    case "equipment":
+    case "groups":
       return [{}, { name: "x" }];
+    case "equipment":
+      return [{}, { name: "x" }, { group: "gone" }];
     case "exercises":
       return [
         {},
@@ -603,6 +619,26 @@ void test("adds equipment, which stays while an exercise needs it", async () => 
   assert.deepEqual(await check(await library()), []);
 });
 
+void test("adds and renames groups, which stay while equipment is in them", async () => {
+  const yoke = { name: "Yoke", group: "strongman" };
+  assert.equal(
+    (await put("groups/strongman", { name: "Strongman" })).status,
+    201,
+  );
+  assert.equal((await put("equipment/yoke", yoke)).status, 201);
+  await assertProblem(
+    await remove("groups/strongman"),
+    409,
+    "in-use",
+    /equipment\/yoke/,
+  );
+  await put("equipment/yoke", { ...yoke, group: "oddObjects" });
+  assert.equal((await remove("groups/strongman")).status, 204);
+  const renamed = await put("groups/freeWeights", { name: "Weights" });
+  assert.equal(renamed.status, 200);
+  assert.deepEqual(await check(await library()), []);
+});
+
 void test("replaces an item, and leaves it in its place", async () => {
   const before = await library();
   const response = await put("exercises/push-up", {
@@ -626,7 +662,6 @@ void test("replaces an item, and leaves it in its place", async () => {
 void test("refuses what the app could not read or run", async () => {
   const before = await library();
   for (const [path, content, type, detail] of [
-    ["equipment/yoke", { name: "Yoke", group: "odd" }, "invalid", /group/],
     [
       "equipment/yoke",
       { name: "Y", group: "oddObjects" },

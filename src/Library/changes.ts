@@ -46,12 +46,13 @@ export async function catchUp(
 
 /** In the order they were added in, which the workout of the day follows. */
 function libraryOf(latest: ReadonlyMap<string, Change>): Library {
-  const library = {
+  // Without groups, as from an older server, the app uses its own.
+  const library: Record<string, NonNullable<Change["item"]>[]> = {
     equipment: [],
     exercises: [],
     blocks: [],
     workouts: [],
-  } satisfies Library as Record<string, NonNullable<Change["item"]>[]>;
+  };
   for (const { collection, item } of latest.values()) {
     if (item !== null) {
       (library[collection] ??= []).push(item);

@@ -1,11 +1,11 @@
-module Exercises.Json exposing (Unlinked, decoder, encode, encodeEquipment, encodeMaybe, encodeSources, encodeVideo, equipmentDecoder, fieldOr, link, nameDecoder, oneOf, sourcesDecoder, videoDecoder)
+module Exercises.Json exposing (Unlinked, decoder, encode, encodeEquipment, encodeMaybe, encodeSources, encodeVideo, equipmentDecoder, fieldOr, groupDecoder, link, nameDecoder, oneOf, sourcesDecoder, videoDecoder)
 
 {-| An exercise as it is saved and sent. It names its equipment and skills by
 their id, so it needs the known equipment, and is only whole again once the skills are linked.
 -}
 
 import Dict exposing (Dict)
-import Exercises.Equipment as Equipment exposing (Equipment, Group(..))
+import Exercises.Equipment exposing (Equipment, Group)
 import Exercises.Exercise as Exercise exposing (Exercise, Skill(..), Substitute(..))
 import Exercises.Muscle as Muscle exposing (Muscle(..))
 import Exercises.Source as Source exposing (Source)
@@ -318,37 +318,26 @@ encodeEquipment { id, name, group } =
     Encode.object
         [ ( "id", Encode.string id )
         , ( "name", Encode.string name )
-        , ( "group", Encode.string (groupId group) )
+        , ( "group", Encode.string group.id )
         ]
 
 
-equipmentDecoder : Decoder Equipment
-equipmentDecoder =
+equipmentDecoder : List Group -> Decoder Equipment
+equipmentDecoder groups =
     Decode.map3 Equipment
         (Decode.field "id" Decode.string)
         (Decode.field "name" nameDecoder)
-        (Decode.field "group" groupDecoder)
+        (Decode.field "group" (oneOf "group" .id groups))
 
 
-groupId : Group -> String
-groupId group =
-    case group of
-        FreeWeights ->
-            "freeWeights"
-
-        BarsAndRings ->
-            "barsAndRings"
-
-        Machines ->
-            "machines"
-
-        OddObjects ->
-            "oddObjects"
-
-
+{-| The server asks about a new one before it has a position.
+-}
 groupDecoder : Decoder Group
 groupDecoder =
-    oneOf "group" groupId Equipment.groups
+    Decode.map3 Group
+        (Decode.field "id" Decode.string)
+        (Decode.field "name" nameDecoder)
+        (fieldOr 0 "position" Decode.int)
 
 
 oneOf : String -> (a -> String) -> List a -> Decoder a

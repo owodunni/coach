@@ -287,7 +287,7 @@ viewArticle contents { definition, parts, picture } =
         , viewHero [ Html.p [ Attr.class "text-lead" ] (LinkedText.view links definition.summary) ]
         , Html.div [ Attr.class "mx-auto flex max-w-page flex-col gap-4 px-4 py-5" ]
             (List.map (paragraph links) definition.details
-                ++ [ viewScreens contents.introduction definition
+                ++ [ viewWhereToGo contents.introduction definition
                    , picture |> Maybe.map (viewPicture links contents) |> Maybe.withDefault (Html.text "")
                    , Screen.sectionUnlessEmpty (Html.text "What it has") (viewParts links) others
                    , Screen.sectionUnlessEmpty (Html.text "One of these") (viewParts links) alternatives
@@ -321,8 +321,8 @@ pictureTitle picture =
             "For example"
 
 
-viewScreens : Introduction -> Definition -> Html msg
-viewScreens { withEveryKind } definition =
+viewWhereToGo : Introduction -> Definition -> Html msg
+viewWhereToGo { withEveryKind } definition =
     [ ( Word.definition Glossary.workoutOfTheDay, "See today’s workout", Route.Today )
     , ( Word.definition Glossary.history, "See your history", Route.Today )
     , ( Word.definition Glossary.filter, "Choose your filter", Route.Today )
@@ -336,6 +336,8 @@ viewScreens { withEveryKind } definition =
     , ( Word.definition Glossary.library, "See all exercises and words", Route.Library )
     , ( Word.definition Glossary.wiki, "See all exercises and words", Route.Library )
     , ( Word.definition Glossary.timer, "Open the timer", Route.Timer )
+    , ( Word.definition Glossary.push, "Read about pull", Article.route (Word.definition Glossary.pull) )
+    , ( Word.definition Glossary.pull, "Read about push", Article.route (Word.definition Glossary.push) )
     ]
         |> List.filter (\( shownOn, _, _ ) -> shownOn == definition)
         |> List.map (\( _, label, route ) -> { title = label, detail = "", href = Route.toHref route })

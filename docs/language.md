@@ -20,7 +20,7 @@ with it. A new word also needs an article in `Library.elm`. Do it all in one cha
 
 The wiki links a word wherever it is mentioned, so use each word in one meaning only:
 "a fixed time", not "a set time". **Push** and **pull** are the exception: they are zones, but a text can also say
-"push with your legs". So a text never links them (`Wiki/LinkedText.elm`), and only a drawing, the names below it and a list do.
+"push with your legs". So a text never links them (`Wiki/LinkedText.elm`), and only a drawing, the names below it and a list do. Their articles link to each other by hand, in `Wiki/Page.elm`.
 
 ## Words to avoid
 

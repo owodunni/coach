@@ -19,7 +19,8 @@ Change its text in `Glossary.elm` first, and then the types and the rest of the 
 with it. A new word also needs an article in `Library.elm`. Do it all in one change.
 
 The wiki links a word wherever it is mentioned, so use each word in one meaning only:
-"a fixed time", not "a set time".
+"a fixed time", not "a set time". **Push** and **pull** are the exception: they are zones, but a text can also say
+"push with your legs". So a text never links them (`Wiki/LinkedText.elm`), and only a drawing, the names below it and a list do.
 
 ## Words to avoid
 

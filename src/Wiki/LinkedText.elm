@@ -3,13 +3,19 @@ module Wiki.LinkedText exposing (hrefOf, view, viewTitle, viewWord, viewWords)
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Route exposing (Route)
+import Wiki.Article as Article
+import Wiki.Glossary as Glossary
 import Wiki.Links as Links exposing (Links, Piece(..))
-import Wiki.Word exposing (Definition)
+import Wiki.Word as Word exposing (Definition)
 
 
+{-| Push and pull are also what your legs or a kettlebell do, so in a text they do not lead to the zones.
+-}
 view : Links Route -> String -> List (Html msg)
 view links text =
-    Links.addTo text links
+    [ Glossary.push, Glossary.pull ]
+        |> List.foldl (Word.definition >> Article.route >> Links.without) links
+        |> Links.addTo text
         |> List.map
             (\piece ->
                 case piece of

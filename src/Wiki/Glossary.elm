@@ -807,7 +807,7 @@ filter =
     Word.define
         { title = "Filter"
         , summary = "What a workout must fit to suit you."
-        , details = [ "The time you have, your equipment and your company. The workout of the day, the workouts composed for you and the list of workouts share one filter. It stays until you change it. The filters of the library are its own.", "A workout takes no longer than the minutes you have. With 45 minutes or more there is no limit, but it takes at least half of that." ]
+        , details = [ "The time you have, your equipment and your company. The workout of the day, the workouts composed for you and the list of workouts share one filter. It stays until you change it. The filters of the library are its own.", "A workout takes no longer than the minutes you have, but the workout of the day can have a warm-up on top. With 45 minutes or more there is no limit, but it takes at least half of that." ]
         }
 
 
@@ -816,7 +816,7 @@ workoutOfTheDay =
     Word.define
         { title = "Workout of the day"
         , summary = "The one workout the app picks for today."
-        , details = [ "It comes from the library, is an own workout or is a composed workout, and it fits your filter. It goes for other zones than you trained in the three days before, and for another duration. When it has no warm-up, it gets one that fits, if there is time. The same filter and favourites give the same workout all day. Ask for another, and you get the next that fits. The history has those of the days before." ]
+        , details = [ "It comes from the library, is an own workout or is a composed workout, and it fits your filter. It goes for other zones than you trained in the three days before, and for another duration. When it has no warm-up, it gets one that fits, if there is time. Before strength it always gets one, on top of your time when it has to be. The same filter and favourites give the same workout all day. Ask for another, and you get the next that fits. The history has those of the days before." ]
         }
 
 

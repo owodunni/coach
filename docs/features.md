@@ -122,10 +122,13 @@ Each feature has:
 - **Goal**: No planning.
 - **Problem**: hardly any workout in the library has a warm-up, so you had to think of one yourself.
 - **How**: the workout of the day gets one by itself: one that is paired with its blocks, or else a
-  general one. A tap on its cross removes it.
+  general one. A tap on its cross removes it, and the button beside that gives another one.
 - **On purpose**: it is always there, without asking. It counts towards the time in your filter, so
   there is none when the workout leaves no time for it: leaving such workouts out would leave
-  almost nothing for ten minutes. Only today's workout gets one, not those you open from the list. It
+  almost nothing for ten minutes. Today then says so, as you could not tell why it was missing. Before strength you
+  should not go without, so there the shortest one comes on top of your time, and Today says that too. Another one can be
+  had in one tap, instead of removing it and looking for one in the list of blocks. That makes no remix either. A warm-up
+  that you added yourself, or that is in your remix, has no such button. Only today's workout gets one, not those you open from the list. It
   makes no remix, as it is not your change. A remix whose blocks you chose yourself gets none, and
   without the warm-up it is the workout itself again, also when it is a composed one. Its id says what it is made of, like that of a composed workout.
 - **Check**: `tests/Workouts/WarmedUpTest.elm`, `src/Today/WorkoutOfTheDay.elm`
@@ -135,15 +138,17 @@ Each feature has:
 - **Goal**: It fits your situation.
 - **Problem**: today's workout can miss something you want to do, or have a block too many.
 - **How**: add a block to today's workout from the list of blocks or on its page, where it can be taken
-  out again. The cross on a block in the briefing removes it. Either makes a [remix](#remixes).
-- **On purpose**: a block goes where it belongs, so there is nothing to move. Only blocks can be
+  out again. Today ends with a way to that list, which has a search and a choice of kind. The cross on a block in the briefing removes it, and
+  "Undo" in its place brings it back. Either makes a [remix](#remixes).
+- **On purpose**: the cross needs no question first, because of the undo, which stays until you change something else or
+  leave the screen. The list has a search and kinds because the cool-downs came after hundreds of metcons. A block goes where it belongs, so there is nothing to move. Only blocks can be
   added, not a whole workout: in a workout, the name of a block leads to its page, which has the button.
   A button on each block there seemed too much. It stays Rx, because every block is still done as written. The
   last main block cannot be removed. Added blocks come after a plus in the name, and more than two are only counted: written like
   a changed exercise, they were easy to mistake for one, and filled the screen. A card always has the name of its block, also
   when the workout has the same one: for most workouts it is the only way to that page. Adding the warm-up again that Coach recommended
   today leads back to that workout, because then nothing is changed.
-- **Check**: `tests/Workouts/RemixTest.elm`, `e2e/remix.spec.ts`
+- **Check**: `tests/Workouts/RemixTest.elm`, `e2e/remix.spec.ts`, `src/Blocks/ListPage.elm`
 
 ### Composed workouts
 

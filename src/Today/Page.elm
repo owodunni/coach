@@ -17,7 +17,8 @@ import Wiki.Glossary as Glossary
 import Wiki.LinkedText as LinkedText
 import Wiki.Links exposing (Links)
 import Wiki.Word as Word
-import Workouts.Filter as Filter
+import Workouts.Filter as Filter exposing (Filter)
+import Workouts.WarmedUp as WarmedUp
 import Workouts.Workout as Workout exposing (Workout)
 import Workouts.WorkoutView as WorkoutView
 
@@ -51,8 +52,8 @@ recommended { recommendations, changed } { skipped } =
         changed
 
 
-view : Links Route -> Date -> { recommendations : List Workout, changed : Maybe Workout, history : History, collection : Collection, viewBriefing : Workout -> Html msg, viewStart : Workout -> Html msg, toMsg : Msg -> msg } -> Model -> Html msg
-view links date ({ recommendations, history, collection, viewBriefing, viewStart, toMsg } as today) model =
+view : Links Route -> Date -> { recommendations : List Workout, changed : Maybe Workout, filter : Filter, history : History, collection : Collection, viewBriefing : Workout -> Html msg, viewStart : Workout -> Html msg, toMsg : Msg -> msg } -> Model -> Html msg
+view links date ({ recommendations, changed, filter, history, collection, viewBriefing, viewStart, toMsg } as today) model =
     let
         title : Html msg
         title =
@@ -73,7 +74,7 @@ view links date ({ recommendations, history, collection, viewBriefing, viewStart
         Just workout ->
             Screen.viewWithActions [ viewStart workout ]
                 title
-                (viewWorkout links { hasOthers = List.any (\{ id } -> id /= workout.id) recommendations, isDone = isDoneOn date history workout, onAnother = toMsg AnotherPressed } workout (viewBriefing workout)
+                (viewWorkout links { hasOthers = List.any (\{ id } -> id /= workout.id) recommendations, isDone = isDoneOn date history workout, onAnother = toMsg AnotherPressed, note = WarmedUp.explainTime { filter = filter, isChanged = changed /= Nothing } workout } workout (viewBriefing workout)
                     :: before
                 )
 
@@ -118,8 +119,8 @@ viewEntry collection id name isDone =
         )
 
 
-viewWorkout : Links Route -> { hasOthers : Bool, isDone : Bool, onAnother : msg } -> Workout -> Html msg -> Html msg
-viewWorkout links { hasOthers, isDone, onAnother } workout briefing =
+viewWorkout : Links Route -> { hasOthers : Bool, isDone : Bool, onAnother : msg, note : Maybe String } -> Workout -> Html msg -> Html msg
+viewWorkout links { hasOthers, isDone, onAnother, note } workout briefing =
     Html.div [ Attr.class "flex flex-col gap-3" ]
         [ Html.div [ Attr.class "flex items-start justify-between gap-2" ]
             [ Html.div [ Attr.class "flex min-w-0 flex-col" ]
@@ -137,5 +138,7 @@ viewWorkout links { hasOthers, isDone, onAnother } workout briefing =
               else
                 Html.text ""
             ]
+        , note |> Maybe.map (\text -> Html.p [ Attr.class "text-ink-soft" ] (LinkedText.view links text)) |> Maybe.withDefault (Html.text "")
         , briefing
+        , RowList.links [ { title = "Add a block", detail = "Such as a skill or a cool-down", href = Route.toHref Route.Blocks } ]
         ]

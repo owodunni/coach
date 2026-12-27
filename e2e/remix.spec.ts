@@ -203,6 +203,51 @@ test("adding the warm-up of today again makes no remix", async ({ page }) => {
   await expect(main.getByText("Remix of")).toBeHidden();
 });
 
+test("a removed block can be put back, and the warm-up of today swapped, without a remix", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-01-01T12:00:00"));
+  await page.goto("/");
+  const main = page.getByRole("main");
+  const blocks = main.getByRole("heading", { level: 3 });
+  await expect(blocks.first()).toBeVisible();
+  const before = await blocks.allInnerTexts();
+  await page
+    .getByRole("button", { name: /^Remove / })
+    .first()
+    .click();
+  await expect(blocks).toHaveCount(before.length - 1);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(blocks).toHaveText(before);
+
+  await page.getByRole("button", { name: "Another warm-up" }).click();
+  await expect(blocks.first()).not.toHaveText(before[0] ?? "");
+  const swapped = await blocks.allInnerTexts();
+  expect(swapped.slice(1)).toEqual(before.slice(1));
+  await expect(main.getByText("Remix of")).toBeHidden();
+  await page.reload();
+  await expect(blocks).toHaveText(swapped);
+});
+
+test("undoing the removal of a block leaves no remix behind", async ({
+  page,
+}) => {
+  await page.goto("/workouts/heavy-fives");
+  const blocks = page.getByRole("main").getByRole("heading", { level: 2 });
+  await expect(blocks.first()).toBeVisible();
+  const before = await blocks.allInnerTexts();
+  await page
+    .getByRole("button", { name: /^Remove / })
+    .first()
+    .click();
+  await expect(page).toHaveURL("/workouts/own-1");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page).toHaveURL("/workouts/heavy-fives");
+  await expect(blocks).toHaveText(before);
+  await page.goto("/workouts");
+  await expect(page.getByRole("link", { name: /^Heavy fives/ })).toHaveCount(1);
+});
+
 test("changing your remix with today's warm-up back leads to its original, also from its exercise", async ({
   page,
 }) => {

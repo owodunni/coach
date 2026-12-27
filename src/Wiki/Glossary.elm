@@ -276,7 +276,7 @@ function =
     Word.define
         { title = "Function"
         , summary = "What your body does in an exercise."
-        , details = [ "Such as pressing or pulling, upwards or forwards, hinging at the hips, squatting, or bending and straightening your core. In a thruster you squat and press, and in a pull-up you hang and lift yourself. We do not write it down for each exercise: its zones say enough.", "Exercises with different functions go well together in one block, as one part of you recovers while another works." ]
+        , details = [ "Such as push or pull, upwards or forwards, hinge at the hips, squat, or bend and straighten your core. A thruster is a squat and a push, and a pull-up is a pull. We do not write it down for each exercise: its zones say enough.", "Exercises with different functions go well together in one block, as one part of you recovers while another works." ]
         }
 
 
@@ -312,7 +312,7 @@ lowerLegs =
     Word.define
         { title = "Lower legs"
         , summary = "Your legs below the knee, which carry you when you run or hop."
-        , details = [ "Your calves lift your heels, and your shins lift your toes. Running and double-unders are for your lower legs." ]
+        , details = [ "Your calves push you off the floor, and your shins lift your toes. Running and double-unders are for your lower legs." ]
         }
 
 
@@ -375,7 +375,7 @@ hamstrings =
     Word.define
         { title = "Hamstrings"
         , summary = "The back of your legs, from your hips to your knees."
-        , details = [ "They straighten your hips together with your glutes, and bend your knees. You feel them when you fold forward with straight legs." ]
+        , details = [ "They straighten your hips together with your glutes, and bend your knees. You feel them pull tight when you fold forward with straight legs." ]
         }
 
 
@@ -392,7 +392,7 @@ calves : Word Muscle
 calves =
     Word.define
         { title = "Calves"
-        , summary = "The back of your lower legs. They lift your heels."
+        , summary = "The back of your lower legs. They push you up onto your toes."
         , details = [ "They work in every step of a run and every jump over a rope. The shins are on the other side." ]
         }
 
@@ -590,7 +590,7 @@ strict : Word Never
 strict =
     Word.define
         { title = "Strict"
-        , summary = "With strength alone, without a swing or help from your legs."
+        , summary = "With strength alone, without a swing or a push from your legs."
         , details = [ "A prescription that says strict means it: with kipping, you have not done it Rx. Get strong this way first, because a swing puts much more than your own weight on your shoulders." ]
         }
 

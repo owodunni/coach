@@ -292,7 +292,8 @@ Each feature has:
 - **How**: every word has an article, and is a link wherever the app mentions it. The zones and muscles
   are words too, with a drawing of where they are.
 - **On purpose**: it is also the glossary of the code, so an article that disagrees with the
-  types does not compile. A text links only the first mention of a word. Your own exercises are
+  types does not compile. A text links only the first mention of a word, and never push or pull,
+  which are zones but also plain words: "push with your legs" is right. Your own exercises are
   never linked: one called "Rest" would take over a word.
 - **Check**: `tests/Wiki/`, [language.md](language.md), `e2e/wiki.spec.ts`
 

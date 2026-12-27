@@ -31,3 +31,6 @@ elm-stuff
 # Playwright
 playwright-report
 test-results
+
+# Claude Code: other sessions' copies of the project
+.claude/worktrees

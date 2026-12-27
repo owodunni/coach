@@ -29,8 +29,8 @@ place, and give iOS its own look. Views say what a thing is, not how it looks.
      an address of its own, so that Android's back button closes it. On a wide screen it lies in
      the side panel instead, with a cross to close it
    - `CheckList`: a card that unfolds to rows you can check and star. The checkbox in its title
-     checks them all
-   - `Choice`, `Stepper`, `NumberField` and `SearchField` for input
+     checks them all. `single` is a checkbox without a group
+   - `Choice` (`viewChips` for many, in a line that scrolls sideways), `Stepper`, `NumberField` and `SearchField` for input
    - `Icon`, and `Link`: `icon` for an icon to tap, `external` for another site,
      `name` for a title in a card that leads to a screen of its own
 2. **Otherwise combine a material, a shape and a size**, as in
@@ -184,7 +184,7 @@ A role that only repeats another is worth adding if a platform might tell them a
 - **An icon**: draw it in `UI/Icon.elm` with `view`, on a 24 by 24 grid of lines, and add it
   to that module's `exposing`. The lines take the colour of the text. An icon that is a
   character instead gets a role such as `--icon-close`. Give it an image for iOS too, in
-  `UI/ios-icons.css`. Screen readers skip icons, so label
+  `UI/ios-icons.css`. A `person` keeps ours, as Framework7 has none who trains. Screen readers skip icons, so label
   what it is in.
 - **A kind of button**, say one that deletes: add its colours, a `material-danger` with its
   own values, modelled on `material-primary`, and a function in `UI/Button.elm`.

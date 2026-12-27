@@ -1,4 +1,4 @@
-module UI.CheckList exposing (Row, view)
+module UI.CheckList exposing (Row, single, view)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -11,9 +11,17 @@ type alias Row msg =
     { name : String
     , isChecked : Bool
     , onCheck : Bool -> msg
-    , isStarred : Bool
-    , onStar : msg
+    , star : Maybe { isStarred : Bool, onStar : msg }
     }
+
+
+single : { name : String, isChecked : Bool, onCheck : Bool -> msg } -> Html msg
+single { name, isChecked, onCheck } =
+    Html.div [ Attr.class "flex flex-col material-outline rounded-card" ]
+        [ viewCheck [ Attr.class "min-h-14 gap-3 pl-4 text-left font-strong" ]
+            { check = fromBool isChecked, onCheck = onCheck }
+            [ Html.text name ]
+        ]
 
 
 type Check
@@ -87,39 +95,48 @@ summary check checked =
 
 
 viewRow : Row msg -> Html msg
-viewRow { name, isChecked, onCheck, isStarred, onStar } =
+viewRow { name, isChecked, onCheck, star } =
     Html.div [ Attr.class "flex items-center" ]
         [ viewCheck [ Attr.class "min-h-12 min-w-0 flex-1 gap-3 pl-4 text-left" ]
-            { check =
-                if isChecked then
-                    Checked
-
-                else
-                    Unchecked
+            { check = fromBool isChecked
             , onCheck = onCheck
             }
             [ Html.text name ]
-        , Html.button
-            [ Attr.type_ "button"
-            , Attr.attribute "aria-label" ("Favourite: " ++ name)
-            , Choice.pressed isStarred
-            , Attr.class "mr-1 flex size-12 shrink-0 cursor-pointer items-center justify-center"
-            , Attr.class
-                (if isStarred then
-                    "text-accent"
-
-                 else
-                    "text-ink-soft"
-                )
-            , Events.onClick onStar
-            ]
-            [ if isStarred then
-                Icon.starred
-
-              else
-                Icon.star
-            ]
+        , star |> Maybe.map (viewStar name) |> Maybe.withDefault (Html.text "")
         ]
+
+
+viewStar : String -> { isStarred : Bool, onStar : msg } -> Html msg
+viewStar name { isStarred, onStar } =
+    Html.button
+        [ Attr.type_ "button"
+        , Attr.attribute "aria-label" ("Favourite: " ++ name)
+        , Choice.pressed isStarred
+        , Attr.class "mr-1 flex size-12 shrink-0 cursor-pointer items-center justify-center"
+        , Attr.class
+            (if isStarred then
+                "text-accent"
+
+             else
+                "text-ink-soft"
+            )
+        , Events.onClick onStar
+        ]
+        [ if isStarred then
+            Icon.starred
+
+          else
+            Icon.star
+        ]
+
+
+fromBool : Bool -> Check
+fromBool isChecked =
+    if isChecked then
+        Checked
+
+    else
+        Unchecked
 
 
 viewCheck : List (Html.Attribute msg) -> { check : Check, onCheck : Bool -> msg } -> List (Html msg) -> Html msg

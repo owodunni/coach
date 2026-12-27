@@ -16,16 +16,16 @@ suite =
             \() ->
                 entries
                     |> List.take 3
-                    |> List.map (\{ title, topic } -> ( title, topic ))
-                    |> Expect.equal [ ( "Air squats", Exercise ), ( "AMRAP", Word ), ( "Arch", Word ) ]
+                    |> List.map .title
+                    |> Expect.equal [ "Air squats", "AMRAP", "Arch" ]
         , Test.fuzz3 blank (Fuzz.oneOfValues entries) blank "finds an entry by its title, in any case and with spaces around it" <|
-            \before entry after ->
-                Entry.search (before ++ String.toUpper entry.title ++ after) entries
-                    |> List.member entry
+            \before found after ->
+                Entry.search (before ++ String.toUpper found.title ++ after) entries
+                    |> List.member found
                     |> Expect.equal True
         , Test.test "puts matches in the title first, each entry once, and leaves out the rest" <|
             \() ->
-                [ exercise "Burpees" "A jump at the end", exercise "Jumping jacks" "Jump and clap", exercise "Plank" "Hold still", exercise "Box jumps" "Up" ]
+                [ entry "Burpees" "A jump at the end", entry "Jumping jacks" "Jump and clap", entry "Plank" "Hold still", entry "Box jumps" "Up" ]
                     |> Entry.search "jump"
                     |> List.map .title
                     |> Expect.equal [ "Jumping jacks", "Box jumps", "Burpees" ]
@@ -37,9 +37,9 @@ entries =
     Entry.all Exercises.Library.all Wiki.Library.contents
 
 
-exercise : String -> String -> Entry
-exercise title summary =
-    { title = title, summary = summary, topic = Exercise, route = Route.Library }
+entry : String -> String -> Entry
+entry title summary =
+    { title = title, summary = summary, topic = Word, route = Route.Library }
 
 
 blank : Fuzzer String

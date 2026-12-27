@@ -399,7 +399,11 @@ update msg model =
             performTimer effect { model | timer = timer }
 
         LibraryMsg libraryMsg ->
-            ( { model | library = Library.update libraryMsg model.library }, Cmd.none )
+            let
+                ( library, effect ) =
+                    Library.update libraryMsg model.library
+            in
+            performLibrary effect { model | library = library }
 
         ClockMsg clockMsg ->
             case model.clock |> Maybe.map (\before -> ( before, Clock.update clockMsg before )) of
@@ -848,6 +852,19 @@ performFilter effect model =
 
         FilterSheet.Save filter ->
             ( model, Storage.saveFilter filter )
+
+
+performLibrary : Library.Effect -> Model -> ( Model, Cmd Msg )
+performLibrary effect model =
+    case effect of
+        Library.NoEffect ->
+            ( model, Cmd.none )
+
+        Library.OpenFilterSheet ->
+            openSheet Address.FilterSheet model.address.screen model
+
+        Library.CloseFilterSheet ->
+            closeWhatIsOpen model
 
 
 performWorkoutList : WorkoutList.Effect -> Model -> ( Model, Cmd Msg )
@@ -1427,6 +1444,11 @@ viewSheetOf sheet route place model =
                 |> Html.map FilterMsg
                 |> Just
 
+        ( Address.FilterSheet, Route.Library ) ->
+            Library.viewFilterSheet place model.links model.entries model.library
+                |> Html.map LibraryMsg
+                |> Just
+
         ( Address.ChangeSheet, Route.Today ) ->
             recommendedToday model |> Maybe.map viewChanges
 
@@ -1448,11 +1470,7 @@ viewCorners model route =
         let
             filters : Html Msg
             filters =
-                if hasFilters route then
-                    viewFilterButton model
-
-                else
-                    Html.text ""
+                viewFilterButton route model
 
             ( left, right ) =
                 if isWide model then
@@ -1474,14 +1492,21 @@ viewCorners model route =
             [ viewScreenAction model route, right ]
 
 
-hasFilters : Route -> Bool
-hasFilters route =
-    route == Route.Today || route == Route.Workouts
+viewFilterButton : Route -> Model -> Html Msg
+viewFilterButton route { address, collection, filterSheet, library } =
+    let
+        isOpen : Bool
+        isOpen =
+            Address.beside address == Just (SheetOfScreen Address.FilterSheet)
+    in
+    if route == Route.Today || route == Route.Workouts then
+        FilterSheet.viewButton { isOpen = isOpen } collection.equipment filterSheet |> Html.map FilterMsg
 
+    else if route == Route.Library then
+        Library.viewFilterButton { isOpen = isOpen } library |> Html.map LibraryMsg
 
-viewFilterButton : Model -> Html Msg
-viewFilterButton { address, collection, filterSheet } =
-    FilterSheet.viewButton { isOpen = Address.beside address == Just (SheetOfScreen Address.FilterSheet) } collection.equipment filterSheet |> Html.map FilterMsg
+    else
+        Html.text ""
 
 
 viewSettingsOpener : Address -> Html Msg

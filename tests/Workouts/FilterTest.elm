@@ -1,5 +1,6 @@
 module Workouts.FilterTest exposing (suite)
 
+import Exercises.Equipment exposing (choose)
 import Exercises.EquipmentLibrary as Equipment
 import Exercises.Library as Exercises
 import Expect
@@ -41,12 +42,12 @@ suite =
                     |> List.map (\owned -> Set.reps 5 Exercises.pullUp |> Set.withOption Exercises.kettlebellSwing |> Set.canBeDoneWith owned)
                     |> Expect.equal [ False, True, True, False ]
         , Test.fuzz2 (Fuzz.oneOfValues Equipment.all) Fuzzers.filter "equipment you do not have any more leaves the rest, and nothing is there twice" <|
-            \{ id } chosen ->
+            \item chosen ->
                 chosen
-                    |> Filter.setEquipment [ id ] True
-                    |> Filter.setEquipment [ id ] True
+                    |> choose [ item ] True
+                    |> choose [ item ] True
                     |> Expect.all
-                        [ .equipment >> List.filter ((==) id) >> Expect.equal [ id ]
-                        , Filter.setEquipment [ id ] False >> .equipment >> Expect.equal (List.filter ((/=) id) chosen.equipment)
+                        [ .equipment >> List.filter ((==) item.id) >> Expect.equal [ item.id ]
+                        , choose [ item ] False >> .equipment >> Expect.equal (List.filter ((/=) item.id) chosen.equipment)
                         ]
         ]

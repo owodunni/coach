@@ -73,32 +73,23 @@ update msg model =
             choose (Filter.toggleTime time) model
 
         EquipmentChosen items isChosen ->
-            choose (Filter.setEquipment (List.map .id items) isChosen) model
+            choose (Equipment.choose items isChosen) model
 
-        FavouriteToggled { id } ->
+        FavouriteToggled item ->
             let
                 changed : Model
                 changed =
-                    { model | favourites = Favourites.toggle id model.favourites }
+                    { model | favourites = Favourites.toggle item.id model.favourites }
             in
-            if Favourites.has id changed.favourites then
+            if Favourites.has item.id changed.favourites then
                 -- What you like to use, you have. It can still be your favourite when you leave it at home.
-                choose (Filter.setEquipment [ id ] True) changed
+                choose (Equipment.choose [ item ] True) changed
 
             else
                 save changed
 
         GroupToggled group ->
-            ( { model
-                | unfolded =
-                    if List.member group model.unfolded then
-                        List.filter ((/=) group) model.unfolded
-
-                    else
-                        group :: model.unfolded
-              }
-            , NoEffect
-            )
+            ( { model | unfolded = Equipment.toggleGroup group model.unfolded }, NoEffect )
 
         CompanyChosen company ->
             choose (\filter -> { filter | company = company }) model
@@ -234,8 +225,7 @@ viewGroup equipment isChosen { favourites, unfolded } group =
                         { name = item.name
                         , isChecked = isChosen item
                         , onCheck = EquipmentChosen [ item ]
-                        , isStarred = Favourites.has item.id favourites
-                        , onStar = FavouriteToggled item
+                        , star = Just { isStarred = Favourites.has item.id favourites, onStar = FavouriteToggled item }
                         }
                     )
                     items

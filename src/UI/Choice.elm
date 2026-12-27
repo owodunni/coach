@@ -1,4 +1,4 @@
-module UI.Choice exposing (pressed, view, viewTitled, viewUntitled)
+module UI.Choice exposing (Chip, pressed, view, viewChips, viewTitled)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -7,7 +7,7 @@ import Html.Events as Events
 
 view : { title : Html msg, options : List { label : String, chosen : Bool, onPress : msg } } -> Html msg
 view { title, options } =
-    viewTitled title (viewOptions [] options)
+    viewTitled title (viewOptions options)
 
 
 viewTitled : Html msg -> Html msg -> Html msg
@@ -16,25 +16,38 @@ viewTitled title choices =
         [ Html.legend [ Attr.class "mb-4 font-label" ] [ title ], choices ]
 
 
-{-| For choices that speak for themselves. The label is for screen readers.
--}
-viewUntitled : { label : String, options : List { label : String, chosen : Bool, onPress : msg } } -> Html msg
-viewUntitled { label, options } =
-    viewOptions [ Attr.attribute "role" "group", Attr.attribute "aria-label" label ] options
+type alias Chip msg =
+    { label : String, icon : Maybe (Html msg), chosen : Bool, onPress : msg }
 
 
-viewOptions : List (Html.Attribute msg) -> List { label : String, chosen : Bool, onPress : msg } -> Html msg
-viewOptions attributes options =
+viewChips : { label : String, chips : List (Chip msg) } -> Html msg
+viewChips { label, chips } =
     Html.div
-        (Attr.class
+        [ Attr.attribute "role" "group"
+        , Attr.attribute "aria-label" label
+        , Attr.class "-mx-4 -my-2 flex gap-2 scroll-px-4 overflow-x-auto px-4 py-2 whitespace-nowrap starts-at-chosen"
+        ]
+        (List.map viewChip chips)
+
+
+viewChip : Chip msg -> Html msg
+viewChip ({ label, icon } as chip) =
+    viewButton [ Attr.class "flex shrink-0 items-center gap-2" ]
+        chip
+        [ Maybe.withDefault (Html.text "") icon, Html.text label ]
+
+
+viewOptions : List { label : String, chosen : Bool, onPress : msg } -> Html msg
+viewOptions options =
+    Html.div
+        [ Attr.class
             (if fitsOneLine (List.map .label options) then
                 "segments"
 
              else
                 "flex flex-wrap gap-2"
             )
-            :: attributes
-        )
+        ]
         (List.map viewOption options)
 
 
@@ -46,21 +59,26 @@ fitsOneLine labels =
 
 
 viewOption : { label : String, chosen : Bool, onPress : msg } -> Html msg
-viewOption { label, chosen, onPress } =
-    Html.button
-        [ Attr.type_ "button"
-        , pressed chosen
-        , Attr.class "min-h-11 min-w-11 cursor-pointer rounded-choice px-4 py-2"
-        , Attr.class
-            (if chosen then
-                "material-chosen"
+viewOption ({ label } as option) =
+    viewButton [] option [ Html.text label ]
 
-             else
-                "material-control"
-            )
-        , Events.onClick onPress
-        ]
-        [ Html.text label ]
+
+viewButton : List (Html.Attribute msg) -> { option | chosen : Bool, onPress : msg } -> List (Html msg) -> Html msg
+viewButton attributes { chosen, onPress } =
+    Html.button
+        (Attr.type_ "button"
+            :: pressed chosen
+            :: Attr.class "min-h-11 min-w-11 cursor-pointer rounded-choice px-4 py-2"
+            :: Attr.class
+                (if chosen then
+                    "material-chosen"
+
+                 else
+                    "material-control"
+                )
+            :: Events.onClick onPress
+            :: attributes
+        )
 
 
 {-| Tells a screen reader whether a button is switched on.

@@ -1,4 +1,4 @@
-module Today.WorkoutOfTheDay exposing (Prepared, choose, fitting, fittingWithComposed, inTurn, prepare, recommendations, spread)
+module Today.WorkoutOfTheDay exposing (Prepared, choose, fitting, fittingWithComposed, inTurn, prepare, recommendations, spread, warmUpsFor)
 
 import Date exposing (Date)
 import Dict exposing (Dict)
@@ -39,7 +39,7 @@ prepare library =
         }
 
 
-{-| Those composed for the filter fit already, and have a warm-up when there is time for it. The others get one too.
+{-| The warm-up can come on top of the time, so it is enough that a workout fits without it.
 -}
 fittingWithComposed : Date -> Maybe Filter -> Prepared -> List Workout
 fittingWithComposed date filter (Prepared { workouts, prescribed, warmUps, blocks }) =
@@ -52,14 +52,27 @@ fittingWithComposed date filter (Prepared { workouts, prescribed, warmUps, block
         day =
             Date.toRataDie date
 
-        fittingWarmUps : List Block
-        fittingWarmUps =
-            List.filter (Filter.fits chosen) warmUps
+        shelf : WarmedUp.Shelf
+        shelf =
+            warmUpsFor chosen warmUps
+
+        warmedUp : Int -> Workout -> Workout
+        warmedUp place =
+            WarmedUp.add (day + place) shelf
     in
-    fitting filter (List.indexedMap (\place -> WarmedUp.add { number = day + place, filter = chosen, warmUps = fittingWarmUps }) workouts)
+    (List.indexedMap (\place workout -> ( workout, warmedUp place workout )) workouts
+        |> List.filter (\( workout, warmed ) -> not (List.isEmpty (fitting filter [ workout, warmed ])))
+        |> List.map Tuple.second
+    )
         ++ (Composer.compose day chosen blocks
                 |> List.filter (\composed -> not (Set.member (besidesWarmUp composed) prescribed))
+                |> List.indexedMap warmedUp
            )
+
+
+warmUpsFor : Filter -> List Block -> WarmedUp.Shelf
+warmUpsFor filter blocks =
+    { filter = filter, warmUps = List.filter (\block -> block.kind == WarmUp && Filter.fits filter block) blocks }
 
 
 besidesWarmUp : Workout -> List String

@@ -5,6 +5,7 @@ import Html.Attributes as Attr
 import Route exposing (Route)
 import Timer.Format as Format
 import UI.Button as Button
+import UI.Icon as Icon
 import UI.Link as Link
 import Wiki.Glossary as Glossary
 import Wiki.LinkedText as LinkedText
@@ -28,17 +29,17 @@ view links =
     viewCard links { besideKind = [], name = Html.text "" }
 
 
-viewInWorkout : Links Route -> { heading : Heading msg, onRemove : Maybe msg } -> Html msg -> Block -> Html msg
-viewInWorkout links { heading, onRemove } rounds block =
+viewInWorkout : Links Route -> { heading : Heading msg, onAnother : Maybe msg, onRemove : Maybe msg } -> Html msg -> Block -> Html msg
+viewInWorkout links { heading, onAnother, onRemove } rounds block =
     viewCard links
         { besideKind =
             [ Html.span [ Attr.class "ml-auto font-strong" ] [ Html.text (Format.timeNeeded (Format.totalSeconds block.prescription.format)) ]
-            , case onRemove of
-                Just remove ->
-                    Html.div [ Attr.class "-my-2.5 -mr-3" ] [ Button.close { label = "Remove " ++ block.name, onPress = remove } ]
-
-                Nothing ->
-                    Html.text ""
+            , Html.div [ Attr.class "-my-2.5 -mr-3 flex" ]
+                (List.filterMap identity
+                    [ onAnother |> Maybe.map (\another -> Button.icon { label = "Another warm-up", icon = Html.span [ Attr.class "text-ink-soft" ] [ Icon.another ], onPress = another })
+                    , onRemove |> Maybe.map (\remove -> Button.close { label = "Remove " ++ block.name, onPress = remove })
+                    ]
+                )
             ]
         , name = viewName heading block
         }

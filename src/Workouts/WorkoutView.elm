@@ -1,17 +1,15 @@
-module Workouts.WorkoutView exposing (viewBlocks, viewList, viewSummary)
+module Workouts.WorkoutView exposing (viewList, viewSummary)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Library.Own as Own
-import NonEmpty exposing (NonEmpty)
 import Route exposing (Route)
 import UI.RowList as RowList
 import Wiki.Glossary as Glossary
 import Wiki.LinkedText as LinkedText
 import Wiki.Links exposing (Links)
 import Wiki.Word as Word
-import Workouts.Block as Block exposing (Block, Company(..))
-import Workouts.BlockView as BlockView
+import Workouts.Block as Block exposing (Company(..))
 import Workouts.Workout as Workout exposing (Workout)
 
 
@@ -62,11 +60,3 @@ viewTimeAndNeeds links workout =
                     [ LinkedText.viewWord links (Word.definition Glossary.company) (Block.companyName WithPartner) ]
     in
     Html.text (Workout.timeNeeded workout) :: equipment ++ company |> List.intersperse (Html.text " · ")
-
-
-viewBlocks : Links Route -> BlockView.Heading msg -> NonEmpty { block : Block, rounds : Html msg, onRemove : Maybe msg } -> Html msg
-viewBlocks links heading blocks =
-    Html.div [ Attr.class "flex flex-col gap-3" ]
-        (NonEmpty.toList blocks
-            |> List.map (\{ block, rounds, onRemove } -> BlockView.viewInWorkout links { heading = heading, onRemove = onRemove } rounds block)
-        )

@@ -1,4 +1,4 @@
-module Workouts.Page exposing (Effect(..), Model, Msg, Place, inBlock, init, movePicks, update, view, viewBriefing, viewSheet, viewStart)
+module Workouts.Page exposing (Effect(..), Model, Msg, Place, TodaysChanges, inBlock, init, movePicks, update, view, viewBriefing, viewSheet, viewStart)
 
 import Dict exposing (Dict)
 import Distinct
@@ -52,6 +52,8 @@ type Msg
     | ChangePressed Workout
     | ChangingDone
     | RemovePressed Workout Int
+    | UndoPressed
+    | AnotherWarmUpPressed Workout Workout
     | StartPressed Workout (NonEmpty Attempt)
 
 
@@ -62,7 +64,15 @@ type Effect
     | SaveChanges Workout Workout.Changes
     | SaveChangesAndLeaveExercise Workout Workout.Changes
     | RemoveBlock Workout Int
+    | UndoRemoval
+    | ReplaceWith Workout Workout
     | StartClock Workout (NonEmpty Attempt)
+
+
+{-| What Main knows of the blocks: this workout with another warm-up, and the block you just removed from it.
+-}
+type alias TodaysChanges =
+    { withAnotherWarmUp : Maybe Workout, removed : Maybe { number : Int, name : String } }
 
 
 init : Model
@@ -92,6 +102,12 @@ update msg model =
 
         RemovePressed workout number ->
             ( model, RemoveBlock workout number )
+
+        UndoPressed ->
+            ( model, UndoRemoval )
+
+        AnotherWarmUpPressed workout next ->
+            ( model, ReplaceWith workout next )
 
         StartPressed workout attempts ->
             ( model, StartClock workout attempts )
@@ -172,12 +188,12 @@ toRoute { workout, number } exercise =
     Route.WorkoutExercise { workout = workout.id, blockNumber = number, exercise = exercise.id }
 
 
-view : Links Route -> List Exercise -> Workout -> Model -> Html Msg
-view links exercises workout model =
+view : Links Route -> List Exercise -> TodaysChanges -> Workout -> Model -> Html Msg
+view links exercises changes workout model =
     Screen.viewWithActions [ viewStart workout model ]
         (Screen.titleBesideAction workout.name)
         [ WorkoutView.viewSummary links [ Attr.class "-mt-3 text-center text-ink-soft" ] workout
-        , viewBriefing links Html.h2 exercises workout model
+        , viewBriefing links Html.h2 exercises changes workout model
         , planBlocks workout model
             |> NonEmpty.toList
             |> List.map .attempt
@@ -191,24 +207,48 @@ view links exercises workout model =
 
 {-| What you need to know and choose before the clock starts. Today has it too.
 -}
-viewBriefing : Links Route -> BlockView.Heading Msg -> List Exercise -> Workout -> Model -> Html Msg
-viewBriefing links heading exercises workout model =
+viewBriefing : Links Route -> BlockView.Heading Msg -> List Exercise -> TodaysChanges -> Workout -> Model -> Html Msg
+viewBriefing links heading exercises { withAnotherWarmUp, removed } workout model =
     let
         planned : NonEmpty Planned
         planned =
             planBlocks workout model
+
+        viewPlanned : Planned -> Html Msg
+        viewPlanned each =
+            BlockView.viewInWorkout links
+                { heading = heading
+                , onAnother =
+                    if each.number == 0 then
+                        withAnotherWarmUp |> Maybe.map (AnotherWarmUpPressed workout)
+
+                    else
+                        Nothing
+                , onRemove = Remix.removeBlock each.number workout |> Maybe.map (\_ -> RemovePressed workout each.number)
+                }
+                (Rounds.view (toRows each) (Attempt.overview each.attempt))
+                each.attempt.block
+
+        withRemoved : List (Html Msg) -> List (Html Msg)
+        withRemoved cards =
+            case removed of
+                Just { number, name } ->
+                    List.take number cards ++ viewRemoved name :: List.drop number cards
+
+                Nothing ->
+                    cards
     in
     Html.div [ Attr.class "flex flex-col gap-3" ]
-        [ viewRatingRow links exercises workout (NonEmpty.map .attempt planned)
-        , planned
-            |> NonEmpty.map
-                (\each ->
-                    { block = each.attempt.block
-                    , rounds = Rounds.view (toRows each) (Attempt.overview each.attempt)
-                    , onRemove = Remix.removeBlock each.number workout |> Maybe.map (\_ -> RemovePressed workout each.number)
-                    }
-                )
-            |> WorkoutView.viewBlocks links heading
+        (viewRatingRow links exercises workout (NonEmpty.map .attempt planned)
+            :: (NonEmpty.toList planned |> List.map viewPlanned |> withRemoved)
+        )
+
+
+viewRemoved : String -> Html Msg
+viewRemoved name =
+    Html.div [ Attr.class "flex min-h-14 items-center justify-between gap-2 rounded-card bg-accent-soft pr-2 pl-4", Attr.attribute "role" "status" ]
+        [ Html.span [] [ Html.text (name ++ " is removed") ]
+        , Button.quiet { label = "Undo", onPress = UndoPressed }
         ]
 
 

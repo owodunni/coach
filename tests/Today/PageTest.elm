@@ -17,7 +17,7 @@ import Today.WorkoutOfTheDay as WorkoutOfTheDay
 import Wiki.Links as Links
 import Workouts.Block exposing (Block, Company(..), Kind(..), MainKind(..))
 import Workouts.Favourites as Favourites
-import Workouts.Filter exposing (Filter)
+import Workouts.Filter as Filter exposing (Filter)
 import Workouts.Prescription exposing (Prescription)
 import Workouts.Set as Set
 import Workouts.Workout exposing (Workout)
@@ -83,5 +83,5 @@ airSquats =
 
 view : Maybe Filter -> List Workout -> Page.Model -> Query.Single Page.Msg
 view filter workouts model =
-    Page.view (Links.fromNames []) (Date.fromRataDie 1) { changed = Nothing, recommendations = WorkoutOfTheDay.recommendations (Date.fromRataDie 1) Nothing Favourites.none (WorkoutOfTheDay.fitting filter workouts), history = History.none, collection = { equipment = [], exercises = [], blocks = [], workouts = [], retired = { equipment = [], exercises = [], blocks = [], workouts = [] } }, viewBriefing = always (Html.text ""), viewStart = always (Html.text ""), toMsg = identity } model
+    Page.view (Links.fromNames []) (Date.fromRataDie 1) { changed = Nothing, filter = Filter.init, recommendations = WorkoutOfTheDay.recommendations (Date.fromRataDie 1) Nothing Favourites.none (WorkoutOfTheDay.fitting filter workouts), history = History.none, collection = { equipment = [], exercises = [], blocks = [], workouts = [], retired = { equipment = [], exercises = [], blocks = [], workouts = [] } }, viewBriefing = always (Html.text ""), viewStart = always (Html.text ""), toMsg = identity } model
         |> Query.fromHtml

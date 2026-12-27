@@ -15,15 +15,11 @@ links =
     List.map link >> view
 
 
-{-| Without an arrow, as every row of a list leads somewhere.
--}
 link : { title : String, detail : String, href : String } -> Html msg
 link { title, detail, href } =
     viewLinkRow href [ viewName title detail ] []
 
 
-{-| For a row on its own, or between rows that lead nowhere, where only the arrow shows that it is a link.
--}
 linkWithArrow : { title : String, detail : String, href : String } -> Html msg
 linkWithArrow { title, detail, href } =
     viewLinkRow href [ viewName title detail ] [ Html.span [ Attr.class "-mr-2 text-ink-soft" ] [ Icon.forward ] ]
@@ -175,8 +171,6 @@ withAction action row =
         [ Html.div [ Attr.class "min-w-0 flex-1" ] [ row ], action ]
 
 
-{-| The action is an icon to tap, at the end of the row.
--}
 type alias AmountLink msg =
     { amount : String
     , name : String

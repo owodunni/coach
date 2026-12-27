@@ -77,7 +77,7 @@ readItems builtInEquipment groupItems equipmentItems exerciseItems blockItems wo
             Exercises.Json.link [] unlinked
 
         ( blocks, unreadableBlocks ) =
-            readEach "blocks" (Workouts.Json.blockDecoder exercises) blockItems
+            readEach "blocks" (Workouts.Json.blockDecoder (Exercises.Json.oneOf "equipment" .id equipment) exercises) blockItems
 
         ( workouts, unreadableWorkouts ) =
             readEach "workouts" (Workouts.Json.decoder blocks) workoutItems

@@ -7,6 +7,7 @@ import Array exposing (Array)
 import ById
 import Distinct
 import Exercises.Exercise exposing (Exercise)
+import NonEmpty
 import Workouts.Block as Block exposing (Block, Kind(..), MainKind(..))
 import Workouts.Filter as Filter exposing (Filter)
 import Workouts.WithSubstitutes as WithSubstitutes exposing (Paired)
@@ -65,7 +66,7 @@ compose number filter (Prepared { index, blocks }) =
         |> List.filter (\{ block } -> Block.isMain block && block.company == filter.company)
         |> List.indexedMap (\place main -> composeAround main (number + place) filter shelf)
         |> List.filterMap fromBlocks
-        |> List.filter (Filter.fillsTime filter)
+        |> List.filter (\workout -> Filter.fillsTime filter workout && Filter.hasStyle filter (NonEmpty.toList workout.blocks))
         |> Distinct.byId
 
 
@@ -115,7 +116,7 @@ composeAround main number filter { byPlace, warmUps, coolDowns } =
         otherMain : Maybe Paired
         otherMain =
             withMain
-                |> List.filter (\{ block } -> Block.isMain block && block.kind /= main.block.kind)
+                |> List.filter (\{ block } -> Block.isMain block && block.kind /= main.block.kind && Filter.hasStyle filter [ main.block, block ])
                 |> pickWithTime warmedUp
 
         mains : List Paired

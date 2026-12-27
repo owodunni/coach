@@ -144,7 +144,7 @@ viewListOfBlocks links workout =
             )
         , Drawing.viewBlocks links workout
         , viewFact links "The warm-up and the cool-down are blocks too" "Any warm-ups come first, and any cool-downs last. All of them count towards your time."
-        , viewFact links "A skill block leads up to a main block" "Strength and metcon are the main blocks, and a workout has at least one. A skill is an exercise, and a skill block is where you practise it. A pairing says which blocks go well together. Boards often leave out the warm-up and the skills."
+        , viewFact links "A skill block leads up to a main block" "Strength, metcon and flow are the main blocks, and a workout has at least one. A skill is an exercise, and a skill block is where you practise it. A pairing says which blocks go well together. Boards often leave out the warm-up and the skills."
         , viewFact links "A block can have a goal" "Such as 5–7 rounds, or less than 10 minutes. It says how the whole block should go. A target is only for one set."
         , viewFact links "Blocks don’t hold blocks" "The clock takes you through one block at a time."
         ]

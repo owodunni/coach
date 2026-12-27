@@ -22,7 +22,9 @@ import Workouts.Block exposing (Block, Kind(..), MainKind(..))
 import Workouts.Composer as Composer
 import Workouts.Json
 import Workouts.Library exposing (heavyFives)
+import Workouts.Prescription as Prescription
 import Workouts.Set as Set exposing (Target(..))
+import Workouts.Style exposing (Style(..))
 import Workouts.Workout as Workout exposing (Workout)
 
 
@@ -32,18 +34,19 @@ suite =
         [ Test.fuzz (Fuzzers.workoutOf (Fuzzers.block (Fuzz.oneOfValues (ownExercise :: Exercises.all)) |> Fuzz.map (\block -> { block | id = "own-2" }))) "a workout and its blocks are the same after a restart" <|
             \workout ->
                 let
-                    ( block, _ ) =
-                        workout.blocks
+                    block : Block
+                    block =
+                        Tuple.first workout.blocks |> (\first -> { first | kind = Main Metcon, style = CrossFit })
 
                     ownWorkout : Workout
                     ownWorkout =
-                        { workout | id = "own-3", blocks = ( { block | kind = Main Metcon }, [ { block | kind = Main Metcon } ] ) }
+                        { workout | id = "own-3", blocks = ( block, [ block ] ) }
                 in
-                savedWith { exercises = [ ownExercise ], blocks = [ { block | kind = Main Metcon } ] }
+                savedWith { exercises = [ ownExercise ], blocks = [ block ] }
                     |> Result.map (Own.saveWorkout ownWorkout)
                     |> Result.andThen restart
                     |> Result.map (Own.read library)
-                    |> Expect.equal (Ok { equipment = [], exercises = [ ownExercise ], blocks = [ { block | kind = Main Metcon } ], workouts = [ ownWorkout ] })
+                    |> Expect.equal (Ok { equipment = [], exercises = [ ownExercise ], blocks = [ block ], workouts = [ ownWorkout ] })
         , Test.fuzz (Fuzz.listOfLengthBetween 1 3 (Fuzz.oneOfValues [ Scale "lighter", ScaleTo ( Reps 5, [] ), SubstituteWith 2 Exercises.singleUnder ])) "a remix of a composed workout is the same after a restart, and leaves no block behind" <|
             \changes ->
                 let
@@ -102,7 +105,7 @@ suite =
                 Decode.decodeString Own.decoder """{"lastId":1,"exercises":[],"blocks":[],"workouts":[{"id":"own-1","name":"Mine","blocks":["cindy"],"video":null,"sources":[],"remix":{"original":{"id":"cindy","name":"Cindy"},"changes":[]}}]}"""
                     |> Result.map (Own.read bundled >> .workouts >> List.map (Workout.original >> .blocks >> List.map .id))
                     |> Expect.equal (Ok [ [ "cindy" ] ])
-        , Test.fuzz (Fuzzers.block (Fuzz.constant ownExercise)) "knows what still uses an exercise or a block" <|
+        , Test.fuzz (Fuzzers.block (Fuzz.constant ownExercise) |> Fuzz.filter (.prescription >> Prescription.exercises >> (/=) [])) "knows what still uses an exercise or a block" <|
             \block ->
                 { equipment = []
                 , exercises = [ ownExercise ]

@@ -3,6 +3,7 @@ module Workouts.BlockTest exposing (suite)
 import Exercises.Library as Exercises
 import Expect
 import Test exposing (Test)
+import Timer.Format exposing (Format(..))
 import Workouts.Block as Block
 import Workouts.Set as Set
 
@@ -17,6 +18,6 @@ suite =
                 , [ Set.reps 5 Exercises.pullUp |> Set.withOption Exercises.thruster, Set.reps 5 Exercises.deadlift ]
                 , [ Set.reps 5 Exercises.thruster |> Set.withOption Exercises.deadlift ]
                 ]
-                    |> List.map Block.equipmentNames
+                    |> List.map (\sets -> Block.equipmentNames [ { format = Amrap { seconds = 60 }, rounds = ( sets, [] ) } ])
                     |> Expect.equal [ [ "Barbell", "Pull-up bar or Kettlebell" ], [], [ "Barbell" ], [ "Barbell" ] ]
         ]

@@ -8,7 +8,7 @@ import type {
   LibraryRepository,
 } from "./repository.ts";
 
-export { companies, kinds, muscles, zones } from "../schema.ts";
+export { companies, kinds, muscles, styles, zones } from "../schema.ts";
 export type { Collection, Draft };
 
 interface Problem {

@@ -1,9 +1,13 @@
-module Clock.Page exposing (Effect(..), Model, Msg(..), State, Subject, colours, doneBlock, finishedWorkout, hasMoreToSave, isTicking, notification, roundsDone, runBlocks, runTimer, update, view, viewBar)
+module Clock.Page exposing (Effect(..), Model, Msg(..), State, Subject, VideoState(..), colours, doneBlock, finishedWorkout, hasMoreToSave, needsTicks, notification, roundsDone, runBlocks, runTimer, update, view, viewBar)
 
 import Clock.Notification as Notification exposing (Notification, Reading)
 import Clock.Timeline as Timeline exposing (Cue(..), Phase(..), Segment, Timeline)
+import Exercises.Video as Video exposing (Video)
 import Html exposing (Html)
 import Html.Attributes as Attr
+import Html.Events as Events
+import Html.Keyed as Keyed
+import Json.Decode as Decode exposing (Decoder)
 import NonEmpty exposing (NonEmpty)
 import Route exposing (Route)
 import Time
@@ -45,6 +49,7 @@ type State
     = WaitingForFirstTick
     | Running { lastTick : Time.Posix }
     | Paused
+    | CannotPlay
     | Over
 
 
@@ -59,6 +64,14 @@ type Msg
     | ResumePressedOnPhone Time.Posix
     | BackPressed
     | StopPressed
+    | VideoMoved { at : Time.Posix, seconds : Float, state : VideoState }
+    | VideoFailed
+
+
+type VideoState
+    = VideoPlaying
+    | VideoPaused
+    | VideoEnded
 
 
 type Effect
@@ -79,9 +92,20 @@ runBlocks workout ( first, later ) =
     runBlock workout first later []
 
 
+{-| A follow-along waits for its video, which moves the clock from then on.
+-}
 runBlock : Workout -> Attempt -> List Attempt -> List BlockResult -> Model
 runBlock workout current later results =
-    init (Timeline.fromPrescription current.block.prescription) (Blocks { workout = workout, current = current, later = later, results = results })
+    let
+        model : Model
+        model =
+            init (Timeline.fromPrescription current.block.prescription) (Blocks { workout = workout, current = current, later = later, results = results })
+    in
+    if Format.isFollowAlong (formatOf model) then
+        { model | state = Paused }
+
+    else
+        model
 
 
 init : Timeline -> Subject -> Model
@@ -106,6 +130,11 @@ formatOf model =
             current.block.prescription.format
 
 
+needsTicks : Model -> Bool
+needsTicks model =
+    isTicking model && not (Format.isFollowAlong (formatOf model))
+
+
 isTicking : Model -> Bool
 isTicking model =
     case model.state of
@@ -116,6 +145,9 @@ isTicking model =
             True
 
         Paused ->
+            False
+
+        CannotPlay ->
             False
 
         Over ->
@@ -169,6 +201,15 @@ update msg model =
         ( StopPressed, _ ) ->
             ( model, Stop )
 
+        ( VideoMoved _, Over ) ->
+            ( model, NoEffect )
+
+        ( VideoMoved moment, _ ) ->
+            ( followVideo moment model, NoEffect )
+
+        ( VideoFailed, _ ) ->
+            ( { model | state = CannotPlay }, NoEffect )
+
         _ ->
             ( model, NoEffect )
 
@@ -186,8 +227,42 @@ tick now model =
         Paused ->
             ( model, NoEffect )
 
+        CannotPlay ->
+            ( model, NoEffect )
+
         Over ->
             ( model, NoEffect )
+
+
+{-| You can also move the video yourself, back or ahead.
+-}
+followVideo : { at : Time.Posix, seconds : Float, state : VideoState } -> Model -> Model
+followVideo { at, seconds, state } model =
+    let
+        end : Int
+        end =
+            Timeline.durationMillis model.timeline
+
+        elapsed : Int
+        elapsed =
+            if state == VideoEnded then
+                end
+
+            else
+                clamp 0 end (round (seconds * 1000))
+
+        moved : Model
+        moved =
+            startAt at { model | elapsedMillis = elapsed }
+    in
+    if elapsed == end then
+        { moved | state = Over }
+
+    else if state == VideoPaused then
+        { moved | state = Paused }
+
+    else
+        moved
 
 
 startAt : Time.Posix -> Model -> Model
@@ -238,7 +313,7 @@ currentResult attempt model =
     if model.state == Over then
         Just { attempt = attempt, score = score model (Score.measure attempt.block) }
 
-    else if model.elapsedMillis > Timeline.getReadyMillis then
+    else if model.elapsedMillis > Timeline.workStartsAt model.timeline then
         Just { attempt = attempt, score = StoppedEarly { seconds = secondsSinceStart model, rounds = roundsDone model } }
 
     else
@@ -406,10 +481,21 @@ roundsDone model =
                 Format.fixedRoundCount (formatOf model) |> Maybe.withDefault 0
 
 
-{-| Until the first tick nobody knows when the timeline began, so it stays what it was.
+{-| None for a video, which only plays inside Coach.
 -}
 notification : Maybe Notification -> Model -> Maybe Notification
 notification before model =
+    if Format.isFollowAlong (formatOf model) then
+        Nothing
+
+    else
+        clockNotification before model
+
+
+{-| Until the first tick nobody knows when the timeline began, so it stays what it was.
+-}
+clockNotification : Maybe Notification -> Model -> Maybe Notification
+clockNotification before model =
     case model.state of
         WaitingForFirstTick ->
             before
@@ -432,6 +518,9 @@ notification before model =
             currentSegment model
                 |> Maybe.map (\segment -> reading Time.millisToPosix segment model)
                 |> Maybe.map (\standing -> Notification.Paused { standing | title = "Paused · " ++ standing.title })
+
+        CannotPlay ->
+            Nothing
 
         Over ->
             Nothing
@@ -490,26 +579,90 @@ viewBar model =
             bar { title = overTitle model, sets = [], seconds = secondsSinceStart model } []
 
         Just segment ->
-            bar
-                { title = phaseName segment.phase, sets = setsText segment model, seconds = secondsShown segment model }
-                [ if model.state == Paused then
-                    Button.icon { label = "Resume", icon = Icon.play, onPress = ResumePressed }
+            if Format.isFollowAlong (formatOf model) then
+                bar { title = Format.name (formatOf model), sets = [], seconds = secondsShown segment model } []
 
-                  else
-                    Button.icon { label = "Pause", icon = Icon.pause, onPress = PausePressed }
-                ]
+            else
+                bar
+                    { title = phaseName segment.phase, sets = setsText segment model, seconds = secondsShown segment model }
+                    [ if model.state == Paused then
+                        Button.icon { label = "Resume", icon = Icon.play, onPress = ResumePressed }
+
+                      else
+                        Button.icon { label = "Pause", icon = Icon.pause, onPress = PausePressed }
+                    ]
 
 
 {-| Only a clock that is over links to the wiki: a stray tap must not take you away from a running one.
 -}
 view : Links Route -> Model -> Html Msg
 view links model =
-    case currentSegment model of
-        Nothing ->
+    case ( currentSegment model, formatOf model ) of
+        ( Nothing, _ ) ->
             viewOver links model
 
-        Just segment ->
+        ( Just _, FollowAlong { video } ) ->
+            viewVideo video model
+
+        ( Just segment, _ ) ->
             viewSegment segment model
+
+
+{-| Nothing lies on top of the video: YouTube does not allow it. The next block gets a player of its own.
+-}
+viewVideo : Video -> Model -> Html Msg
+viewVideo video model =
+    Html.div [ Attr.class "flex min-h-0 flex-1 flex-col" ]
+        [ Html.div [ Attr.class "flex min-h-12 shrink-0 items-center gap-1 px-1" ]
+            [ Button.icon { label = "Back", icon = Icon.back, onPress = BackPressed }
+            , Html.h1 [ Attr.class "min-w-0 flex-1 truncate text-title" ] [ Html.text (nameOf model) ]
+            , viewNextBlock Button.quiet model
+            , Button.quiet { label = "Stop", onPress = StopPressed }
+            ]
+        , if model.state == CannotPlay then
+            Html.p [ Attr.class "px-4 py-2", Attr.attribute "role" "alert" ] [ Html.text "This video cannot play now. It needs a network, or it is no longer on YouTube." ]
+
+          else
+            Html.text ""
+        , Keyed.node "div"
+            [ Attr.class "flex min-h-0 flex-1" ]
+            [ ( String.fromInt (blocksLeft model)
+              , Html.node "follow-along"
+                    [ Attr.class "flex min-h-0 flex-1"
+                    , Attr.title ("Video of " ++ nameOf model)
+                    , Attr.attribute "address" (Video.playerAddress video)
+                    , Attr.attribute "starts-at" (String.fromInt (secondsSinceStart model))
+                    , Events.on "videomoved" (Decode.map VideoMoved (Decode.field "detail" momentDecoder))
+                    , Events.on "videofailed" (Decode.succeed VideoFailed)
+                    ]
+                    []
+              )
+            ]
+        ]
+
+
+momentDecoder : Decoder { at : Time.Posix, seconds : Float, state : VideoState }
+momentDecoder =
+    Decode.map3 (\at seconds state -> { at = at, seconds = seconds, state = state })
+        (Decode.field "at" (Decode.map Time.millisToPosix Decode.int))
+        (Decode.field "seconds" Decode.float)
+        (Decode.field "state" Decode.string
+            |> Decode.andThen
+                (\state ->
+                    case state of
+                        "playing" ->
+                            Decode.succeed VideoPlaying
+
+                        "paused" ->
+                            Decode.succeed VideoPaused
+
+                        "ended" ->
+                            Decode.succeed VideoEnded
+
+                        _ ->
+                            Decode.fail "Not a state of a video."
+                )
+        )
 
 
 viewSegment : Segment -> Model -> Html Msg
@@ -729,7 +882,7 @@ viewProgress model =
     let
         partDone : Float
         partDone =
-            toFloat (millisSinceStart model) / toFloat (Timeline.durationMillis model.timeline - Timeline.getReadyMillis)
+            toFloat (millisSinceStart model) / toFloat (Timeline.durationMillis model.timeline - Timeline.workStartsAt model.timeline)
     in
     Html.div [ Attr.class "flex h-1.5 shrink-0 material-progress" ]
         [ Html.div [ Attr.class "material-progress-done", Attr.style "flex-grow" (String.fromFloat partDone) ] [] ]
@@ -740,11 +893,11 @@ viewProgress model =
 colours : Model -> Html.Attribute msg
 colours model =
     Attr.class
-        (case currentSegment model |> Maybe.map .phase of
-            Just Work ->
+        (case ( currentSegment model |> Maybe.map .phase, Format.isFollowAlong (formatOf model) ) of
+            ( Just Work, False ) ->
                 "bg-work text-on-work"
 
-            Just Rest ->
+            ( Just Rest, False ) ->
                 "bg-rest text-on-rest"
 
             _ ->
@@ -763,6 +916,16 @@ phaseName phase =
 
         Rest ->
             "Rest"
+
+
+blocksLeft : Model -> Int
+blocksLeft model =
+    case model.subject of
+        SetByHand _ ->
+            0
+
+        Blocks { later } ->
+            List.length later
 
 
 nameOf : Model -> String
@@ -830,9 +993,12 @@ count : Segment -> Model -> { zero : Int, countsDown : Bool }
 count segment model =
     case ( formatOf model, segment.phase ) of
         ( ForTime _, Work ) ->
-            { zero = Timeline.getReadyMillis, countsDown = False }
+            { zero = Timeline.workStartsAt model.timeline, countsDown = False }
 
         ( OwnPace _, Work ) ->
+            { zero = segment.startMillis, countsDown = False }
+
+        ( FollowAlong _, _ ) ->
             { zero = segment.startMillis, countsDown = False }
 
         _ ->
@@ -846,7 +1012,7 @@ secondsSinceStart model =
 
 millisSinceStart : Model -> Int
 millisSinceStart model =
-    max 0 (model.elapsedMillis - Timeline.getReadyMillis)
+    max 0 (model.elapsedMillis - Timeline.workStartsAt model.timeline)
 
 
 overTitle : Model -> String

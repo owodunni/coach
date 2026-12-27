@@ -1,4 +1,4 @@
-module Wiki.Glossary exposing (abs, amrap, arch, athlete, attempt, biceps, block, box, briefing, calves, cap, change, chest, chipper, clock, company, composedWorkout, compoundExercise, coolDown, core, couplet, cue, duration, emom, equipment, exercise, favourite, filter, fitness, forTime, forearms, format, function, glutes, goal, gymnastics, hamstrings, heavyDay, hips, history, hollow, intensity, intervals, kind, kipping, level, library, load, lowerBack, lowerLegs, mainBlock, measure, metcon, modality, monostructural, muscle, note, obliques, option, ownPace, ownWorkout, pairing, phase, practice, prescription, programming, pull, push, quads, rangeOfMotion, rating, remix, repScheme, rest, result, round, rx, scaled, scaling, score, set, shins, shoulders, skill, skillBlock, source, split, stimulus, strength, stretch, strict, substitute, target, taskPriority, thighs, timePriority, timeline, timer, transition, traps, triceps, triplet, unbroken, upperBack, variance, volume, warmUp, weightlifting, wiki, workCapacity, workout, workoutOfTheDay, zone)
+module Wiki.Glossary exposing (abs, amrap, arch, athlete, attempt, biceps, block, box, briefing, calves, cap, change, chest, chipper, clock, company, composedWorkout, compoundExercise, coolDown, core, couplet, crossFit, cue, duration, emom, equipment, exercise, favourite, filter, fitness, flow, followAlong, forTime, forearms, format, function, glutes, goal, gymnastics, hamstrings, heavyDay, hiit, hips, history, hollow, hyrox, intensity, intervals, kind, kipping, level, library, load, lowerBack, lowerLegs, mainBlock, measure, metcon, modality, monostructural, muscle, note, obliques, option, ownPace, ownWorkout, pairing, phase, practice, prescription, programming, pull, push, quads, rangeOfMotion, rating, remix, repScheme, rest, result, round, rx, scaled, scaling, score, set, shins, shoulders, skill, skillBlock, source, split, stimulus, strength, stretch, strict, style, substitute, tabata, target, taskPriority, thighs, timePriority, timeline, timer, transition, traps, triceps, triplet, unbroken, upperBack, variance, volume, warmUp, weightlifting, wiki, workCapacity, workout, workoutOfTheDay, zone)
 
 import Clock.Timeline exposing (Cue, Phase, Timeline)
 import Exercises.Equipment exposing (Equipment)
@@ -16,6 +16,7 @@ import Workouts.Filter exposing (Filter)
 import Workouts.Prescription exposing (Prescription, Round)
 import Workouts.Score exposing (Measure, Score)
 import Workouts.Set exposing (Load, Set, Target)
+import Workouts.Style exposing (Style)
 import Workouts.Workout exposing (Remix, Workout)
 
 
@@ -60,7 +61,7 @@ kind =
     Word.define
         { title = "Kind"
         , summary = "What a block is for."
-        , details = [ "Strength and metcon are the main blocks. The warm-up and the skill blocks prepare you for them, and the cool-down comes after." ]
+        , details = [ "Strength, metcon and flow are the main blocks. The warm-up and the skill blocks prepare you for them, and the cool-down comes after." ]
         }
 
 
@@ -104,7 +105,7 @@ mainBlock : Word Kind
 mainBlock =
     Word.define
         { title = "Main block"
-        , summary = "What the workout is about: strength or a metcon."
+        , summary = "What the workout is about: strength, a metcon or a flow."
         , details = [ "Every workout has at least one." ]
         }
 
@@ -124,6 +125,60 @@ metcon =
         { title = "Metcon"
         , summary = "Work that keeps your heart rate high."
         , details = [ "Short for metabolic conditioning. Often an AMRAP or for time. It builds your work capacity." ]
+        }
+
+
+flow : Word MainKind
+flow =
+    Word.define
+        { title = "Flow"
+        , summary = "A few exercises, chained together without a pause."
+        , details = [ "Usually with one piece of equipment, such as a kettlebell, a macebell or a clubbell, which you do not put down in between. It is a main block, and a style of its own.", "Many are a follow-along, because a flow is easier to see than to read." ]
+        }
+
+
+style : Word Style
+style =
+    Word.define
+        { title = "Style"
+        , summary = "The tradition a workout comes from, such as CrossFit, Hyrox or HIIT."
+        , details = [ "Choose one or more in the filter when you know what you feel like. Without a choice, you can get any of them.", "Every main block has one. When those of a workout have different styles, the workout is CrossFit: heavy deadlifts, and then a Tabata." ]
+        }
+
+
+crossFit : Word Style
+crossFit =
+    Word.define
+        { title = "CrossFit"
+        , summary = "Strength, a metcon, or both, and different every day."
+        , details = [ "What most boxes do on most days. Its variance is what builds your fitness." ]
+        }
+
+
+hyrox : Word Style
+hyrox =
+    Word.define
+        { title = "Hyrox"
+        , summary = "A race with a run before each of its stations, and the training for it."
+        , details = [ "The stations are always the same, such as the sled, the rower and the wall ball. So it has less variance than CrossFit." ]
+        }
+
+
+tabata : Word Style
+tabata =
+    Word.define
+        { title = "Tabata"
+        , summary = "Eight rounds of 20 seconds of work and 10 of rest, as hard as you can."
+        , details = [ "It takes four minutes, with one exercise or a few. Several can follow each other, with more rest between them. The format is intervals.", "Every Tabata is HIIT, but most HIIT is no Tabata. In the filter, each is a choice of its own." ]
+        }
+
+
+hiit : Word Style
+hiit =
+    Word.define
+        { title = "HIIT"
+        , summary = "Hard work and rest in turn, often with many exercises."
+        , details = [ "Short for high-intensity interval training. The work and the rest can be of any length. With those of a Tabata and few exercises, the style is Tabata." ]
         }
 
 
@@ -735,7 +790,7 @@ format =
     Word.define
         { title = "Format"
         , summary = "How a block is timed."
-        , details = [ "In for time, AMRAP and at your own pace, you end each round. In EMOM and intervals, the clock does." ]
+        , details = [ "In for time, AMRAP and at your own pace, you end each round. In EMOM and intervals, the clock does. In a follow-along, there is a video instead of the clock." ]
         }
 
 
@@ -780,7 +835,16 @@ intervals =
     Word.define
         { title = "Intervals"
         , summary = "Work and rest in turn, both of a fixed length."
-        , details = [ "Tabata is eight times 20 seconds of work and 10 of rest." ]
+        , details = [ "A Tabata has the best known ones: eight times 20 seconds of work and 10 of rest." ]
+        }
+
+
+followAlong : Word Format
+followAlong =
+    Word.define
+        { title = "Follow-along"
+        , summary = "A video takes you through the block, instead of the clock."
+        , details = [ "The video fills the screen, and there are no cues. When it ends, the block is completed. It stops when you look at something else, and goes on from there when you come back. It needs a network." ]
         }
 
 
@@ -996,7 +1060,7 @@ filter =
     Word.define
         { title = "Filter"
         , summary = "What a workout must fit to suit you."
-        , details = [ "The time you have, your equipment and your company. The workout of the day, the workouts composed for you and the list of workouts share one filter. It stays until you change it. The filters of the library are its own.", "A workout takes no longer than the minutes you have, but the workout of the day can have a warm-up on top. With 45 minutes or more there is no limit, but it takes at least half of that." ]
+        , details = [ "The time you have, your equipment, your company and the styles you want. The workout of the day, the workouts composed for you and the list of workouts share one filter. It stays until you change it. The filters of the library are its own.", "A workout takes no longer than the minutes you have, but the workout of the day can have a warm-up on top. With 45 minutes or more there is no limit, but it takes at least half of that." ]
         }
 
 

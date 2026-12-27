@@ -15,6 +15,7 @@ import Workouts.Block exposing (Company(..))
 import Workouts.Favourites as Favourites
 import Workouts.Filter as Filter exposing (Filter, TimeLimit(..))
 import Workouts.FilterSheet as FilterSheet exposing (Effect(..), Msg(..))
+import Workouts.Style as Style
 
 
 suite : Test
@@ -22,9 +23,9 @@ suite =
     Test.describe "Workouts.FilterSheet"
         [ Test.fuzz2 (Fuzz.oneOfValues [ Minutes 10, Minutes 30, MinutesOrMore 45 ]) (Fuzz.oneOfValues Equipment.all) "what you choose ends up in the filter" <|
             \time item ->
-                after [ TimeToggled time, EquipmentChosen [ item ] True, CompanyChosen WithPartner ]
+                after [ TimeToggled time, EquipmentChosen [ item ] True, CompanyChosen WithPartner, StyleToggled Style.Flow, StyleToggled Style.Hiit, StyleToggled Style.Flow ]
                     |> .filter
-                    |> Expect.equal (Just { time = Just time, equipment = [ item.id ], company = WithPartner })
+                    |> Expect.equal (Just { time = Just time, equipment = [ item.id ], company = WithPartner, styles = [ Style.Hiit ] })
         , Test.test "choosing what is already so sets the filter, and clearing it does not" <|
             \() ->
                 ( (after [ CompanyChosen Solo ]).filter, (after [ CompanyChosen Solo, Cleared ]).filter )

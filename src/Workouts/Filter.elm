@@ -1,20 +1,22 @@
-module Workouts.Filter exposing (Filter, TimeLimit(..), choiceCount, describe, fillsTime, fits, fitsBesidesEquipment, hasTimeFor, init, matches, nothingFits, timeName, toggleTime)
+module Workouts.Filter exposing (Filter, TimeLimit(..), choiceCount, describe, fillsTime, fits, fitsBesidesEquipment, hasStyle, hasTimeFor, init, matches, nothingFits, timeName, toggleStyle, toggleTime)
 
 import Exercises.Equipment exposing (Equipment)
 import NonEmpty
 import Timer.Format as Format
 import Workouts.Block as Block exposing (Block, Company(..))
 import Workouts.Prescription as Prescription
-import Workouts.Set as Set exposing (Set)
+import Workouts.Style as Style exposing (Style)
 import Workouts.Workout as Workout exposing (Workout)
 
 
-{-| The equipment is what you have, by its id, so that you still have it when its name changes.
+{-| The equipment is what you have, by its id, so that you still have it when its name changes. Without
+styles, any will do.
 -}
 type alias Filter =
     { time : Maybe TimeLimit
     , equipment : List String
     , company : Company
+    , styles : List Style
     }
 
 
@@ -25,7 +27,7 @@ type TimeLimit
 
 init : Filter
 init =
-    { time = Nothing, equipment = [], company = Solo }
+    { time = Nothing, equipment = [], company = Solo, styles = [] }
 
 
 toggleTime : TimeLimit -> Filter -> Filter
@@ -40,17 +42,30 @@ toggleTime time filter =
     }
 
 
+toggleStyle : Style -> Filter -> Filter
+toggleStyle style filter =
+    { filter
+        | styles =
+            if List.member style filter.styles then
+                List.filter ((/=) style) filter.styles
+
+            else
+                style :: filter.styles
+    }
+
+
 matches : Filter -> Workout -> Bool
 matches filter workout =
     hasTimeFor filter (NonEmpty.toList workout.blocks)
         && fillsTime filter workout
         && (Workout.company workout == filter.company)
-        && hasEquipment filter (Workout.sets workout)
+        && hasStyle filter (NonEmpty.toList workout.blocks)
+        && List.all (Prescription.canBeDoneWith filter.equipment) (Workout.prescriptions workout)
 
 
 fits : Filter -> Block -> Bool
 fits filter block =
-    fitsBesidesEquipment filter block && hasEquipment filter (Prescription.allSets block.prescription)
+    fitsBesidesEquipment filter block && Prescription.canBeDoneWith filter.equipment block.prescription
 
 
 {-| Partners can also do a block that is for one.
@@ -61,9 +76,11 @@ fitsBesidesEquipment filter block =
         && (block.company == Solo || block.company == filter.company)
 
 
-hasEquipment : Filter -> List Set -> Bool
-hasEquipment filter =
-    List.all (Set.canBeDoneWith filter.equipment)
+{-| For the blocks of one workout together.
+-}
+hasStyle : Filter -> List Block -> Bool
+hasStyle { styles } blocks =
+    List.isEmpty styles || List.member (Workout.style blocks) styles
 
 
 hasTimeFor : Filter -> List Block -> Bool
@@ -92,9 +109,9 @@ fillsTime filter workout =
 cannot see any other.
 -}
 choiceCount : List Equipment -> Filter -> Int
-choiceCount offered ({ time, company } as filter) =
+choiceCount offered ({ time, company, styles } as filter) =
     List.length (chosenEquipment offered filter)
-        + List.length (List.filter identity [ time /= init.time, company /= init.company ])
+        + List.length (List.filter identity [ time /= init.time, company /= init.company, styles /= init.styles ])
 
 
 chosenEquipment : List Equipment -> Filter -> List Equipment
@@ -120,6 +137,7 @@ describe offered filter =
     , Just (Block.companyName filter.company)
     ]
         |> List.filterMap identity
+        |> List.append (Style.all |> List.filter (\style -> List.member style filter.styles) |> List.map Style.name)
         |> String.join " · "
 
 
@@ -135,4 +153,4 @@ timeName time =
 
 nothingFits : String
 nothingFits =
-    "No workout fits. Change the time or add equipment."
+    "No workout fits. Change the time or the style, or add equipment."

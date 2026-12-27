@@ -20,6 +20,7 @@ import Workouts.Favourites as Favourites
 import Workouts.Filter as Filter exposing (Filter)
 import Workouts.Prescription exposing (Prescription)
 import Workouts.Set as Set
+import Workouts.Style as Style
 import Workouts.Workout exposing (Workout)
 
 
@@ -73,7 +74,7 @@ named name blocks =
 
 metcon : String -> Prescription -> Block
 metcon name prescription =
-    { id = name, name = name, kind = Main Metcon, company = Solo, prescription = prescription, goal = Nothing, pairings = [], video = Nothing, sources = [] }
+    { id = name, name = name, kind = Main Metcon, style = Style.CrossFit, company = Solo, prescription = prescription, goal = Nothing, pairings = [], video = Nothing, sources = [] }
 
 
 airSquats : Block

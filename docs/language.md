@@ -62,6 +62,9 @@ The wiki links a word wherever it is mentioned, so use each word in one meaning 
 | Aim, target, for a block          | Goal               | A set has a target                   |
 | Max, max effort                   | As many as you can | It is a target                       |
 | Beat swing                        | Kip swing          | One name is enough                   |
+| Type, for CrossFit or HIIT        | Style              | Too close to kind                    |
+| Flow, for an exercise             | Exercise           | A flow chains a few exercises        |
+| Video workout                     | Follow-along       | An exercise can have a video too     |
 
 ## Left out
 
@@ -69,6 +72,7 @@ The wiki links a word wherever it is mentioned, so use each word in one meaning 
   prepares for, and one without pairings fits any workout.
 - **Accessory** work is not a kind of block. Real boards have it, so importing may bring it back.
 - **Session** and **track**, for a gym with several classes or versions of a day.
+- **Free flow**, where you make up the next exercise as you go. You need no app for that.
 - **Tie-break**, for competitions.
 - **Practice plan**, such as three days a week for three weeks. Its days are skill blocks,
   but a workout cannot be practice alone: it ends with a main block.

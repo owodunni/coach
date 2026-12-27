@@ -9,14 +9,16 @@ import NonEmpty
 import Timer.Format as Format
 import Workouts.Prescription as Prescription exposing (Prescription)
 import Workouts.Set as Set exposing (Set)
+import Workouts.Style as Style exposing (Style)
 
 
-{-| The pairings are the ids of other blocks.
+{-| The pairings are the ids of other blocks. Only the style of a main block counts.
 -}
 type alias Block =
     { id : String
     , name : String
     , kind : Kind
+    , style : Style
     , company : Company
     , prescription : Prescription
     , goal : Maybe String
@@ -36,6 +38,7 @@ type Kind
 type MainKind
     = Strength
     | Metcon
+    | Flow
 
 
 type Company
@@ -47,7 +50,7 @@ type Company
 -}
 unnamed : Kind -> Prescription -> Block
 unnamed kind prescription =
-    { id = "", name = kindName kind, kind = kind, company = Solo, prescription = prescription, goal = Nothing, pairings = [], video = Nothing, sources = [] }
+    { id = "", name = kindName kind, kind = kind, style = Style.CrossFit, company = Solo, prescription = prescription, goal = Nothing, pairings = [], video = Nothing, sources = [] }
 
 
 isMain : Block -> Bool
@@ -69,12 +72,18 @@ arePaired one other =
 
 {-| Where a set has options that need different equipment, it says so: "Rowing machine or SkiErg".
 -}
-equipmentNames : List Set -> List String
-equipmentNames sets =
+equipmentNames : List Prescription -> List String
+equipmentNames prescriptions =
     let
+        sets : List Set
+        sets =
+            List.concatMap Prescription.allSets prescriptions
+
         always : List Equipment
         always =
-            sets |> List.filterMap Set.onlyExercise |> List.concatMap .equipment |> Distinct.byId
+            List.concatMap (.format >> Format.equipment) prescriptions
+                ++ (sets |> List.filterMap Set.onlyExercise |> List.concatMap .equipment)
+                |> Distinct.byId
 
         besides : Exercise -> String
         besides { equipment } =
@@ -108,9 +117,9 @@ companyName company =
 
 {-| What there has to be before you can do it.
 -}
-needs : { sets : List Set, company : Company } -> List String
+needs : { prescriptions : List Prescription, company : Company } -> List String
 needs needed =
-    equipmentNames needed.sets
+    equipmentNames needed.prescriptions
         ++ (case needed.company of
                 Solo ->
                     []
@@ -128,13 +137,13 @@ describeWithNeeds block =
 describeWork : Block -> String
 describeWork block =
     Format.describe block.prescription.format
-        :: needs { sets = Prescription.allSets block.prescription, company = block.company }
+        :: needs { prescriptions = [ block.prescription ], company = block.company }
         |> String.join " · "
 
 
 kinds : List Kind
 kinds =
-    [ WarmUp, SkillBlock, Main Strength, Main Metcon, CoolDown ]
+    [ WarmUp, SkillBlock, Main Strength, Main Metcon, Main Flow, CoolDown ]
 
 
 kindName : Kind -> String
@@ -151,6 +160,9 @@ kindName kind =
 
         Main Metcon ->
             "Metcon"
+
+        Main Flow ->
+            "Flow"
 
         CoolDown ->
             "Cool-down"

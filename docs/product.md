@@ -1,7 +1,8 @@
 # Product
 
 Coach gives you the experience of a CrossFit box at home, with the equipment you have. You open
-it, it tells you what today's workout is, and it takes you through it.
+it, it tells you what today's workout is, and it takes you through it. Boxes have more than
+CrossFit on their boards, and so does Coach: Hyrox, Tabata, HIIT and flows are styles you can ask for.
 
 ## Who it is for
 
@@ -82,11 +83,11 @@ does and why.
   below it.
 - **Workout**: the same briefing for any other workout: every block before you start, and your
   changes to it.
-- **Clock**, full screen, one block at a time, and your score at the end. On other screens it
-  is a bar above the tabs.
+- **Clock**, full screen, one block at a time, and your score at the end. In a follow-along, its video
+  takes the place of the clock. On other screens it is a bar above the tabs.
 - **Workouts**: all of them with your remixes, to search and filter. Leads to the blocks.
 - **Blocks**: what workouts are made of, each with its pairings, to add to today's workout.
-- **Filters**, a sheet over Today and Workouts: your time, equipment, favourites and company.
+- **Filters**, a sheet over Today and Workouts: your time, equipment, favourites, company and styles.
 - **Timer**: the clock, set by hand.
 - **Library**: every exercise and every word of the wiki, to search and filter.
 - **Exercise**: how to do it, the muscles or zones it trains, what prepares for it, and what can take its

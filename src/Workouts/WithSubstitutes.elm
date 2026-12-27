@@ -8,6 +8,7 @@ import Dict exposing (Dict)
 import Distinct
 import Exercises.Exercise as Exercise exposing (Exercise)
 import NonEmpty
+import Timer.Format as Format
 import Workouts.Block as Block exposing (Block, Kind(..), MainKind(..))
 import Workouts.Pairings as Pairings exposing (BlocksByPlace, Pairings)
 import Workouts.Prescription as Prescription exposing (Prescription)
@@ -82,7 +83,7 @@ versions (Index { exercises, pairings }) block =
 -}
 version : Index -> { equipment : List String, number : Int } -> Versions -> Maybe Paired
 version index { equipment, number } { block, paired, replaceable, setsWithOptions } =
-    if List.all (Set.canBeDoneWith equipment) setsWithOptions then
+    if Set.hasEquipmentFor equipment { equipment = Format.equipment block.prescription.format } && List.all (Set.canBeDoneWith equipment) setsWithOptions then
         replacementsOfEach equipment replaceable
             |> NonEmpty.fromList
             |> Maybe.map (NonEmpty.getCycling number >> replaceWith index block paired)

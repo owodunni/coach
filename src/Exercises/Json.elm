@@ -1,4 +1,4 @@
-module Exercises.Json exposing (Unlinked, decoder, encode, encodeEquipment, encodeMaybe, encodeSources, encodeVideo, equipmentDecoder, fieldOr, groupDecoder, link, nameDecoder, oneOf, sourcesDecoder, videoDecoder)
+module Exercises.Json exposing (Unlinked, decoder, encode, encodeEquipment, encodeMaybe, encodeSources, encodeVideo, equipmentDecoder, fieldOr, groupDecoder, link, nameDecoder, oneOf, sourcesDecoder, videoDecoder, videoIdDecoder)
 
 {-| An exercise as it is saved and sent. It names its equipment and skills by
 their id, so it needs the known equipment, and is only whole again once the skills are linked.

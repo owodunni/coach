@@ -9,23 +9,36 @@ import UI.RowList as RowList exposing (AmountLink)
 import Workouts.Prescription as Prescription exposing (Overview(..), Row, SameRounds)
 
 
+{-| Without any rows, a video shows what to do.
+-}
 view : (Row -> List (AmountLink msg)) -> Overview -> Html msg
 view rowLinks overview =
     let
         viewRows : List Row -> Html msg
         viewRows rows =
-            if List.isEmpty rows then
-                Html.text "Rest"
-
-            else
-                List.concatMap rowLinks rows |> RowList.amountLinks
+            List.concatMap rowLinks rows |> RowList.amountLinks
     in
     case overview of
+        EveryRound [] ->
+            Html.text ""
+
         EveryRound rows ->
             viewRows rows
 
         RoundByRound rounds ->
-            Html.div [ Attr.class "flex flex-col gap-3" ] (List.map (\same -> viewSameRounds same (viewRows same.rows)) rounds)
+            Html.div [ Attr.class "flex flex-col gap-3" ]
+                (List.map
+                    (\same ->
+                        viewSameRounds same
+                            (if List.isEmpty same.rows then
+                                Html.text "Rest"
+
+                             else
+                                viewRows same.rows
+                            )
+                    )
+                    rounds
+                )
 
 
 viewSameRounds : SameRounds -> Html msg -> Html msg

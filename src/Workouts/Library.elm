@@ -10,6 +10,7 @@ import Timer.Format as Format exposing (Format(..))
 import Workouts.Block exposing (Block, Company(..), Kind(..), MainKind(..))
 import Workouts.Prescription exposing (Round)
 import Workouts.Set as Set exposing (Load(..), Set, Target(..))
+import Workouts.Style as Style
 import Workouts.Workout exposing (Workout)
 
 
@@ -115,6 +116,7 @@ jacksAndSquats =
     { id = "jacks-and-squats"
     , name = "Jacks and squats"
     , kind = WarmUp
+    , style = Style.CrossFit
     , company = Solo
     , prescription =
         { format = Amrap { seconds = 5 * 60 }
@@ -138,6 +140,7 @@ squatAndClimb =
     { id = "squat-and-climb"
     , name = "Squat and climb"
     , kind = WarmUp
+    , style = Style.CrossFit
     , company = Solo
     , prescription =
         { format = Amrap { seconds = 4 * 60 }
@@ -161,6 +164,7 @@ hingePractice =
     { id = "hinge-practice"
     , name = "Hinge practice"
     , kind = SkillBlock
+    , style = Style.CrossFit
     , company = Solo
     , prescription =
         { format = Emom { rounds = 4, everySeconds = 60 }
@@ -179,6 +183,7 @@ scapPractice =
     { id = "scap-practice"
     , name = "Hanging practice"
     , kind = SkillBlock
+    , style = Style.CrossFit
     , company = Solo
     , prescription =
         { format = Emom { rounds = 3, everySeconds = 60 }
@@ -197,6 +202,7 @@ singleUnderPractice =
     { id = "single-under-practice"
     , name = "Rope practice"
     , kind = SkillBlock
+    , style = Style.CrossFit
     , company = Solo
     , prescription =
         { format = Emom { rounds = 3, everySeconds = 60 }
@@ -215,6 +221,7 @@ heavyDeadlifts =
     { id = "heavy-deadlifts"
     , name = "Heavy deadlifts"
     , kind = Main Strength
+    , style = Style.CrossFit
     , company = Solo
     , prescription =
         { format = Emom { rounds = 5, everySeconds = 2 * 60 }
@@ -233,6 +240,7 @@ slowPullUps =
     { id = "slow-pull-ups"
     , name = "Slow pull-ups"
     , kind = Main Strength
+    , style = Style.CrossFit
     , company = Solo
     , prescription =
         { format = OwnPace { rounds = 4, rests = ( 90, [] ), capSeconds = 8 * 60 }
@@ -251,6 +259,7 @@ slowPushUps =
     { id = "slow-push-ups"
     , name = "Slow push-ups"
     , kind = Main Strength
+    , style = Style.CrossFit
     , company = Solo
     , prescription =
         { format = OwnPace { rounds = 4, rests = ( 60, [] ), capSeconds = 6 * 60 }
@@ -269,6 +278,7 @@ gobletStrength =
     { id = "goblet-strength"
     , name = "Goblet strength"
     , kind = Main Strength
+    , style = Style.CrossFit
     , company = Solo
     , prescription =
         { format = OwnPace { rounds = 4, rests = ( 90, [] ), capSeconds = 9 * 60 }
@@ -287,6 +297,7 @@ burpeeEngine =
     { id = "burpee-engine"
     , name = "Burpee engine"
     , kind = Main Metcon
+    , style = Style.CrossFit
     , company = Solo
     , prescription =
         { format = Amrap { seconds = 10 * 60 }
@@ -310,6 +321,7 @@ ropeFinisher =
     { id = "rope-finisher"
     , name = "Rope finisher"
     , kind = Main Metcon
+    , style = Style.CrossFit
     , company = Solo
     , prescription =
         { format = ForTime { rounds = 4, rests = Format.noRest, capSeconds = 10 * 60 }
@@ -333,6 +345,7 @@ cindy =
     { id = "cindy"
     , name = "Cindy"
     , kind = Main Metcon
+    , style = Style.CrossFit
     , company = Solo
     , prescription =
         { format = Amrap { seconds = 20 * 60 }
@@ -356,6 +369,7 @@ livingRoom =
     { id = "living-room"
     , name = "Living room"
     , kind = Main Metcon
+    , style = Style.CrossFit
     , company = Solo
     , prescription =
         { format = Amrap { seconds = 12 * 60 }
@@ -380,6 +394,7 @@ fran =
     { id = "fran"
     , name = "Fran"
     , kind = Main Metcon
+    , style = Style.CrossFit
     , company = Solo
     , prescription =
         { format = ForTime { rounds = 3, rests = Format.noRest, capSeconds = 10 * 60 }
@@ -398,6 +413,7 @@ squatTabata =
     { id = "squat-tabata"
     , name = "Squat Tabata"
     , kind = Main Metcon
+    , style = Style.Tabata
     , company = Solo
     , prescription =
         { format = Format.tabata
@@ -416,6 +432,7 @@ helen =
     { id = "helen"
     , name = "Helen"
     , kind = Main Metcon
+    , style = Style.CrossFit
     , company = Solo
     , prescription =
         { format = ForTime { rounds = 3, rests = Format.noRest, capSeconds = 15 * 60 }
@@ -439,6 +456,7 @@ outAndBack =
     { id = "out-and-back"
     , name = "Out and back"
     , kind = Main Metcon
+    , style = Style.CrossFit
     , company = Solo
     , prescription =
         { format = ForTime { rounds = 5, rests = Format.noRest, capSeconds = 25 * 60 }
@@ -462,6 +480,7 @@ annie =
     { id = "annie"
     , name = "Annie"
     , kind = Main Metcon
+    , style = Style.CrossFit
     , company = Solo
     , prescription =
         { format = ForTime { rounds = 5, rests = Format.noRest, capSeconds = 12 * 60 }
@@ -480,6 +499,7 @@ onTheMinute =
     { id = "on-the-minute"
     , name = "On the minute"
     , kind = Main Metcon
+    , style = Style.CrossFit
     , company = Solo
     , prescription =
         { format = Emom { rounds = 10, everySeconds = 60 }
@@ -498,6 +518,7 @@ angie =
     { id = "angie"
     , name = "Angie"
     , kind = Main Metcon
+    , style = Style.CrossFit
     , company = Solo
     , prescription =
         { format = ForTime { rounds = 1, rests = Format.noRest, capSeconds = 30 * 60 }
@@ -522,6 +543,7 @@ bellRinger =
     { id = "bell-ringer"
     , name = "Bell ringer"
     , kind = Main Metcon
+    , style = Style.CrossFit
     , company = Solo
     , prescription =
         { format = Amrap { seconds = 15 * 60 }
@@ -545,6 +567,7 @@ chelsea =
     { id = "chelsea"
     , name = "Chelsea"
     , kind = Main Metcon
+    , style = Style.CrossFit
     , company = Solo
     , prescription =
         { format = Emom { rounds = 30, everySeconds = 60 }
@@ -568,6 +591,7 @@ coreForty =
     { id = "core-forty"
     , name = "Core forty"
     , kind = Main Metcon
+    , style = Style.Hiit
     , company = Solo
     , prescription =
         { format = Intervals { rounds = 10, workSeconds = 40, restSeconds = 20 }
@@ -586,6 +610,7 @@ grace =
     { id = "grace"
     , name = "Grace"
     , kind = Main Metcon
+    , style = Style.CrossFit
     , company = Solo
     , prescription =
         { format = ForTime { rounds = 1, rests = Format.noRest, capSeconds = 8 * 60 }
@@ -604,6 +629,7 @@ boxOffice =
     { id = "box-office"
     , name = "Box office"
     , kind = Main Metcon
+    , style = Style.CrossFit
     , company = Solo
     , prescription =
         { format = Amrap { seconds = 10 * 60 }
@@ -627,6 +653,7 @@ dumbbellDevil =
     { id = "dumbbell-devil"
     , name = "Dumbbell devil"
     , kind = Main Metcon
+    , style = Style.CrossFit
     , company = Solo
     , prescription =
         { format = ForTime { rounds = 4, rests = Format.noRest, capSeconds = 16 * 60 }
@@ -650,6 +677,7 @@ heavyAir =
     { id = "heavy-air"
     , name = "Heavy air"
     , kind = Main Metcon
+    , style = Style.CrossFit
     , company = Solo
     , prescription =
         { format = Emom { rounds = 12, everySeconds = 60 }
@@ -668,6 +696,7 @@ hotelHallway =
     { id = "hotel-hallway"
     , name = "Hotel hallway"
     , kind = Main Metcon
+    , style = Style.CrossFit
     , company = Solo
     , prescription =
         { format = ForTime { rounds = 4, rests = Format.noRest, capSeconds = 10 * 60 }
@@ -691,6 +720,7 @@ youGoIGo =
     { id = "you-go-i-go"
     , name = "You go, I go"
     , kind = Main Metcon
+    , style = Style.CrossFit
     , company = WithPartner
     , prescription =
         { format = Amrap { seconds = 20 * 60 }
@@ -714,6 +744,7 @@ holdTheLine =
     { id = "hold-the-line"
     , name = "Hold the line"
     , kind = Main Metcon
+    , style = Style.CrossFit
     , company = WithPartner
     , prescription =
         { format = ForTime { rounds = 3, rests = Format.noRest, capSeconds = 20 * 60 }
@@ -737,6 +768,7 @@ quickPair =
     { id = "quick-pair"
     , name = "Quick pair"
     , kind = Main Metcon
+    , style = Style.Hiit
     , company = WithPartner
     , prescription =
         { format = Intervals { rounds = 10, workSeconds = 30, restSeconds = 30 }
@@ -755,6 +787,7 @@ passTheBell =
     { id = "pass-the-bell"
     , name = "Pass the bell"
     , kind = Main Metcon
+    , style = Style.CrossFit
     , company = WithPartner
     , prescription =
         { format = Amrap { seconds = 16 * 60 }

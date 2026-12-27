@@ -402,6 +402,9 @@ paceOf format =
                 |> List.concat
                 |> List.drop 1
 
+        FollowAlong _ ->
+            [ ( Bright, 1 ) ]
+
 
 roundsAndRests : CappedRounds -> (Int -> Float) -> List ( Fill, Float )
 roundsAndRests settings work =

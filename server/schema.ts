@@ -13,8 +13,10 @@ export const kinds = [
   "skill",
   "strength",
   "metcon",
+  "flow",
   "coolDown",
 ] as const;
+export const styles = ["crossFit", "hyrox", "tabata", "hiit", "flow"] as const;
 export const companies = ["solo", "withPartner"] as const;
 
 export const zones = [
@@ -116,6 +118,7 @@ export const exercises = sqliteTable("exercises", {
 export const blocks = sqliteTable("blocks", {
   ...item,
   kind: text("kind", { enum: kinds }).notNull(),
+  style: text("style", { enum: styles }).notNull().default("crossFit"),
   company: text("company", { enum: companies }).notNull(),
   /** The format and the sets of each round, as `src/Workouts/Json.elm` writes them. */
   prescription: text("prescription", { mode: "json" })

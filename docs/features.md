@@ -68,6 +68,9 @@ Each feature has:
   partner you get only workouts for partners. Of a set with options, the equipment for one is
   enough. The groups of equipment come from the server, so that we can change them without a new version of
   the app: a macebell among the odd objects was hard to find. A group without equipment is not shown.
+  You can choose several styles, and none means any. A workout whose main blocks differ in style is
+  CrossFit: deadlifts and then a Tabata is what a box does. Tabata is HIIT, but the filter keeps them
+  apart, because staying on an exercise or two is another workout than eight different ones.
 - **Check**: `tests/Workouts/FilterTest.elm`, `tests/Workouts/FilterSheetTest.elm`,
   `src/Workouts/Filter.elm`
 
@@ -238,6 +241,19 @@ Each feature has:
   are wide and stacked, unlike on any other screen. Work and rest have the same colours in
   every theme.
 - **Check**: `tests/Clock/PageTest.elm`, `tests/Clock/TimelineTest.elm`, `e2e/clock.spec.ts`
+
+### Follow-along
+
+- **Goal**: It coaches.
+- **Problem**: a flow with a macebell or a kettlebell is hard to follow from text, and the best ones are
+  on YouTube. A clock beside such a video only distracts.
+- **How**: a block can be a video that leads. It fills the screen in place of the clock, and its end ends the block.
+- **On purpose**: no clock, no beeps, and no list of rounds or exercises, to keep it simple for now. Turning the
+  phone is up to you. The buttons are in a bar above the video, because YouTube allows nothing on top of its
+  player. The block always says which equipment it needs, so that the filter works. It has no notification: a
+  video only plays inside Coach. We do not load YouTube's own script, because in the Android app that could use every
+  native command.
+- **Check**: `tests/Clock/PageTest.elm`, `e2e/followAlong.spec.ts`, `src/Clock/followAlong.ts`
 
 ### Clock in the background
 

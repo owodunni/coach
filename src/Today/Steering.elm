@@ -102,13 +102,22 @@ overlap (Trained { zones, lastDay }) workout =
         prescriptions =
             NonEmpty.toList (Workout.blocksToDo workout) |> List.filter Block.isMain |> List.map .prescription
 
-        exerciseOverlap : Exercise -> Float
-        exerciseOverlap exercise =
-            let
-                itsZones : Zones
-                itsZones =
-                    exercise.zones |> Maybe.withDefault (Zones.from { main = Zones.all, lesser = [] })
-            in
+        everyZone : Zones
+        everyZone =
+            Zones.from { main = Zones.all, lesser = [] }
+
+        zonesTrained : List Zones
+        zonesTrained =
+            case exercisesOf prescriptions of
+                [] ->
+                    -- Nobody said what is in the video.
+                    [ everyZone ]
+
+                exercises ->
+                    List.map (.zones >> Maybe.withDefault everyZone) exercises
+
+        zonesOverlap : Zones -> Float
+        zonesOverlap itsZones =
             zones |> List.map (Tuple.mapFirst (\zone -> share zone itsZones)) |> weightedAverage
 
         extraWhenSame : (List Prescription -> a) -> Float
@@ -119,7 +128,7 @@ overlap (Trained { zones, lastDay }) workout =
             else
                 0
     in
-    (exercisesOf prescriptions |> List.map (exerciseOverlap >> Tuple.pair 1) |> weightedAverage)
+    (zonesTrained |> List.map (zonesOverlap >> Tuple.pair 1) |> weightedAverage)
         + extraWhenSame isHeavy
         + extraWhenSame durationOf
         |> (*) 1000

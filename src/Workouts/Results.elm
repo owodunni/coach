@@ -6,6 +6,7 @@ they were saved, so that one this version of the app cannot read is still there 
 
 import Date exposing (Date)
 import Dict
+import Exercises.Equipment exposing (Equipment)
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Json
 import Json.Decode as Decode exposing (Decoder)
@@ -109,6 +110,13 @@ goneExercise ( id, name ) =
     { id = id, name = name, equipment = [], summary = "", steps = [], skills = [], scalings = [], substitutes = [], video = Nothing, sources = [], zones = Nothing }
 
 
+{-| Nothing shows what you needed for a result, so its id is enough.
+-}
+goneEquipment : Decoder Equipment
+goneEquipment =
+    Decode.map (\id -> { id = id, name = id, group = { id = "", name = "", position = 0 } }) Decode.string
+
+
 attemptDecoder : List Exercise -> Decoder Attempt
 attemptDecoder exercises =
     let
@@ -117,7 +125,7 @@ attemptDecoder exercises =
             Exercises.Json.oneOf "exercise" .id exercises
     in
     Decode.map3 Attempt
-        (Decode.field "block" (Workouts.Json.blockDecoder exercises))
+        (Decode.field "block" (Workouts.Json.blockDecoder goneEquipment exercises))
         (Decode.field "picks" (Decode.list (Decode.map2 Tuple.pair (Decode.field "options" (Workouts.Json.nonEmptyDecoder exercise)) (Decode.field "picked" exercise))))
         (Decode.field "changes" (Decode.list (Decode.map2 Tuple.pair (Decode.field "exercise" exercise) (Workouts.Json.changeDecoder exercise))))
 

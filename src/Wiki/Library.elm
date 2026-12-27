@@ -25,6 +25,7 @@ import Workouts.Filter exposing (Filter, TimeLimit(..))
 import Workouts.Prescription exposing (Prescription)
 import Workouts.Score exposing (Measure(..), Score(..))
 import Workouts.Set exposing (Load(..), Set, Target(..))
+import Workouts.Style as Style
 import Workouts.Workout exposing (Remix, Workout)
 
 
@@ -77,6 +78,7 @@ thePlan =
             |> field .id notShown
             |> field .name (called "Name")
             |> field .kind (one Glossary.kind)
+            |> field .style (one Glossary.style)
             |> field .company (one Glossary.company)
             |> field .prescription (one Glossary.prescription)
             |> field .goal (optional (one Glossary.goal))
@@ -127,7 +129,7 @@ thePlan =
         (madeWith SkillBlock)
         |> Article.withPicture (Blocks Examples.introduction.withEveryKind)
     , Article.about Glossary.mainBlock
-        (madeWith Main |> with strengthOrMetcon)
+        (madeWith Main |> with strengthMetconOrFlow)
         |> Article.withPicture (Blocks Examples.introduction.withEveryKind)
     , Article.about Glossary.coolDown
         (madeWith CoolDown)
@@ -136,6 +138,43 @@ thePlan =
         (madeWith Strength)
     , Article.about Glossary.metcon
         (madeWith Metcon)
+    , Article.about Glossary.flow
+        (madeWith Flow)
+    , Article.about Glossary.style
+        (oneOf
+            (\crossFit hyrox tabata hiit flow value ->
+                case value of
+                    Style.CrossFit ->
+                        crossFit
+
+                    Style.Hyrox ->
+                        hyrox
+
+                    Style.Tabata ->
+                        tabata
+
+                    Style.Hiit ->
+                        hiit
+
+                    Style.Flow ->
+                        flow
+            )
+            |> or (one Glossary.crossFit)
+            |> or (one Glossary.hyrox)
+            |> or (one Glossary.tabata)
+            |> or (one Glossary.hiit)
+            |> or (one Glossary.hiit |> knownAs Glossary.flow)
+            |> endOneOf
+        )
+    , Article.about Glossary.crossFit
+        (madeWith Style.CrossFit)
+    , Article.about Glossary.hyrox
+        (madeWith Style.Hyrox)
+    , Article.about Glossary.tabata
+        (madeWith Style.Tabata)
+        |> Article.withPicture (Pace Examples.intervals)
+    , Article.about Glossary.hiit
+        (madeWith Style.Hiit)
     , Article.about Glossary.prescription
         (record Prescription
             |> field .format (one Glossary.format)
@@ -414,7 +453,7 @@ aboutTime : List Article
 aboutTime =
     [ Article.about Glossary.format
         (oneOf
-            (\forTime amrap ownPace emom intervals value ->
+            (\forTime amrap ownPace emom intervals followAlong value ->
                 case value of
                     ForTime _ ->
                         forTime
@@ -430,12 +469,16 @@ aboutTime =
 
                     Intervals _ ->
                         intervals
+
+                    FollowAlong _ ->
+                        followAlong
             )
             |> or (one Glossary.forTime)
             |> or (one Glossary.amrap)
             |> or (one Glossary.ownPace)
             |> or (one Glossary.emom)
             |> or (one Glossary.intervals)
+            |> or (one Glossary.followAlong)
             |> endOneOf
         )
     , Article.about Glossary.forTime
@@ -453,6 +496,8 @@ aboutTime =
     , Article.about Glossary.intervals
         (madeWith (\rounds workSeconds restSeconds -> Intervals { rounds = rounds, workSeconds = workSeconds, restSeconds = restSeconds }) |> with (numberOf Glossary.round) |> with (called "Work") |> with (secondsOf Glossary.rest))
         |> Article.withPicture (Pace Examples.intervals)
+    , Article.about Glossary.followAlong
+        (madeWith (\video seconds equipment -> FollowAlong { video = video, seconds = seconds, equipment = equipment }) |> with (called "Video") |> with (called "Time") |> with (anyNumber (one Glossary.equipment)))
     , Article.idea Glossary.taskPriority
     , Article.idea Glossary.timePriority
     , Article.idea Glossary.duration
@@ -539,6 +584,7 @@ aroundTheWorkout =
             |> field .time timeLimit
             |> field .equipment (anyNumber equipmentById)
             |> field .company (one Glossary.company)
+            |> field .styles (anyNumber (one Glossary.style))
             |> endRecord
         )
     , Article.idea Glossary.workoutOfTheDay
@@ -555,19 +601,23 @@ aroundTheWorkout =
     ]
 
 
-strengthOrMetcon : Parts MainKind
-strengthOrMetcon =
+strengthMetconOrFlow : Parts MainKind
+strengthMetconOrFlow =
     oneOf
-        (\strength metcon value ->
+        (\strength metcon flow value ->
             case value of
                 Strength ->
                     strength
 
                 Metcon ->
                     metcon
+
+                Flow ->
+                    flow
         )
         |> or (one Glossary.strength)
         |> or (one Glossary.metcon)
+        |> or (one Glossary.flow)
         |> endOneOf
 
 

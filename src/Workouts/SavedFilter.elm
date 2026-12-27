@@ -1,5 +1,6 @@
 module Workouts.SavedFilter exposing (SavedFilter, decoder, encode)
 
+import Exercises.Json
 import Json.Decode as Decode exposing (Decoder)
 import Json.Encode as Encode exposing (Value)
 import Workouts.Favourites as Favourites exposing (Favourites)
@@ -22,9 +23,10 @@ encode { filter, favourites } =
 
 
 encodeFilter : Filter -> Value
-encodeFilter { time, equipment, company } =
+encodeFilter { time, equipment, company, styles } =
     ( "equipment", Encode.list Encode.string equipment )
         :: ( "company", Encode.string (Workouts.Json.companyId company) )
+        :: ( "styles", Encode.list (Workouts.Json.styleId >> Encode.string) styles )
         :: encodeTime time
         |> Encode.object
 
@@ -61,7 +63,8 @@ timeDecoder =
 
 filterDecoder : Decoder Filter
 filterDecoder =
-    Decode.map3 Filter
+    Decode.map4 Filter
         (Decode.maybe timeDecoder)
         (Decode.field "equipment" (Decode.list Decode.string))
         (Decode.field "company" Workouts.Json.companyDecoder)
+        (Exercises.Json.fieldOr [] "styles" (Decode.list Workouts.Json.styleDecoder))

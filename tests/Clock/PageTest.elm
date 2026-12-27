@@ -1,9 +1,10 @@
 module Clock.PageTest exposing (suite)
 
 import Clock.Notification as Notification exposing (Notification)
-import Clock.Page as Page exposing (Effect(..), Model, Msg(..))
+import Clock.Page as Page exposing (Effect(..), Model, Msg(..), VideoState(..))
 import Clock.Timeline exposing (Cue(..))
 import Exercises.Library as Exercises
+import Exercises.Video as Video
 import Expect
 import Fuzz exposing (Fuzzer)
 import Fuzzers
@@ -25,7 +26,29 @@ import Workouts.Workout exposing (Workout)
 suite : Test
 suite =
     Test.describe "Clock.Page"
-        [ Test.test "counts down while getting ready" <|
+        [ Test.test "a video moves the clock, also back, and its end ends the block" <|
+            \() ->
+                let
+                    playing : Model
+                    playing =
+                        Page.runBlocks someWorkout ( followAlong, [ twentyOneFifteenNine ] ) |> press (videoAt 90 VideoPlaying)
+
+                    score : Model -> Maybe Score
+                    score =
+                        Page.doneBlock >> Maybe.map (.result >> .score)
+                in
+                Expect.all
+                    [ \() -> Page.runBlocks someWorkout ( followAlong, [] ) |> score |> Expect.equal Nothing
+                    , \() -> score playing |> Expect.equal (Just (StoppedEarly { seconds = 90, rounds = 0 }))
+                    , \() -> playing |> press (videoAt 30 VideoPaused) |> score |> Expect.equal (Just (StoppedEarly { seconds = 30, rounds = 0 }))
+                    , \() -> playing |> press (videoAt 600 VideoPlaying) |> shows [ "Well done!", "10:00", "Next: Metcon" ]
+                    , \() -> playing |> press (videoAt 598 VideoEnded) |> press (videoAt 5 VideoPlaying) |> score |> Expect.equal (Just Completed)
+                    , \() -> playing |> press NextBlockPressed |> Expect.equal playing
+                    , \() -> playing |> press VideoFailed |> shows [ "This video cannot play now.", "Next: Metcon" ]
+                    , \() -> ( Page.needsTicks playing, Page.notification Nothing playing ) |> Expect.equal ( False, Nothing )
+                    ]
+                    ()
+        , Test.test "counts down while getting ready" <|
             \() -> after 7 fran |> shows [ "Get ready", "0:03" ]
         , Test.test "counts up for time, under the cap, and says which round you are in" <|
             \() -> after 75 fran |> press RoundDone |> shows [ "Work", "1:05", "Cap 10:00", "Round 2 of 3" ]
@@ -74,7 +97,7 @@ suite =
                         , press (tickAt 70) >> press RoundDone >> shows [ "Rest", "1:00", "Round 3 of 3 is next" ]
                         , press (tickAt 70) >> press RoundDone >> press (tickAt 140) >> press RoundDone >> shows [ "Well done!", "2:10", "Splits: 0:30, 0:30, 0:10" ]
                         ]
-        , Test.fuzz Fuzzers.attempt "shows what to do in the first round" <|
+        , Test.fuzz withClock "shows what to do in the first round" <|
             \attempt ->
                 Page.runBlocks someWorkout ( attempt, [] )
                     |> shows (Prescription.roundRows 1 (Attempt.prescriptionToDo attempt) |> List.concatMap (\row -> [ Prescription.amountWithLoad row, Set.name row ]))
@@ -85,7 +108,7 @@ suite =
                         [ shows [ "15" ]
                         , Page.view (Links.fromNames []) >> Query.fromHtml >> Query.hasNot [ Selector.text "21" ]
                         ]
-        , Test.fuzz2 Fuzzers.attempt (Fuzz.list Fuzzers.attempt) "goes on to the next block when one is over" <|
+        , Test.fuzz2 withClock (Fuzz.list Fuzzers.attempt) "goes on to the next block when one is over" <|
             \next later ->
                 Page.runBlocks someWorkout ( twentyOneFifteenNine, next :: later )
                     |> press (tickAt 0)
@@ -194,7 +217,7 @@ suite =
                         List.foldl press (Page.runTimer format) (msgs ++ [ ResumePressed, tickAt 0, tickAt 99999 ])
                 in
                 Expect.all
-                    [ Page.isTicking >> Expect.equal False
+                    [ Page.needsTicks >> Expect.equal False
                     , \over ->
                         case Format.fixedRoundCount format of
                             Just rounds ->
@@ -232,7 +255,7 @@ suite =
                                 Expect.fail "The phone has nothing to show."
 
                     _ ->
-                        Page.isTicking clock |> Expect.equal False
+                        Page.needsTicks clock |> Expect.equal False
         , Test.test "the bar and the phone say what to do in this round, and after a rest" <|
             \() ->
                 Expect.all
@@ -288,8 +311,8 @@ suite =
                         List.foldl press (Page.runTimer format) msgs
                 in
                 Expect.all
-                    [ press (PausePressedOnPhone (Time.millisToPosix 0)) >> Page.isTicking >> Expect.equal False
-                    , press (ResumePressedOnPhone (Time.millisToPosix 0)) >> press ResumePressed >> Page.isTicking >> Expect.equal (Page.isTicking (press ResumePressed model))
+                    [ press (PausePressedOnPhone (Time.millisToPosix 0)) >> Page.needsTicks >> Expect.equal False
+                    , press (ResumePressedOnPhone (Time.millisToPosix 0)) >> press ResumePressed >> Page.needsTicks >> Expect.equal (Page.needsTicks (press ResumePressed model))
                     ]
                     model
         ]
@@ -404,6 +427,11 @@ shows texts model =
         |> Query.has (List.map Selector.text texts)
 
 
+withClock : Fuzzer Attempt
+withClock =
+    Fuzzers.attempt |> Fuzz.filter (\{ block } -> not (Format.isFollowAlong block.prescription.format))
+
+
 messages : Fuzzer (List Msg)
 messages =
     Fuzz.list
@@ -412,3 +440,22 @@ messages =
             , Fuzz.oneOfValues [ PausePressed, ResumePressed, RoundDone, NextBlockPressed, NumberTyped "5" ]
             ]
         )
+
+
+followAlong : Attempt
+followAlong =
+    { twentyOneFifteenNine
+        | block =
+            Block.unnamed (Main Flow)
+                { format =
+                    Video.fromId "LxzLP2GQjNQ"
+                        |> Maybe.map (\video -> FollowAlong { video = video, seconds = 600, equipment = [] })
+                        |> Maybe.withDefault Format.tabata
+                , rounds = ( [], [] )
+                }
+    }
+
+
+videoAt : Float -> VideoState -> Msg
+videoAt seconds state =
+    VideoMoved { at = Time.millisToPosix 0, seconds = seconds, state = state }

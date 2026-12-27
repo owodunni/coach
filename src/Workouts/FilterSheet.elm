@@ -18,6 +18,7 @@ import Workouts.Block as Block exposing (Company(..))
 import Workouts.Favourites as Favourites exposing (Favourites)
 import Workouts.Filter as Filter exposing (Filter, TimeLimit(..))
 import Workouts.SavedFilter exposing (SavedFilter)
+import Workouts.Style as Style exposing (Style)
 import Workouts.Workout as Workout
 
 
@@ -40,6 +41,7 @@ type Msg
     | FavouriteToggled Equipment
     | GroupToggled Group
     | CompanyChosen Company
+    | StyleToggled Style
 
 
 type Effect
@@ -93,6 +95,9 @@ update msg model =
 
         CompanyChosen company ->
             choose (\filter -> { filter | company = company }) model
+
+        StyleToggled style ->
+            choose (Filter.toggleStyle style) model
 
 
 choose : (Filter -> Filter) -> Model -> ( Model, Effect )
@@ -191,6 +196,12 @@ viewChoices links equipment filter model =
         , options =
             [ Minutes 10, Minutes 20, Minutes 30, MinutesOrMore 45 ]
                 |> List.map (\time -> { label = Filter.timeName time, chosen = isChosen (.time >> (==) (Just time)), onPress = TimeToggled time })
+        }
+    , Choice.view
+        { title = LinkedText.viewTitle links (Word.definition Glossary.style) "Style"
+        , options =
+            Style.all
+                |> List.map (\style -> { label = Style.name style, chosen = isChosen (.styles >> List.member style), onPress = StyleToggled style })
         }
     , Choice.viewTitled (LinkedText.viewTitle links (Word.definition Glossary.equipment) "Equipment you have")
         (Html.div [ Attr.class "flex flex-col gap-2" ]

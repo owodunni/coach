@@ -639,6 +639,52 @@ void test("adds and renames groups, which stay while equipment is in them", asyn
   assert.deepEqual(await check(await library()), []);
 });
 
+void test("adds a follow-along, which needs its equipment and has the style of its kind", async () => {
+  const flow = {
+    name: "Mace flow",
+    kind: "flow",
+    style: "flow",
+    company: "solo",
+    prescription: {
+      format: {
+        type: "followAlong",
+        video: "LxzLP2GQjNQ",
+        seconds: 1866,
+        equipment: ["kettlebell"],
+      },
+      rounds: [[]],
+    },
+    pairings: [],
+  };
+  assert.equal((await put("blocks/mace-flow", flow)).status, 201);
+  assert.deepEqual(
+    (
+      await db
+        .prepare(
+          "SELECT used_collection, used_id FROM uses WHERE id = 'mace-flow'",
+        )
+        .all()
+    ).results,
+    [{ used_collection: "equipment", used_id: "kettlebell" }],
+  );
+  for (const wrong of [
+    { style: "hiit" },
+    { kind: "metcon" },
+    {
+      prescription: {
+        ...flow.prescription,
+        format: { ...flow.prescription.format, equipment: ["gone"] },
+      },
+    },
+  ]) {
+    assert.equal(
+      (await put("blocks/mace-flow", { ...flow, ...wrong })).status,
+      422,
+      JSON.stringify(wrong),
+    );
+  }
+});
+
 void test("replaces an item, and leaves it in its place", async () => {
   const before = await library();
   const response = await put("exercises/push-up", {

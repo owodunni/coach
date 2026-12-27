@@ -83,6 +83,7 @@ src/
   Library/          the Library tab: lists and searches the exercises and words
   Clock/Sound.elm   a port, played by Clock/sound.ts in a browser, where
                     screen.ts keeps the screen on
+  Clock/followAlong.ts  the video that takes the place of the clock, and tells it where it is
   Clock/Phone.elm   the port to phone.ts, which hands the clock to Android
   Library/          the library and your own, as they are saved and downloaded;
                     Storage.elm is the port to storage.ts, which downloads with changes.ts, and

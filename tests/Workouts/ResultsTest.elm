@@ -11,7 +11,7 @@ import Json.Encode as Encode
 import NonEmpty
 import Test exposing (Test)
 import Time
-import Timer.Format exposing (Format(..))
+import Timer.Format as Format exposing (Format(..))
 import Workouts.Attempt as Attempt exposing (Change(..))
 import Workouts.Block as Block exposing (Kind(..), MainKind(..))
 import Workouts.Prescription as Prescription
@@ -56,6 +56,15 @@ suite =
                     |> Decode.decodeValue Results.decoder
                     |> Result.map (\saved -> [ today, tomorrow ] |> List.map (\date -> Results.on date Exercises.all saved))
                     |> Expect.equal (Ok [ [ done.result ], [] ])
+        , Test.test "can be read from before a block had a style" <|
+            \() ->
+                Results.save today everything Results.none
+                    |> Results.encode
+                    |> Encode.encode 0
+                    |> String.replace "\"style\":\"crossFit\"," ""
+                    |> Decode.decodeString Results.decoder
+                    |> Result.map (Results.on today Exercises.all)
+                    |> Expect.equal (Ok [ everything.result ])
         , Test.test "can be read when an exercise is gone, which then has only its name" <|
             \() ->
                 Results.save today everything Results.none
@@ -72,7 +81,7 @@ suite =
                     |> Encode.encode 0
                     |> Expect.equal
                         ("""[{"startedAt":1000,"date":"2026-01-02","workout":{"id":"heavy","name":"Heavy"},"""
-                            ++ """"block":{"id":"","name":"Metcon","kind":"metcon","company":"solo","prescription":{"format":{"type":"amrap","seconds":600},"""
+                            ++ """"block":{"id":"","name":"Metcon","kind":"metcon","style":"crossFit","company":"solo","prescription":{"format":{"type":"amrap","seconds":600},"""
                             ++ """"rounds":[[{"target":{"type":"reps","count":10},"load":null,"exercise":"double-under","note":null},"""
                             ++ """{"target":{"type":"reps","count":5},"load":null,"exercise":"pull-up","note":null},"""
                             ++ """{"target":{"type":"reps","count":3},"load":null,"exercise":"burpee","note":null,"otherOptions":["run"]}]]},"pairings":[],"video":null,"sources":[]},"""
@@ -140,7 +149,7 @@ readable : Fuzzer DoneBlock
 readable =
     Fuzz.map4
         (\block change picks score -> { everything | result = { attempt = { block = block, picks = picks, changes = [ change ] }, score = score } })
-        (Fuzzers.block anExercise)
+        (Fuzzers.block anExercise |> Fuzz.filter (.prescription >> .format >> Format.equipment >> List.isEmpty))
         (Fuzz.map2 Tuple.pair anExercise (Fuzz.oneOf [ Fuzz.map (SubstituteWith 0.5) anExercise, Fuzz.constant (Scale "lighter"), Fuzz.constant (ScaleTo ( Reps 45, [ Seconds 30 ] )) ]))
         (Fuzz.listOfLengthBetween 0 2 (Fuzz.map2 (\picked other -> ( ( other, [ picked ] ), picked )) anExercise anExercise))
         someScore

@@ -1,4 +1,4 @@
-module Workouts.Prescription exposing (Overview(..), Prescription, Round, Row, SameRounds, allSets, amountWithLoad, describeRound, describeRow, exercises, mapSets, overview, overviewWith, roundRows, rowDetail, startsOver, withoutStrayRest)
+module Workouts.Prescription exposing (Overview(..), Prescription, Round, Row, SameRounds, allSets, amountWithLoad, canBeDoneWith, describeRound, describeRow, exercises, mapSets, overview, overviewWith, roundRows, rowDetail, startsOver, withoutStrayRest)
 
 import Exercises.Exercise exposing (Exercise)
 import NonEmpty exposing (NonEmpty)
@@ -12,7 +12,7 @@ type alias Prescription =
     }
 
 
-{-| Without sets, it is a rest round.
+{-| Without sets, it is a rest round, or all of a follow-along.
 -}
 type alias Round =
     List Set
@@ -42,18 +42,29 @@ exercises =
     allSets >> List.concatMap (.options >> NonEmpty.toList)
 
 
+{-| The equipment is by its id.
+-}
+canBeDoneWith : List String -> Prescription -> Bool
+canBeDoneWith equipment prescription =
+    Set.hasEquipmentFor equipment { equipment = Format.equipment prescription.format }
+        && List.all (Set.canBeDoneWith equipment) (allSets prescription)
+
+
 mapSets : (Set -> Set) -> Prescription -> Prescription
 mapSets change prescription =
     { prescription | rounds = NonEmpty.map (List.map change) prescription.rounds }
 
 
-{-| Only an EMOM ends a rest round by itself. Nothing when no round has a set.
+{-| Only an EMOM ends a rest round by itself. Nothing when no round has a set, unless a video shows what to do.
 -}
 withoutStrayRest : Prescription -> Maybe Prescription
 withoutStrayRest prescription =
     case ( prescription.format, NonEmpty.toList prescription.rounds |> List.filter ((/=) []) |> NonEmpty.fromList ) of
         ( Emom _, Just _ ) ->
             Just prescription
+
+        ( FollowAlong _, Nothing ) ->
+            Just { prescription | rounds = ( [], [] ) }
 
         ( _, withSets ) ->
             Maybe.map (\rounds -> { prescription | rounds = rounds }) withSets

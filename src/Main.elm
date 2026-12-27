@@ -389,11 +389,7 @@ update msg model =
             followLink (Route.Workout workout.id) model
 
         BlockListMsg listMsg ->
-            let
-                ( blockList, effect ) =
-                    BlockList.update listMsg model.blockList
-            in
-            performBlockList effect { model | blockList = blockList }
+            ( { model | blockList = BlockList.update listMsg model.blockList }, Cmd.none )
 
         AddToTodayMsg addMsg ->
             changeToday addMsg model
@@ -899,32 +895,44 @@ performWorkoutList effect model =
             updateFilter FilterSheet.Cleared model
 
 
-performBlockList : BlockList.Effect -> Model -> ( Model, Cmd Msg )
-performBlockList effect model =
-    case effect of
-        BlockList.NoEffect ->
-            ( model, Cmd.none )
-
-        BlockList.ChangeToday change ->
-            changeToday change model
-
-
 changeToday : AddToToday.Msg -> Model -> ( Model, Cmd Msg )
 changeToday change =
     case change of
         AddToToday.AddBlock today block ->
-            saveBlocks (\_ -> identity) today (Remix.addBlock block today)
+            saveBlocks (\_ -> comeToToday) today (Remix.addBlock block today)
 
         AddToToday.RemoveBlock today number ->
             removeBlock today number
 
 
+comeToToday : Model -> ( Model, Cmd Msg )
+comeToToday model =
+    if model.address.screen == Route.Today then
+        followLink Route.Today model
+
+    else
+        case stepsBackTo (\{ became } -> became == Address.only Route.Today) model of
+            Just steps ->
+                move (GoBack steps) model
+
+            Nothing ->
+                followLink Route.Today model
+
+
+stepsBackTo : (Left -> Bool) -> Model -> Maybe Int
+stepsBackTo isIt { leftAt } =
+    List.indexedMap (\index left -> ( index + 1, isIt left )) leftAt
+        |> List.filter Tuple.second
+        |> List.head
+        |> Maybe.map Tuple.first
+
+
 removeBlock : Workout -> Int -> Model -> ( Model, Cmd Msg )
 removeBlock workout number before =
     let
-        remember : String -> Model -> Model
+        remember : String -> Model -> ( Model, Cmd Msg )
         remember remixed model =
-            { model
+            ( { model
                 | removedBlock =
                     Maybe.map2
                         (\own { name } ->
@@ -946,7 +954,9 @@ removeBlock workout number before =
                         )
                         before.own
                         (NonEmpty.toList workout.blocks |> List.drop number |> List.head)
-            }
+              }
+            , Cmd.none
+            )
     in
     saveBlocks remember workout (Remix.removeBlock number workout) before
 
@@ -961,8 +971,8 @@ putBlockBack model =
             ( model, Cmd.none )
 
 
-saveBlocks : (String -> Model -> Model) -> Workout -> Maybe Remix.Edit -> Model -> ( Model, Cmd Msg )
-saveBlocks remember workout edit model =
+saveBlocks : (String -> Model -> ( Model, Cmd Msg )) -> Workout -> Maybe Remix.Edit -> Model -> ( Model, Cmd Msg )
+saveBlocks next workout edit model =
     case edit of
         Just edited ->
             unlessClosing model <|
@@ -970,7 +980,7 @@ saveBlocks remember workout edit model =
                     ( remixed, saved ) =
                         saveChanges workout edited model |> mergeTwin
                 in
-                saved |> andThen (stayWith (replacements workout edited remixed)) |> Tuple.mapFirst (remember remixed)
+                saved |> andThen (stayWith (replacements workout edited remixed)) |> andThen (next remixed)
 
         Nothing ->
             ( model, Cmd.none )
@@ -1014,6 +1024,9 @@ performBriefing effect model =
         Briefing.UndoRemoval ->
             putBlockBack model
 
+        Briefing.ForgetRemoval ->
+            ( { model | removedBlock = Nothing }, Cmd.none )
+
         Briefing.ReplaceWith workout next ->
             let
                 change : List Replacing
@@ -1056,11 +1069,11 @@ leaveExercise workout model =
         hasWorkout { became } =
             Address.front became == Route.Workout workout || (isTodays && Address.front became == Route.Today)
     in
-    case model.leftAt |> List.indexedMap (\index left -> ( index + 1, hasWorkout left )) |> List.filter Tuple.second of
-        ( steps, _ ) :: _ ->
+    case stepsBackTo hasWorkout model of
+        Just steps ->
             move (GoBack steps) model
 
-        [] ->
+        Nothing ->
             replaceScreen
                 (if isTodays then
                     Route.Today

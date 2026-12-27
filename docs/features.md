@@ -137,11 +137,12 @@ Each feature has:
 
 - **Goal**: It fits your situation.
 - **Problem**: today's workout can miss something you want to do, or have a block too many.
-- **How**: add a block to today's workout from the list of blocks or on its page, where it can be taken
-  out again. Today ends with a way to that list, which has a search and a choice of kind. The cross on a block in the briefing removes it, and
-  "Undo" in its place brings it back. Either makes a [remix](#remixes).
-- **On purpose**: the cross needs no question first, because of the undo, which stays until you change something else or
-  leave the screen. The list has a search and kinds because the cool-downs came after hundreds of metcons. A block goes where it belongs, so there is nothing to move. Only blocks can be
+- **How**: add a block to today's workout on its page, which then takes you to Today. It can be taken
+  out there again. Today ends with a way to the list of blocks, which has a search and a choice of kind. The cross on a block in the briefing removes it, and
+  "Undo" in its place brings it back, for five seconds. Either makes a [remix](#remixes).
+- **On purpose**: the cross needs no question first, because of the undo. That fades away by itself, so
+  that it does not stay in the way. The list of blocks only leads to them: a plus on every row was too much, and you see what a block is before you
+  add it. You come back to Today to see it in its place. The list has a search and kinds because the cool-downs came after hundreds of metcons. A block goes where it belongs, so there is nothing to move. Only blocks can be
   added, not a whole workout: in a workout, the name of a block leads to its page, which has the button.
   A button on each block there seemed too much. It stays Rx, because every block is still done as written. The
   last main block cannot be removed. Added blocks come after a plus in the name, and more than two are only counted: written like

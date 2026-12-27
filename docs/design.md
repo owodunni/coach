@@ -16,7 +16,7 @@ place, and give iOS its own look. Views say what a thing is, not how it looks.
      itself, `section`, `sectionUnlessEmpty`, `card` and `message`. `Main` puts the way
      back or the filters, and the gear, beside the title. Both stay at the top, and on the first screen of a tab the title starts large and shrinks into the bar.
    - `RowList`: rows that link somewhere, together in one card. `button` is a row that does
-     something, with the word for it at its end. `withAction` puts a small button or link beside a row. `shortLink` is for a long
+     something, with the word for it at its end. `withAction` puts a small button or link beside a row. `adding` is a card that ends in a plus, and leads to where you can add something. `shortLink` is for a long
      list: one line for each text, and a tag at the end. `long` draws a list of any length a part
      at a time, more of it when you come near the end; `keyed` and `nearEnd` are its parts, for one with sections. `amountLinks`,
      inside a card, puts the amount of each in a badge, all as wide as the widest; each can end in an icon to tap instead of the arrow. `card` is a

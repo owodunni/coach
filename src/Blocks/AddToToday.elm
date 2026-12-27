@@ -1,10 +1,8 @@
-module Blocks.AddToToday exposing (Msg(..), viewButton, viewIcon)
+module Blocks.AddToToday exposing (Msg(..), viewButton)
 
 import Html exposing (Html)
-import Html.Attributes as Attr
 import NonEmpty
 import UI.Button as Button
-import UI.Icon as Icon
 import Workouts.Block exposing (Block)
 import Workouts.Remix as Remix
 import Workouts.Workout exposing (Workout)
@@ -13,19 +11,6 @@ import Workouts.Workout exposing (Workout)
 type Msg
     = AddBlock Workout Block
     | RemoveBlock Workout Int
-
-
-viewIcon : Workout -> Block -> Html Msg
-viewIcon today block =
-    case addOrRemove today block of
-        Just ((AddBlock _ _) as add) ->
-            Button.icon { label = "Add " ++ block.name ++ " to today's workout", icon = Html.span [ Attr.class "text-icon text-accent" ] [ Icon.more ], onPress = add }
-
-        Just ((RemoveBlock _ _) as remove) ->
-            Button.icon { label = "Remove " ++ block.name ++ " from today's workout", icon = Html.span [ Attr.class "text-accent" ] [ Icon.check ], onPress = remove }
-
-        Nothing ->
-            Html.text ""
 
 
 viewButton : Workout -> Block -> Maybe (Html Msg)

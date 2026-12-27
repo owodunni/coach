@@ -1,4 +1,4 @@
-module UI.RowList exposing (AmountLink, amountLinks, button, card, doneTag, fact, keyed, labelled, link, links, long, nearEnd, numbered, rowsAtOnce, shortLink, view, withAction)
+module UI.RowList exposing (AmountLink, adding, amountLinks, button, card, doneTag, fact, keyed, labelled, link, links, long, nearEnd, numbered, rowsAtOnce, shortLink, view, withAction)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -18,6 +18,14 @@ links =
 link : { title : String, detail : String, href : String } -> Html msg
 link { title, detail, href } =
     viewLinkRow href [ viewName title detail ] []
+
+
+{-| A card that leads to where you can add something.
+-}
+adding : { title : String, detail : String, href : String } -> Html msg
+adding { title, detail, href } =
+    Html.a [ Attr.href href, rowPlace, Attr.class "material-card rounded-card pr-4" ]
+        [ viewTexts [ viewName title detail ], Html.span [ Attr.class "text-icon text-accent" ] [ Icon.more ] ]
 
 
 {-| Keeps to one line for each text, for a long list.

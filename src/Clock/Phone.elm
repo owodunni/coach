@@ -1,14 +1,14 @@
 port module Clock.Phone exposing (pauses, resumes, show)
 
 import Clock.Notification exposing (Notification(..), Reading)
-import Clock.Sound as Sound
+import Clock.Sound as Sound exposing (Tone)
 import Clock.Timeline exposing (Phase(..))
 import Time
 
 
 type alias ShownClock =
     { readings : List ShownReading
-    , cues : List { at : Int, cue : String }
+    , cues : List { at : Int, tone : Tone }
     , endsAt : Maybe Int
     }
 
@@ -46,7 +46,7 @@ toShownClock notification =
     case notification of
         Ticking { readings, cues, endsAt } ->
             { readings = List.map toShownReading readings
-            , cues = cues |> List.map (\( at, cue ) -> { at = Time.posixToMillis at, cue = Sound.name cue })
+            , cues = cues |> List.map (\( at, cue ) -> { at = Time.posixToMillis at, tone = Sound.tone cue })
             , endsAt = Just (Time.posixToMillis endsAt)
             }
 

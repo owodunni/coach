@@ -1,4 +1,4 @@
-module Workouts.Block exposing (Block, Company(..), Kind(..), MainKind(..), arePaired, companyName, describeWithNeeds, describeWork, equipmentNames, isMain, kindName, kinds, needs, unnamed, uses)
+module Workouts.Block exposing (Block, Company(..), Kind(..), MainKind(..), allCompanies, allKinds, arePaired, companyName, describeWithNeeds, describeWork, equipmentNames, isMain, kindName, needs, unnamed, uses)
 
 import Distinct
 import Exercises.Equipment exposing (Equipment)
@@ -148,9 +148,19 @@ describeWork block =
         |> String.join " · "
 
 
-kinds : List Kind
-kinds =
-    [ WarmUp, SkillBlock, Main Strength, Main Metcon, Main Flow, CoolDown ]
+allCompanies : List Company
+allCompanies =
+    [ Solo, WithPartner ]
+
+
+allMainKinds : List MainKind
+allMainKinds =
+    [ Strength, Metcon, Flow ]
+
+
+allKinds : List Kind
+allKinds =
+    [ WarmUp, SkillBlock ] ++ List.map Main allMainKinds ++ [ CoolDown ]
 
 
 kindName : Kind -> String

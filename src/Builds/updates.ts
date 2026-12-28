@@ -12,7 +12,7 @@ interface Status {
 }
 
 /** `build.json`, as `vite.config.ts` writes it. Rust leaves out the branch. */
-interface WebAppInfo extends BuildInfo {
+export interface WebAppInfo extends BuildInfo {
   readonly branch: string | null;
 }
 
@@ -145,7 +145,7 @@ async function start(ports: Ports): Promise<void> {
         ports.acceptUpdate.subscribe(() => {
           void replacePage(showInstalled, startAtSameScreen);
         });
-        ports.buildNotices.send({ kind: "waitsForRestart", preview: null });
+        ports.waitsForRestart.send(null);
         return true;
       }
       // Only once, because the person may have closed it.
@@ -217,15 +217,15 @@ async function openBuild(
   preview: string,
   show: (signed: string) => Promise<void>,
 ): Promise<void> {
-  ports.buildNotices.send({ kind: "openingPreview", preview });
+  ports.openingPreview.send(preview);
   try {
     await show(await downloadBundleAsBase64(addressOf(preview)));
   } catch (error) {
     if (error === "needsNewApp") {
       const apk = (await hasNoApk(preview)) ? null : preview;
-      ports.buildNotices.send({ kind: "needsNewApp", preview: apk });
+      ports.needsNewApp.send(apk);
     } else {
-      ports.buildNotices.send({ kind: "previewFailed", preview });
+      ports.previewFailed.send(preview);
     }
   }
 }
@@ -256,11 +256,11 @@ async function offerUpdate(
   if (newest.builtAt <= status.newestBuildSeen) {
     return false;
   }
-  const kind =
-    newest.nativeChangedAt > status.apk.nativeChangedAt
-      ? "needsNewApp"
-      : "updateReady";
-  ports.buildNotices.send({ kind, preview });
+  if (newest.nativeChangedAt > status.apk.nativeChangedAt) {
+    ports.needsNewApp.send(preview);
+  } else {
+    ports.updateReady.send(preview);
+  }
   return true;
 }
 
@@ -287,7 +287,7 @@ async function tellAboutNewApp(ports: Ports, status: Status): Promise<boolean> {
   if (Number(changedAt ?? 0) <= status.apk.nativeChangedAt) {
     return false;
   }
-  ports.buildNotices.send({ kind: "needsNewApp", preview: null });
+  ports.needsNewApp.send(null);
   return true;
 }
 

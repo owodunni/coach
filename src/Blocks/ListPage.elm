@@ -77,7 +77,7 @@ viewChips model =
         chip label kind =
             { label = label, icon = Nothing, chosen = model.kind == kind, onPress = KindChosen kind }
     in
-    Choice.viewChips { label = "Show", chips = chip "All" Nothing :: List.map (\kind -> chip (Block.kindName kind) (Just kind)) Block.kinds }
+    Choice.viewChips { label = "Show", chips = chip "All" Nothing :: List.map (\kind -> chip (Block.kindName kind) (Just kind)) Block.allKinds }
 
 
 found : List Block -> Model -> List Block
@@ -128,10 +128,10 @@ viewKinds links blocks model =
         let
             drawn : List Block
             drawn =
-                List.concatMap (ofKind shown) Block.kinds |> List.take model.rowsDrawn
+                List.concatMap (ofKind shown) Block.allKinds |> List.take model.rowsDrawn
         in
         Html.div [ Attr.class "flex flex-col gap-4" ]
-            (List.map (\kind -> viewKind links kind (ofKind drawn kind)) Block.kinds
+            (List.map (\kind -> viewKind links kind (ofKind drawn kind)) Block.allKinds
                 ++ [ if List.length shown > model.rowsDrawn then
                         RowList.nearEnd { drawn = model.rowsDrawn, onNear = EndNeared }
 

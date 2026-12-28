@@ -26,7 +26,7 @@ function offerRestart(
   const tellIfWaiting = (): void => {
     // The first worker there is has no older build to replace.
     if (registration.waiting !== null && registration.active !== null) {
-      ports.buildNotices.send({ kind: "waitsForRestart", preview: null });
+      ports.waitsForRestart.send(null);
     }
   };
   const followInstall = (): void => {

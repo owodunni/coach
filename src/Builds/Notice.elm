@@ -1,10 +1,9 @@
-module Builds.Notice exposing (Apk(..), Notice(..), apkUrl, decoder)
-
-import Json.Decode as Decode exposing (Decoder)
-
+module Builds.Notice exposing (Apk(..), Notice(..), apkUrl)
 
 {-| Something to tell about the build of the app that is running.
 -}
+
+
 type Notice
     = OpeningPreview String
     | PreviewFailed String
@@ -30,34 +29,3 @@ apkUrl apk =
                 OfPreview name ->
                     "previews/coach-" ++ name ++ ".apk"
            )
-
-
-decoder : Decoder Notice
-decoder =
-    Decode.map2 Tuple.pair
-        (Decode.field "kind" Decode.string)
-        (Decode.field "preview" (Decode.nullable Decode.string))
-        |> Decode.andThen
-            (\notice ->
-                case notice of
-                    ( "openingPreview", Just name ) ->
-                        Decode.succeed (OpeningPreview name)
-
-                    ( "previewFailed", Just name ) ->
-                        Decode.succeed (PreviewFailed name)
-
-                    ( "needsNewApp", Just name ) ->
-                        Decode.succeed (NeedsNewApp (OfPreview name))
-
-                    ( "needsNewApp", Nothing ) ->
-                        Decode.succeed (NeedsNewApp Latest)
-
-                    ( "updateReady", Just name ) ->
-                        Decode.succeed (UpdateReady name)
-
-                    ( "waitsForRestart", Nothing ) ->
-                        Decode.succeed WaitsForRestart
-
-                    ( kind, _ ) ->
-                        Decode.fail ("Unknown notice: " ++ kind)
-            )

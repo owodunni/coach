@@ -130,9 +130,9 @@ type Msg
     | TimerMsg Timer.Msg
     | LibraryMsg Library.Msg
     | ClockMsg Clock.Msg
-    | NoticeReceived (Maybe Notice)
+    | NoticeReceived Notice
     | NoticeClosed
-    | RunningReceived (Maybe Running)
+    | RunningReceived Running
     | PreviewLeft
     | PreviewOpened String
     | PreviewForgotten String
@@ -339,25 +339,25 @@ update msg model =
                     ( model, Cmd.none )
 
         NoticeReceived notice ->
-            ( { model | notice = notice }, Cmd.none )
+            ( { model | notice = Just notice }, Cmd.none )
 
         NoticeClosed ->
             ( { model | notice = Nothing }, Cmd.none )
 
         RunningReceived running ->
-            ( { model | running = running }, Cmd.none )
+            ( { model | running = Just running }, Cmd.none )
 
         PreviewLeft ->
-            ( model, Shell.leavePreview )
+            ( model, Shell.closePreview () )
 
         PreviewOpened name ->
-            ( model, Shell.open name )
+            ( model, Shell.openPreview name )
 
         PreviewForgotten name ->
-            ( model, Shell.forget name )
+            ( model, Shell.forgetPreview name )
 
         UpdateAccepted ->
-            ( model, Shell.updateNow )
+            ( model, Shell.acceptUpdate () )
 
         LookChosen look ->
             ( { model | look = look }, Wear.wear look )

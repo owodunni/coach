@@ -11,6 +11,7 @@ import {
 } from "./server/deploy/preview-name.ts";
 import { offlineWorker } from "./server/deploy/offline-worker.ts";
 import { signedBuild } from "./server/deploy/signed-build.ts";
+import type { WebAppInfo } from "./src/Builds/updates.ts";
 
 // Set by `tauri android dev` so that a phone can reach this computer.
 const tauriDevHost = process.env["TAURI_DEV_HOST"];
@@ -78,7 +79,7 @@ function buildInfo(): Plugin {
           nativeApiVersion: nativeApiVersion(),
           preview,
           branch: branchBeingBuilt(),
-        }),
+        } satisfies WebAppInfo),
       });
     },
   };

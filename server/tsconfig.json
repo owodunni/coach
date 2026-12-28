@@ -18,6 +18,7 @@
     "../cloudflare.config.ts",
     "**/*.ts",
     "../src/elm.d.ts",
+    "../src/ports.d.ts",
     "../.cloudflare/types"
   ],
   // These run in Node.

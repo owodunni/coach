@@ -1,4 +1,4 @@
-module Settings.Look exposing (Appearance(..), Look, Platform(..), Theme(..), appearanceId, appearances, fromIds, platformId, platformName, platforms, themeId, themeName, themes)
+module Settings.Look exposing (Appearance(..), Look, Platform(..), Theme(..), allAppearances, allPlatforms, allThemes, appearanceId, fromIds, platformId, platformName, themeId, themeName)
 
 {-| What the app wears: light or dark, which accent, and the look of which platform. An id is what the
 style sheet calls each, and what is saved on the phone.
@@ -35,18 +35,18 @@ type Platform
     | Ios
 
 
-appearances : List Appearance
-appearances =
+allAppearances : List Appearance
+allAppearances =
     [ FollowSystem, Light, Dark ]
 
 
-themes : List Theme
-themes =
+allThemes : List Theme
+allThemes =
     [ Green, Blue, Violet, Orange, Teal, Gold, Mono ]
 
 
-platforms : List Platform
-platforms =
+allPlatforms : List Platform
+allPlatforms =
     [ Android, Ios ]
 
 
@@ -54,9 +54,9 @@ platforms =
 -}
 fromIds : { appearance : Maybe String, theme : Maybe String, platform : Maybe String } -> Look
 fromIds ids =
-    { appearance = appearances |> withId appearanceId ids.appearance |> Maybe.withDefault FollowSystem
-    , theme = themes |> withId themeId ids.theme |> Maybe.withDefault Green
-    , platform = platforms |> withId platformId ids.platform |> Maybe.withDefault Android
+    { appearance = allAppearances |> withId appearanceId ids.appearance |> Maybe.withDefault FollowSystem
+    , theme = allThemes |> withId themeId ids.theme |> Maybe.withDefault Green
+    , platform = allPlatforms |> withId platformId ids.platform |> Maybe.withDefault Android
     }
 
 

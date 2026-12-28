@@ -20,7 +20,7 @@ import Workouts.Style as Style
 suite : Test
 suite =
     Test.describe "Workouts.FilterSheet"
-        [ Test.fuzz2 (Fuzz.oneOfValues Filter.times) (Fuzz.oneOfValues Equipment.all) "what you choose ends up in the filter" <|
+        [ Test.fuzz2 (Fuzz.oneOfValues Filter.allTimes) (Fuzz.oneOfValues Equipment.all) "what you choose ends up in the filter" <|
             \time item ->
                 after [ TimeToggled time, EquipmentChosen item True, CompanyChosen WithPartner, StyleToggled Style.Flow, StyleToggled Style.Hiit, StyleToggled Style.Flow ]
                     |> .setting

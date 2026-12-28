@@ -1,7 +1,7 @@
-import type { LookIds, Ports } from "../Main.elm";
+import type { ElmFlags, Ports } from "../Main.elm";
 
 /** `index.html` has put it there, before anything was drawn. */
-export function lookAtStart(): LookIds {
+export function lookAtStart(): ElmFlags["Main"]["look"] {
   const { appearance, theme, platform } = document.documentElement.dataset;
   return {
     appearance: appearance ?? null,

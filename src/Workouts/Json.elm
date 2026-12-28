@@ -1,4 +1,4 @@
-module Workouts.Json exposing (blockDecoder, changeDecoder, companyDecoder, companyId, decoder, encode, encodeBlock, encodeChange, encodeVariant, nonEmptyDecoder, ownDecoder, styleDecoder, styleId, variant)
+module Workouts.Json exposing (blockDecoder, changeDecoder, companyDecoder, companyId, decoder, encode, encodeBlock, encodeChange, encodeVariant, kindId, nonEmptyDecoder, ownDecoder, styleDecoder, styleId, variant)
 
 {-| Blocks and workouts as they are saved and sent. A block names its exercises by their id, and a
 workout its blocks.
@@ -364,12 +364,12 @@ styleDecoder =
 
 companyDecoder : Decoder Company
 companyDecoder =
-    Exercises.Json.oneOf "company" companyId [ Solo, WithPartner ]
+    Exercises.Json.oneOf "company" companyId Block.allCompanies
 
 
 kindDecoder : Decoder Kind
 kindDecoder =
-    Exercises.Json.oneOf "kind" kindId Block.kinds
+    Exercises.Json.oneOf "kind" kindId Block.allKinds
 
 
 prescriptionDecoder : Decoder Equipment -> List Exercise -> Decoder Prescription

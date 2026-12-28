@@ -1,5 +1,6 @@
 module ReviewConfig exposing (config)
 
+import AllHasEveryVariant
 import NoConfusingPrefixOperator
 import NoDebug.Log
 import NoDebug.TodoOrToString
@@ -9,7 +10,6 @@ import NoExposingEverything
 import NoImportingEverything
 import NoMissingTypeAnnotation
 import NoMissingTypeAnnotationInLetIn
-import NoMissingTypeConstructor
 import NoMissingTypeExpose
 import NoPrematureLetComputation
 import NoRedundantlyQualifiedType
@@ -27,6 +27,7 @@ import NoUnused.Variables
 import NoWildcardForOwnTypes
 import OnlyDesignSystemClasses
 import OnlyDesignSystemSelectors
+import PortsInTypeScript
 import Review.Rule exposing (Rule)
 import Simplify
 
@@ -39,7 +40,6 @@ config =
     , NoImportingEverything.rule []
     , NoMissingTypeAnnotation.rule
     , NoMissingTypeAnnotationInLetIn.rule
-    , NoMissingTypeConstructor.rule
     , NoMissingTypeExpose.rule
     , NoPrematureLetComputation.rule
     , NoRedundantlyQualifiedType.rule
@@ -56,9 +56,11 @@ config =
     , NoUnused.Parameters.rule
     , NoUnused.Patterns.rule
     , NoUnused.Variables.rule
+    , AllHasEveryVariant.rule
     , NoDuplicateUtilities.rule
     , NoWildcardForOwnTypes.rule |> Review.Rule.ignoreErrorsForDirectories [ "tests" ]
     , OnlyDesignSystemClasses.rule
     , OnlyDesignSystemSelectors.rule
+    , PortsInTypeScript.rule
     , Simplify.rule Simplify.defaults
     ]

@@ -1,7 +1,6 @@
-module Builds.Running exposing (Build, Preview, Running, commitUrl, decoder, pullRequestUrl)
+module Builds.Running exposing (Build, Preview, Running, Told, ToldBuild, commitUrl, from, pullRequestUrl)
 
 import Date exposing (Date)
-import Json.Decode as Decode exposing (Decoder)
 import Time
 import Url
 
@@ -30,6 +29,20 @@ type alias Preview =
     }
 
 
+{-| As the shell knows it, with times in seconds since 1970.
+-}
+type alias Told =
+    { webApp : ToldBuild
+    , apk : Maybe ToldBuild
+    , preview : Maybe Preview
+    , otherPreviews : List String
+    }
+
+
+type alias ToldBuild =
+    { commit : String, builtAt : Int, nativeCommit : String }
+
+
 commitUrl : String -> String
 commitUrl commit =
     "https://github.com/owodunni/coach/commit/" ++ commit
@@ -42,26 +55,11 @@ pullRequestUrl { branch } =
     "https://github.com/owodunni/coach/pull/" ++ Url.percentEncode branch
 
 
-decoder : Decoder Running
-decoder =
-    Decode.map4 Running
-        (Decode.field "webApp" build)
-        (Decode.field "apk" (Decode.nullable build))
-        (Decode.field "preview" (Decode.nullable preview))
-        (Decode.field "otherPreviews" (Decode.list Decode.string))
+from : Told -> Running
+from { webApp, apk, preview, otherPreviews } =
+    { webApp = toBuild webApp, apk = Maybe.map toBuild apk, preview = preview, otherPreviews = otherPreviews }
 
 
-preview : Decoder Preview
-preview =
-    Decode.map3 Preview
-        (Decode.field "name" Decode.string)
-        (Decode.field "branch" Decode.string)
-        (Decode.field "canBeLeft" Decode.bool)
-
-
-build : Decoder Build
-build =
-    Decode.map3 Build
-        (Decode.field "commit" Decode.string)
-        (Decode.field "builtAt" Decode.int |> Decode.map (\seconds -> Date.fromPosix Time.utc (Time.millisToPosix (seconds * 1000))))
-        (Decode.field "nativeCommit" Decode.string)
+toBuild : ToldBuild -> Build
+toBuild { commit, builtAt, nativeCommit } =
+    { commit = commit, date = Date.fromPosix Time.utc (Time.millisToPosix (builtAt * 1000)), nativeCommit = nativeCommit }

@@ -5,29 +5,53 @@ port module Library.Check exposing (main)
 -}
 
 import Exercises.Exercise exposing (Exercise, Substitute(..))
+import Exercises.Json
+import Exercises.Muscle as Muscle
+import Exercises.Zones as Zones
 import Id
 import Json.Decode as Decode
-import Json.Encode as Encode exposing (Value)
+import Json.Encode exposing (Value)
 import Library.Collection as Collection
 import Library.Download as Download exposing (Kind(..), Place(..), Problem)
 import NonEmpty
 import Timer.Format as Format
-import Workouts.Block exposing (Block)
+import Workouts.Block as Block exposing (Block)
+import Workouts.Json
 import Workouts.Prescription as Prescription exposing (Prescription)
 import Workouts.Set as Set exposing (Set)
+import Workouts.Style as Style
 
 
 port libraries : (Value -> msg) -> Sub msg
 
 
-port problems : Value -> Cmd msg
+port problems : List ToldProblem -> Cmd msg
+
+
+{-| The ids that `server/schema.ts` lists too, which a test there compares.
+-}
+port ids : Ids -> Cmd msg
+
+
+type alias Ids =
+    { kinds : List String, styles : List String, companies : List String, zones : List String, muscles : List String }
 
 
 main : Program () () Value
 main =
     Platform.worker
-        { init = \() -> ( (), Cmd.none )
-        , update = \library () -> ( (), check library |> Encode.list encodeProblem |> problems )
+        { init =
+            \() ->
+                ( ()
+                , ids
+                    { kinds = List.map Workouts.Json.kindId Block.allKinds
+                    , styles = List.map Workouts.Json.styleId Style.all
+                    , companies = List.map Workouts.Json.companyId Block.allCompanies
+                    , zones = List.map Exercises.Json.zoneId Zones.all
+                    , muscles = List.map Exercises.Json.muscleId Muscle.all
+                    }
+                )
+        , update = \library () -> ( (), check library |> List.map tell |> problems )
         , subscriptions = \() -> libraries identity
         }
 
@@ -85,8 +109,12 @@ hasRoundsBeyondFormat { format, rounds } =
         |> Maybe.withDefault False
 
 
-encodeProblem : Problem -> Value
-encodeProblem { place, detail } =
+type alias ToldProblem =
+    { collection : String, id : String, detail : String }
+
+
+tell : Problem -> ToldProblem
+tell { place, detail } =
     let
         ( collection, id ) =
             case place of
@@ -96,11 +124,7 @@ encodeProblem { place, detail } =
                 Item kind found ->
                     ( collectionName kind, found )
     in
-    Encode.object
-        [ ( "collection", Encode.string collection )
-        , ( "id", Encode.string id )
-        , ( "detail", Encode.string detail )
-        ]
+    { collection = collection, id = id, detail = detail }
 
 
 {-| As `server/schema.ts` calls them.

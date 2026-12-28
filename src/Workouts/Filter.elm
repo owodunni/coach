@@ -1,4 +1,4 @@
-module Workouts.Filter exposing (Filter, Setting(..), Time(..), choiceCount, chosenEquipment, describe, evenWhenOff, fillsTime, fits, fitsBesidesEquipment, hasStyle, hasTimeFor, init, limits, matches, nothingFits, timeLabel, timeName, times, toggleStyle, toggleTime, turnOff, whenOn)
+module Workouts.Filter exposing (Filter, Setting(..), Time(..), allTimes, choiceCount, chosenEquipment, describe, evenWhenOff, fillsTime, fits, fitsBesidesEquipment, hasStyle, hasTimeFor, init, limits, matches, nothingFits, timeLabel, timeName, toggleStyle, toggleTime, turnOff, whenOn)
 
 import Distinct
 import Exercises.Equipment exposing (Equipment)
@@ -147,8 +147,8 @@ limits =
     [ 15, 30, 45 ]
 
 
-times : List Time
-times =
+allTimes : List Time
+allTimes =
     List.map UpTo limits ++ [ HourOrMore ]
 
 

@@ -72,14 +72,18 @@ function sign(zip: Uint8Array, publicKey: string): string {
       stdio: ["ignore", "ignore", "inherit"],
     });
     const signature = readFileSync(`${file}.sig`, "utf8");
-    // Every phone would refuse the build, without anyone noticing.
-    if (!keyId(signature).equals(keyId(readFileSync(publicKey, "utf8")))) {
+    if (!isSignedFor(readFileSync(publicKey, "utf8"), signature)) {
       throw new Error(`The signing key does not belong to ${publicKey}.`);
     }
     return signature;
   } finally {
     rmSync(folder, { recursive: true });
   }
+}
+
+/** Without the key for it, every phone would refuse the build, without anyone noticing. */
+export function isSignedFor(publicKey: string, signature: string): boolean {
+  return keyId(signature).equals(keyId(publicKey));
 }
 
 /** Each is a file in base64: a line of comment, then 2 bytes and the key's ID. */

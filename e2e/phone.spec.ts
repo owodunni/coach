@@ -1,10 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
-import type { ShownClock } from "../src/Main.elm";
+import type { Ports } from "../src/Main.elm";
 import { startWorkout } from "./actions.ts";
 import { skip } from "./clockTime.ts";
 
+type ShownClock = Parameters<
+  Parameters<Ports["showOnPhone"]["subscribe"]>[0]
+>[0];
+
 interface Phone {
-  readonly shown: () => Promise<ShownClock | null>;
+  readonly shown: () => Promise<ShownClock>;
   readonly tones: () => Promise<unknown[]>;
   readonly press: (press: "pause" | "resume") => Promise<void>;
 }
@@ -50,7 +54,7 @@ async function openOnPhone(page: Page, address: string): Promise<Phone> {
   });
   await page.goto(address);
   return {
-    shown: () => page.evaluate<ShownClock | null>("phone.shown"),
+    shown: () => page.evaluate<ShownClock>("phone.shown"),
     tones: () => page.evaluate<unknown[]>("phone.tones"),
     press: (press) => page.evaluate(`press("${press}")`),
   };

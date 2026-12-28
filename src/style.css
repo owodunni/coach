@@ -86,7 +86,6 @@
   --color-ink: var(--theme-on-surface);
   --color-ink-soft: var(--theme-on-surface-variant);
   --color-handle: var(--theme-outline);
-  --color-outline: var(--theme-outline);
   --color-line: var(--theme-outline-variant);
   --color-backdrop: var(--palette-black-55);
   --color-accent: light-dark(var(--theme-light), var(--theme-dark));
@@ -299,11 +298,11 @@
     --count-fill: var(--color-accent);
 
     --option-fill: transparent;
-    --option-shadow: inset 0 0 0 1px var(--color-outline);
+    --option-shadow: inset 0 0 0 1px var(--color-handle);
     --option-chosen-fill: var(--color-secondary-container);
     --option-chosen-ink: var(--color-on-secondary-container);
     --option-chosen-shadow: none;
-    --segments-border: 1px solid var(--color-outline);
+    --segments-border: 1px solid var(--color-handle);
 
     --outline-border: 1px solid var(--color-line);
     --empty-border: 2px dashed;

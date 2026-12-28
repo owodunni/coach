@@ -27,36 +27,24 @@ encode { setting, favourites } =
 -}
 encodeFilter : Filter -> Value
 encodeFilter { times, equipment, company, styles } =
-    let
-        ( minutes, minutesOrMore ) =
-            case times |> List.reverse |> List.head of
-                Just (UpTo limit) ->
-                    ( Encode.int limit, Encode.null )
-
-                Just HourOrMore ->
-                    ( Encode.null, Encode.int 60 )
-
-                Nothing ->
-                    ( Encode.null, Encode.null )
-    in
     Encode.object
-        [ ( "times", Encode.list encodeTime times )
-        , ( "minutes", minutes )
-        , ( "minutesOrMore", minutesOrMore )
-        , ( "equipment", Encode.list Exercises.Json.encodeId equipment )
-        , ( "company", Encode.string (Workouts.Json.companyId company) )
-        , ( "styles", Encode.list (Workouts.Json.styleId >> Encode.string) styles )
-        ]
+        ([ ( "times", Encode.list (encodeTime >> Encode.object) times )
+         , ( "equipment", Encode.list Exercises.Json.encodeId equipment )
+         , ( "company", Encode.string (Workouts.Json.companyId company) )
+         , ( "styles", Encode.list (Workouts.Json.styleId >> Encode.string) styles )
+         ]
+            ++ (times |> List.reverse |> List.head |> Maybe.map encodeTime |> Maybe.withDefault [ ( "minutes", Encode.null ) ])
+        )
 
 
-encodeTime : Time -> Value
+encodeTime : Time -> List ( String, Value )
 encodeTime time =
     case time of
         UpTo minutes ->
-            Encode.object [ ( "minutes", Encode.int minutes ) ]
+            [ ( "minutes", Encode.int minutes ) ]
 
         HourOrMore ->
-            Encode.object [ ( "minutesOrMore", Encode.int 60 ) ]
+            [ ( "minutes", Encode.null ), ( "minutesOrMore", Encode.int 60 ) ]
 
 
 decoder : Decoder SavedFilter

@@ -211,9 +211,9 @@ working parts =
     Fuzz.map2 Working (someOf parts) (someOf parts)
 
 
-someOf : List part -> Fuzzer (List part)
+someOf : List a -> Fuzzer (List a)
 someOf =
-    Fuzz.oneOfValues >> Fuzz.listOfLengthBetween 0 3
+    List.map (Fuzz.constant >> Fuzz.maybe) >> Fuzz.sequence >> Fuzz.map (List.filterMap identity)
 
 
 workouts : Fuzzer (List Workout)
@@ -225,16 +225,8 @@ workouts =
 filter : Fuzzer Filter
 filter =
     Fuzz.map4 Filter
-        (Filter.allTimes
-            |> List.map (\time -> Fuzz.maybe (Fuzz.constant time))
-            |> Fuzz.sequence
-            |> Fuzz.map (List.filterMap identity)
-        )
-        (Equipment.all
-            |> List.map (\{ id } -> Fuzz.maybe (Fuzz.constant id))
-            |> Fuzz.sequence
-            |> Fuzz.map (List.filterMap identity)
-        )
+        (someOf Filter.allTimes)
+        (someOf (List.map .id Equipment.all))
         (Fuzz.oneOfValues Block.allCompanies)
         (Fuzz.listOfLengthBetween 0 2 (Fuzz.oneOfValues Style.all) |> Fuzz.map (Distinct.by identity))
 

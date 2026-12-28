@@ -93,7 +93,7 @@ explainTime { filter, isChanged } workout =
         blocks =
             NonEmpty.toList workout.blocks
     in
-    case Filter.shortestTimeFor (List.filter (.kind >> (/=) WarmUp) blocks) filter of
+    case Filter.shortestTimeFor filter (List.filter (.kind >> (/=) WarmUp) blocks) of
         Just time ->
             if not (hasWarmUp workout || isChanged || Workout.hasOtherBlocks workout) then
                 Just ("There is no time for a warm-up in " ++ Filter.timeName time ++ ".")

@@ -166,7 +166,7 @@ viewZoom links workout =
 
         shareBeforeMainBlock : Float
         shareBeforeMainBlock =
-            100 * (1 - toFloat blockSeconds / toFloat (Workout.totalSeconds workout))
+            100 * (1 - toFloat blockSeconds / toFloat (Workout.totalSeconds blocks))
     in
     Html.div []
         [ viewLevel links "Workout" (Workout.timeNeeded workout ++ ", " ++ String.fromInt (List.length blocks) ++ " blocks")

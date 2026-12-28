@@ -1,4 +1,4 @@
-module UI.Choice exposing (Chip, Option, pressed, view, viewChips, viewExplained, viewSeveral, viewTitled)
+module UI.Choice exposing (Chip, Option, pressed, view, viewChips, viewExplained, viewTitled)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -11,49 +11,33 @@ type alias Option msg =
 
 view : { title : Html msg, options : List (Option msg) } -> Html msg
 view { title, options } =
-    viewTitled title (viewOptions options)
+    viewTitled title
+        (if fitsOneLine (List.map .label options) then
+            Html.div [ Attr.class "segments" ] (List.map viewSegment options)
+
+         else
+            options
+                |> List.map (\{ label, chosen, onPress } -> viewChip { label = label, icon = Nothing, chosen = chosen, onPress = onPress })
+                |> Html.div [ Attr.class "flex flex-wrap gap-x-2 gap-y-3" ]
+        )
 
 
-{-| The meaning says what you get for what is chosen. Keep it short enough to fit beside the title on the narrowest
-phone, so that nothing moves when it changes.
+{-| Keep the meaning short enough to fit beside the title on the narrowest phone, so that nothing moves when it changes.
 -}
 viewExplained : { title : Html msg, meaning : String, options : List (Option msg) } -> Html msg
 viewExplained { title, meaning, options } =
-    viewWithLegend [ Attr.class "flex w-full items-baseline justify-between gap-3" ]
-        [ Html.span [] [ title ], Html.span [ Attr.class "text-detail text-ink-soft" ] [ Html.text meaning ] ]
-        (viewOptions options)
-
-
-viewSeveral : { title : Html msg, options : List (Option msg) } -> Html msg
-viewSeveral { title, options } =
-    viewTitled title (viewWrapped options)
-
-
-viewOptions : List (Option msg) -> Html msg
-viewOptions options =
-    if fitsOneLine (List.map .label options) then
-        Html.div [ Attr.class "segments" ] (List.map viewSegment options)
-
-    else
-        viewWrapped options
-
-
-viewWrapped : List (Option msg) -> Html msg
-viewWrapped options =
-    options
-        |> List.map (\{ label, chosen, onPress } -> viewChip { label = label, icon = Nothing, chosen = chosen, onPress = onPress })
-        |> Html.div [ Attr.class "flex flex-wrap gap-x-2 gap-y-3" ]
+    view
+        { title =
+            Html.span [ Attr.class "flex items-baseline justify-between gap-3" ]
+                [ Html.span [] [ title ], Html.span [ Attr.class "text-detail text-ink-soft" ] [ Html.text meaning ] ]
+        , options = options
+        }
 
 
 viewTitled : Html msg -> Html msg -> Html msg
-viewTitled title =
-    viewWithLegend [] [ title ]
-
-
-viewWithLegend : List (Html.Attribute msg) -> List (Html msg) -> Html msg -> Html msg
-viewWithLegend attributes legend choices =
+viewTitled title choices =
     Html.fieldset [ Attr.class "min-w-0" ]
-        [ Html.legend (Attr.class "mb-2 font-label" :: attributes) legend
+        [ Html.legend [ Attr.class "mb-2 w-full font-label" ] [ title ]
         , choices
         ]
 

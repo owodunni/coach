@@ -148,9 +148,9 @@ numberOfFirst isIt items =
         |> Maybe.withDefault (List.length items)
 
 
-totalSeconds : Workout -> Int
-totalSeconds { blocks } =
-    NonEmpty.toList blocks |> List.map (.prescription >> .format >> Format.totalSeconds) |> List.sum
+totalSeconds : List Block -> Int
+totalSeconds =
+    List.map (.prescription >> .format >> Format.totalSeconds) >> List.sum
 
 
 exercises : Workout -> List Exercise
@@ -221,7 +221,7 @@ company { blocks } =
 
 timeNeeded : Workout -> String
 timeNeeded =
-    totalSeconds >> Format.timeNeeded
+    .blocks >> NonEmpty.toList >> totalSeconds >> Format.timeNeeded
 
 
 describe : Workout -> String

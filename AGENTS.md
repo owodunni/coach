@@ -145,6 +145,8 @@ e2e/                what only a browser can show, one spec per feature;
   `Exercises/Library.elm` are, with `Exercises/EquipmentLibrary.elm`, what a new install starts with. When you change those, add a new exercise or piece of equipment to the `all`
   list beside it too; the compiler finds the rest, also for a new format or kind
   of block.
+- Call a list of every value of a type `all`, or start its name with it: `lint:elm-review` then
+  reports a value that is missing.
 - Make impossible states impossible: a custom type instead of several flags,
   and an opaque type with a `from...` function for a value that has rules
   (like `Clock.Timeline`).

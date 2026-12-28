@@ -9,6 +9,7 @@ import NoExposingEverything
 import NoImportingEverything
 import NoMissingTypeAnnotation
 import NoMissingTypeAnnotationInLetIn
+import NoMissingTypeConstructor
 import NoMissingTypeExpose
 import NoPrematureLetComputation
 import NoRedundantlyQualifiedType
@@ -37,6 +38,7 @@ config =
     , NoImportingEverything.rule []
     , NoMissingTypeAnnotation.rule
     , NoMissingTypeAnnotationInLetIn.rule
+    , NoMissingTypeConstructor.rule
     , NoMissingTypeExpose.rule
     , NoPrematureLetComputation.rule
     , NoRedundantlyQualifiedType.rule

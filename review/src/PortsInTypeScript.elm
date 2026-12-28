@@ -68,6 +68,7 @@ type Shape
     = Nothing_
     | Named ( ModuleName, String ) (List Shape)
     | Record (List ( String, Shape ))
+    | Tuple (List Shape)
     | Unsupported
 
 
@@ -139,6 +140,9 @@ toShape context annotation =
 
         TypeAnnotation.Record fields ->
             Record (List.map (Node.value >> Tuple.mapBoth Node.value (toShape context)) fields)
+
+        TypeAnnotation.Tupled parts ->
+            Tuple (List.map (toShape context) parts)
 
         _ ->
             Unsupported
@@ -222,8 +226,14 @@ viewShape aliases depth shape =
         Record fields ->
             "{\n" ++ String.concat (List.map (Tuple.mapSecond (viewShape aliases (depth + 1)) >> viewField (depth + 1)) fields) ++ String.repeat depth "  " ++ "}"
 
+        Tuple parts ->
+            "readonly [" ++ String.join ", " (List.map (viewShape aliases depth) parts) ++ "]"
+
         Named ( _, "List" ) [ item ] ->
-            "readonly " ++ inBrackets (viewShape aliases depth item) ++ "[]"
+            viewList aliases depth item
+
+        Named ( _, "Array" ) [ item ] ->
+            viewList aliases depth item
 
         Named ( _, "Maybe" ) [ item ] ->
             viewShape aliases depth item ++ " | null"
@@ -234,10 +244,22 @@ viewShape aliases depth shape =
                     viewShape aliases depth alias
 
                 Nothing ->
-                    Dict.get name primitives |> Maybe.withDefault "never"
+                    Dict.get name primitives |> Maybe.withDefault unknown
 
         Unsupported ->
-            "never"
+            unknown
+
+
+viewList : Dict ( ModuleName, String ) Shape -> Int -> Shape -> String
+viewList aliases depth item =
+    "readonly " ++ inBrackets (viewShape aliases depth item) ++ "[]"
+
+
+{-| No type has this name, so TypeScript reports it. It would accept anything for a `never` from Elm.
+-}
+unknown : String
+unknown =
+    "NotKnownTo_PortsInTypeScript"
 
 
 {-| Only what is a union or a list needs them.

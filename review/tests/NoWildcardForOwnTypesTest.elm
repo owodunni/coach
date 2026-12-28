@@ -18,6 +18,11 @@ suite =
                 [ route, "module A exposing (a)\nimport Route\na route =\n    case route of\n        Just Route.Today -> 1\n        Just _ -> 2\n        Nothing -> 3\n" ]
                     |> Review.Test.runOnModules rule
                     |> Review.Test.expectErrorsForModules [ ( "A", [ hides "_" |> Review.Test.atExactly { start = { row = 6, column = 14 }, end = { row = 6, column = 15 } } ] ) ]
+        , test "reports one inside a variant that holds one of ours, also of a type that is not ours" <|
+            \_ ->
+                [ route, "module A exposing (a)\nimport Route\na route =\n    case route of\n        Ok (Route.Shown Route.Now) -> 1\n        Ok (Route.Shown _) -> 2\n        Ok Route.Today -> 3\n        Ok (Route.Workout _) -> 4\n        Err _ -> 5\n" ]
+                    |> Review.Test.runOnModules rule
+                    |> Review.Test.expectErrorsForModules [ ( "A", [ hides "_" |> Review.Test.atExactly { start = { row = 6, column = 25 }, end = { row = 6, column = 26 } } ] ) ]
         , test "reports one beside a variant of the same module" <|
             \_ ->
                 "module A exposing (a)\ntype Phase = Work | Rest\na phase =\n    case phase of\n        Work -> 1\n        _ -> 2\n"
@@ -33,7 +38,7 @@ suite =
 
 route : String
 route =
-    "module Route exposing (Route(..))\ntype Route = Today | Workout String\n"
+    "module Route exposing (Route(..))\ntype Route = Today | Workout String | Shown When\ntype When = Now | Later\n"
 
 
 hides : String -> Review.Test.ExpectedError

@@ -31,7 +31,7 @@ suite =
 
 run : String -> Review.Test.ReviewResult
 run content =
-    [ "port module A exposing (heard, play)\n\nimport Tone exposing (Tone)\n\nport play : Maybe Tone -> Cmd msg\n\nport heard : (List String -> msg) -> Sub msg\n"
+    [ "port module A exposing (heard, play)\n\nimport Tone exposing (Tone)\n\nport play : Maybe Tone -> Cmd msg\n\nport move : ( Int, Array String ) -> Cmd msg\n\nport fold : Set Int -> Cmd msg\n\nport heard : (List String -> msg) -> Sub msg\n"
     , "module Tone exposing (Tone, main)\n\ntype alias Tone =\n    { hertz : Int, isLast : Bool }\n\nmain : Program () () ()\nmain =\n    app\n"
     ]
         |> Review.Test.runOnModulesWithProjectData
@@ -44,7 +44,9 @@ typeScript =
     """// Written by `review/src/PortsInTypeScript.elm`.
 declare module "*.elm" {
   export interface ElmPorts {
+    readonly fold: FromElm<NotKnownTo_PortsInTypeScript>;
     readonly heard: ToElm<readonly string[]>;
+    readonly move: FromElm<readonly [number, readonly string[]]>;
     readonly play: FromElm<{
       readonly hertz: number;
       readonly isLast: boolean;

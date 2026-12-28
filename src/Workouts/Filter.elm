@@ -1,4 +1,4 @@
-module Workouts.Filter exposing (Filter, Setting(..), choiceCount, chosenEquipment, describe, evenWhenOff, fillsTime, fits, fitsBesidesEquipment, hasStyle, hasTimeFor, init, matches, nothingFits, timeName, times, toggleStyle, turnOff, whenOn)
+module Workouts.Filter exposing (Filter, Setting(..), Time(..), choiceCount, chosenEquipment, describe, evenWhenOff, fillsTime, fits, fitsBesidesEquipment, hasStyle, hasTimeFor, init, limits, matches, nothingFits, timeLabel, timeName, times, toggleStyle, toggleTime, turnOff, whenOn)
 
 import Distinct
 import Exercises.Equipment exposing (Equipment)
@@ -10,15 +10,22 @@ import Workouts.Style as Style exposing (Style)
 import Workouts.Workout as Workout exposing (Workout)
 
 
-{-| The time is in minutes. The equipment is what you have, by its id, so that you still have it when its name changes.
+{-| The equipment is what you have, by its id, so that you still have it when its name changes.
 Without styles, any will do.
 -}
 type alias Filter =
-    { time : Maybe Int
+    { time : Maybe Time
     , equipment : List String
     , company : Company
     , styles : List Style
     }
+
+
+{-| In minutes. With an hour or more, you want what takes longer than the longest limit.
+-}
+type Time
+    = UpTo Int
+    | HourOrMore
 
 
 {-| Off is not the same as a filter that asks for nothing special: that still leaves out the workouts for partners.
@@ -65,6 +72,18 @@ toggleStyle style filter =
     { filter | styles = Distinct.toggle style filter.styles }
 
 
+toggleTime : Time -> Filter -> Filter
+toggleTime time filter =
+    { filter
+        | time =
+            if filter.time == Just time then
+                Nothing
+
+            else
+                Just time
+    }
+
+
 matches : Filter -> Workout -> Bool
 matches filter workout =
     hasTimeFor filter (NonEmpty.toList workout.blocks)
@@ -97,8 +116,11 @@ hasStyle { styles } blocks =
 hasTimeFor : Filter -> List Block -> Bool
 hasTimeFor filter blocks =
     case filter.time of
-        Just minutes ->
+        Just (UpTo minutes) ->
             (blocks |> List.map (.prescription >> .format >> Format.totalSeconds) |> List.sum) <= minutes * 60
+
+        Just HourOrMore ->
+            True
 
         Nothing ->
             True
@@ -109,18 +131,24 @@ hasTimeFor filter blocks =
 fillsTime : Filter -> Workout -> Bool
 fillsTime filter workout =
     case filter.time of
-        Just minutes ->
+        Just (UpTo minutes) ->
             Workout.totalSeconds workout * 2 >= minutes * 60
+
+        Just HourOrMore ->
+            List.all (\limit -> Workout.totalSeconds workout > limit * 60) limits
 
         Nothing ->
             True
 
 
-{-| Each is twice the one before, so that a workout fits only one of them.
--}
-times : List Int
+limits : List Int
+limits =
+    [ 15, 30, 45 ]
+
+
+times : List Time
 times =
-    [ 15, 30, 60 ]
+    List.map UpTo limits ++ [ HourOrMore ]
 
 
 {-| How many choices differ from what a filter starts out with. Only equipment that is offered counts: you
@@ -159,9 +187,19 @@ describe offered filter =
         |> String.join " · "
 
 
-timeName : Int -> String
-timeName minutes =
-    String.fromInt minutes ++ " min"
+timeName : Time -> String
+timeName time =
+    timeLabel time ++ " min"
+
+
+timeLabel : Time -> String
+timeLabel time =
+    case time of
+        UpTo minutes ->
+            String.fromInt minutes
+
+        HourOrMore ->
+            "60+"
 
 
 nothingFits : String

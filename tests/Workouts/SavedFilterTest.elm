@@ -6,7 +6,7 @@ import Fuzzers
 import Json.Decode as Decode
 import Json.Encode as Encode
 import Test exposing (Test)
-import Workouts.Filter as Filter exposing (Setting(..), init)
+import Workouts.Filter as Filter exposing (Setting(..), Time(..), init)
 import Workouts.SavedFilter as SavedFilter
 
 
@@ -23,12 +23,12 @@ suite =
             \() ->
                 [ """{"filter":null,"favourites":[]}"""
                 , """{"filter":{"minutes":null,"minutesOrMore":45,"equipment":["barbell"],"company":"solo"},"favourites":[]}"""
-                , """{"filter":{"minutes":10,"equipment":[],"company":"solo"},"favourites":[]}"""
+                , """{"filter":{"minutes":60,"equipment":[],"company":"solo"},"favourites":[]}"""
                 ]
                     |> List.map (Decode.decodeString SavedFilter.decoder >> Result.map .setting)
                     |> Expect.equal
                         [ Ok (Off { equipment = [] })
-                        , Ok (On { init | time = Just 30, equipment = [ "barbell" ] })
-                        , Ok (On { init | time = Just 15 })
+                        , Ok (On { init | time = Just HourOrMore, equipment = [ "barbell" ] })
+                        , Ok (On { init | time = Just (UpTo 45) })
                         ]
         ]

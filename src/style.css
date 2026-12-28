@@ -173,7 +173,7 @@
   --radius-button: calc(infinity * 1px);
   --radius-count: calc(infinity * 1px);
   --radius-field: 0.875rem;
-  --radius-choice: 0.5rem;
+  --radius-choice: calc(infinity * 1px);
   --radius-segments: calc(infinity * 1px);
   --radius-sample: 1.125rem;
   --radius-swatch: 0.8125rem;
@@ -215,8 +215,8 @@
   --text-lead--line-height: calc(1.75 / 1.125);
   --text-detail: 0.875rem;
   --text-detail--line-height: calc(1.25 / 0.875);
-  --text-button: 0.9375rem;
-  --text-button--line-height: calc(1.25 / 0.9375);
+  --text-button: 1.0625rem;
+  --text-button--line-height: calc(1.375 / 1.0625);
   --text-button--font-weight: 600;
   --text-choice: 0.875rem;
   --text-choice--line-height: calc(1.25 / 0.875);
@@ -860,6 +860,7 @@
   --option-shadow: none;
 
   display: flex;
+  min-height: var(--spacing-control);
   border: var(--segments-border);
   border-radius: var(--radius-segments);
 

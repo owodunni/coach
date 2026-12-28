@@ -4,7 +4,7 @@ import Exercises.Json
 import Json.Decode as Decode exposing (Decoder)
 import Json.Encode as Encode exposing (Value)
 import Workouts.Favourites as Favourites exposing (Favourites)
-import Workouts.Filter as Filter exposing (Filter, Setting(..))
+import Workouts.Filter as Filter exposing (Filter, Setting(..), Time(..))
 import Workouts.Json
 
 
@@ -28,7 +28,22 @@ encode { setting, favourites } =
 encodeFilter : Filter -> Value
 encodeFilter { time, equipment, company, styles } =
     Encode.object
-        [ ( "minutes", time |> Maybe.map Encode.int |> Maybe.withDefault Encode.null )
+        [ ( "minutes"
+          , case time of
+                Just (UpTo minutes) ->
+                    Encode.int minutes
+
+                _ ->
+                    Encode.null
+          )
+        , ( "minutesOrMore"
+          , case time of
+                Just HourOrMore ->
+                    Encode.int 60
+
+                _ ->
+                    Encode.null
+          )
         , ( "equipment", Encode.list Encode.string equipment )
         , ( "company", Encode.string (Workouts.Json.companyId company) )
         , ( "styles", Encode.list (Workouts.Json.styleId >> Encode.string) styles )
@@ -49,23 +64,25 @@ settingDecoder =
         (Exercises.Json.fieldOr [] "equipment" (Decode.list Decode.string))
 
 
-{-| Older apps had "45+ min", which they saved as "minutesOrMore", and times that we no longer offer.
+{-| Older apps had "45+ min", which means the same as our "60+", and times that we no longer offer.
 -}
-minutesDecoder : Decoder Int
-minutesDecoder =
-    Decode.oneOf [ Decode.field "minutes" Decode.int, Decode.field "minutesOrMore" Decode.int ]
-        |> Decode.map nearestTime
+timeDecoder : Decoder Time
+timeDecoder =
+    Decode.oneOf
+        [ Decode.field "minutes" Decode.int |> Decode.map nearestLimit
+        , Decode.field "minutesOrMore" Decode.int |> Decode.map (always HourOrMore)
+        ]
 
 
-nearestTime : Int -> Int
-nearestTime minutes =
-    Filter.times |> List.sortBy (\time -> abs (time - minutes)) |> List.head |> Maybe.withDefault minutes
+nearestLimit : Int -> Time
+nearestLimit minutes =
+    Filter.limits |> List.sortBy (\limit -> abs (limit - minutes)) |> List.head |> Maybe.withDefault minutes |> UpTo
 
 
 filterDecoder : Decoder Filter
 filterDecoder =
     Decode.map4 Filter
-        (Decode.maybe minutesDecoder)
+        (Decode.maybe timeDecoder)
         (Decode.field "equipment" (Decode.list Decode.string))
         (Decode.field "company" Workouts.Json.companyDecoder)
         (Exercises.Json.fieldOr [] "styles" (Decode.list Workouts.Json.styleDecoder))

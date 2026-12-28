@@ -9,7 +9,6 @@
   --radius-card: 1.625rem;
   --radius-sheet: 2.25rem;
   --radius-field: 1.375rem;
-  --radius-choice: calc(infinity * 1px);
   --radius-badge: 0.625rem;
   --radius-check: calc(infinity * 1px);
   --radius-floating: 2rem;
@@ -28,8 +27,6 @@
   --text-card-title--line-height: calc(1.375 / 1.0625);
   --text-detail: 0.9375rem;
   --text-detail--line-height: calc(1.25 / 0.9375);
-  --text-button: 1.0625rem;
-  --text-button--line-height: calc(1.375 / 1.0625);
 
   --sheet-entrance: sheet-comes-up 0.4s cubic-bezier(0.32, 0.72, 0, 1);
   --backdrop-entrance: backdrop-dims 0.4s cubic-bezier(0.32, 0.72, 0, 1);

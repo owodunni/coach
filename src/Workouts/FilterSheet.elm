@@ -17,7 +17,7 @@ import Wiki.Links exposing (Links)
 import Wiki.Word as Word
 import Workouts.Block as Block exposing (Company(..))
 import Workouts.Favourites as Favourites exposing (Favourites)
-import Workouts.Filter as Filter exposing (Filter, Setting(..))
+import Workouts.Filter as Filter exposing (Filter, Setting(..), Time)
 import Workouts.SavedFilter exposing (SavedFilter)
 import Workouts.Style as Style exposing (Style)
 import Workouts.Workout as Workout
@@ -34,7 +34,7 @@ type Msg
     = Opened
     | Closed
     | Cleared
-    | TimeChosen (Maybe Int)
+    | TimeToggled Time
     | EquipmentChosen Equipment Bool
     | FavouriteToggled Equipment
     | GroupToggled Group
@@ -69,13 +69,8 @@ update msg model =
         Cleared ->
             save { model | setting = Filter.turnOff model.setting }
 
-        TimeChosen time ->
-            if time == (Filter.evenWhenOff model.setting).time then
-                -- "Any" is already chosen when the filter is off, and would turn it on.
-                ( model, NoEffect )
-
-            else
-                choose (\filter -> { filter | time = time }) model
+        TimeToggled time ->
+            choose (Filter.toggleTime time) model
 
         EquipmentChosen item isChosen ->
             choose (Equipment.choose [ item ] isChosen) model
@@ -197,7 +192,7 @@ viewFound found =
 viewChoices : Links Route -> List Equipment -> Maybe Filter -> Model -> List (Html Msg)
 viewChoices links equipment filter model =
     let
-        time : Maybe Int
+        time : Maybe Time
         time =
             Maybe.andThen .time filter
 
@@ -212,14 +207,8 @@ viewChoices links equipment filter model =
     [ Choice.view
         { title = LinkedText.viewTitle links (Word.definition Glossary.filter) "Minutes you have"
         , options =
-            (Nothing :: List.map Just Filter.times)
-                |> List.map
-                    (\minutes ->
-                        { label = minutes |> Maybe.map String.fromInt |> Maybe.withDefault "Any"
-                        , chosen = minutes == time
-                        , onPress = TimeChosen minutes
-                        }
-                    )
+            Filter.times
+                |> List.map (\option -> { label = Filter.timeLabel option, chosen = time == Just option, onPress = TimeToggled option })
         }
     , Choice.view
         { title = LinkedText.viewTitle links (Word.definition Glossary.company) "Who is training"

@@ -33,8 +33,9 @@ place, and give iOS its own look. Views say what a thing is, not how it looks.
      checks them all. `viewTogether` has several groups in one card, without that checkbox. `single` is a checkbox without a group
    - `Choice`: `view` for one of a few, joined together when they fit on a line, and otherwise chips; `viewSeveral` for any number, as
      chips, with a check mark on what is chosen; `viewChips` for one of many, in a line that scrolls sideways. The look says
-     how many you can choose, so never swap them. On Android they have the sizes of Material 3: a segmented button of 40 pixels high,
-     and filter chips of 32, with the narrower margins of its latest version. `touch-target` makes them 44 to a finger. Google has since replaced the segmented button by
+     how many you can choose, so never swap them. They look like the segmented button and the filter chips of
+     Material 3 on Android, in the sizes and with the round corners of ours on iOS, which we liked better. `touch-target` makes a
+     chip of 32 pixels 44 to a finger. Google has since replaced the segmented button by
      a connected button group; we keep the segmented one, because the gaps of the other looked cluttered
    - `Stepper`, `NumberField` and `SearchField` for input
    - `Icon`, and `Link`: `icon` for an icon to tap, `external` for another site,

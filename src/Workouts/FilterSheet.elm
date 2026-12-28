@@ -216,7 +216,7 @@ viewChoices links equipment filter model =
                 |> List.map (\company -> { label = Block.companyName company, chosen = Maybe.map .company filter == Just company, onPress = CompanyChosen company })
         }
     , Choice.view
-        { title = LinkedText.viewTitle links (Word.definition Glossary.style) "Style"
+        { title = LinkedText.viewTitleOf links (Word.definition Glossary.style)
         , options =
             Style.all
                 |> List.map (\style -> { label = Style.name style, chosen = List.member style styles, onPress = StyleToggled style })

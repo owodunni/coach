@@ -1,4 +1,4 @@
-module Wiki.LinkedText exposing (hrefOf, view, viewTitle, viewWord, viewWords)
+module Wiki.LinkedText exposing (hrefOf, view, viewTitle, viewTitleOf, viewWord, viewWords)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -54,6 +54,13 @@ the texts link the same words.
 viewTitle : Links Route -> Definition -> String -> Html msg
 viewTitle =
     viewAlone []
+
+
+{-| For a title that is the word itself.
+-}
+viewTitleOf : Links Route -> Definition -> Html msg
+viewTitleOf links definition =
+    viewTitle links definition definition.title
 
 
 {-| The padding makes it easier to tap without moving anything.

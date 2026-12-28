@@ -297,8 +297,7 @@ export class LibraryRepository {
       ]);
       return results[1] as Item[];
     } catch (error) {
-      const now = onlyRow(await this.#db.select().from(revision)).number;
-      if (now !== since) {
+      if (isOutdated(error)) {
         return null;
       }
       throw error;
@@ -321,4 +320,12 @@ function onlyRow<T>([found]: readonly T[]): T {
     throw new Error("The table `revision` has lost its row.");
   }
   return found;
+}
+
+function isOutdated(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    (error.message.includes("NOT NULL constraint failed: revision.number") ||
+      isOutdated(error.cause))
+  );
 }

@@ -72,7 +72,7 @@ function fromKotlin(type: string): string {
   }
   const [, item] = /^List<(.+)>$/.exec(type) ?? [];
   if (item !== undefined) {
-    return `readonly ${fromKotlin(item)}[]`;
+    return `readonly (${fromKotlin(item)})[]`;
   }
   switch (type) {
     case "String":
@@ -154,6 +154,12 @@ const kotlinCommands = matches(
   /@Command\n {2}fun (\w+)\(invoke: Invoke\) \{\n(.*?)\n {2}\}/gs,
 ).map(([name = "", body = ""]) => {
   const [, args] = /parseArgs\((\w+)::class/.exec(body) ?? [];
+  if (/\bresolve(?:Object)?\((?!\))/.test(body)) {
+    throw new Error(`This script cannot read what ${name} returns.`);
+  }
+  if (args === undefined && /\b(?:parse|get|getRaw)Args\b/.test(body)) {
+    throw new Error(`This script cannot read what ${name} takes.`);
+  }
   return [
     `"plugin:clock|${name}"`,
     args === undefined ? "null" : known(args),
@@ -167,11 +173,13 @@ function checkNothingIsMissing(): void {
     /generate_handler!\[(.*?)\]/s.exec(
       readFileSync("src-tauri/src/lib.rs", "utf8"),
     ) ?? [];
-  const names = matches(registered, /(\w+),/g).map(([name = ""]) => name);
+  const names = matches(registered, /(\w+)\s*(?:,|$)/g).map(
+    ([name = ""]) => name,
+  );
   const missing = names.filter(
     (name) => !rustCommands.some(([found]) => found === name),
   );
-  const inKotlin = kotlin.split("@Command\n").length - 1;
+  const inKotlin = kotlin.match(/@Command\b/g)?.length;
   if (
     names.length === 0 ||
     missing.length > 0 ||

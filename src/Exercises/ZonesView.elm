@@ -57,7 +57,7 @@ viewZone links zone =
 
 viewMuscle : Links Route -> Muscle -> Html msg
 viewMuscle links muscle =
-    viewPlace links [ muscle ] (viewWords links (LinkedText.viewTitle links (Word.definition Glossary.zone) "Zone") WordFor.zone [ Zones.zoneOf muscle ])
+    viewPlace links [ muscle ] (viewWords links (LinkedText.viewTitleOf links (Word.definition Glossary.zone)) WordFor.zone [ Zones.zoneOf muscle ])
 
 
 viewPlace : Links Route -> List Muscle -> Html msg -> Html msg

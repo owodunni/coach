@@ -6,16 +6,27 @@ import Fuzzers
 import Json.Decode as Decode
 import Json.Encode as Encode
 import Test exposing (Test)
+import Workouts.Filter as Filter exposing (Setting(..), init)
 import Workouts.SavedFilter as SavedFilter
 
 
 suite : Test
 suite =
     Test.describe "Workouts.SavedFilter"
-        [ Test.fuzz2 (Fuzz.maybe Fuzzers.filter) Fuzzers.favourites "is the same after a restart" <|
-            \filter favourites ->
-                SavedFilter.encode { filter = filter, favourites = favourites }
+        [ Test.fuzz2 (Fuzz.oneOf [ Fuzz.map On Fuzzers.filter, Fuzz.map (On >> Filter.turnOff) Fuzzers.filter ]) Fuzzers.favourites "is the same after a restart" <|
+            \setting favourites ->
+                SavedFilter.encode { setting = setting, favourites = favourites }
                     |> Encode.encode 0
                     |> Decode.decodeString SavedFilter.decoder
-                    |> Expect.equal (Ok { filter = filter, favourites = favourites })
+                    |> Expect.equal (Ok { setting = setting, favourites = favourites })
+        , Test.test "reads what older apps saved" <|
+            \() ->
+                [ """{"filter":null,"favourites":[]}"""
+                , """{"filter":{"minutes":null,"minutesOrMore":45,"equipment":["barbell"],"company":"solo"},"favourites":[]}"""
+                ]
+                    |> List.map (Decode.decodeString SavedFilter.decoder >> Result.map .setting)
+                    |> Expect.equal
+                        [ Ok (Off { equipment = [] })
+                        , Ok (On { init | time = Just 45, equipment = [ "barbell" ] })
+                        ]
         ]

@@ -1060,7 +1060,7 @@ filter =
     Word.define
         { title = "Filter"
         , summary = "What a workout must fit to suit you."
-        , details = [ "The time you have, your equipment, your company and the styles you want. The workout of the day, the workouts composed for you and the list of workouts share one filter. It stays until you change it. The filters of the library are its own.", "A workout takes no longer than the minutes you have, but the workout of the day can have a warm-up on top. With 45 minutes or more there is no limit, but it takes at least half of that." ]
+        , details = [ "The time you have, your equipment, your company and the styles you want. The workout of the day, the workouts composed for you and the list of workouts share one filter. It stays until you change it. The filters of the library are its own.", "A workout takes no longer than the minutes you have, but the workout of the day can have a warm-up on top. It takes at least half of them, so that you do not get four minutes of work when you have half an hour.", "Clear it, and the list shows every workout. Your equipment stays, and the workout of the day still goes by it." ]
         }
 
 

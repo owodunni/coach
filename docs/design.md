@@ -30,8 +30,11 @@ place, and give iOS its own look. Views say what a thing is, not how it looks.
      an address of its own, so that Android's back button closes it. On a wide screen it lies in
      the side panel instead, with a cross to close it
    - `CheckList`: a card that unfolds to rows you can check and star. The checkbox in its title
-     checks them all. `single` is a checkbox without a group
-   - `Choice` (`viewChips` for many, in a line that scrolls sideways), `Stepper`, `NumberField` and `SearchField` for input
+     checks them all. `viewTogether` has several groups in one card, without that checkbox. `single` is a checkbox without a group
+   - `Choice`: `view` for one of a few, joined together when they fit on a line; `viewSeveral` for any number, as
+     chips with a plus or a check mark; `viewChips` for one of many, in a line that scrolls sideways. The look says
+     how many you can choose, so never swap them. `meaning` says beside the title what the choice comes to
+   - `Stepper`, `NumberField` and `SearchField` for input
    - `Icon`, and `Link`: `icon` for an icon to tap, `external` for another site,
      `name` for a title in a card that leads to a screen of its own
 2. **Otherwise combine a material, a shape and a size**, as in
@@ -111,6 +114,7 @@ plain variables for WebViews that do not know `light-dark()`.
 | `material-side-panel` | what lies beside the screen on a tablet                   |
 | `material-control`    | secondary buttons, choices, steppers and what you type in |
 | `material-chosen`     | a choice that is switched on                              |
+| `material-addable`    | one of several choices, not switched on                   |
 | `material-unchecked`  | a checkbox that is not checked                            |
 | `material-primary`    | the one thing to do next                                  |
 | `material-count`      | a count or a check mark on the corner of a button         |
@@ -119,7 +123,7 @@ plain variables for WebViews that do not know `light-dark()`.
 
 Fills tell things apart, not borders: a card is raised from the surface, and a control from
 its card. Lines only go between the rows of a card, with `separated`,
-and beside the side panel.
+around what you can add to a choice, and beside the side panel.
 
 Lines and links work the same way: `separated`, `link-word`, `link-action` and
 `tab-chosen`. A word that links to the wiki is only italic, so that it does not distract from the text,
@@ -210,7 +214,7 @@ On an iPhone or an iPad, in Safari or in the web view of another app, `index.htm
   | `screen-actions`           | the wide button floats, and what is behind fades out  |
   | `tab-bar`                  | a pill of glass, which the screen scrolls behind      |
   | `tab-rail`                 | on a tablet, a card of glass beside the screen        |
-  | `segments`                 | a segmented control, for a few short choices          |
+  | `segments`                 | a segmented control, not Material's joined buttons    |
   | `separated-rows`           | lines that start in from the edge                     |
   | `search-field`             | a magnifier inside it                                 |
   | `panel-title`              | room for the glass around the cross of the side panel |

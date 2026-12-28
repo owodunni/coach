@@ -1,4 +1,4 @@
-module Workouts.Filter exposing (Filter, TimeLimit(..), choiceCount, describe, fillsTime, fits, fitsBesidesEquipment, hasStyle, hasTimeFor, init, matches, nothingFits, timeName, toggleStyle, toggleTime)
+module Workouts.Filter exposing (Filter, Setting(..), choiceCount, chosenEquipment, describe, evenWhenOff, fillsTime, fits, fitsBesidesEquipment, hasStyle, hasTimeFor, init, matches, nothingFits, timeName, toggleStyle, turnOff, whenOn, workoutLengths)
 
 import Distinct
 import Exercises.Equipment exposing (Equipment)
@@ -10,20 +10,22 @@ import Workouts.Style as Style exposing (Style)
 import Workouts.Workout as Workout exposing (Workout)
 
 
-{-| The equipment is what you have, by its id, so that you still have it when its name changes. Without
-styles, any will do.
+{-| The time is in minutes. The equipment is what you have, by its id, so that you still have it when its name changes.
+Without styles, any will do.
 -}
 type alias Filter =
-    { time : Maybe TimeLimit
+    { time : Maybe Int
     , equipment : List String
     , company : Company
     , styles : List Style
     }
 
 
-type TimeLimit
-    = Minutes Int
-    | MinutesOrMore Int
+{-| Off is not the same as a filter that asks for nothing special: that still leaves out the workouts for partners.
+-}
+type Setting
+    = Off { equipment : List String }
+    | On Filter
 
 
 init : Filter
@@ -31,16 +33,31 @@ init =
     { time = Nothing, equipment = [], company = Solo, styles = [] }
 
 
-toggleTime : TimeLimit -> Filter -> Filter
-toggleTime time filter =
-    { filter
-        | time =
-            if filter.time == Just time then
-                Nothing
+turnOff : Setting -> Setting
+turnOff setting =
+    Off { equipment = (evenWhenOff setting).equipment }
 
-            else
-                Just time
-    }
+
+whenOn : Setting -> Maybe Filter
+whenOn setting =
+    case setting of
+        Off _ ->
+            Nothing
+
+        On filter ->
+            Just filter
+
+
+{-| Today shows one workout, so it always needs a filter: without one, it goes by your equipment.
+-}
+evenWhenOff : Setting -> Filter
+evenWhenOff setting =
+    case setting of
+        Off { equipment } ->
+            { init | equipment = equipment }
+
+        On filter ->
+            filter
 
 
 toggleStyle : Style -> Filter -> Filter
@@ -80,10 +97,10 @@ hasStyle { styles } blocks =
 hasTimeFor : Filter -> List Block -> Bool
 hasTimeFor filter blocks =
     case filter.time of
-        Just (Minutes minutes) ->
+        Just minutes ->
             (blocks |> List.map (.prescription >> .format >> Format.totalSeconds) |> List.sum) <= minutes * 60
 
-        _ ->
+        Nothing ->
             True
 
 
@@ -92,11 +109,21 @@ hasTimeFor filter blocks =
 fillsTime : Filter -> Workout -> Bool
 fillsTime filter workout =
     case filter.time of
-        Just (MinutesOrMore minutes) ->
+        Just minutes ->
             Workout.totalSeconds workout * 2 >= minutes * 60
 
-        _ ->
+        Nothing ->
             True
+
+
+workoutLengths : Maybe Int -> String
+workoutLengths time =
+    case time of
+        Just minutes ->
+            "Workouts of " ++ String.fromInt ((minutes + 1) // 2) ++ "–" ++ timeName minutes
+
+        Nothing ->
+            "Any length"
 
 
 {-| How many choices differ from what a filter starts out with. Only equipment that is offered counts: you
@@ -135,14 +162,9 @@ describe offered filter =
         |> String.join " · "
 
 
-timeName : TimeLimit -> String
-timeName time =
-    case time of
-        Minutes minutes ->
-            String.fromInt minutes ++ " min"
-
-        MinutesOrMore minutes ->
-            String.fromInt minutes ++ "+ min"
+timeName : Int -> String
+timeName minutes =
+    String.fromInt minutes ++ " min"
 
 
 nothingFits : String

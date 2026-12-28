@@ -21,7 +21,7 @@ import Workouts.Attempt exposing (Attempt, Change(..), Rating(..))
 import Workouts.Block exposing (Block, Company(..), Kind(..), MainKind(..))
 import Workouts.BlockResult exposing (BlockResult)
 import Workouts.Favourites as Favourites
-import Workouts.Filter exposing (Filter, TimeLimit(..))
+import Workouts.Filter exposing (Filter)
 import Workouts.Prescription exposing (Prescription)
 import Workouts.Score exposing (Measure(..), Score(..))
 import Workouts.Set exposing (Load(..), Set, Target(..))
@@ -581,7 +581,7 @@ aroundTheWorkout =
     , Article.idea Glossary.ownWorkout
     , Article.about Glossary.filter
         (record Filter
-            |> field .time timeLimit
+            |> field .time (optional (called "The minutes you have"))
             |> field .equipment (anyNumber equipmentById)
             |> field .company (one Glossary.company)
             |> field .styles (anyNumber (one Glossary.style))
@@ -618,26 +618,6 @@ strengthMetconOrFlow =
         |> or (one Glossary.strength)
         |> or (one Glossary.metcon)
         |> or (one Glossary.flow)
-        |> endOneOf
-
-
-timeLimit : Parts (Maybe TimeLimit)
-timeLimit =
-    oneOf
-        (\anyTime minutes minutesOrMore value ->
-            case value of
-                Nothing ->
-                    anyTime
-
-                Just (Minutes _) ->
-                    minutes
-
-                Just (MinutesOrMore _) ->
-                    minutesOrMore
-        )
-        |> or (called "As much time as it takes, until you choose")
-        |> or (called "The minutes you have")
-        |> or (called "The minutes you have, or more")
         |> endOneOf
 
 

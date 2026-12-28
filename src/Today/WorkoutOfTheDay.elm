@@ -1,4 +1,4 @@
-module Today.WorkoutOfTheDay exposing (Prepared, choose, fitting, fittingWithComposed, inTurn, prepare, recommendations, spread, warmUpsFor)
+module Today.WorkoutOfTheDay exposing (Prepared, choose, fittingWithComposed, inTurn, prepare, recommendations, spread, warmUpsFor)
 
 import Date exposing (Date)
 import Dict exposing (Dict)
@@ -41,30 +41,26 @@ prepare library =
 
 {-| The warm-up can come on top of the time, so it is enough that a workout fits without it.
 -}
-fittingWithComposed : Date -> Maybe Filter -> Prepared -> List Workout
+fittingWithComposed : Date -> Filter -> Prepared -> List Workout
 fittingWithComposed date filter (Prepared { workouts, prescribed, warmUps, blocks }) =
     let
-        chosen : Filter
-        chosen =
-            Maybe.withDefault Filter.init filter
-
         day : Int
         day =
             Date.toRataDie date
 
         shelf : WarmedUp.Shelf
         shelf =
-            warmUpsFor chosen warmUps
+            warmUpsFor filter warmUps
 
         warmedUp : Int -> Workout -> Workout
         warmedUp place =
             WarmedUp.add (day + place) shelf
     in
     (List.indexedMap (\place workout -> ( workout, warmedUp place workout )) workouts
-        |> List.filter (\( workout, warmed ) -> not (List.isEmpty (fitting filter [ workout, warmed ])))
+        |> List.filter (\( workout, warmed ) -> List.any (Filter.matches filter) [ workout, warmed ])
         |> List.map Tuple.second
     )
-        ++ (Composer.compose day chosen blocks
+        ++ (Composer.compose day filter blocks
                 |> List.filter (\composed -> not (Set.member (besidesWarmUp composed) prescribed))
                 |> List.indexedMap warmedUp
            )
@@ -78,13 +74,6 @@ warmUpsFor filter blocks =
 besidesWarmUp : Workout -> List String
 besidesWarmUp =
     .blocks >> NonEmpty.toList >> List.filter (.kind >> (/=) WarmUp) >> List.map .id
-
-
-{-| Before you set a filter, a workout fits when it needs neither equipment nor a partner.
--}
-fitting : Maybe Filter -> List Workout -> List Workout
-fitting filter =
-    List.filter (Filter.matches (Maybe.withDefault Filter.init filter))
 
 
 {-| So that the remixes of a workout do not come on days in a row.

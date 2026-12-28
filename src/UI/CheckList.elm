@@ -1,4 +1,4 @@
-module UI.CheckList exposing (Row, single, view)
+module UI.CheckList exposing (Group, Row, single, view, viewTogether)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -30,65 +30,84 @@ type Check
     | Checked
 
 
-view : { title : String, isUnfolded : Bool, onToggle : msg, onCheckAll : Bool -> msg } -> List (Row msg) -> Html msg
-view { title, isUnfolded, onToggle, onCheckAll } rows =
-    let
-        checked : List (Row msg)
-        checked =
-            List.filter .isChecked rows
+type alias Group msg =
+    { title : String, isUnfolded : Bool, onToggle : msg, rows : List (Row msg) }
 
-        check : Check
-        check =
-            if List.isEmpty checked then
-                Unchecked
 
-            else if List.length checked == List.length rows then
-                Checked
-
-            else
-                PartlyChecked
-    in
-    Html.div [ Attr.class "flex flex-col separated-rows material-outline rounded-card" ]
+view : { onCheckAll : Bool -> msg } -> Group msg -> Html msg
+view { onCheckAll } group =
+    viewCard
         (Html.div [ Attr.class "flex items-center" ]
-            [ viewCheck [ Attr.attribute "aria-label" ("All " ++ String.toLower title), Attr.class "min-h-14 pr-3 pl-4" ]
-                { check = check, onCheck = onCheckAll }
+            [ viewCheck [ Attr.attribute "aria-label" ("All " ++ String.toLower group.title), Attr.class "min-h-14 pl-4" ]
+                { check = checkOf group.rows, onCheck = onCheckAll }
                 []
-            , Html.button
-                [ Attr.type_ "button"
-                , Attr.attribute "aria-expanded" (boolean isUnfolded)
-                , Attr.class "flex min-h-14 min-w-0 flex-1 cursor-pointer items-center gap-2 py-2 pr-4 text-left"
-                , Events.onClick onToggle
-                ]
-                [ Html.span [ Attr.class "flex min-w-0 flex-1 flex-col" ]
-                    [ Html.span [ Attr.class "font-strong" ] [ Html.text title ]
-                    , Html.span [ Attr.class "truncate text-detail text-ink-soft" ] [ Html.text (summary check checked) ]
-                    ]
-                , Html.span [ Attr.class "text-ink-soft" ]
-                    [ if isUnfolded then
-                        Icon.fold
-
-                      else
-                        Icon.unfold
-                    ]
-                ]
+            , viewTitle group
             ]
-            :: (if isUnfolded then
-                    List.map viewRow rows
-
-                else
-                    []
-               )
+            :: viewUnfolded group
         )
 
 
-summary : Check -> List (Row msg) -> String
-summary check checked =
-    case check of
+viewTogether : List (Group msg) -> Html msg
+viewTogether =
+    List.concatMap (\group -> viewTitle group :: viewUnfolded group) >> viewCard
+
+
+viewCard : List (Html msg) -> Html msg
+viewCard =
+    Html.div [ Attr.class "flex flex-col separated-rows material-outline rounded-card" ]
+
+
+viewTitle : Group msg -> Html msg
+viewTitle { title, isUnfolded, onToggle, rows } =
+    Html.button
+        [ Attr.type_ "button"
+        , Attr.attribute "aria-expanded" (boolean isUnfolded)
+        , Attr.class "flex min-h-14 min-w-0 flex-1 cursor-pointer items-center gap-2 px-4 py-2 text-left"
+        , Events.onClick onToggle
+        ]
+        [ Html.span [ Attr.class "flex min-w-0 flex-1 flex-col" ]
+            [ Html.span [ Attr.class "font-strong" ] [ Html.text title ]
+            , Html.span [ Attr.class "truncate text-detail text-ink-soft" ] [ Html.text (summary rows) ]
+            ]
+        , Html.span [ Attr.class "text-ink-soft" ]
+            [ if isUnfolded then
+                Icon.fold
+
+              else
+                Icon.unfold
+            ]
+        ]
+
+
+viewUnfolded : Group msg -> List (Html msg)
+viewUnfolded { isUnfolded, rows } =
+    if isUnfolded then
+        List.map viewRow rows
+
+    else
+        []
+
+
+checkOf : List (Row msg) -> Check
+checkOf rows =
+    if List.all .isChecked rows then
+        Checked
+
+    else if List.any .isChecked rows then
+        PartlyChecked
+
+    else
+        Unchecked
+
+
+summary : List (Row msg) -> String
+summary rows =
+    case checkOf rows of
         Unchecked ->
             "None yet"
 
         PartlyChecked ->
-            checked |> List.map .name |> String.join ", "
+            rows |> List.filter .isChecked |> List.map .name |> String.join ", "
 
         Checked ->
             "All"

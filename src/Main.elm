@@ -128,7 +128,7 @@ type alias PreparedFrom =
 
 
 type alias RecommendedFrom =
-    { date : Maybe Date, preparedFrom : PreparedFrom, trained : Maybe Trained, filter : Maybe Filter, favourites : Favourites }
+    { date : Maybe Date, preparedFrom : PreparedFrom, trained : Maybe Trained, filter : Filter, favourites : Favourites }
 
 
 {-| The address says what is open: a sheet, or a page beside the screen. Closing it goes back in the
@@ -780,7 +780,7 @@ updateFilter msg model =
         ( filterSheet, effect ) =
             FilterSheet.update msg model.filterSheet
     in
-    (if filterSheet.filter == model.filterSheet.filter && filterSheet.favourites == model.filterSheet.favourites then
+    (if filterSheet.setting == model.filterSheet.setting && filterSheet.favourites == model.filterSheet.favourites then
         performFilter effect { model | filterSheet = filterSheet }
 
      else
@@ -1586,7 +1586,7 @@ viewSheetOf sheet route place model =
         ( Address.FilterSheet, Route.Today ) ->
             FilterSheet.viewSheet place
                 model.links
-                { whenNotSet = Just Filter.init
+                { goesBy = Filter.evenWhenOff >> Just
                 , equipment = model.collection.equipment
                 , found = List.length (Distinct.byId (Remembered.value model.recommendations))
                 , show =
@@ -1604,9 +1604,9 @@ viewSheetOf sheet route place model =
         ( Address.FilterSheet, Route.Workouts ) ->
             FilterSheet.viewSheet place
                 model.links
-                { whenNotSet = Nothing
+                { goesBy = Filter.whenOn
                 , equipment = model.collection.equipment
-                , found = List.length (WorkoutList.found model.filterSheet.filter model.listed model.workoutList)
+                , found = List.length (WorkoutList.found (Filter.whenOn model.filterSheet.setting) model.listed model.workoutList)
                 , show = \count -> "Show " ++ Workout.countName count
                 }
                 model.filterSheet
@@ -1761,7 +1761,7 @@ viewScreen model route =
                             date
                             { recommendations = Remembered.value model.recommendations
                             , changed = changedToday model
-                            , filter = Maybe.withDefault Filter.init model.filterSheet.filter
+                            , filter = Filter.evenWhenOff model.filterSheet.setting
                             , history = Maybe.withDefault History.none model.history
                             , collection = model.collection
                             , viewBriefing = \workout -> Briefing.viewBriefing model.links Html.h3 model.collection.exercises (todaysChanges model workout) workout model.briefing |> Html.map BriefingMsg
@@ -1778,7 +1778,7 @@ viewScreen model route =
         Route.Workouts ->
             WorkoutList.view model.links
                 { equipment = model.collection.equipment
-                , filter = model.filterSheet.filter
+                , filter = Filter.whenOn model.filterSheet.setting
                 , workouts = model.listed
                 , viewFilters = FilterSheet.viewButtonInRow { isOpen = isFilterOpen model } model.collection.equipment model.filterSheet |> Html.map FilterMsg
                 , toMsg = WorkoutListMsg
@@ -1855,7 +1855,7 @@ todaysChanges model workout =
     { withAnotherWarmUp =
         if Maybe.map .id (recommendedToday model) == Just workout.id then
             WarmedUp.withAnother (\id -> Collection.findWorkout id model.collection)
-                (WorkoutOfTheDay.warmUpsFor (Maybe.withDefault Filter.init model.filterSheet.filter) model.collection.blocks)
+                (WorkoutOfTheDay.warmUpsFor (Filter.evenWhenOff model.filterSheet.setting) model.collection.blocks)
                 workout
 
         else
@@ -1895,7 +1895,7 @@ refreshRecommendations ({ date, choices, collection, filterSheet } as model) =
         | prepared = prepared
         , recommendations =
             Remembered.refresh (recommend (Remembered.value prepared))
-                { date = date, preparedFrom = preparedFrom, trained = trainedBefore model, filter = filterSheet.filter, favourites = filterSheet.favourites }
+                { date = date, preparedFrom = preparedFrom, trained = trainedBefore model, filter = Filter.evenWhenOff filterSheet.setting, favourites = filterSheet.favourites }
                 model.recommendations
     }
 

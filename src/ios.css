@@ -10,6 +10,8 @@
   --radius-sheet: 2.25rem;
   --radius-field: 1.375rem;
   --radius-choice: calc(infinity * 1px);
+  --radius-segment: calc(infinity * 1px);
+  --radius-addable: calc(infinity * 1px);
   --radius-badge: 0.625rem;
   --radius-check: calc(infinity * 1px);
   --radius-floating: 2rem;
@@ -143,21 +145,14 @@
     --chosen-ink: var(--color-ink);
     --chosen-shadow: 0 1px 4px rgb(0 0 0 / 14%);
 
-    flex-wrap: nowrap;
     gap: 0;
     padding: 0.125rem;
     border-radius: var(--radius-choice);
     background: var(--color-control);
 
-    > * {
-      flex: 1;
-      padding-inline: 0.25rem;
+    > button {
       font-size: var(--text-detail);
       white-space: nowrap;
-    }
-
-    > [aria-pressed="true"] {
-      font-weight: 600;
     }
   }
 

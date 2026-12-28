@@ -14,7 +14,7 @@ import Timer.Format as Format exposing (Format(..))
 import Workouts.Attempt exposing (Attempt, Change(..))
 import Workouts.Block as Block exposing (Block, Company(..), Kind(..), MainKind(..))
 import Workouts.Favourites as Favourites exposing (Favourites)
-import Workouts.Filter exposing (Filter, TimeLimit(..))
+import Workouts.Filter exposing (Filter)
 import Workouts.Prescription as Prescription exposing (Prescription, Round)
 import Workouts.Set as Set exposing (Amounts, Load(..), Set, Target(..))
 import Workouts.Style as Style exposing (Style)
@@ -224,7 +224,7 @@ workouts =
 filter : Fuzzer Filter
 filter =
     Fuzz.map4 Filter
-        (Fuzz.maybe (Fuzz.oneOfValues [ Minutes 10, Minutes 20, Minutes 30, MinutesOrMore 45 ]))
+        (Fuzz.maybe (Fuzz.oneOfValues [ 10, 20, 30, 45, 60 ]))
         (Equipment.all
             |> List.map (\{ id } -> Fuzz.maybe (Fuzz.constant id))
             |> Fuzz.sequence

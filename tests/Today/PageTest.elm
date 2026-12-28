@@ -17,7 +17,7 @@ import Today.WorkoutOfTheDay as WorkoutOfTheDay
 import Wiki.Links as Links
 import Workouts.Block exposing (Block, Company(..), Kind(..), MainKind(..))
 import Workouts.Favourites as Favourites
-import Workouts.Filter as Filter exposing (Filter)
+import Workouts.Filter as Filter
 import Workouts.Prescription exposing (Prescription)
 import Workouts.Set as Set
 import Workouts.Style as Style
@@ -42,7 +42,7 @@ pressAnother =
 
 pressIn : List Workout -> List Selector -> Page.Model -> Page.Model
 pressIn workouts which model =
-    view Nothing workouts model
+    view workouts model
         |> Query.find (Selector.tag "button" :: which)
         |> Event.simulate Event.click
         |> Event.toResult
@@ -58,7 +58,7 @@ ariaLabel label =
 shownOf : List String -> Page.Model -> Maybe String
 shownOf names model =
     names
-        |> List.filter (\name -> view Nothing (List.map (\each -> named each ( airSquats, [] )) names) model |> Query.has [ Selector.exactText name ] |> (==) Expect.pass)
+        |> List.filter (\name -> view (List.map (\each -> named each ( airSquats, [] )) names) model |> Query.has [ Selector.exactText name ] |> (==) Expect.pass)
         |> List.head
 
 
@@ -82,7 +82,7 @@ airSquats =
     metcon "Air squats" { format = Amrap { seconds = 60 }, rounds = ( [ Set.reps 10 Exercises.airSquat ], [] ) }
 
 
-view : Maybe Filter -> List Workout -> Page.Model -> Query.Single Page.Msg
-view filter workouts model =
-    Page.view (Links.fromNames []) (Date.fromRataDie 1) { changed = Nothing, filter = Filter.init, recommendations = WorkoutOfTheDay.recommendations (Date.fromRataDie 1) Nothing Favourites.none (WorkoutOfTheDay.fitting filter workouts), history = History.none, collection = { equipment = [], exercises = [], blocks = [], workouts = [], retired = { equipment = [], exercises = [], blocks = [], workouts = [] } }, viewBriefing = always (Html.text ""), viewStart = always (Html.text ""), viewFilters = always (Html.text ""), toMsg = identity } model
+view : List Workout -> Page.Model -> Query.Single Page.Msg
+view workouts model =
+    Page.view (Links.fromNames []) (Date.fromRataDie 1) { changed = Nothing, filter = Filter.init, recommendations = WorkoutOfTheDay.recommendations (Date.fromRataDie 1) Nothing Favourites.none workouts, history = History.none, collection = { equipment = [], exercises = [], blocks = [], workouts = [], retired = { equipment = [], exercises = [], blocks = [], workouts = [] } }, viewBriefing = always (Html.text ""), viewStart = always (Html.text ""), viewFilters = always (Html.text ""), toMsg = identity } model
         |> Query.fromHtml

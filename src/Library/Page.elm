@@ -232,7 +232,7 @@ viewFilterSheet place links entries model =
                     Button.primary { label = "Show " ++ countName model.shown count, onPress = FilterClosed }
         , onClose = FilterClosed
         }
-        [ Choice.viewTitled (LinkedText.viewTitle links (Word.definition Glossary.equipment) "Equipment")
+        [ Choice.viewTitled { title = LinkedText.viewTitle links (Word.definition Glossary.equipment) "Equipment", meaning = "" }
             (Html.div [ Attr.class "flex flex-col gap-2" ]
                 (Html.p [ Attr.class "text-detail text-ink-soft" ] [ Html.text "Shows the exercises that use any of what you choose." ]
                     :: CheckList.single { name = "No equipment", isChecked = filter.noEquipment, onCheck = NoEquipmentChosen }
@@ -254,22 +254,21 @@ equipmentOf { topic } =
 
 viewGroup : Filter -> Model -> ( Group, List Equipment ) -> Html Msg
 viewGroup filter { unfolded } ( group, items ) =
-    CheckList.view
+    CheckList.view { onCheckAll = EquipmentChosen items }
         { title = group.name
         , isUnfolded = List.member group unfolded
         , onToggle = GroupToggled group
-        , onCheckAll = EquipmentChosen items
+        , rows =
+            List.map
+                (\item ->
+                    { name = item.name
+                    , isChecked = List.member item.id filter.equipment
+                    , onCheck = EquipmentChosen [ item ]
+                    , star = Nothing
+                    }
+                )
+                items
         }
-        (List.map
-            (\item ->
-                { name = item.name
-                , isChecked = List.member item.id filter.equipment
-                , onCheck = EquipmentChosen [ item ]
-                , star = Nothing
-                }
-            )
-            items
-        )
 
 
 countName : Shown -> Int -> String

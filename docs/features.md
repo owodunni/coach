@@ -37,7 +37,8 @@ Each feature has:
 - **On purpose**: the same filter and favourites give the same workout all day. What it is
   picked from is fixed once a day, so a download, or a remix you make, does not change it, and
   a workout that is retired today stays. Another filter or favourite starts from the day's own
-  workout again. Until you set a filter, only workouts without equipment or a partner come up.
+  workout again. Until you set a filter, only workouts without a partner come up, for the equipment you
+  have: none, until you say so.
   It can be a [composed](#composed-workouts) one too.
 - **Check**: `tests/Today/WorkoutOfTheDayTest.elm`, `tests/Today/ChoicesTest.elm`,
   `e2e/today.spec.ts`
@@ -62,14 +63,23 @@ Each feature has:
 - **How**: one sheet to say what you have. Today and the list of workouts both go by it, and it
   is still there after a restart.
 - **On purpose**: no filter is not the same as a filter with nothing chosen. Without one, the
-  list shows every workout; with an empty one, it leaves out those that need equipment. Time
-  counts the whole workout, up to its caps. On Today the button is beside
+  list shows every workout; with an empty one, it leaves out those that need equipment.
+  Clearing the filter keeps your equipment, because you still have it tomorrow: Today goes by it,
+  and the list does not until you choose something again.
+  Time counts the whole workout, up to its caps. A workout fits in the minutes and fills at least half:
+  before, 30 minutes could give you 4, and "45+ min" had no end. Half is enough, because no clock counts
+  setting up and resting between blocks. The cost is variety: without equipment fewer workouts are left for
+  half an hour, and what takes over an hour only comes up with "Any".
+  One of a few is joined together, and several are chips with a plus: they looked the same, so nothing said
+  that you could choose more styles. What changes from day to day comes first, and
+  equipment last. On Today the button is beside
   "Start workout", small and grey, because starting is what you mostly do. It shows your time, as we take that to
   change more from day to day than your equipment. When no workout fits, it is the wide button. In the lists it is
   beside the search field: inside it, it seemed to work only while you search. It is not in the top left corner,
   where you expect the way back and a thumb hardly reaches, nor a row of chips above the workout, which takes room
-  to repeat what you know. "45+ min" leaves out what takes less than half of
-  that; half is enough, because no clock counts setting up and resting between blocks. With a
+  to repeat what you know.
+  A tap on a group of equipment only unfolds it. In the library its box still checks all of
+  it, as there you look for exercises and do not say what you have. With a
   partner you get only workouts for partners. Of a set with options, the equipment for one is
   enough. The groups of equipment come from the server, so that we can change them without a new version of
   the app: a macebell among the odd objects was hard to find. A group without equipment is not shown.

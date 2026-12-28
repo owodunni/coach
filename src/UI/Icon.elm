@@ -1,9 +1,14 @@
-module UI.Icon exposing (another, back, book, calendar, check, clipboard, close, delete, down, filter, fold, forward, gear, less, lifting, more, pause, planking, play, pressing, pullingUp, running, shuffle, squatting, star, starred, stopwatch, undo, unfold)
+module UI.Icon exposing (add, another, back, book, calendar, check, clipboard, close, delete, down, filter, fold, forward, gear, less, lifting, more, pause, planking, play, pressing, pullingUp, running, shuffle, squatting, star, starred, stopwatch, undo, unfold)
 
 import Html exposing (Html)
 import Html.Attributes as Attributes
 import Svg exposing (Svg)
 import Svg.Attributes as Attr
+
+
+add : Html msg
+add =
+    view "add" [ line "M12 7v10M7 12h10" ]
 
 
 another : Html msg

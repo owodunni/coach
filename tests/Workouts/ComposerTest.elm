@@ -11,7 +11,7 @@ import Test exposing (Test)
 import Timer.Format exposing (Format(..))
 import Workouts.Block as Block exposing (Block, Company(..), Kind(..), MainKind(..))
 import Workouts.Composer as Composer
-import Workouts.Filter as Filter exposing (Filter, TimeLimit(..))
+import Workouts.Filter as Filter exposing (Filter)
 import Workouts.Library as Library
 import Workouts.Set as Set
 import Workouts.Style as Style
@@ -78,12 +78,12 @@ suite =
         , Test.test "adds a warm-up paired with the main block, or else a general one, but never one paired only with another block" <|
             \() ->
                 [ [ warmUp "General" 5 [], warmUp "For Annie" 5 [ "annie" ], { annie | kind = Main Strength } ]
-                , [ warmUp "General" 5 [], warmUp "Too long for Annie" 25 [ "annie" ], { annie | kind = Main Strength } ]
+                , [ warmUp "General" 5 [], warmUp "Too long for Annie" 15 [ "annie" ], { annie | kind = Main Strength } ]
                 , [ warmUp "For Fran" 5 [ "fran" ], { annie | kind = Main Strength } ]
                 ]
                     |> List.concatMap
                         (\blocks ->
-                            Composer.compose 0 { time = Just (Minutes 30), equipment = [ Equipment.jumpRope.id ], company = Solo, styles = [] } (Composer.prepare (libraryWith blocks))
+                            Composer.compose 0 { time = Just 20, equipment = [ Equipment.jumpRope.id ], company = Solo, styles = [] } (Composer.prepare (libraryWith blocks))
                                 |> List.map (.blocks >> NonEmpty.toList >> List.map .name)
                         )
                     |> Expect.equal [ [ "For Annie", "Annie" ], [ "General", "Annie" ], [ "Annie" ] ]
@@ -146,7 +146,7 @@ hasTwice blocks =
 filter : Fuzzer Filter
 filter =
     Fuzz.map4 Filter
-        (Fuzz.maybe (Fuzz.oneOfValues [ Minutes 10, Minutes 30, Minutes 60, MinutesOrMore 45 ]))
+        (Fuzz.maybe (Fuzz.oneOfValues [ 10, 30, 45, 60 ]))
         (Fuzz.oneOfValues [ [], List.map .id Equipment.all ])
         (Fuzz.oneOfValues [ Solo, WithPartner ])
         (Fuzz.oneOfValues [ [], [ Style.CrossFit ], [ Style.Tabata, Style.Hiit ] ])

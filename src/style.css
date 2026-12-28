@@ -174,6 +174,8 @@
   --radius-count: calc(infinity * 1px);
   --radius-field: 0.875rem;
   --radius-choice: 1.5rem;
+  --radius-segment: 0.5rem;
+  --radius-addable: 0.75rem;
   --radius-sample: 1.125rem;
   --radius-swatch: 0.8125rem;
   --radius-stepper: calc(infinity * 1px);
@@ -394,6 +396,8 @@
 
     --count-fill: var(--color-accent);
 
+    --addable-shadow: inset 0 0 0 1px var(--color-handle);
+
     --outline-border: 1px solid var(--color-line);
     --empty-border: 2px dashed;
     --unchecked-border: 2px solid var(--color-handle);
@@ -527,6 +531,11 @@
   color: var(--chosen-ink);
   box-shadow: var(--chosen-shadow);
   backdrop-filter: var(--control-backdrop);
+}
+
+/* A shadow, because a border would change its size when it is chosen. */
+@utility material-addable {
+  box-shadow: var(--addable-shadow);
 }
 
 /* Around a choice that shows its own colours. */
@@ -829,11 +838,31 @@
   display: flex;
 }
 
-/* A few short choices, which fit on one line. */
+/* Material's connected button group, for a few short choices. */
 @utility segments {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 0.125rem;
+
+  & > button {
+    flex: 1;
+    padding-inline: 0.25rem;
+    border-radius: var(--radius-segment);
+  }
+
+  & > button:first-child {
+    border-start-start-radius: var(--radius-choice);
+    border-end-start-radius: var(--radius-choice);
+  }
+
+  & > button:last-child {
+    border-start-end-radius: var(--radius-choice);
+    border-end-end-radius: var(--radius-choice);
+  }
+
+  & > button[aria-pressed="true"] {
+    border-radius: var(--radius-choice);
+    font-weight: var(--font-weight-strong);
+  }
 }
 
 /* Browsers that do not know this start at the first. */

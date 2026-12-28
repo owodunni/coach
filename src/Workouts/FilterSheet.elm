@@ -17,17 +17,14 @@ import Wiki.Links exposing (Links)
 import Wiki.Word as Word
 import Workouts.Block as Block exposing (Company(..))
 import Workouts.Favourites as Favourites exposing (Favourites)
-import Workouts.Filter as Filter exposing (Filter, TimeLimit(..))
+import Workouts.Filter as Filter exposing (Filter, Setting(..))
 import Workouts.SavedFilter exposing (SavedFilter)
 import Workouts.Style as Style exposing (Style)
 import Workouts.Workout as Workout
 
 
-{-| There is no filter until the athlete chooses something. That differs from a filter that asks for
-nothing special, which still leaves out the workouts that need equipment.
--}
 type alias Model =
-    { filter : Maybe Filter
+    { setting : Setting
     , favourites : Favourites
     , unfolded : List Group
     }
@@ -37,8 +34,8 @@ type Msg
     = Opened
     | Closed
     | Cleared
-    | TimeToggled TimeLimit
-    | EquipmentChosen (List Equipment) Bool
+    | TimeChosen (Maybe Int)
+    | EquipmentChosen Equipment Bool
     | FavouriteToggled Equipment
     | GroupToggled Group
     | CompanyChosen Company
@@ -54,7 +51,7 @@ type Effect
 
 init : Maybe SavedFilter -> Model
 init saved =
-    { filter = saved |> Maybe.andThen .filter
+    { setting = saved |> Maybe.map .setting |> Maybe.withDefault (Off { equipment = [] })
     , favourites = saved |> Maybe.map .favourites |> Maybe.withDefault Favourites.none
     , unfolded = []
     }
@@ -70,13 +67,18 @@ update msg model =
             ( model, CloseSheet )
 
         Cleared ->
-            save { model | filter = Nothing }
+            save { model | setting = Filter.turnOff model.setting }
 
-        TimeToggled time ->
-            choose (Filter.toggleTime time) model
+        TimeChosen time ->
+            if time == (Filter.evenWhenOff model.setting).time then
+                -- "Any" is already chosen when the filter is off, and would turn it on.
+                ( model, NoEffect )
 
-        EquipmentChosen items isChosen ->
-            choose (Equipment.choose items isChosen) model
+            else
+                choose (\filter -> { filter | time = time }) model
+
+        EquipmentChosen item isChosen ->
+            choose (Equipment.choose [ item ] isChosen) model
 
         FavouriteToggled item ->
             let
@@ -103,18 +105,18 @@ update msg model =
 
 choose : (Filter -> Filter) -> Model -> ( Model, Effect )
 choose change model =
-    save { model | filter = model.filter |> Maybe.withDefault Filter.init |> change |> Just }
+    save { model | setting = Filter.evenWhenOff model.setting |> change |> On }
 
 
 save : Model -> ( Model, Effect )
 save model =
-    ( model, Save { filter = model.filter, favourites = model.favourites } )
+    ( model, Save { setting = model.setting, favourites = model.favourites } )
 
 
 {-| Shows your time, as that is what changes from day to day. It is wide when changing the filter is all there is to do.
 -}
 viewButton : { isOpen : Bool, isOnlyAction : Bool } -> Model -> Html Msg
-viewButton { isOpen, isOnlyAction } { filter } =
+viewButton { isOpen, isOnlyAction } { setting } =
     if isOnlyAction && not isOpen then
         Button.primary { label = "Filters", onPress = Opened }
 
@@ -122,7 +124,7 @@ viewButton { isOpen, isOnlyAction } { filter } =
         Button.openerWithText
             { label = "Filters"
             , icon = Icon.filter
-            , chosen = filter |> Maybe.andThen .time |> Maybe.map Filter.timeName
+            , chosen = Filter.whenOn setting |> Maybe.andThen .time |> Maybe.map Filter.timeName
             , isOpen = isOpen
             , onOpen = Opened
             , onClose = Closed
@@ -130,39 +132,32 @@ viewButton { isOpen, isOnlyAction } { filter } =
 
 
 viewButtonInRow : { isOpen : Bool } -> List Equipment -> Model -> Html Msg
-viewButtonInRow { isOpen } equipment { filter } =
+viewButtonInRow { isOpen } equipment { setting } =
     Button.openerInRow
         { label = "Filters"
         , icon = Icon.filter
-        , count = filter |> Maybe.map (Filter.choiceCount equipment) |> Maybe.withDefault 0
+        , count = Filter.whenOn setting |> Maybe.map (Filter.choiceCount equipment) |> Maybe.withDefault 0
         , isOpen = isOpen
         , onOpen = Opened
         , onClose = Closed
         }
 
 
-{-| `whenNotSet` is the filter the screen goes by until the athlete sets one. The list of workouts has
-none: it shows everything.
--}
-viewSheet : Sheet.Place -> Links Route -> { whenNotSet : Maybe Filter, equipment : List Equipment, found : Int, show : Int -> String } -> Model -> Html Msg
-viewSheet place links { whenNotSet, equipment, found, show } model =
+viewSheet : Sheet.Place -> Links Route -> { goesBy : Setting -> Maybe Filter, equipment : List Equipment, found : Int, show : Int -> String } -> Model -> Html Msg
+viewSheet place links { goesBy, equipment, found, show } model =
     let
+        filter : Maybe Filter
+        filter =
+            goesBy model.setting
+
         choices : List (Html Msg)
         choices =
-            viewChoices links
-                equipment
-                (if model.filter == Nothing then
-                    whenNotSet
-
-                 else
-                    model.filter
-                )
-                model
+            viewChoices links equipment filter model
     in
     Sheet.view place
         { title = "Filters"
         , corner =
-            if model.filter == Nothing then
+            if filter == goesBy (Filter.turnOff model.setting) then
                 Html.text ""
 
             else
@@ -202,52 +197,79 @@ viewFound found =
 viewChoices : Links Route -> List Equipment -> Maybe Filter -> Model -> List (Html Msg)
 viewChoices links equipment filter model =
     let
-        isChosen : (Filter -> Bool) -> Bool
-        isChosen has =
-            filter |> Maybe.map has |> Maybe.withDefault False
+        time : Maybe Int
+        time =
+            Maybe.andThen .time filter
+
+        styles : List Style
+        styles =
+            filter |> Maybe.map .styles |> Maybe.withDefault []
+
+        owned : List Equipment
+        owned =
+            Filter.chosenEquipment equipment (Filter.evenWhenOff model.setting)
     in
     [ Choice.view
-        { title = LinkedText.viewTitle links (Word.definition Glossary.filter) "Time you have"
+        { title = LinkedText.viewTitle links (Word.definition Glossary.filter) "Minutes you have"
+        , meaning = Filter.workoutLengths time
         , options =
-            [ Minutes 10, Minutes 20, Minutes 30, MinutesOrMore 45 ]
-                |> List.map (\time -> { label = Filter.timeName time, chosen = isChosen (.time >> (==) (Just time)), onPress = TimeToggled time })
+            (Nothing :: List.map Just [ 10, 20, 30, 45, 60 ])
+                |> List.map
+                    (\minutes ->
+                        { label = minutes |> Maybe.map String.fromInt |> Maybe.withDefault "Any"
+                        , chosen = minutes == time
+                        , onPress = TimeChosen minutes
+                        }
+                    )
         }
-    , Choice.view
-        { title = LinkedText.viewTitle links (Word.definition Glossary.style) "Style"
-        , options =
-            Style.all
-                |> List.map (\style -> { label = Style.name style, chosen = isChosen (.styles >> List.member style), onPress = StyleToggled style })
-        }
-    , Choice.viewTitled (LinkedText.viewTitle links (Word.definition Glossary.equipment) "Equipment you have")
-        (Html.div [ Attr.class "flex flex-col gap-2" ]
-            (Html.p [ Attr.class "text-detail text-ink-soft" ] (LinkedText.view links "Star your favourites, and they come up more often.")
-                :: List.map (viewGroup (\{ id } -> isChosen (.equipment >> List.member id)) model) (Equipment.byGroup equipment)
-            )
-        )
     , Choice.view
         { title = LinkedText.viewTitle links (Word.definition Glossary.company) "Who is training"
+        , meaning = ""
         , options =
             [ Solo, WithPartner ]
-                |> List.map (\company -> { label = Block.companyName company, chosen = isChosen (.company >> (==) company), onPress = CompanyChosen company })
+                |> List.map (\company -> { label = Block.companyName company, chosen = Maybe.map .company filter == Just company, onPress = CompanyChosen company })
         }
+    , Choice.viewSeveral
+        { title = LinkedText.viewTitle links (Word.definition Glossary.style) "Style"
+        , meaning = chosenName "Any style" (List.length styles)
+        , options =
+            Style.all
+                |> List.map (\style -> { label = Style.name style, chosen = List.member style styles, onPress = StyleToggled style })
+        }
+    , Choice.viewTitled
+        { title = LinkedText.viewTitle links (Word.definition Glossary.equipment) "Equipment you have"
+        , meaning = chosenName "No equipment" (List.length owned)
+        }
+        (Html.div [ Attr.class "flex flex-col gap-2" ]
+            [ CheckList.viewTogether (List.map (viewGroup owned model) (Equipment.byGroup equipment))
+            , Html.p [ Attr.class "text-detail text-ink-soft" ] (LinkedText.view links "Star your favourites, and they come up more often.")
+            ]
+        )
     ]
 
 
-viewGroup : (Equipment -> Bool) -> Model -> ( Group, List Equipment ) -> Html Msg
-viewGroup isChosen { favourites, unfolded } ( group, items ) =
-    CheckList.view
-        { title = group.name
-        , isUnfolded = List.member group unfolded
-        , onToggle = GroupToggled group
-        , onCheckAll = EquipmentChosen items
-        }
-        (List.map
+chosenName : String -> Int -> String
+chosenName none count =
+    if count == 0 then
+        none
+
+    else
+        String.fromInt count ++ " chosen"
+
+
+viewGroup : List Equipment -> Model -> ( Group, List Equipment ) -> CheckList.Group Msg
+viewGroup owned { favourites, unfolded } ( group, items ) =
+    { title = group.name
+    , isUnfolded = List.member group unfolded
+    , onToggle = GroupToggled group
+    , rows =
+        List.map
             (\item ->
                 { name = item.name
-                , isChecked = isChosen item
-                , onCheck = EquipmentChosen [ item ]
+                , isChecked = List.member item owned
+                , onCheck = EquipmentChosen item
                 , star = Just { isStarred = Favourites.has item.id favourites, onStar = FavouriteToggled item }
                 }
             )
             items
-        )
+    }

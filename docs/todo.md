@@ -10,8 +10,6 @@ the app's wiki explains the words used here. Remove a task when it is done.
   with Spotify.
 - **Try a follow-along on a phone.** Check that it goes on where it was when you leave it and come back, that the
   screen stays on, and what a turned phone shows. YouTube refused to start partway in our automated browser.
-- **Keep your equipment when you clear the filter.** "Show all" now forgets it, though
-  your favourites stay.
 - **Check that saved workouts survive a reinstall.** Android should back them
   up to the owner's Google Drive by itself; try it on a phone.
 - **Ask before starting a clock while another runs.** The new one now replaces it without

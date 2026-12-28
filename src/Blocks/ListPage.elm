@@ -1,4 +1,4 @@
-module Blocks.ListPage exposing (Model, Msg, init, update, view)
+module Blocks.ListPage exposing (Model, Msg, init, showAll, showOnly, update, view)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -32,6 +32,16 @@ type Msg
 init : Model
 init =
     { search = "", kind = Nothing, rowsDrawn = RowList.rowsAtOnce }
+
+
+showOnly : Kind -> Model
+showOnly kind =
+    { init | kind = Just kind }
+
+
+showAll : Model -> Model
+showAll =
+    update (KindChosen Nothing)
 
 
 update : Msg -> Model -> Model

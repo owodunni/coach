@@ -1,4 +1,4 @@
-module UI.RowList exposing (AmountLink, adding, amountLinks, button, card, doneTag, fact, keyed, labelled, link, linkWithArrow, links, long, nearEnd, numbered, rowsAtOnce, shortLink, view, withAction)
+module UI.RowList exposing (AmountLink, adding, addingButton, amountLinks, button, card, doneTag, fact, keyed, labelled, link, linkWithArrow, links, long, nearEnd, numbered, rowsAtOnce, shortLink, view, withAction)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -29,8 +29,24 @@ linkWithArrow { title, detail, href } =
 -}
 adding : { title : String, detail : String, href : String } -> Html msg
 adding { title, detail, href } =
-    Html.a [ Attr.href href, rowPlace, Attr.class "material-card rounded-card pr-4" ]
-        [ viewTexts [ viewName title detail ], Html.span [ Attr.class "text-icon text-accent" ] [ Icon.more ] ]
+    Html.a [ Attr.href href, rowPlace, addingLook ] (viewAdding title detail)
+
+
+{-| For when more has to happen than following a link.
+-}
+addingButton : { title : String, detail : String, onPress : msg } -> Html msg
+addingButton { title, detail, onPress } =
+    Html.button [ Attr.type_ "button", Events.onClick onPress, rowPlace, addingLook, Attr.class "w-full cursor-pointer text-left" ] (viewAdding title detail)
+
+
+addingLook : Html.Attribute msg
+addingLook =
+    Attr.class "material-card rounded-card pr-4"
+
+
+viewAdding : String -> String -> List (Html msg)
+viewAdding title detail =
+    [ viewTexts [ viewName title detail ], Html.span [ Attr.class "text-icon text-accent" ] [ Icon.more ] ]
 
 
 {-| Keeps to one line for each text, for a long list.

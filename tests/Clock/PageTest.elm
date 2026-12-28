@@ -1,7 +1,8 @@
 module Clock.PageTest exposing (suite)
 
+import Clock.Clock as Clock exposing (VideoState(..))
 import Clock.Notification as Notification exposing (Notification)
-import Clock.Page as Page exposing (Effect(..), Model, Msg(..), VideoState(..))
+import Clock.Page as Page exposing (Effect(..), Model, Msg(..))
 import Clock.Timeline exposing (Cue(..))
 import Exercises.Library as Exercises
 import Exercises.Video as Video
@@ -32,21 +33,21 @@ suite =
                 let
                     playing : Model
                     playing =
-                        Page.runBlocks someWorkout ( followAlong, [ twentyOneFifteenNine ] ) |> press (videoAt 90 VideoPlaying)
+                        Clock.runBlocks someWorkout ( followAlong, [ twentyOneFifteenNine ] ) |> press (videoAt 90 VideoPlaying)
 
                     score : Model -> Maybe Score
                     score =
-                        Page.doneBlock >> Maybe.map (.result >> .score)
+                        Clock.doneBlock >> Maybe.map (.result >> .score)
                 in
                 Expect.all
-                    [ \() -> Page.runBlocks someWorkout ( followAlong, [] ) |> score |> Expect.equal Nothing
+                    [ \() -> Clock.runBlocks someWorkout ( followAlong, [] ) |> score |> Expect.equal Nothing
                     , \() -> score playing |> Expect.equal (Just (StoppedEarly { seconds = 90, rounds = 0 }))
                     , \() -> playing |> press (videoAt 0 VideoPaused) |> score |> Expect.equal (Just (StoppedEarly { seconds = 90, rounds = 0 }))
                     , \() -> playing |> press (videoAt 600 VideoPlaying) |> shows [ "Well done!", "10:00", "Next: Metcon" ]
                     , \() -> playing |> press (videoAt 598 VideoEnded) |> press (videoAt 5 VideoPlaying) |> press VideoFailed |> score |> Expect.equal (Just Completed)
                     , \() -> playing |> press NextBlockPressed |> Expect.equal playing
                     , \() -> playing |> press VideoFailed |> shows [ "This video cannot play now.", "Next: Metcon" ]
-                    , \() -> ( Page.needsTicks playing, Page.notification Nothing playing ) |> Expect.equal ( False, Nothing )
+                    , \() -> ( Clock.needsTicks playing, Clock.notification Nothing playing ) |> Expect.equal ( False, Nothing )
                     ]
                     ()
         , Test.test "counts down while getting ready" <|
@@ -100,7 +101,7 @@ suite =
                         ]
         , Test.fuzz withClock "shows what to do in the first round" <|
             \attempt ->
-                Page.runBlocks someWorkout ( attempt, [] )
+                Clock.runBlocks someWorkout ( attempt, [] )
                     |> shows (Prescription.roundRows 1 (Attempt.prescriptionToDo attempt) |> List.concatMap (\row -> [ Prescription.amountWithLoad row, Set.name row ]))
         , Test.test "shows only the reps of the round you are in" <|
             \() ->
@@ -111,7 +112,7 @@ suite =
                         ]
         , Test.fuzz2 withClock (Fuzz.list Fuzzers.attempt) "goes on to the next block when one is over" <|
             \next later ->
-                Page.runBlocks someWorkout ( twentyOneFifteenNine, next :: later )
+                Clock.runBlocks someWorkout ( twentyOneFifteenNine, next :: later )
                     |> press (tickAt 0)
                     |> press (tickAt 9999)
                     |> Expect.all
@@ -120,18 +121,18 @@ suite =
                         ]
         , Test.fuzz Fuzzers.attempt "a block can be skipped, but only while paused" <|
             \next ->
-                Page.runBlocks someWorkout ( twentyOneFifteenNine, [ next ] )
+                Clock.runBlocks someWorkout ( twentyOneFifteenNine, [ next ] )
                     |> press (tickAt 0)
                     |> press (tickAt 9)
                     |> Expect.all
                         [ \running -> running |> press NextBlockPressed |> Expect.equal running
                         , press PausePressed
                             >> press NextBlockPressed
-                            >> Expect.equal (Page.runBlocks someWorkout ( next, [] ))
+                            >> Expect.equal (Clock.runBlocks someWorkout ( next, [] ))
                         ]
         , Test.test "ends with a score for every block, and whether it was Rx" <|
             \() ->
-                Page.runBlocks someWorkout ( heavyDeadlifts, [ twentyOneFifteenNine ] )
+                Clock.runBlocks someWorkout ( heavyDeadlifts, [ twentyOneFifteenNine ] )
                     |> press (tickAt 0)
                     |> press (tickAt 9999)
                     |> press (NumberTyped "102.5")
@@ -147,7 +148,7 @@ suite =
                 afterARound twentyOneFifteenNine
                     |> press (tickAt 100)
                     |> press PausePressed
-                    |> Page.doneBlock
+                    |> Clock.doneBlock
                     |> Maybe.map (\{ startedAt, result, splits } -> ( Time.posixToMillis startedAt, BlockResult.describe result, splits ))
                     |> Expect.equal (Just ( 0, "Stopped at 1:30, after 1 round", [ 20 ] ))
         , Test.fuzz messages "never has more than a minute of work that is not saved" <|
@@ -164,17 +165,17 @@ suite =
                                 in
                                 { clock = next
                                 , saved =
-                                    if Page.hasMoreToSave { before = clock } next then
-                                        Page.doneBlock next |> Maybe.map .result
+                                    if Clock.hasMoreToSave { before = clock } next then
+                                        Clock.doneBlock next |> Maybe.map .result
 
                                     else
                                         saved
                                 }
                             )
-                            { clock = Page.runBlocks someWorkout ( twentyOneFifteenNine, [] ), saved = Nothing }
+                            { clock = Clock.runBlocks someWorkout ( twentyOneFifteenNine, [] ), saved = Nothing }
                             msgs
                 in
-                case ( followed.saved |> Maybe.map .score, Page.doneBlock followed.clock |> Maybe.map (.result >> .score) ) of
+                case ( followed.saved |> Maybe.map .score, Clock.doneBlock followed.clock |> Maybe.map (.result >> .score) ) of
                     ( Just (StoppedEarly saved), Just (StoppedEarly now) ) ->
                         ( now.rounds, now.seconds - saved.seconds < 60 ) |> Expect.equal ( saved.rounds, True )
 
@@ -185,17 +186,17 @@ suite =
                         saved |> Expect.equal now
         , Test.test "a workout is done when its last block is over, not before" <|
             \() ->
-                Page.runBlocks someWorkout ( heavyDeadlifts, [ twentyOneFifteenNine ] )
+                Clock.runBlocks someWorkout ( heavyDeadlifts, [ twentyOneFifteenNine ] )
                     |> press (tickAt 0)
                     |> press (tickAt 9999)
                     |> Expect.all
-                        [ Page.finishedWorkout >> Expect.equal Nothing
-                        , press NextBlockPressed >> Page.finishedWorkout >> Expect.equal Nothing
-                        , press NextBlockPressed >> press (tickAt 0) >> press (tickAt 9999) >> Page.finishedWorkout >> Expect.equal (Just someWorkout)
+                        [ Clock.finishedWorkout >> Expect.equal Nothing
+                        , press NextBlockPressed >> Clock.finishedWorkout >> Expect.equal Nothing
+                        , press NextBlockPressed >> press (tickAt 0) >> press (tickAt 9999) >> Clock.finishedWorkout >> Expect.equal (Just someWorkout)
                         ]
         , Test.fuzz (Fuzz.oneOfValues [ Set.reps 5 Exercises.pullUp, Set.reps 5 Exercises.deadlift |> Set.lifting Heavy ]) "is not completed when the cap comes before the last round" <|
             \set ->
-                Page.runBlocks someWorkout ( strengthWithRest set, [] )
+                Clock.runBlocks someWorkout ( strengthWithRest set, [] )
                     |> press (tickAt 0)
                     |> press (tickAt 40)
                     |> press RoundDone
@@ -215,14 +216,14 @@ suite =
                 let
                     model : Model
                     model =
-                        List.foldl press (Page.runTimer format) (msgs ++ [ ResumePressed, tickAt 0, tickAt 99999 ])
+                        List.foldl press (Clock.runTimer format) (msgs ++ [ ResumePressed, tickAt 0, tickAt 99999 ])
                 in
                 Expect.all
-                    [ Page.needsTicks >> Expect.equal False
+                    [ Clock.needsTicks >> Expect.equal False
                     , \over ->
                         case Format.fixedRoundCount format of
                             Just rounds ->
-                                Page.roundsDone over |> Expect.atMost rounds
+                                Clock.roundsDone over |> Expect.atMost rounds
 
                             Nothing ->
                                 Expect.pass
@@ -236,7 +237,7 @@ suite =
                     clock =
                         after now format
                 in
-                case Page.notification Nothing clock of
+                case Clock.notification Nothing clock of
                     Just (Notification.Ticking { readings, endsAt }) ->
                         let
                             later : Int
@@ -249,14 +250,14 @@ suite =
                                     |> press (Ticked (Time.millisToPosix later))
                                     |> Expect.all
                                         [ shows [ title, detail, Format.clockTime (secondsAt later zero countsDown) ]
-                                        , Page.notification Nothing >> Expect.equal (Page.notification Nothing clock)
+                                        , Clock.notification Nothing >> Expect.equal (Clock.notification Nothing clock)
                                         ]
 
                             Nothing ->
                                 Expect.fail "The phone has nothing to show."
 
                     _ ->
-                        Page.needsTicks clock |> Expect.equal False
+                        Clock.needsTicks clock |> Expect.equal False
         , Test.test "the bar and the phone say what to do in this round, and after a rest" <|
             \() ->
                 Expect.all
@@ -266,7 +267,7 @@ suite =
                     , \() ->
                         afterARound twentyOneFifteenNine
                             |> press PausePressed
-                            |> Page.notification Nothing
+                            |> Clock.notification Nothing
                             |> pausedShows [ "Paused · Work", "15 Thrusters · Round 2 of 3", "0:20" ]
                     ]
                     ()
@@ -275,7 +276,7 @@ suite =
                 let
                     at : Int -> Model
                     at second =
-                        Page.runBlocks someWorkout ( squatsPushUpsAndRest, [] ) |> press (tickAt 0) |> press (tickAt second)
+                        Clock.runBlocks someWorkout ( squatsPushUpsAndRest, [] ) |> press (tickAt 0) |> press (tickAt second)
                 in
                 Expect.all
                     [ \() -> at 30 |> shows [ "Work", "0:40", "Round 1 of 6", "Air squats", "Next: Max Push-ups" ]
@@ -293,9 +294,9 @@ suite =
 
                     before : Maybe Notification
                     before =
-                        Page.notification Nothing paused
+                        Clock.notification Nothing paused
                 in
-                press ResumePressed paused |> Page.notification before |> Expect.equal before
+                press ResumePressed paused |> Clock.notification before |> Expect.equal before
         , Test.test "a press on the phone counts from when it was made, though the app may be slow" <|
             \() ->
                 after 20 fran
@@ -309,11 +310,11 @@ suite =
                 let
                     model : Model
                     model =
-                        List.foldl press (Page.runTimer format) msgs
+                        List.foldl press (Clock.runTimer format) msgs
                 in
                 Expect.all
-                    [ press (PausePressedOnPhone (Time.millisToPosix 0)) >> Page.needsTicks >> Expect.equal False
-                    , press (ResumePressedOnPhone (Time.millisToPosix 0)) >> press ResumePressed >> Page.needsTicks >> Expect.equal (Page.needsTicks (press ResumePressed model))
+                    [ press (PausePressedOnPhone (Time.millisToPosix 0)) >> Clock.needsTicks >> Expect.equal False
+                    , press (ResumePressedOnPhone (Time.millisToPosix 0)) >> press ResumePressed >> Clock.needsTicks >> Expect.equal (Clock.needsTicks (press ResumePressed model))
                     ]
                     model
         ]
@@ -383,12 +384,12 @@ heavyDeadlifts =
 
 after : Int -> Format -> Model
 after seconds format =
-    Page.runTimer format |> press (tickAt 0) |> press (tickAt seconds)
+    Clock.runTimer format |> press (tickAt 0) |> press (tickAt seconds)
 
 
 afterARound : Attempt -> Model
 afterARound attempt =
-    Page.runBlocks someWorkout ( attempt, [] ) |> press (tickAt 0) |> press (tickAt 30) |> press RoundDone
+    Clock.runBlocks someWorkout ( attempt, [] ) |> press (tickAt 0) |> press (tickAt 30) |> press RoundDone
 
 
 press : Msg -> Model -> Model

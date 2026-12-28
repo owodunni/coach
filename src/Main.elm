@@ -12,8 +12,9 @@ import Builds.Banner as Banner
 import Builds.Notice exposing (Notice(..))
 import Builds.Running exposing (Running)
 import Builds.Shell as Shell
+import Clock.Clock as Clock exposing (Clock)
 import Clock.Notification exposing (Notification)
-import Clock.Page as Clock
+import Clock.Page as ClockPage
 import Clock.Phone as Phone
 import Clock.Sound as Sound
 import Date exposing (Date)
@@ -85,8 +86,8 @@ type alias Model =
     , removedBlock : Maybe RemovedBlock
     , timer : Timer.Model
     , library : Library.Model
-    , clock : Maybe Clock.Model
-    , stoppedClock : Maybe Clock.Model
+    , clock : Maybe Clock
+    , stoppedClock : Maybe Clock
     , onPhone : Maybe Notification
     , notice : Maybe Notice
     , running : Maybe Running
@@ -129,7 +130,7 @@ type Msg
     | TodayMsg Today.Msg
     | TimerMsg Timer.Msg
     | LibraryMsg Library.Msg
-    | ClockMsg Clock.Msg
+    | ClockMsg ClockPage.Msg
     | NoticeReceived Notice
     | NoticeClosed
     | RunningReceived Running
@@ -232,10 +233,10 @@ subscriptions model =
         , Shell.running RunningReceived
         , Storage.downloads LibraryDownloaded
         , Storage.failures SaveFailed
-        , Phone.pauses (Clock.PausePressedOnPhone >> ClockMsg)
-        , Phone.resumes (Clock.ResumePressedOnPhone >> ClockMsg)
+        , Phone.pauses (ClockPage.PausePressedOnPhone >> ClockMsg)
+        , Phone.resumes (ClockPage.ResumePressedOnPhone >> ClockMsg)
         , if model.clock |> Maybe.map Clock.needsTicks |> Maybe.withDefault False then
-            Time.every 100 (Clock.Ticked >> ClockMsg)
+            Time.every 100 (ClockPage.Ticked >> ClockMsg)
 
           else
             Sub.none
@@ -324,11 +325,11 @@ update msg model =
             performLibrary effect { model | library = library }
 
         ClockMsg clockMsg ->
-            case model.clock |> Maybe.map (\before -> ( before, Clock.update clockMsg before )) of
+            case model.clock |> Maybe.map (\before -> ( before, ClockPage.update clockMsg before )) of
                 Just ( before, ( clock, effect ) ) ->
                     performClock effect { model | clock = Just clock }
                         |> recordFinished model.clock
-                        |> (if effect == Clock.Stop || Clock.hasMoreToSave { before = before } clock then
+                        |> (if effect == ClockPage.Stop || Clock.hasMoreToSave { before = before } clock then
                                 saveResult clock
 
                             else
@@ -467,7 +468,7 @@ recordToday ( model, cmd ) =
 
 {-| Only at the moment it ends: the clock can stay open until the next day.
 -}
-recordFinished : Maybe Clock.Model -> ( Model, Cmd Msg ) -> ( Model, Cmd Msg )
+recordFinished : Maybe Clock -> ( Model, Cmd Msg ) -> ( Model, Cmd Msg )
 recordFinished before (( model, _ ) as updated) =
     if Maybe.andThen Clock.finishedWorkout before == Nothing then
         updated |> record History.finish (Maybe.andThen Clock.finishedWorkout model.clock)
@@ -490,7 +491,7 @@ record change workout ( model, cmd ) =
             ( model, cmd )
 
 
-saveResult : Clock.Model -> ( Model, Cmd Msg ) -> ( Model, Cmd Msg )
+saveResult : Clock -> ( Model, Cmd Msg ) -> ( Model, Cmd Msg )
 saveResult clock ( model, cmd ) =
     case Maybe.map3 Results.save model.date (Clock.doneBlock clock) model.results of
         Just results ->
@@ -577,7 +578,7 @@ updateFilter msg model =
         |> recordToday
 
 
-startClock : Clock.Model -> Model -> ( Model, Cmd Msg )
+startClock : Clock -> Model -> ( Model, Cmd Msg )
 startClock clock model =
     go Navigation.openClock { model | clock = Just clock }
         |> (model.clock |> Maybe.map saveResult |> Maybe.withDefault identity)
@@ -963,26 +964,26 @@ performTimer effect model =
             startClock (Clock.runTimer format) model
 
 
-performClock : Clock.Effect -> Model -> ( Model, Cmd Msg )
+performClock : ClockPage.Effect -> Model -> ( Model, Cmd Msg )
 performClock effect model =
     case effect of
-        Clock.NoEffect ->
+        ClockPage.NoEffect ->
             ( model, Cmd.none )
 
-        Clock.PlayCue cue ->
+        ClockPage.PlayCue cue ->
             ( model, Sound.play cue )
 
-        Clock.ReachCue cue ->
+        ClockPage.ReachCue cue ->
             ( model, Sound.reach cue )
 
-        Clock.GoBack ->
+        ClockPage.GoBack ->
             go Navigation.leave model
 
-        Clock.Stop ->
+        ClockPage.Stop ->
             go Navigation.leave { model | clock = Nothing, stoppedClock = model.clock }
 
 
-shownClock : Model -> Maybe Clock.Model
+shownClock : Model -> Maybe Clock
 shownClock { clock, stoppedClock } =
     [ clock, stoppedClock ] |> List.filterMap identity |> List.head
 
@@ -997,7 +998,7 @@ view model =
             , onClose = ClosePressed
             , onSettings = SettingsPressed
             , isOnHero = isOnHero
-            , clockColours = shownClock model |> Maybe.map Clock.colours |> Maybe.withDefault (Attr.class "")
+            , clockColours = shownClock model |> Maybe.map ClockPage.colours |> Maybe.withDefault (Attr.class "")
             , viewScreen = viewScreen model
             , viewAction = viewScreenAction model
             , viewSheet = \place -> viewSheet place model
@@ -1005,7 +1006,7 @@ view model =
                 [ viewSaveProblem model.saveProblem
                 , model.askingToDelete |> Maybe.andThen (viewDeleteQuestion model.available.collection) |> Maybe.withDefault (Html.text "")
                 , Banner.view { onClose = NoticeClosed, onUpdate = UpdateAccepted } (noticeToShow model)
-                , model.clock |> Maybe.map (Clock.viewBar >> Html.map ClockMsg) |> Maybe.withDefault (Html.text "")
+                , model.clock |> Maybe.map (ClockPage.viewBar >> Html.map ClockMsg) |> Maybe.withDefault (Html.text "")
                 ]
             }
             model.navigation
@@ -1235,7 +1236,7 @@ viewScreen model route =
 
         Route.Clock ->
             shownClock model
-                |> Maybe.map (Clock.view model.available.links >> Html.map ClockMsg)
+                |> Maybe.map (ClockPage.view model.available.links >> Html.map ClockMsg)
                 |> Maybe.withDefault (Html.text "")
 
         Route.Settings ->

@@ -52,14 +52,10 @@ mistake that nobody can have used yet, with a key that may: `DELETE` the same ad
   muscles alone. The app composes workouts from these.
 - A warm-up without pairings is a general one, and the app adds it to any workout. Put the pairings of a specific one
   on the warm-up itself: if only the other blocks name it, the app takes it for a general one. The same goes for a cool-down.
-
-- A block has a `style`: `crossFit`, `hyrox`, `tabata`, `hiit` or `flow`. It is `tabata` only with 20 seconds of work and 10
-  of rest on one exercise or a few. A block of the kind `flow` has the style `flow`, and no other block has it.
+- The `style` of a block is `tabata` only with 20 seconds of work and 10 of rest on one exercise or a few.
 
 ## Follow-alongs
 
-- A block that a video leads has the format `{"type": "followAlong", "video": "<id>", "seconds": 1866, "equipment": ["macebell"]}`
-  and `"rounds": [[]]`. Any style can have one.
 - `seconds` is where the training ends in the video, without the goodbye after it. The block ends there.
 - Name all the equipment, because no exercise says it. Give the page of the video as a source.
 

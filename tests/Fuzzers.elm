@@ -67,12 +67,21 @@ workoutOf : Fuzzer Block -> Fuzzer Workout
 workoutOf someBlock =
     Fuzz.map5
         (\warmUp others main video sources ->
+            let
+                lastMain : Block
+                lastMain =
+                    if Block.isMain main then
+                        main
+
+                    else
+                        { main | kind = Main Metcon, style = Style.CrossFit }
+            in
             { id = "test"
             , name = "Test workout"
             , blocks =
                 List.filter (\other -> other.kind /= WarmUp && other.kind /= CoolDown) others
-                    ++ ({ main | kind = Main Metcon, style = notOfFlow main.style } :: List.filter (.kind >> (==) CoolDown) others)
-                    |> List.append (warmUp |> Maybe.map (\found -> [ { found | kind = WarmUp, style = notOfFlow found.style } ]) |> Maybe.withDefault [])
+                    ++ (lastMain :: List.filter (.kind >> (==) CoolDown) others)
+                    |> List.append (warmUp |> Maybe.map (\found -> [ { found | kind = WarmUp, style = Style.CrossFit } ]) |> Maybe.withDefault [])
                     |> Workout.arrange
                     |> Result.withDefault ( main, [] )
             , video = video
@@ -120,25 +129,12 @@ someSources =
 
 kindAndStyle : Fuzzer ( Kind, Style )
 kindAndStyle =
-    Fuzz.map2
-        (\kind style ->
-            if kind == Main Flow then
-                ( kind, Style.Flow )
-
-            else
-                ( kind, notOfFlow style )
-        )
-        (Fuzz.oneOfValues Block.kinds)
-        (Fuzz.oneOfValues Style.all)
-
-
-notOfFlow : Style -> Style
-notOfFlow style =
-    if style == Style.Flow then
-        Style.CrossFit
-
-    else
-        style
+    Fuzz.oneOf
+        [ Fuzz.constant ( Main Flow, Style.Flow )
+        , Fuzz.pair
+            (Fuzz.oneOfValues (List.filter ((/=) (Main Flow)) Block.kinds))
+            (Fuzz.oneOfValues (List.filter ((/=) Style.Flow) Style.all))
+        ]
 
 
 nonEmpty : Fuzzer a -> Fuzzer (NonEmpty a)

@@ -334,7 +334,7 @@ arrangedDecoder blocks =
             Decode.fail problem
 
 
-{-| Only a flow has the style flow. Blocks from before there were styles are CrossFit.
+{-| Blocks from before there were styles are CrossFit.
 -}
 blockDecoder : Decoder Equipment -> List Exercise -> Decoder Block
 blockDecoder equipment exercises =

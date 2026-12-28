@@ -6,8 +6,8 @@ import Exercises.Video exposing (Video)
 import NonEmpty exposing (NonEmpty)
 
 
-{-| Every number is at least 1, but for a rest, which can be 0. Nobody has to know which exercises are in a video, so
-a follow-along says itself what you need for it.
+{-| Every number is at least 1, but for a rest, which can be 0. A follow-along lists its equipment, because
+no exercise does.
 -}
 type Format
     = ForTime CappedRounds
@@ -109,7 +109,7 @@ isFollowAlong format =
             False
 
 
-{-| Besides that of the exercises.
+{-| Only what no exercise names.
 -}
 equipment : Format -> List Equipment
 equipment format =

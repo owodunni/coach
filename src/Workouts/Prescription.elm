@@ -42,8 +42,6 @@ exercises =
     allSets >> List.concatMap (.options >> NonEmpty.toList)
 
 
-{-| The equipment is by its id.
--}
 canBeDoneWith : List String -> Prescription -> Bool
 canBeDoneWith equipment prescription =
     Set.hasEquipmentFor equipment { equipment = Format.equipment prescription.format }

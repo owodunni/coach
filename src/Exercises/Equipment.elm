@@ -1,4 +1,4 @@
-module Exercises.Equipment exposing (Equipment, Group, byGroup, choose, toggleGroup)
+module Exercises.Equipment exposing (Equipment, Group, byGroup, choose)
 
 import Distinct
 
@@ -45,12 +45,3 @@ choose items isChosen filter =
             else
                 others
     }
-
-
-toggleGroup : Group -> List Group -> List Group
-toggleGroup group unfolded =
-    if List.member group unfolded then
-        List.filter ((/=) group) unfolded
-
-    else
-        group :: unfolded

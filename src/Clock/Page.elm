@@ -1,7 +1,8 @@
-module Clock.Page exposing (Effect(..), Model, Msg(..), State, Subject, VideoState(..), colours, doneBlock, finishedWorkout, hasMoreToSave, needsTicks, notification, roundsDone, runBlocks, runTimer, update, view, viewBar)
+module Clock.Page exposing (Effect(..), Model, Msg(..), State, Subject, VideoMoment, VideoState(..), colours, doneBlock, finishedWorkout, hasMoreToSave, needsTicks, notification, roundsDone, runBlocks, runTimer, update, view, viewBar)
 
 import Clock.Notification as Notification exposing (Notification, Reading)
 import Clock.Timeline as Timeline exposing (Cue(..), Phase(..), Segment, Timeline)
+import Exercises.Json
 import Exercises.Video as Video exposing (Video)
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -34,6 +35,7 @@ type alias Model =
     , timeline : Timeline
     , startedAt : Maybe Time.Posix
     , elapsedMillis : Int
+    , furthestInVideoMillis : Int
     , state : State
     , splits : List Int
     , typed : Maybe Float
@@ -64,8 +66,12 @@ type Msg
     | ResumePressedOnPhone Time.Posix
     | BackPressed
     | StopPressed
-    | VideoMoved { at : Time.Posix, seconds : Float, state : VideoState }
+    | VideoMoved VideoMoment
     | VideoFailed
+
+
+type alias VideoMoment =
+    { at : Time.Posix, seconds : Float, state : VideoState }
 
 
 type VideoState
@@ -92,7 +98,7 @@ runBlocks workout ( first, later ) =
     runBlock workout first later []
 
 
-{-| A follow-along waits for its video, which moves the clock from then on.
+{-| A follow-along waits for its video.
 -}
 runBlock : Workout -> Attempt -> List Attempt -> List BlockResult -> Model
 runBlock workout current later results =
@@ -114,6 +120,7 @@ init timeline subject =
     , timeline = timeline
     , startedAt = Nothing
     , elapsedMillis = 0
+    , furthestInVideoMillis = 0
     , state = WaitingForFirstTick
     , splits = []
     , typed = Nothing
@@ -207,6 +214,9 @@ update msg model =
         ( VideoMoved moment, _ ) ->
             ( followVideo moment model, NoEffect )
 
+        ( VideoFailed, Over ) ->
+            ( model, NoEffect )
+
         ( VideoFailed, _ ) ->
             ( { model | state = CannotPlay }, NoEffect )
 
@@ -234,9 +244,9 @@ tick now model =
             ( model, NoEffect )
 
 
-{-| You can also move the video yourself, back or ahead.
+{-| You can also move the video yourself, back or ahead. Going back takes nothing from your result.
 -}
-followVideo : { at : Time.Posix, seconds : Float, state : VideoState } -> Model -> Model
+followVideo : VideoMoment -> Model -> Model
 followVideo { at, seconds, state } model =
     let
         end : Int
@@ -253,7 +263,7 @@ followVideo { at, seconds, state } model =
 
         moved : Model
         moved =
-            startAt at { model | elapsedMillis = elapsed }
+            startAt at { model | elapsedMillis = elapsed, furthestInVideoMillis = max elapsed model.furthestInVideoMillis }
     in
     if elapsed == end then
         { moved | state = Over }
@@ -313,11 +323,17 @@ currentResult attempt model =
     if model.state == Over then
         Just { attempt = attempt, score = score model (Score.measure attempt.block) }
 
-    else if model.elapsedMillis > Timeline.workStartsAt model.timeline then
-        Just { attempt = attempt, score = StoppedEarly { seconds = secondsSinceStart model, rounds = roundsDone model } }
-
     else
-        Nothing
+        let
+            furthest : Model
+            furthest =
+                { model | elapsedMillis = max model.elapsedMillis model.furthestInVideoMillis }
+        in
+        if furthest.elapsedMillis > Timeline.workStartsAt model.timeline then
+            Just { attempt = attempt, score = StoppedEarly { seconds = secondsSinceStart furthest, rounds = roundsDone model } }
+
+        else
+            Nothing
 
 
 doneBlock : Model -> Maybe DoneBlock
@@ -574,23 +590,22 @@ viewBar model =
                     :: controls
                 )
     in
-    case currentSegment model of
-        Nothing ->
+    case ( currentSegment model, formatOf model ) of
+        ( Nothing, _ ) ->
             bar { title = overTitle model, sets = [], seconds = secondsSinceStart model } []
 
-        Just segment ->
-            if Format.isFollowAlong (formatOf model) then
-                bar { title = Format.name (formatOf model), sets = [], seconds = secondsShown segment model } []
+        ( Just _, FollowAlong _ ) ->
+            bar { title = Format.name (formatOf model), sets = [], seconds = secondsSinceStart model } []
 
-            else
-                bar
-                    { title = phaseName segment.phase, sets = setsText segment model, seconds = secondsShown segment model }
-                    [ if model.state == Paused then
-                        Button.icon { label = "Resume", icon = Icon.play, onPress = ResumePressed }
+        ( Just segment, _ ) ->
+            bar
+                { title = phaseName segment.phase, sets = setsText segment model, seconds = secondsShown segment model }
+                [ if model.state == Paused then
+                    Button.icon { label = "Resume", icon = Icon.play, onPress = ResumePressed }
 
-                      else
-                        Button.icon { label = "Pause", icon = Icon.pause, onPress = PausePressed }
-                    ]
+                  else
+                    Button.icon { label = "Pause", icon = Icon.pause, onPress = PausePressed }
+                ]
 
 
 {-| Only a clock that is over links to the wiki: a stray tap must not take you away from a running one.
@@ -608,7 +623,7 @@ view links model =
             viewSegment segment model
 
 
-{-| Nothing lies on top of the video: YouTube does not allow it. The next block gets a player of its own.
+{-| YouTube allows nothing on top of its player. The key gives the next block a player of its own.
 -}
 viewVideo : Video -> Model -> Html Msg
 viewVideo video model =
@@ -641,27 +656,15 @@ viewVideo video model =
         ]
 
 
-momentDecoder : Decoder { at : Time.Posix, seconds : Float, state : VideoState }
+momentDecoder : Decoder VideoMoment
 momentDecoder =
-    Decode.map3 (\at seconds state -> { at = at, seconds = seconds, state = state })
+    Decode.map3 VideoMoment
         (Decode.field "at" (Decode.map Time.millisToPosix Decode.int))
         (Decode.field "seconds" Decode.float)
-        (Decode.field "state" Decode.string
-            |> Decode.andThen
-                (\state ->
-                    case state of
-                        "playing" ->
-                            Decode.succeed VideoPlaying
-
-                        "paused" ->
-                            Decode.succeed VideoPaused
-
-                        "ended" ->
-                            Decode.succeed VideoEnded
-
-                        _ ->
-                            Decode.fail "Not a state of a video."
-                )
+        (Decode.field "state"
+            (Exercises.Json.oneOf "state of a video" Tuple.first [ ( "playing", VideoPlaying ), ( "paused", VideoPaused ), ( "ended", VideoEnded ) ]
+                |> Decode.map Tuple.second
+            )
         )
 
 
@@ -996,9 +999,6 @@ count segment model =
             { zero = Timeline.workStartsAt model.timeline, countsDown = False }
 
         ( OwnPace _, Work ) ->
-            { zero = segment.startMillis, countsDown = False }
-
-        ( FollowAlong _, _ ) ->
             { zero = segment.startMillis, countsDown = False }
 
         _ ->

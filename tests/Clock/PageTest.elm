@@ -40,9 +40,9 @@ suite =
                 Expect.all
                     [ \() -> Page.runBlocks someWorkout ( followAlong, [] ) |> score |> Expect.equal Nothing
                     , \() -> score playing |> Expect.equal (Just (StoppedEarly { seconds = 90, rounds = 0 }))
-                    , \() -> playing |> press (videoAt 30 VideoPaused) |> score |> Expect.equal (Just (StoppedEarly { seconds = 30, rounds = 0 }))
+                    , \() -> playing |> press (videoAt 0 VideoPaused) |> score |> Expect.equal (Just (StoppedEarly { seconds = 90, rounds = 0 }))
                     , \() -> playing |> press (videoAt 600 VideoPlaying) |> shows [ "Well done!", "10:00", "Next: Metcon" ]
-                    , \() -> playing |> press (videoAt 598 VideoEnded) |> press (videoAt 5 VideoPlaying) |> score |> Expect.equal (Just Completed)
+                    , \() -> playing |> press (videoAt 598 VideoEnded) |> press (videoAt 5 VideoPlaying) |> press VideoFailed |> score |> Expect.equal (Just Completed)
                     , \() -> playing |> press NextBlockPressed |> Expect.equal playing
                     , \() -> playing |> press VideoFailed |> shows [ "This video cannot play now.", "Next: Metcon" ]
                     , \() -> ( Page.needsTicks playing, Page.notification Nothing playing ) |> Expect.equal ( False, Nothing )

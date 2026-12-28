@@ -80,7 +80,8 @@ Each feature has:
   Above the times it says how long the workouts take, such as "8–15 or 23–45 min", or you would not know what a time
   allows. The other choices have no such text: with one beside every title the sheet was cluttered.
   A choice has no check mark when it is chosen: it moved what was beside it, which was disorienting. The colour
-  has to say it alone, so it is the full accent: a darker tint was too muted. What changes from day to day comes first, and
+  has to say it alone. A dark tint of the theme was too muted, and the accent is for the main button, so it has the colours
+  that Material gives a segmented button. What changes from day to day comes first, and
   equipment last. On Today the button is beside
   "Start workout", small and grey, because starting is what you mostly do. It shows your time, or with several the shortest and the longest workout, as we take that to
   change more from day to day than your equipment. When no workout fits, it is the wide button. In the lists it is

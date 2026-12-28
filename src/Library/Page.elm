@@ -203,12 +203,8 @@ viewFilterButton { isOpen } model =
         , icon = Icon.filter
         , count = Filter.equipmentCount (filterOf model)
         , isOpen = isOpen
-        , onPress =
-            if isOpen then
-                FilterClosed
-
-            else
-                FilterOpened
+        , onOpen = FilterOpened
+        , onClose = FilterClosed
         }
 
 

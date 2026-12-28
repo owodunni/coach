@@ -654,18 +654,12 @@
   display: flex;
 }
 
-/* Stays at the top, and the screen scrolls behind it. Leaves room on both sides for the toolbar. On the
-   first screen of a tab it is large, and shrinks into the bar, where the browser knows scroll timelines. */
-@utility screen-title {
+/* The screen scrolls behind it, and fades out below it, clear of the icons. */
+@utility stays-at-top {
   position: sticky;
-  top: 0;
   z-index: 5;
-  justify-content: center;
-  padding-inline: 3.25rem;
   background: var(--title-fill);
-  text-align: center;
 
-  /* Below the title, so that what scrolls behind it fades out clear of the icons. */
   &::after {
     content: "";
     position: absolute;
@@ -674,6 +668,15 @@
     background: linear-gradient(var(--title-fill), transparent);
     pointer-events: none;
   }
+}
+
+/* Leaves room on both sides for the toolbar. On the first screen of a tab it is large, and shrinks into the
+   bar, where the browser knows scroll timelines. */
+@utility screen-title {
+  top: 0;
+  justify-content: center;
+  padding-inline: 3.25rem;
+  text-align: center;
 
   @supports (animation-timeline: scroll()) {
     [data-screen="first"] & {
@@ -701,11 +704,10 @@
     }
   }
 
-  /* Scrolls away, and leaves its place to the search. */
   &:has(+ .screen-search) {
     position: static;
     view-timeline: --title-leaves block;
-    /* Or it would count from the padding of what scrolls. */
+    /* Or scroll-padding counts. */
     view-timeline-inset: 0;
 
     &::after {
@@ -718,34 +720,27 @@
   }
 }
 
-@utility screen-with-search {
-  timeline-scope: --title-leaves;
-  /* Or the browser scrolls on when what is above the list goes as you type. */
-  overflow-anchor: none;
-}
-
-/* Comes to a stop at the top, on the line of the toolbar, and makes room for its icons on the way. Where the
-   browser cannot do that as you scroll, there is always room. */
+/* Makes room for the icons as it takes the place of the title. Where the browser cannot do that as you
+   scroll, there is always room. */
 @utility screen-search {
   --toolbar-room: 3.25rem;
   --left-room: var(--toolbar-room);
   /* More on this side, so that a button beside the field stays apart from the gear. */
   --right-room: calc(var(--toolbar-room) + 0.5rem);
 
-  position: sticky;
   top: -0.5rem;
-  z-index: 5;
   margin: -1rem -1rem -0.25rem;
   padding: 1rem var(--right-room) 0.25rem var(--left-room);
-  background: var(--title-fill);
 
-  &::after {
-    content: "";
-    position: absolute;
-    inset: 100% 0 auto;
-    height: 0.75rem;
-    background: linear-gradient(var(--title-fill), transparent);
-    pointer-events: none;
+  /* Or the browser scrolls the field clear of the bar it is in, at every key. */
+  :has(&:focus-within) {
+    scroll-padding-top: 0;
+  }
+
+  :has(> &) {
+    timeline-scope: --title-leaves;
+    /* Or the browser scrolls on when what is above the list goes as you type. */
+    overflow-anchor: none;
   }
 
   :has(> .toolbar > .toolbar-group:first-child:empty) & {

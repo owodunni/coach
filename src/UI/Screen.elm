@@ -20,16 +20,11 @@ viewWithActions actions title content =
         )
 
 
-{-| The title scrolls away, and the search takes its place between the icons that Main puts there. As soon as
-you type, `UI/searchBar.ts` scrolls back to the first of what you find.
+{-| The title scrolls away, and the search takes its place between the icons that Main puts there.
 -}
 viewWithSearch : { title : Html msg, search : List (Html msg) } -> List (Html msg) -> Html msg
 viewWithSearch { title, search } content =
-    Html.div [ Attr.class "mx-auto flex w-full max-w-page flex-col gap-4 flex-1 clear-of-bar screen-with-search px-4 pb-6" ]
-        (viewTitle title
-            :: Html.node "search-bar" [ Attr.class "flex gap-2 screen-search" ] search
-            :: content
-        )
+    view title (Html.node "search-bar" [ Attr.class "flex gap-2 stays-at-top screen-search" ] search :: content)
 
 
 viewTitle : Html msg -> Html msg
@@ -49,7 +44,7 @@ viewHeroTitle =
 -}
 viewTitleOn : Html.Attribute msg -> Html msg -> Html msg
 viewTitleOn ground title =
-    Html.h1 [ Attr.class "flex min-h-13 items-center screen-title pt-2 text-title", ground ] [ Html.span [] [ title ] ]
+    Html.h1 [ Attr.class "flex min-h-13 items-center stays-at-top screen-title pt-2 text-title", ground ] [ Html.span [] [ title ] ]
 
 
 {-| For a name of any length, on a screen where Main puts an action beside the gear.

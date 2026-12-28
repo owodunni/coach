@@ -360,7 +360,8 @@ for (const { address, search } of [
     expect(box.x + box.width).toBeLessThanOrEqual(icon.x);
     expect(box.width).toBeLessThan(wide);
 
-    await field.fill(search);
+    await field.tap();
+    await page.keyboard.type(search);
     await expect(
       page.getByRole("main").getByRole("link", { name: `${search}01` }),
     ).toBeInViewport({ ratio: 1 });

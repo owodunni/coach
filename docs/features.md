@@ -63,12 +63,12 @@ Each feature has:
   is still there after a restart.
 - **On purpose**: no filter is not the same as a filter with nothing chosen. Without one, the
   list shows every workout; with an empty one, it leaves out those that need equipment. Time
-  counts the whole workout, up to its caps. On Today the button is beside "Start workout", and in the lists
-  beside the search field. Inside the field it seemed to work only while you search. It was in the top left corner, where you expect the way back and which a thumb hardly
-  reaches. On Today it is small and grey, because starting is what you mostly do. It shows your time,
-  as we take that to change more from day to day than your equipment, and a count of your equipment said little. The choices
-  are not in a row of chips above the workout: that takes room, to repeat what you know. When no workout fits, it is
-  the wide button. "45+ min" leaves out what takes less than half of
+  counts the whole workout, up to its caps. On Today the button is beside
+  "Start workout", small and grey, because starting is what you mostly do. It shows your time, as we take that to
+  change more from day to day than your equipment. When no workout fits, it is the wide button. In the lists it is
+  beside the search field: inside it, it seemed to work only while you search. It is not in the top left corner,
+  where you expect the way back and a thumb hardly reaches, nor a row of chips above the workout, which takes room
+  to repeat what you know. "45+ min" leaves out what takes less than half of
   that; half is enough, because no clock counts setting up and resting between blocks. With a
   partner you get only workouts for partners. Of a set with options, the equipment for one is
   enough. The groups of equipment come from the server, so that we can change them without a new version of

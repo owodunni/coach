@@ -1636,15 +1636,6 @@ viewCorners model route =
         Html.text ""
 
     else
-        let
-            settings : Html Msg
-            settings =
-                if isWide model || route == Route.Settings then
-                    Html.text ""
-
-                else
-                    Link.icon { label = "Settings", icon = Icon.gear, href = Route.toHref Route.Settings }
-        in
         viewInCorners route
             (if isFirstOfTab route then
                 Html.text ""
@@ -1652,7 +1643,13 @@ viewCorners model route =
              else
                 viewBack
             )
-            [ viewScreenAction model route, settings ]
+            [ viewScreenAction model route
+            , if isWide model || route == Route.Settings then
+                Html.text ""
+
+              else
+                Link.icon { label = "Settings", icon = Icon.gear, href = Route.toHref Route.Settings }
+            ]
 
 
 isFilterOpen : Model -> Bool
@@ -1666,22 +1663,12 @@ viewSettingsOpener address =
         Html.text ""
 
     else
-        let
-            isOpen : Bool
-            isOpen =
-                Address.beside address == Just (Page Route.Settings)
-        in
         Button.opener
             { label = "Settings"
             , icon = Icon.gear
-            , count = 0
-            , isOpen = isOpen
-            , onPress =
-                if isOpen then
-                    ClosePressed
-
-                else
-                    SettingsPressed
+            , isOpen = Address.beside address == Just (Page Route.Settings)
+            , onOpen = SettingsPressed
+            , onClose = ClosePressed
             }
 
 
@@ -1781,15 +1768,7 @@ viewScreen model route =
                             , viewStart = \workout -> Briefing.viewStart workout model.briefing |> Html.map BriefingMsg
                             , viewFilters =
                                 \{ isOnlyAction } ->
-                                    (if isOnlyAction then
-                                        FilterSheet.viewWideButton
-
-                                     else
-                                        FilterSheet.viewButton
-                                    )
-                                        { isOpen = isFilterOpen model }
-                                        model.filterSheet
-                                        |> Html.map FilterMsg
+                                    FilterSheet.viewButton { isOpen = isFilterOpen model, isOnlyAction = isOnlyAction } model.filterSheet |> Html.map FilterMsg
                             , toMsg = TodayMsg
                             }
                             model.today

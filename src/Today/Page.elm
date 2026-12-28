@@ -73,11 +73,7 @@ view links date ({ recommendations, changed, filter, history, collection, viewBr
 
         Just workout ->
             Screen.viewWithActions
-                [ Html.div [ Attr.class "flex gap-2" ]
-                    [ viewFilters { isOnlyAction = False }
-                    , Html.div [ Attr.class "grid flex-1" ] [ viewStart workout ]
-                    ]
-                ]
+                [ Html.div [ Attr.class "flex gap-2" ] [ viewFilters { isOnlyAction = False }, Html.div [ Attr.class "grid flex-1" ] [ viewStart workout ] ] ]
                 title
                 (viewWorkout links { hasOthers = List.any (\{ id } -> id /= workout.id) recommendations, isDone = isDoneOn date history workout, onAnother = toMsg AnotherPressed, note = WarmedUp.explainTime { filter = filter, isChanged = changed /= Nothing } workout } workout (viewBriefing workout)
                     :: before

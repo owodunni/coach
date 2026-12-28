@@ -66,7 +66,10 @@ test("restarts with a newer build when asked", async ({ page, baseURL }) => {
   // The worker makes the browser look some time after a start, which is not what this tests.
   await expect.poll(() => hasLookedByItself).toBe(true);
   build = "3";
-  await comeBackToApp(page);
-  await expect(restart).toBeVisible();
+  // Again and again, because the browser drops the question while it is still busy with its own look.
+  await expect(async () => {
+    await comeBackToApp(page);
+    await expect(restart).toBeVisible({ timeout: 500 });
+  }).toPass({ timeout: 5000 });
   server.close();
 });

@@ -2,7 +2,6 @@
    explains how a platform changes the design system. */
 
 :root[data-platform="ios"] {
-  /* Neutral, so that only the accent of a theme has a colour. */
   --color-surface: light-dark(var(--palette-cool-50), var(--palette-black));
   --color-raised: light-dark(var(--palette-white), var(--palette-cool-900));
   --color-control: light-dark(var(--palette-cool-200), var(--palette-cool-800));
@@ -55,13 +54,13 @@
   --actions-corner-fill: transparent;
   --unchecked-border: 1.5px solid var(--color-handle);
   --link-action-line: none;
+  --tab-chosen-fill: var(--color-control);
+  --tab-chosen-ink: var(--color-accent);
   --option-fill: var(--color-control);
   --option-shadow: none;
   --option-chosen-fill: var(--color-accent);
   --option-chosen-ink: var(--color-on-accent);
   --segments-border: none;
-  --tab-chosen-fill: var(--color-control);
-  --tab-chosen-ink: var(--color-accent);
 
   body {
     font-size: 1.0625rem;

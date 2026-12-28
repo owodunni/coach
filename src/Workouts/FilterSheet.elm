@@ -206,7 +206,7 @@ viewChoices links equipment filter model =
     in
     [ Choice.viewExplained
         { title = LinkedText.viewTitle links (Word.definition Glossary.filter) "Minutes you have"
-        , meaning = Filter.lengths times
+        , meaning = Filter.lengths times |> Maybe.withDefault "Any length"
         , options =
             Filter.allTimes
                 |> List.map (\option -> { label = Filter.timeLabel option, chosen = List.member option times, onPress = TimeToggled option })
@@ -217,7 +217,7 @@ viewChoices links equipment filter model =
             Block.allCompanies
                 |> List.map (\company -> { label = Block.companyName company, chosen = Maybe.map .company filter == Just company, onPress = CompanyChosen company })
         }
-    , Choice.viewSeveral
+    , Choice.view
         { title = LinkedText.viewTitle links (Word.definition Glossary.style) "Style"
         , options =
             Style.all

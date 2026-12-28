@@ -31,9 +31,9 @@ place, and give iOS its own look. Views say what a thing is, not how it looks.
      the side panel instead, with a cross to close it
    - `CheckList`: a card that unfolds to rows you can check and star. The checkbox in its title
      checks them all. `viewTogether` has several groups in one card, without that checkbox. `single` is a checkbox without a group
-   - `Choice`: `view` for a few, joined together when they fit on a line, and otherwise chips; `viewExplained` is the same with a few words beside the title
-     that says what you get; `viewSeveral` for any number, as chips; `viewChips` for one of many, in a line that scrolls sideways.
-     What is chosen has Material's secondary container on Android, a duller shade of the accent, and not the accent, which is for the main button. It has no check mark, although Material has one: nothing may move when you choose. They look like the segmented button and the filter chips of
+   - `Choice`: `view` for a few, joined together when they fit on a line, and otherwise chips; `viewExplained` also says beside
+     the title what you get; `viewChips` for one of many, in a line that scrolls sideways. What is chosen has no check mark,
+     although Material has one: nothing may move when you choose. They look like the segmented button and the filter chips of
      Material 3 on Android, in the sizes and with the round corners of ours on iOS, which we liked better. `touch-target` makes a
      chip of 32 pixels 44 to a finger. Google has since replaced the segmented button by
      a connected button group; we keep the segmented one, because the gaps of the other looked cluttered
@@ -86,19 +86,17 @@ Notices and the bar of the clock stay at the bottom.
 
 **Roles**: what a value is for. Each gives a class.
 
-| Role                                                            | Class                                                                   |
-| --------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `--color-accent`, `--color-on-accent`                           | `bg-accent`, `text-on-accent`                                           |
-| `--color-secondary-container`, `--color-on-secondary-container` | what is chosen, only used by `material-option-chosen`                   |
-| `--color-outline`                                               | the line around a choice, only used by `material-option` and `segments` |
-| `--color-control`                                               | `bg-control`                                                            |
-| `--radius-button`                                               | `rounded-button`                                                        |
-| `--text-title`                                                  | `text-title`: size, line height and weight                              |
-| `--font-weight-strong`                                          | `font-strong`                                                           |
-| `--spacing-control`                                             | `min-h-control`, `size-control`                                         |
-| `--container-page`                                              | `max-w-page`                                                            |
-| `--opacity-disabled`                                            | `opacity-disabled`                                                      |
-| `--icon-close`                                                  | `icon-close`, only used by `UI/Icon.elm`                                |
+| Role                                  | Class                                      |
+| ------------------------------------- | ------------------------------------------ |
+| `--color-accent`, `--color-on-accent` | `bg-accent`, `text-on-accent`              |
+| `--color-control`                     | `bg-control`                               |
+| `--radius-button`                     | `rounded-button`                           |
+| `--text-title`                        | `text-title`: size, line height and weight |
+| `--font-weight-strong`                | `font-strong`                              |
+| `--spacing-control`                   | `min-h-control`, `size-control`            |
+| `--container-page`                    | `max-w-page`                               |
+| `--opacity-disabled`                  | `opacity-disabled`                         |
+| `--icon-close`                        | `icon-close`, only used by `UI/Icon.elm`   |
 
 A colour has its light and its dark value in one line, as in
 `light-dark(var(--palette-white), var(--palette-green-900))`. The `color-scheme` of the page
@@ -172,8 +170,7 @@ Each role is a tone of one of these colours, from 0 for black to 100 for white:
 Mono is ours, in greys only. It has no hue to tell things apart, so its tones are further apart: 18 and 90 for the accent, 85 and 40 for what is
 chosen.
 
-- **What is chosen has the secondary colour that the scheme derives**, a duller shade of the accent. Secondary colours of
-  our own were tried: a plain grey looked bad, and a hue from the other side of the wheel stood out too much.
+- What is chosen has the secondary colour that the scheme derives, a duller shade of the accent.
 - iOS takes the accents, and has neutral surfaces of its own.
 
 To add a theme, make it with the builder, write a `[data-theme="..."]` block, and add it to `Settings/Look.elm` and

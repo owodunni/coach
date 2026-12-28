@@ -57,7 +57,7 @@ suite =
                         let
                             minutes : Int
                             minutes =
-                                (Workout.totalSeconds deadlifts + 59) // 60
+                                (Workout.totalSeconds (NonEmpty.toList deadlifts.blocks) + 59) // 60
 
                             filter : Filter
                             filter =

@@ -63,7 +63,9 @@
   --palette-grey-950: #121212;
   --palette-cool-50: #f2f2f7;
   --palette-cool-200: #e3e3e9;
+  --palette-cool-300: #d6d6dc;
   --palette-cool-700: #636366;
+  --palette-cool-750: #545458;
   --palette-cool-800: #2c2c2e;
   --palette-cool-900: #1c1c1e;
   --palette-green-300: #7dcfa6;
@@ -92,17 +94,6 @@
   --palette-red-500: #bd4038;
   --palette-red-600: #b3322a;
 
-  /* For what is chosen: a hue of its own beside the accent, or it looks disabled. Made by Google's
-     material-color-utilities in the tones 90 and 30, which Material gives a secondary container. */
-  --palette-secondary-violet-90: #e9ddff;
-  --palette-secondary-violet-30: #4e3b7c;
-  --palette-secondary-pink-90: #ffd8ec;
-  --palette-secondary-pink-30: #6e315a;
-  --palette-secondary-teal-90: #8ff3f0;
-  --palette-secondary-teal-30: #00504f;
-  --palette-secondary-blue-90: #d2e4ff;
-  --palette-secondary-blue-30: #00497f;
-
   /* 2. Roles: colour, as light-dark(in the light, in the dark). The surfaces are
      neutral, so that the accent stands out. What the clock and the wiki say with a colour is the same in
      every theme. */
@@ -125,13 +116,10 @@
     color-mix(in srgb, var(--theme-light) 33%, var(--color-raised))
   );
   --color-secondary-container: light-dark(
-    var(--theme-secondary-light),
-    var(--theme-secondary-dark)
+    var(--palette-cool-300),
+    var(--palette-cool-750)
   );
-  --color-on-secondary-container: light-dark(
-    var(--theme-secondary-dark),
-    var(--theme-secondary-light)
-  );
+  --color-on-secondary-container: var(--color-ink);
   --color-hero: light-dark(
     var(--theme-light),
     color-mix(in srgb, var(--theme-light) 62%, var(--palette-grey-950))
@@ -286,16 +274,12 @@
   --theme-light: var(--palette-green-600);
   --theme-dark: var(--palette-green-300);
   --theme-on-dark: var(--palette-green-900);
-  --theme-secondary-light: var(--palette-secondary-violet-90);
-  --theme-secondary-dark: var(--palette-secondary-violet-30);
 }
 
 [data-theme="blue"] {
   --theme-light: var(--palette-blue-700);
   --theme-dark: var(--palette-blue-300);
   --theme-on-dark: var(--palette-blue-900);
-  --theme-secondary-light: var(--palette-secondary-pink-90);
-  --theme-secondary-dark: var(--palette-secondary-pink-30);
 
   /* Darker, or the wiki's rests would look like the hero they are drawn on. */
   --color-hero: light-dark(
@@ -308,16 +292,12 @@
   --theme-light: var(--palette-violet-700);
   --theme-dark: var(--palette-violet-300);
   --theme-on-dark: var(--palette-violet-900);
-  --theme-secondary-light: var(--palette-secondary-teal-90);
-  --theme-secondary-dark: var(--palette-secondary-teal-30);
 }
 
 [data-theme="orange"] {
   --theme-light: var(--palette-orange-700);
   --theme-dark: var(--palette-orange-300);
   --theme-on-dark: var(--palette-orange-900);
-  --theme-secondary-light: var(--palette-secondary-blue-90);
-  --theme-secondary-dark: var(--palette-secondary-blue-30);
 
   /* Darker, or the wiki's red sets would look like the hero they are drawn on. */
   --color-hero: color-mix(
@@ -331,24 +311,18 @@
   --theme-light: var(--palette-teal-700);
   --theme-dark: var(--palette-teal-300);
   --theme-on-dark: var(--palette-teal-900);
-  --theme-secondary-light: var(--palette-secondary-violet-90);
-  --theme-secondary-dark: var(--palette-secondary-violet-30);
 }
 
 [data-theme="gold"] {
   --theme-light: var(--palette-gold-700);
   --theme-dark: var(--palette-gold-300);
   --theme-on-dark: var(--palette-gold-900);
-  --theme-secondary-light: var(--palette-secondary-blue-90);
-  --theme-secondary-dark: var(--palette-secondary-blue-30);
 }
 
 [data-theme="mono"] {
   --theme-light: var(--palette-grey-750);
   --theme-dark: var(--palette-grey-200);
   --theme-on-dark: var(--palette-grey-900);
-  --theme-secondary-light: var(--palette-grey-750);
-  --theme-secondary-dark: var(--palette-grey-200);
 
   /* The others mix their light accent into the dark. This one's is as dark as the
      card itself. */
@@ -435,8 +409,7 @@
 
     --link-word-style: italic;
     --link-action-line: underline;
-    --tab-chosen-fill: var(--color-secondary-container);
-    --tab-chosen-ink: var(--color-on-secondary-container);
+    --tab-chosen-fill: var(--color-control);
 
     --icon-stroke: 2;
   }
@@ -986,7 +959,7 @@
 /* Behind the tab you are on. */
 @utility tab-chosen {
   background: var(--tab-chosen-fill);
-  color: var(--tab-chosen-ink);
+  color: var(--color-accent);
 }
 
 /* The screen or the side panel, for what depends on how much room that has. */

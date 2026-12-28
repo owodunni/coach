@@ -402,5 +402,8 @@ tabOf route =
         Route.Settings ->
             Nothing
 
+        Route.Equipment ->
+            Nothing
+
         Route.Clock ->
             Nothing

@@ -1,4 +1,4 @@
-module Workouts.FilterSheet exposing (Effect(..), Model, Msg(..), init, update, viewButton, viewButtonInRow, viewSheet)
+module Workouts.FilterSheet exposing (Effect(..), Model, Msg(..), init, update, viewButton, viewButtonInRow, viewEquipment, viewSheet)
 
 import Distinct
 import Exercises.Equipment as Equipment exposing (Equipment, Group)
@@ -197,10 +197,6 @@ viewChoices links equipment filter model =
         styles : List Style
         styles =
             filter |> Maybe.map .styles |> Maybe.withDefault []
-
-        owned : List Equipment
-        owned =
-            Filter.chosenEquipment equipment (Filter.evenWhenOff model.setting)
     in
     [ Choice.viewExplained
         { title = LinkedText.viewTitle links (Word.definition Glossary.filter) "Minutes you have"
@@ -223,12 +219,21 @@ viewChoices links equipment filter model =
         }
     , Choice.viewTitled
         (LinkedText.viewTitle links (Word.definition Glossary.equipment) "Equipment you have")
-        (Html.div [ Attr.class "flex flex-col gap-2" ]
-            [ CheckList.view (List.map (viewGroup owned model) (Equipment.byGroup equipment))
-            , Html.p [ Attr.class "text-detail text-ink-soft" ] (LinkedText.view links "Star your favourites, and they come up more often.")
-            ]
-        )
+        (viewEquipment links equipment model)
     ]
+
+
+viewEquipment : Links Route -> List Equipment -> Model -> Html Msg
+viewEquipment links equipment model =
+    let
+        owned : List Equipment
+        owned =
+            Filter.chosenEquipment equipment (Filter.evenWhenOff model.setting)
+    in
+    Html.div [ Attr.class "flex flex-col gap-2" ]
+        [ CheckList.view (List.map (viewGroup owned model) (Equipment.byGroup equipment))
+        , Html.p [ Attr.class "text-detail text-ink-soft" ] (LinkedText.view links "Star your favourites, and they come up more often.")
+        ]
 
 
 viewGroup : List Equipment -> Model -> ( Group, List Equipment ) -> CheckList.Group Msg

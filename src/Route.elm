@@ -18,6 +18,7 @@ type Route
     | Article ArticleId
     | Clock
     | Settings
+    | Equipment
 
 
 toHref : Route -> String
@@ -61,6 +62,9 @@ toHref route =
 
         Settings ->
             "/settings"
+
+        Equipment ->
+            "/equipment"
 
 
 fromUrl : Url -> Route
@@ -107,6 +111,9 @@ fromUrl url =
         [ "", "settings" ] ->
             Settings
 
+        [ "", "equipment" ] ->
+            Equipment
+
         _ ->
             Today
 
@@ -151,4 +158,7 @@ isWorkout route =
             False
 
         Settings ->
+            False
+
+        Equipment ->
             False

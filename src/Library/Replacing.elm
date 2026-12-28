@@ -133,3 +133,6 @@ withWorkout { from, to, renumber } route =
 
         Route.Settings ->
             route
+
+        Route.Equipment ->
+            route

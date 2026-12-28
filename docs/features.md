@@ -105,6 +105,16 @@ Each feature has:
 - **Check**: `tests/Workouts/FilterTest.elm`, `tests/Workouts/FilterSheetTest.elm`,
   `src/Workouts/Filter.elm`
 
+### Equipment in the settings
+
+- **Goal**: It fits your situation.
+- **Problem**: the equipment you have was only in the filter, below what you choose for a day, so
+  it was hard to see and change what the app thinks you have.
+- **How**: the settings name all of it, and lead to the list where you check and star it.
+- **On purpose**: it is the list of the filter, not a second one, so a change in one place is a
+  change in the other. The filter keeps it, for when you train somewhere else.
+- **Check**: `e2e/settings.spec.ts`
+
 ### Favourite equipment
 
 - **Goal**: It works towards your goals.

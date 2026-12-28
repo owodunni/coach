@@ -102,7 +102,7 @@ does and why.
 - **Exercise**: how to do it, the muscles or zones it trains, what prepares for it, and what can take its
   place.
 - **Wiki**: an illustrated introduction, and an article for every word.
-- **Settings**: light or dark, a theme, and which builds are running. Opens from the gear on
+- **Settings**: the equipment you have, light or dark, a theme, and which builds are running. Opens from the gear on
   every other screen but the clock.
 
 The wiki explains the words used here. [language.md](language.md) says where to find it in the

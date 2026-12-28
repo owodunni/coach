@@ -124,6 +124,9 @@ isGone { own, collection } route =
         Route.Settings ->
             False
 
+        Route.Equipment ->
+            False
+
 
 type alias Deletable =
     { name : String, usedBy : List String, remove : Own -> Own, list : Route }
@@ -184,4 +187,7 @@ deletable collection route =
             Nothing
 
         Route.Settings ->
+            Nothing
+
+        Route.Equipment ->
             Nothing

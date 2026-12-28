@@ -69,6 +69,15 @@ answer:
 A bug fix that brings back what the feature map describes needs no decision, and neither does
 work that the athlete cannot notice.
 
+**Taking something away is a decision of its own**, also when it is a detail of a redesign that was asked for:
+
+- Before you build, list what the athlete can do now and could not do after it, also what only takes more
+  taps. Ask about each: "You can no longer check a whole group at once. Is that right?"
+- Approval of a new look is not approval of what it leaves out. When you did not ask, keep it.
+- Deleting a test, a message or an argument of a view because "it is not used any more" is the sign that
+  something went. Moving a test to another page counts too.
+- Writing it in the feature map does not make it decided. Say it first in the pull request, under "No longer possible".
+
 **Write the decision down in the same change**: the goals and what we left out here, the
 reasons in the feature map, and what is still to build in [todo.md](todo.md).
 

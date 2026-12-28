@@ -35,7 +35,7 @@ type Msg
     | Closed
     | Cleared
     | TimeToggled Time
-    | EquipmentChosen Equipment Bool
+    | EquipmentChosen (List Equipment) Bool
     | FavouriteToggled Equipment
     | GroupToggled Group
     | CompanyChosen Company
@@ -72,8 +72,8 @@ update msg model =
         TimeToggled time ->
             choose (Filter.toggleTime time) model
 
-        EquipmentChosen item isChosen ->
-            choose (Equipment.choose [ item ] isChosen) model
+        EquipmentChosen items isChosen ->
+            choose (Equipment.choose items isChosen) model
 
         FavouriteToggled item ->
             let
@@ -226,7 +226,7 @@ viewChoices links equipment filter model =
     , Choice.viewTitled
         (LinkedText.viewTitle links (Word.definition Glossary.equipment) "Equipment you have")
         (Html.div [ Attr.class "flex flex-col gap-2" ]
-            [ CheckList.viewTogether (List.map (viewGroup owned model) (Equipment.byGroup equipment))
+            [ CheckList.view (List.map (viewGroup owned model) (Equipment.byGroup equipment))
             , Html.p [ Attr.class "text-detail text-ink-soft" ] (LinkedText.view links "Star your favourites, and they come up more often.")
             ]
         )
@@ -238,12 +238,13 @@ viewGroup owned { favourites, unfolded } ( group, items ) =
     { title = group.name
     , isUnfolded = List.member group unfolded
     , onToggle = GroupToggled group
+    , onCheckAll = EquipmentChosen items
     , rows =
         List.map
             (\item ->
                 { name = item.name
                 , isChecked = List.member item owned
-                , onCheck = EquipmentChosen item
+                , onCheck = EquipmentChosen [ item ]
                 , star = Just { isStarred = Favourites.has item.id favourites, onStar = FavouriteToggled item }
                 }
             )

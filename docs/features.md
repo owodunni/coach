@@ -76,7 +76,9 @@ Each feature has:
   not have to list them all. A time you chose before becomes the nearest.
   There is no "Any": as with the styles, nothing chosen means any, and a second tap takes a choice off.
   You can choose several times, and a workout has to fit one of them. Another time only adds composed workouts, and
-  takes none away. A warm-up does not bring a workout between two times that do not meet.
+  takes none away, until you have them all: every time, or every style, is the same as none, because neither rules
+  anything out. So it says "Any length" then too, and also finds what is too short for 15 minutes.
+  A warm-up does not bring a workout between two times that do not meet.
   Beside their title it says how long the workouts take, such as "8–15 or 23–45 min", or you would not know what a time
   allows. The other choices have no such text: with one beside every title the sheet was cluttered.
   A choice has no check mark when it is chosen: it moved what was beside it, which was disorienting. The colour
@@ -88,8 +90,8 @@ Each feature has:
   beside the search field: inside it, it seemed to work only while you search. It is not in the top left corner,
   where you expect the way back and a thumb hardly reaches, nor a row of chips above the workout, which takes room
   to repeat what you know.
-  A tap on a group of equipment only unfolds it. In the library its box still checks all of
-  it, as there you look for exercises and do not say what you have. With a
+  The box of a group of equipment checks all of it, or none, as in the library: in a gym you have whole groups, and
+  one tap for each piece is too much. A tap on the name of a group only unfolds it. With a
   partner you get only workouts for partners. Of a set with options, the equipment for one is
   enough. The groups of equipment come from the server, so that we can change them without a new version of
   the app: a macebell among the odd objects was hard to find. A group without equipment is not shown.

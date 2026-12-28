@@ -1,15 +1,9 @@
-import { invoke, isTauri } from "@tauri-apps/api/core";
+import { isTauri } from "@tauri-apps/api/core";
 import { getCurrent, onOpenUrl } from "@tauri-apps/plugin-deep-link";
-import type { BuildInfo, Ports } from "../Main.elm";
+import type { BuildInfo, Rejected, Status } from "../commands.d.ts";
 import { onComeBack } from "../comeBack.ts";
-
-/** `Status` in `src-tauri/src/builds.rs`. */
-interface Status {
-  readonly apk: BuildInfo;
-  readonly followsMain: boolean;
-  readonly newestBuildSeen: number;
-  readonly preview: string | null;
-}
+import type { Ports } from "../Main.elm";
+import { call } from "../native.ts";
 
 /** `build.json`, as `vite.config.ts` writes it. Rust leaves out the branch. */
 export interface WebAppInfo extends BuildInfo {
@@ -47,7 +41,7 @@ export async function serverAddress(): Promise<string | null> {
   if (preview !== null) {
     return addressOf(preview);
   }
-  const { followsMain } = await invoke<Status>("build_status");
+  const { followsMain } = await call("build_status");
   return followsMain ? site : null;
 }
 
@@ -57,7 +51,7 @@ export async function tellRunningBuilds(ports: Ports): Promise<void> {
     return;
   }
   const webApp = await downloadInfo(location.origin);
-  const status = isTauri() ? await invoke<Status>("build_status") : null;
+  const status = isTauri() ? await call("build_status") : null;
   const { preview: name, branch } = webApp;
   ports.runningBuilds.send({
     webApp,
@@ -122,7 +116,7 @@ async function start(ports: Ports): Promise<void> {
     ports.acceptUpdate.subscribe(() => {
       void openBuild(ports, apkPreview, async (signed) => {
         await replacePage(async () => {
-          await invoke("install_update", { signed });
+          await call("install_update", { signed });
           await showInstalled();
         }, startAtSameScreen);
       });
@@ -176,9 +170,9 @@ async function confirmStarted(
   await onOpenUrl((links) => {
     onLink(links[0]);
   });
-  const status = await invoke<Status>("build_status");
+  const status = await call("build_status");
   // Only now, so that a build that does not get this far is undone.
-  await invoke("confirm_started");
+  await call("confirm_started");
   return status;
 }
 
@@ -206,7 +200,7 @@ async function openPreview(
   await openBuild(ports, preview, async (signed) => {
     await confirmed;
     await replacePage(async () => {
-      await invoke("start_preview", { signed });
+      await call("start_preview", { signed });
       rememberPreview(preview);
     }, startAtToday);
   });
@@ -221,7 +215,7 @@ async function openBuild(
   try {
     await show(await downloadBundleAsBase64(addressOf(preview)));
   } catch (error) {
-    if (error === "needsNewApp") {
+    if (error === ("needsNewApp" satisfies Rejected)) {
       const apk = (await hasNoApk(preview)) ? null : preview;
       ports.needsNewApp.send(apk);
     } else {
@@ -273,7 +267,7 @@ async function installNewestRelease(status: Status): Promise<boolean> {
   ) {
     return false;
   }
-  await invoke("install_update", {
+  await call("install_update", {
     signed: await downloadBundleAsBase64(site),
   });
   return true;
@@ -313,7 +307,7 @@ async function download(address: string, file: string): Promise<Response> {
 }
 
 async function showInstalled(): Promise<void> {
-  await invoke("show_installed");
+  await call("show_installed");
 }
 
 /** A preview may not have the screen that another build shows. */

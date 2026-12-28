@@ -8,16 +8,6 @@ declare module "*.elm" {
     readonly subscribe: (callback: (value: Value) => void) => void;
   }
 
-  /** `BuildInfo` in `src-tauri/src/builds/bundle.rs`. `build-info.test.ts` compares them. */
-  export interface BuildInfo {
-    readonly commit: string;
-    readonly builtAt: number;
-    readonly nativeCommit: string;
-    readonly nativeChangedAt: number;
-    readonly nativeApiVersion: number;
-    readonly preview: string | null;
-  }
-
   /** `Library/Storage.elm` reads them. */
   export interface Saved {
     readonly library: unknown;

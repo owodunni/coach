@@ -103,6 +103,8 @@ src/
   style.css         the design system
   themes.css        the colours of the themes, from Material Theme Builder
   ios.css           what an iPhone and an iPad change in it, with UI/ios.ts and UI/ios-icons.css
+  native.ts         calls the Rust commands and the Kotlin
+native/             writes the types of those calls, from src-tauri
 src-tauri/src/      the Android shell; builds.rs picks the web app to run
 src-tauri/gen/android/  its Kotlin: ClockService.kt keeps the clock going in the background
 server/             the Worker with the library, and the migrations of its database
@@ -180,7 +182,10 @@ e2e/                what only a browser can show, one spec per feature;
   applies it, so never change a migration that was pushed.
 - Give a port the types it really has, not a `Value`, and one port to each kind of message instead of a text that says which.
   `src/ports.d.ts` is what the ports in Elm say, for TypeScript: `lint:elm-review` compares them, and
-  `pnpm exec elm-review --fix` writes it. No check compares the names and arguments of the Rust commands: try those in the app.
+  `pnpm exec elm-review --fix` writes it.
+- Call Rust and Kotlin with `call` from `src/native.ts`. `src/commands.d.ts` has what each command takes and returns:
+  `native/write-commands.ts` reads it from `src-tauri`, `pnpm run format` writes it, and `lint:commands` compares them.
+  No check reads what Kotlin sends back through a `Channel`: try that in the app.
 - Split a module when it holds a second concept, not when it gets long.
 
 ## Styling

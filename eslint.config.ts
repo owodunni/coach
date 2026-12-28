@@ -42,6 +42,20 @@ export default defineConfig(
       "@typescript-eslint/switch-exhaustiveness-check": "error",
     },
   },
+  {
+    files: ["src/**/*.ts"],
+    ignores: ["src/native.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          name: "@tauri-apps/api/core",
+          importNames: ["invoke"],
+          message: "Use `call`, which knows the commands.",
+        },
+      ],
+    },
+  },
   // The server's layers: the routes ask the logic, and the logic asks the repository.
   layer(
     ["server/library/routes.ts"],

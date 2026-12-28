@@ -224,7 +224,7 @@ for (const address of ["/", "/workouts"]) {
     await page.goto(address);
     await openFilters(page);
     for (const [name, article] of Object.entries({
-      "Time you have": "filter",
+      "Minutes you have": "filter",
       "Equipment you have": "equipment",
       "Who is training": "company",
     }))

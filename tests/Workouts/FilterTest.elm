@@ -8,7 +8,7 @@ import Fuzz
 import Fuzzers
 import NonEmpty
 import Test exposing (Test)
-import Workouts.Filter as Filter exposing (TimeLimit(..))
+import Workouts.Filter as Filter
 import Workouts.Prescription as Prescription
 import Workouts.Set as Set
 import Workouts.Workout as Workout
@@ -26,11 +26,8 @@ suite =
                         , \() -> List.isEmpty chosen.styles || List.member (Workout.style (NonEmpty.toList workout.blocks)) chosen.styles |> Expect.equal True
                         , \() ->
                             case chosen.time of
-                                Just (Minutes minutes) ->
-                                    Workout.totalSeconds workout |> Expect.atMost (minutes * 60)
-
-                                Just (MinutesOrMore minutes) ->
-                                    Workout.totalSeconds workout |> Expect.atLeast (minutes * 30)
+                                Just minutes ->
+                                    Workout.totalSeconds workout |> Expect.all [ Expect.atMost (minutes * 60), Expect.atLeast (minutes * 30) ]
 
                                 Nothing ->
                                     Expect.pass

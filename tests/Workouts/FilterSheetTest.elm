@@ -3,17 +3,15 @@ module Workouts.FilterSheetTest exposing (suite)
 import Exercises.EquipmentLibrary as Equipment
 import Expect
 import Fuzz
-import Html.Attributes
 import Json.Encode as Encode
 import Test exposing (Test)
 import Test.Html.Event as Event
 import Test.Html.Query as Query
-import Test.Html.Selector as Selector
 import UI.Sheet as Sheet
 import Wiki.Links as Links
 import Workouts.Block exposing (Company(..))
 import Workouts.Favourites as Favourites
-import Workouts.Filter as Filter exposing (Filter, TimeLimit(..))
+import Workouts.Filter as Filter exposing (Setting(..), init)
 import Workouts.FilterSheet as FilterSheet exposing (Effect(..), Msg(..))
 import Workouts.Style as Style
 
@@ -21,15 +19,27 @@ import Workouts.Style as Style
 suite : Test
 suite =
     Test.describe "Workouts.FilterSheet"
-        [ Test.fuzz2 (Fuzz.oneOfValues [ Minutes 10, Minutes 30, MinutesOrMore 45 ]) (Fuzz.oneOfValues Equipment.all) "what you choose ends up in the filter" <|
+        [ Test.fuzz2 (Fuzz.oneOfValues [ 10, 30, 60 ]) (Fuzz.oneOfValues Equipment.all) "what you choose ends up in the filter" <|
             \time item ->
-                after [ TimeToggled time, EquipmentChosen [ item ] True, CompanyChosen WithPartner, StyleToggled Style.Flow, StyleToggled Style.Hiit, StyleToggled Style.Flow ]
-                    |> .filter
-                    |> Expect.equal (Just { time = Just time, equipment = [ item.id ], company = WithPartner, styles = [ Style.Hiit ] })
-        , Test.test "choosing what is already so sets the filter, and clearing it does not" <|
+                after [ TimeChosen (Just time), EquipmentChosen item True, CompanyChosen WithPartner, StyleToggled Style.Flow, StyleToggled Style.Hiit, StyleToggled Style.Flow ]
+                    |> .setting
+                    |> Expect.equal (On { time = Just time, equipment = [ item.id ], company = WithPartner, styles = [ Style.Hiit ] })
+        , Test.test "choosing what is already so turns the filter on, but not any time, which the list shows as chosen without one" <|
             \() ->
-                ( (after [ CompanyChosen Solo ]).filter, (after [ CompanyChosen Solo, Cleared ]).filter )
-                    |> Expect.equal ( Just Filter.init, Nothing )
+                ( (after [ CompanyChosen Solo ]).setting, (after [ TimeChosen Nothing ]).setting )
+                    |> Expect.equal ( On Filter.init, Off { equipment = [] } )
+        , Test.fuzz (Fuzz.oneOfValues Equipment.all) "clearing the filter leaves only your equipment, which comes back with your next choice" <|
+            \item ->
+                let
+                    chosen : List Msg
+                    chosen =
+                        [ TimeChosen (Just 20), CompanyChosen WithPartner, StyleToggled Style.Flow, EquipmentChosen item True, Cleared ]
+                in
+                Expect.all
+                    [ \() -> (after chosen).setting |> Expect.equal (Off { equipment = [ item.id ] })
+                    , \() -> (after (chosen ++ [ CompanyChosen Solo ])).setting |> Expect.equal (On { init | equipment = [ item.id ] })
+                    ]
+                    ()
         , Test.fuzz (Fuzz.intRange -300 -270) "closes when it is swiped nearly out of sight" <|
             \scrolled ->
                 scrollTo scrolled |> Expect.equal (Ok Closed)
@@ -40,34 +50,14 @@ suite =
             \item ->
                 Expect.all
                     [ \() -> after [ FavouriteToggled item ] |> stateOf item.id |> Expect.equal ( True, True )
-                    , \() -> after [ FavouriteToggled item, EquipmentChosen [ item ] False ] |> stateOf item.id |> Expect.equal ( False, True )
+                    , \() -> after [ FavouriteToggled item, EquipmentChosen item False ] |> stateOf item.id |> Expect.equal ( False, True )
                     , \() -> after [ FavouriteToggled item, FavouriteToggled item ] |> stateOf item.id |> Expect.equal ( True, False )
-                    , \() -> after [ FavouriteToggled item, Cleared ] |> stateOf item.id |> Expect.equal ( False, True )
-                    ]
-                    ()
-        , Test.test "the box of a group checks all of it, and then none" <|
-            \() ->
-                let
-                    pressAll : FilterSheet.Model -> Result String FilterSheet.Model
-                    pressAll model =
-                        viewModel Nothing 3 model
-                            |> Query.find [ Selector.attribute (Html.Attributes.attribute "aria-label" "All free weights") ]
-                            |> Event.simulate Event.click
-                            |> Event.toResult
-                            |> Result.map (\msg -> FilterSheet.update msg model |> Tuple.first)
-
-                    equipmentOf : FilterSheet.Model -> Maybe (List String)
-                    equipmentOf =
-                        .filter >> Maybe.map .equipment
-                in
-                Expect.all
-                    [ \() -> pressAll (after []) |> Result.map equipmentOf |> Expect.equal (Ok (Just (Equipment.all |> List.filter (.group >> (==) Equipment.freeWeights) |> List.map .id)))
-                    , \() -> pressAll (after []) |> Result.andThen pressAll |> Result.map equipmentOf |> Expect.equal (Ok (Just []))
+                    , \() -> after [ FavouriteToggled item, Cleared ] |> stateOf item.id |> Expect.equal ( True, True )
                     ]
                     ()
         , Test.test "every choice is saved, but not what is unfolded" <|
             \() ->
-                [ TimeToggled (MinutesOrMore 45), EquipmentChosen [ Equipment.barbell ] True, FavouriteToggled Equipment.barbell, Cleared, GroupToggled Equipment.machines ]
+                [ TimeChosen (Just 45), EquipmentChosen Equipment.barbell True, FavouriteToggled Equipment.barbell, Cleared, GroupToggled Equipment.machines ]
                     |> List.map (\msg -> FilterSheet.update msg (FilterSheet.init Nothing) |> Tuple.second |> (/=) NoEffect)
                     |> Expect.equal [ True, True, True, True, False ]
         ]
@@ -77,7 +67,9 @@ suite =
 -}
 scrollTo : Int -> Result String Msg
 scrollTo scrolled =
-    view Nothing 3 []
+    FilterSheet.init Nothing
+        |> FilterSheet.viewSheet Sheet.OverScreen (Links.fromNames []) { goesBy = Filter.whenOn, equipment = [], found = 3, show = String.fromInt }
+        |> Query.fromHtml
         |> Query.children []
         |> Query.first
         |> Event.simulate
@@ -104,16 +96,5 @@ after =
 {-| Whether you have it, and whether it is a favourite.
 -}
 stateOf : String -> FilterSheet.Model -> ( Bool, Bool )
-stateOf id { filter, favourites } =
-    ( filter |> Maybe.map (.equipment >> List.member id) |> Maybe.withDefault False, Favourites.has id favourites )
-
-
-view : Maybe Filter -> Int -> List Msg -> Query.Single Msg
-view whenNotSet found =
-    after >> viewModel whenNotSet found
-
-
-viewModel : Maybe Filter -> Int -> FilterSheet.Model -> Query.Single Msg
-viewModel whenNotSet found model =
-    FilterSheet.viewSheet Sheet.OverScreen (Links.fromNames []) { whenNotSet = whenNotSet, equipment = Equipment.all, found = found, show = \count -> "Show " ++ String.fromInt count } model
-        |> Query.fromHtml
+stateOf id { setting, favourites } =
+    ( (Filter.evenWhenOff setting).equipment |> List.member id, Favourites.has id favourites )

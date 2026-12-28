@@ -8,7 +8,7 @@ test("the filter decides which workout you get", async ({ page }) => {
   await page.goto("/");
   await openFilters(page);
   await page.getByRole("button", { name: "With a partner" }).click();
-  await page.getByRole("button", { name: "10 min", exact: true }).click();
+  await page.getByRole("button", { name: "10", exact: true }).click();
   await page.getByRole("button", { name: "Show 1 workout" }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(
@@ -146,15 +146,15 @@ test("scrolls long content between its title and its button", async ({
   await page.goto("/");
   await openFilters(page);
   const sheet = page.getByRole("dialog");
-  const time = sheet.getByRole("button", { name: "10 min", exact: true });
-  const partner = sheet.getByRole("button", { name: "With a partner" });
+  const time = sheet.getByRole("button", { name: "10", exact: true });
+  const last = sheet.getByRole("button", { name: "Sandbags and odd objects" });
   const show = sheet.getByRole("button", { name: /^Show/ });
   await expect(time).toBeInViewport({ ratio: 1 });
-  await expect(partner).not.toBeInViewport();
+  await expect(last).not.toBeInViewport();
   await expect(show).toBeInViewport({ ratio: 1 });
 
-  await partner.scrollIntoViewIfNeeded();
-  await expect(partner).toBeInViewport({ ratio: 1 });
+  await last.scrollIntoViewIfNeeded();
+  await expect(last).toBeInViewport({ ratio: 1 });
   await expect(time).not.toBeInViewport();
   await expect(titleOf(sheet)).toBeInViewport({ ratio: 1 });
   await expect(show).toBeInViewport({ ratio: 1 });
@@ -167,7 +167,7 @@ test("closes when you swipe down on long content that is at its top, not when yo
   await page.goto("/");
   await openFilters(page);
   const sheet = page.getByRole("dialog");
-  const time = sheet.getByRole("button", { name: "10 min", exact: true });
+  const time = sheet.getByRole("button", { name: "10", exact: true });
   await expect(time).toBeInViewport({ ratio: 1 });
   // The font changes the size of what is measured.
   await page.evaluate(async () => {

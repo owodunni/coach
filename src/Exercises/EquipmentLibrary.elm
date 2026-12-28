@@ -1,4 +1,4 @@
-module Exercises.EquipmentLibrary exposing (all, barbell, dumbbells, freeWeights, jumpRope, kettlebell, machines, plyoBox, pullUpBar)
+module Exercises.EquipmentLibrary exposing (all, barbell, dumbbells, jumpRope, kettlebell, machines, plyoBox, pullUpBar)
 
 import Exercises.Equipment exposing (Equipment, Group)
 

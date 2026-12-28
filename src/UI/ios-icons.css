@@ -36,9 +36,6 @@
   [data-icon="calendar"] {
     --icon-image: url("../../node_modules/framework7-icons/svg/calendar.svg");
   }
-  [data-icon="add"] {
-    --icon-image: url("../../node_modules/framework7-icons/svg/plus.svg");
-  }
   [data-icon="check"] {
     --icon-image: url("../../node_modules/framework7-icons/svg/checkmark_alt.svg");
     --icon-size: 75%;

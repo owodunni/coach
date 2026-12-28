@@ -22,7 +22,6 @@ view : Links Route -> (Format -> msg) -> Format -> List (Html msg)
 view links onChange current =
     [ Choice.view
         { title = LinkedText.viewTitle links (Word.definition Glossary.format) "Format"
-        , meaning = ""
         , options =
             [ amrap
             , ForTime { rounds = 1, rests = Format.noRest, capSeconds = 15 * 60 }

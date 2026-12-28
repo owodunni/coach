@@ -44,7 +44,7 @@ viewInSidePanel { title, corner, onClose } content =
             , corner
             , Html.div [ Attr.class "material-floating rounded-floating" ] [ Button.close { label = "Close", onPress = onClose } ]
             ]
-        , Html.div [ Attr.class "-mx-4 -my-2 flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 py-2" ] content
+        , Html.div [ Attr.class "-mx-4 -my-2 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-2" ] content
         ]
 
 
@@ -81,7 +81,7 @@ viewOverScreen { title, corner, action, onClose } content =
                     , Html.div [ Attr.class "-mr-2 flex min-h-11 items-center justify-between" ]
                         [ Html.h2 [ Attr.class "text-card-title" ] [ Html.text title ], corner ]
                     ]
-                , Html.div [ Attr.class "-mx-4 -my-2 flex min-h-0 flex-col gap-6 overflow-y-auto px-4 py-2" ] content
+                , Html.div [ Attr.class "-mx-4 -my-2 flex min-h-0 flex-col gap-5 overflow-y-auto px-4 py-2" ] content
                 , action
                 ]
             , Html.button

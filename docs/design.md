@@ -31,9 +31,11 @@ place, and give iOS its own look. Views say what a thing is, not how it looks.
      the side panel instead, with a cross to close it
    - `CheckList`: a card that unfolds to rows you can check and star. The checkbox in its title
      checks them all. `viewTogether` has several groups in one card, without that checkbox. `single` is a checkbox without a group
-   - `Choice`: `view` for one of a few, joined together when they fit on a line; `viewSeveral` for any number, as
-     chips with a plus or a check mark; `viewChips` for one of many, in a line that scrolls sideways. The look says
-     how many you can choose, so never swap them. `meaning` says beside the title what the choice comes to
+   - `Choice`: `view` for one of a few, joined together when they fit on a line, and otherwise chips; `viewSeveral` for any number, as
+     chips, with a check mark on what is chosen; `viewChips` for one of many, in a line that scrolls sideways. The look says
+     how many you can choose, so never swap them. On Android they have the sizes of Material 3: a segmented button of 40 pixels high,
+     and filter chips of 32, with the narrower margins of its latest version. `touch-target` makes them 44 to a finger. Google has since replaced the segmented button by
+     a connected button group; we keep the segmented one, because the gaps of the other looked cluttered
    - `Stepper`, `NumberField` and `SearchField` for input
    - `Icon`, and `Link`: `icon` for an icon to tap, `external` for another site,
      `name` for a title in a card that leads to a screen of its own
@@ -102,28 +104,28 @@ plain variables for WebViews that do not know `light-dark()`.
 
 **Materials**: what a thing is made of, all but its shape.
 
-| Material              | For                                                       |
-| --------------------- | --------------------------------------------------------- |
-| `material-card`       | cards, and the lists of rows that look like one           |
-| `material-outline`    | a group with only a line around it                        |
-| `material-empty`      | where something could have been                           |
-| `material-bar`        | what lies along the bottom: the tabs, and notices above   |
-| `material-floating`   | what iOS lets float over the screen, in glass             |
-| `material-hero`       | the band of the wiki in the colour of the theme           |
-| `material-sheet`      | what comes up from the bottom                             |
-| `material-side-panel` | what lies beside the screen on a tablet                   |
-| `material-control`    | secondary buttons, choices, steppers and what you type in |
-| `material-chosen`     | a choice that is switched on                              |
-| `material-addable`    | one of several choices, not switched on                   |
-| `material-unchecked`  | a checkbox that is not checked                            |
-| `material-primary`    | the one thing to do next                                  |
-| `material-count`      | a count or a check mark on the corner of a button         |
-| `material-disabled`   | a button that does nothing now                            |
-| `material-progress`   | how far you are, with `material-progress-done` inside it  |
+| Material              | For                                                      |
+| --------------------- | -------------------------------------------------------- |
+| `material-card`       | cards, and the lists of rows that look like one          |
+| `material-outline`    | a group with only a line around it                       |
+| `material-empty`      | where something could have been                          |
+| `material-bar`        | what lies along the bottom: the tabs, and notices above  |
+| `material-floating`   | what iOS lets float over the screen, in glass            |
+| `material-hero`       | the band of the wiki in the colour of the theme          |
+| `material-sheet`      | what comes up from the bottom                            |
+| `material-side-panel` | what lies beside the screen on a tablet                  |
+| `material-control`    | secondary buttons, steppers and what you type in         |
+| `material-chosen`     | a checkbox that is checked                               |
+| `material-option`     | a choice, with `material-option-chosen` when switched on |
+| `material-unchecked`  | a checkbox that is not checked                           |
+| `material-primary`    | the one thing to do next                                 |
+| `material-count`      | a count or a check mark on the corner of a button        |
+| `material-disabled`   | a button that does nothing now                           |
+| `material-progress`   | how far you are, with `material-progress-done` inside it |
 
 Fills tell things apart, not borders: a card is raised from the surface, and a control from
 its card. Lines only go between the rows of a card, with `separated`,
-around what you can add to a choice, and beside the side panel.
+around choices, and beside the side panel.
 
 Lines and links work the same way: `separated`, `link-word`, `link-action` and
 `tab-chosen`. A word that links to the wiki is only italic, so that it does not distract from the text,
@@ -214,7 +216,7 @@ On an iPhone or an iPad, in Safari or in the web view of another app, `index.htm
   | `screen-actions`           | the wide button floats, and what is behind fades out  |
   | `tab-bar`                  | a pill of glass, which the screen scrolls behind      |
   | `tab-rail`                 | on a tablet, a card of glass beside the screen        |
-  | `segments`                 | a segmented control, not Material's joined buttons    |
+  | `segments`                 | a segmented control, not Material's segmented button  |
   | `separated-rows`           | lines that start in from the edge                     |
   | `search-field`             | a magnifier inside it                                 |
   | `panel-title`              | room for the glass around the cross of the side panel |

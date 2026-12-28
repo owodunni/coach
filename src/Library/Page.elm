@@ -232,7 +232,7 @@ viewFilterSheet place links entries model =
                     Button.primary { label = "Show " ++ countName model.shown count, onPress = FilterClosed }
         , onClose = FilterClosed
         }
-        [ Choice.viewTitled { title = LinkedText.viewTitle links (Word.definition Glossary.equipment) "Equipment", meaning = "" }
+        [ Choice.viewTitled (LinkedText.viewTitle links (Word.definition Glossary.equipment) "Equipment")
             (Html.div [ Attr.class "flex flex-col gap-2" ]
                 (Html.p [ Attr.class "text-detail text-ink-soft" ] [ Html.text "Shows the exercises that use any of what you choose." ]
                     :: CheckList.single { name = "No equipment", isChecked = filter.noEquipment, onCheck = NoEquipmentChosen }

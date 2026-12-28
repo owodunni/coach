@@ -173,9 +173,8 @@
   --radius-button: calc(infinity * 1px);
   --radius-count: calc(infinity * 1px);
   --radius-field: 0.875rem;
-  --radius-choice: 1.5rem;
-  --radius-segment: 0.5rem;
-  --radius-addable: 0.75rem;
+  --radius-choice: 0.5rem;
+  --radius-segments: calc(infinity * 1px);
   --radius-sample: 1.125rem;
   --radius-swatch: 0.8125rem;
   --radius-stepper: calc(infinity * 1px);
@@ -219,6 +218,9 @@
   --text-button: 0.9375rem;
   --text-button--line-height: calc(1.25 / 0.9375);
   --text-button--font-weight: 600;
+  --text-choice: 0.875rem;
+  --text-choice--line-height: calc(1.25 / 0.875);
+  --text-choice--font-weight: 500;
   --text-amount: 0.9375rem;
   --text-amount--line-height: calc(1.25 / 0.9375);
   --text-amount--font-weight: 600;
@@ -396,7 +398,15 @@
 
     --count-fill: var(--color-accent);
 
-    --addable-shadow: inset 0 0 0 1px var(--color-handle);
+    --option-fill: transparent;
+    --option-shadow: inset 0 0 0 1px var(--color-handle);
+    --option-chosen-fill: light-dark(
+      color-mix(in srgb, var(--theme-light) 22%, var(--color-raised)),
+      color-mix(in srgb, var(--theme-light) 55%, var(--color-raised))
+    );
+    --option-chosen-ink: var(--color-ink);
+    --option-chosen-shadow: none;
+    --segments-border: 1px solid var(--color-handle);
 
     --outline-border: 1px solid var(--color-line);
     --empty-border: 2px dashed;
@@ -534,8 +544,15 @@
 }
 
 /* A shadow, because a border would change its size when it is chosen. */
-@utility material-addable {
-  box-shadow: var(--addable-shadow);
+@utility material-option {
+  background: var(--option-fill);
+  box-shadow: var(--option-shadow);
+}
+
+@utility material-option-chosen {
+  background: var(--option-chosen-fill);
+  color: var(--option-chosen-ink);
+  box-shadow: var(--option-chosen-shadow);
 }
 
 /* Around a choice that shows its own colours. */
@@ -838,31 +855,45 @@
   display: flex;
 }
 
-/* Material's connected button group, for a few short choices. */
+/* Material's segmented button, for a few short choices. */
 @utility segments {
-  display: flex;
-  gap: 0.125rem;
+  --option-shadow: none;
 
-  & > button {
-    flex: 1;
-    padding-inline: 0.25rem;
-    border-radius: var(--radius-segment);
+  display: flex;
+  border: var(--segments-border);
+  border-radius: var(--radius-segments);
+
+  & > button + button {
+    border-inline-start: var(--segments-border);
   }
 
   & > button:first-child {
-    border-start-start-radius: var(--radius-choice);
-    border-end-start-radius: var(--radius-choice);
+    border-start-start-radius: inherit;
+    border-end-start-radius: inherit;
   }
 
   & > button:last-child {
-    border-start-end-radius: var(--radius-choice);
-    border-end-end-radius: var(--radius-choice);
+    border-start-end-radius: inherit;
+    border-end-end-radius: inherit;
   }
+}
 
-  & > button[aria-pressed="true"] {
-    border-radius: var(--radius-choice);
-    font-weight: var(--font-weight-strong);
+/* Makes what looks lower than 44px as high as that to a finger. */
+@utility touch-target {
+  position: relative;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 50%;
+    height: var(--spacing-control);
+    translate: 0 -50%;
   }
+}
+
+@utility small-icons {
+  --spacing-icon: 1.125rem;
 }
 
 /* Browsers that do not know this start at the first. */

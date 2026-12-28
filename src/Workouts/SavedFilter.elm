@@ -49,11 +49,17 @@ settingDecoder =
         (Exercises.Json.fieldOr [] "equipment" (Decode.list Decode.string))
 
 
-{-| Older apps had "45+ min", which they saved as "minutesOrMore".
+{-| Older apps had "45+ min", which they saved as "minutesOrMore", and times that we no longer offer.
 -}
 minutesDecoder : Decoder Int
 minutesDecoder =
     Decode.oneOf [ Decode.field "minutes" Decode.int, Decode.field "minutesOrMore" Decode.int ]
+        |> Decode.map nearestTime
+
+
+nearestTime : Int -> Int
+nearestTime minutes =
+    Filter.times |> List.sortBy (\time -> abs (time - minutes)) |> List.head |> Maybe.withDefault minutes
 
 
 filterDecoder : Decoder Filter

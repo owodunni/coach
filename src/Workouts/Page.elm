@@ -449,7 +449,6 @@ viewChoice : String -> ( String, List ( String, choice ) ) -> Maybe choice -> (M
 viewChoice title ( unchosen, offered ) chosen onChoose =
     Choice.view
         { title = Html.text title
-        , meaning = ""
         , options =
             (( unchosen, Nothing ) :: List.map (Tuple.mapSecond Just) offered)
                 |> List.map (\( label, choice ) -> { label = label, chosen = chosen == choice, onPress = onChoose choice })

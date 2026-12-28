@@ -19,7 +19,7 @@ import Workouts.Style as Style
 suite : Test
 suite =
     Test.describe "Workouts.FilterSheet"
-        [ Test.fuzz2 (Fuzz.oneOfValues [ 10, 30, 60 ]) (Fuzz.oneOfValues Equipment.all) "what you choose ends up in the filter" <|
+        [ Test.fuzz2 (Fuzz.oneOfValues Filter.times) (Fuzz.oneOfValues Equipment.all) "what you choose ends up in the filter" <|
             \time item ->
                 after [ TimeChosen (Just time), EquipmentChosen item True, CompanyChosen WithPartner, StyleToggled Style.Flow, StyleToggled Style.Hiit, StyleToggled Style.Flow ]
                     |> .setting
@@ -33,7 +33,7 @@ suite =
                 let
                     chosen : List Msg
                     chosen =
-                        [ TimeChosen (Just 20), CompanyChosen WithPartner, StyleToggled Style.Flow, EquipmentChosen item True, Cleared ]
+                        [ TimeChosen (Just 15), CompanyChosen WithPartner, StyleToggled Style.Flow, EquipmentChosen item True, Cleared ]
                 in
                 Expect.all
                     [ \() -> (after chosen).setting |> Expect.equal (Off { equipment = [ item.id ] })
@@ -57,7 +57,7 @@ suite =
                     ()
         , Test.test "every choice is saved, but not what is unfolded" <|
             \() ->
-                [ TimeChosen (Just 45), EquipmentChosen Equipment.barbell True, FavouriteToggled Equipment.barbell, Cleared, GroupToggled Equipment.machines ]
+                [ TimeChosen (Just 60), EquipmentChosen Equipment.barbell True, FavouriteToggled Equipment.barbell, Cleared, GroupToggled Equipment.machines ]
                     |> List.map (\msg -> FilterSheet.update msg (FilterSheet.init Nothing) |> Tuple.second |> (/=) NoEffect)
                     |> Expect.equal [ True, True, True, True, False ]
         ]

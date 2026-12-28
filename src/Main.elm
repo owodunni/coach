@@ -341,18 +341,12 @@ update : Msg -> Model -> ( Model, Cmd Msg )
 update msg model =
     case msg of
         LinkClicked (Browser.Internal url) ->
-            let
-                route : Route
-                route =
-                    Route.fromUrl url
-            in
-            followLink route
-                (if route == Route.Blocks then
-                    { model | blockList = BlockList.showAll model.blockList }
+            case Route.fromUrl url of
+                Route.Blocks ->
+                    followLink Route.Blocks { model | blockList = BlockList.showAll model.blockList }
 
-                 else
-                    model
-                )
+                route ->
+                    followLink route model
 
         LinkClicked (Browser.External href) ->
             ( model, Nav.load href )

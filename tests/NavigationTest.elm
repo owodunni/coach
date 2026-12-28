@@ -1,0 +1,152 @@
+module NavigationTest exposing (suite)
+
+import Address exposing (Address, Sheet(..))
+import Expect
+import Fuzz exposing (Fuzzer)
+import Navigation exposing (Going, Navigation, Pane(..), Step(..))
+import NonEmpty exposing (NonEmpty)
+import Route exposing (Route(..))
+import Test exposing (Test)
+
+
+suite : Test
+suite =
+    Test.describe "Navigation"
+        [ Test.fuzz visits "is always where the browser is, and ready for the next tap" <|
+            \{ navigation, history } ->
+                ( Navigation.address navigation, Navigation.isClosing navigation )
+                    |> Expect.equal ( Tuple.first history, False )
+        , Test.fuzz2 visits (Fuzz.floatRange 1 5000) "comes back to where a page was scrolled to" <|
+            \visited y ->
+                let
+                    closed : Visited
+                    closed =
+                        tap Navigation.closeWhatIsOpen visited
+
+                    scrolled : Visited
+                    scrolled =
+                        { closed | navigation = Navigation.scroll ScreenPane y closed.navigation }
+                in
+                scrolled
+                    |> tap (Navigation.follow (Article "scrolled"))
+                    |> tap goBackOnce
+                    |> .navigation
+                    |> Expect.equal scrolled.navigation
+        , Test.fuzz visits "a swipe that closes a sheet twice goes back once" <|
+            \visited ->
+                let
+                    ( closing, _ ) =
+                        (tap (Navigation.openSheet FilterSheet Today) visited).navigation |> Navigation.closeWhatIsOpen
+                in
+                Navigation.closeWhatIsOpen closing |> Expect.equal ( closing, [] )
+        , Test.fuzz visits "a screen that takes the place of another closes what is open first" <|
+            \visited ->
+                visited
+                    |> tap (Navigation.openSheet FilterSheet (Navigation.address visited.navigation).screen)
+                    |> tap (Navigation.replaceScreen (Block "new"))
+                    |> .navigation
+                    |> Navigation.address
+                    |> Expect.equal (Address.only (Block "new"))
+        , Test.fuzz visits "never stays on a page that is gone" <|
+            \visited ->
+                visited
+                    |> tap (Navigation.follow gone)
+                    |> tap (Navigation.follow Settings)
+                    |> without gone (tap goBackOnce)
+                    |> .navigation
+                    |> Navigation.address
+                    |> Address.front
+                    |> Expect.notEqual gone
+        ]
+
+
+gone : Route
+gone =
+    Workout "own-1"
+
+
+type alias Visited =
+    { navigation : Navigation, history : NonEmpty Address, isGone : Route -> Bool }
+
+
+without : Route -> (Visited -> Visited) -> Visited -> Visited
+without route change visited =
+    change { visited | isGone = (==) route }
+
+
+visits : Fuzzer Visited
+visits =
+    Fuzz.map2 (\width -> List.foldl tap (opened width))
+        (Fuzz.oneOfValues [ 400, 1200 ])
+        (Fuzz.listOfLengthBetween 0 12 someTap)
+
+
+opened : Int -> Visited
+opened width =
+    { navigation = Navigation.init { width = width, height = 800 } (Address.only Today) |> Tuple.first
+    , history = ( Address.only Today, [] )
+    , isGone = always False
+    }
+
+
+someTap : Fuzzer (Navigation -> Going)
+someTap =
+    Fuzz.oneOf
+        [ Fuzz.oneOfValues [ Today, Workouts, Workout "fran", Exercise "burpee", Article "rx", Settings ] |> Fuzz.map Navigation.follow
+        , Fuzz.oneOfValues [ FilterSheet, ChangeSheet ] |> Fuzz.map (\sheet navigation -> Navigation.openSheet sheet (Navigation.address navigation).screen navigation)
+        , Fuzz.constant (unless ((==) Clock) Navigation.openClock)
+        , Fuzz.constant Navigation.closeWhatIsOpen
+        , Fuzz.constant (unless ((==) Today) (Navigation.goBackTo ((==) (Address.only Today)) { otherwise = Navigation.follow Today }))
+        ]
+
+
+{-| As with Android's back button, which the app only hears about when the browser reports where it is.
+-}
+goBackOnce : Navigation -> Going
+goBackOnce navigation =
+    ( navigation, [ Back 1 ] )
+
+
+unless : (Route -> Bool) -> (Navigation -> Going) -> Navigation -> Going
+unless isScreen to navigation =
+    if isScreen (Navigation.address navigation).screen then
+        ( navigation, [] )
+
+    else
+        to navigation
+
+
+tap : (Navigation -> Going) -> Visited -> Visited
+tap to visited =
+    let
+        ( navigation, steps ) =
+            to visited.navigation
+    in
+    List.foldl take { visited | navigation = navigation } steps
+
+
+{-| The browser reports the address it is leaving first.
+-}
+take : Step -> Visited -> Visited
+take step visited =
+    case ( step, visited.history ) of
+        ( PushUrl address, ( current, before ) ) ->
+            report { visited | history = ( address, current :: before ) }
+
+        ( ReplaceUrl address, ( _, before ) ) ->
+            report { visited | history = ( address, before ) }
+
+        ( Back steps, ( current, before ) ) ->
+            report { visited | history = List.drop steps (current :: before) |> NonEmpty.fromList |> Maybe.withDefault visited.history }
+
+        ( ScrollTo _ _, _ ) ->
+            visited
+
+        ( FocusSidePanel, _ ) ->
+            visited
+
+
+report : Visited -> Visited
+report visited =
+    tap (Navigation.arrive { hasClock = True, isGone = visited.isGone } (Navigation.address visited.navigation)) visited
+        |> tap (Navigation.arrive { hasClock = True, isGone = visited.isGone } (Tuple.first visited.history))

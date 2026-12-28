@@ -13,7 +13,7 @@ place, and give iOS its own look. Views say what a thing is, not how it looks.
      `DeleteQuestion` asks before something is deleted
    - `Screen`: `view` for a page with its title, `viewWithActions` for one that ends in a
      wide button, which stays at the bottom and rounds the card it cuts off, `viewWithSearch` for a list, whose search takes the place of the title in the bar as you scroll, `viewHeroTitle` for a page of the wiki, which draws the rest
-     itself, `section`, `sectionUnlessEmpty`, `card` and `message`. `Main` puts the way
+     itself, `section`, `sectionUnlessEmpty`, `card` and `message`. `Frame` puts the way
      back, alone in the left corner, and the gear beside the title. Both stay at the top, and on the first screen of a tab the title starts large and shrinks into the bar.
    - `RowList`: rows that link somewhere, together in one card. They have no arrow: in a list where every row
      leads somewhere, it only repeats itself. `linkWithArrow` is for a row on its own, or between rows that lead nowhere. `button` is a row that does
@@ -68,7 +68,7 @@ Every screen has one purpose, and its buttons serve that.
 
 ## Wide screens
 
-From 840 pixels wide and 480 high, `Main` shows the tabs in a rail at the left, and beside the screen a
+From 840 pixels wide and 480 high, `Frame` shows the tabs in a rail at the left, and beside the screen a
 side panel with what you opened from it. 840 is where Android's guidelines call a window expanded, and
 the height keeps a phone on its side as it is upright. An iPad has the same rail, in glass, although
 Apple would put the tabs along the top: one layout is enough.
@@ -222,7 +222,7 @@ On an iPhone or an iPad, in Safari or in the web view of another app, `index.htm
   | `search-field`             | a magnifier inside it                                 |
   | `panel-title`              | room for the glass around the cross of the side panel |
 
-  `data-screen`, from `Main`, tells the `first` screen of a tab from those `opened` from
+  `data-screen`, from `Frame`, tells the `first` screen of a tab from those `opened` from
   there. `clear-of-bar` keeps the end of a screen above the tabs.
 
   On an iPad the side panel is a card too. It ends above the clock, and slides in from the right.

@@ -465,4 +465,4 @@ Each feature has:
   first.
 - **On purpose**: a sheet has an address of its own, for Android's back button. After deleting
   something of your own, you never go back to a page that is gone.
-- **Check**: `e2e/coach.spec.ts`, `e2e/remix.spec.ts`, `tests/RouteTest.elm`
+- **Check**: `e2e/coach.spec.ts`, `e2e/remix.spec.ts`, `tests/NavigationTest.elm`, `tests/RouteTest.elm`

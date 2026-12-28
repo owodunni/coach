@@ -6,9 +6,9 @@ import Exercises.Library as Exercises
 import Expect
 import Fuzz
 import Fuzzers
+import Samples
 import Test exposing (Test)
 import Time
-import Timer.Format exposing (Format(..))
 import Today.Steering as Steering
 import Workouts.Attempt exposing (Attempt, Change(..))
 import Workouts.Block as Block exposing (Kind(..), MainKind(..))
@@ -49,11 +49,11 @@ suite =
 
                     heavyRun : Workout
                     heavyRun =
-                        { run | blocks = ( Block.unnamed (Main Metcon) { format = Amrap { seconds = 600 }, rounds = ( [ Set.reps 10 Exercises.run |> Set.lifting Heavy ], [] ) }, [] ) }
+                        { run | blocks = ( Block.unnamed (Main Metcon) (Samples.amrap 600 [ Set.reps 10 Exercises.run |> Set.lifting Heavy ]), [] ) }
 
                     longRun : Workout
                     longRun =
-                        { run | blocks = ( Block.unnamed (Main Metcon) { format = Amrap { seconds = 601 }, rounds = ( [ Set.reps 10 Exercises.run ], [] ) }, [] ) }
+                        { run | blocks = ( Block.unnamed (Main Metcon) (Samples.amrap 601 [ Set.reps 10 Exercises.run ]), [] ) }
                 in
                 [ longRun, heavyRun ]
                     |> List.map (\different -> betterHalfAfter (did 1 pullUps Completed Results.none) [ run, different ] == ( [ different ], [ run ] ))
@@ -103,18 +103,12 @@ pullUps =
 
 attempt : Exercise -> Attempt
 attempt exercise =
-    { block = Tuple.first (workout exercise).blocks, picks = [], changes = [] }
+    Samples.attempt (Tuple.first (workout exercise).blocks)
 
 
 workout : Exercise -> Workout
 workout exercise =
-    { id = exercise.id
-    , name = exercise.name
-    , blocks = ( Block.unnamed (Main Metcon) { format = Amrap { seconds = 600 }, rounds = ( [ Set.reps 10 exercise ], [] ) }, [] )
-    , video = Nothing
-    , sources = []
-    , remix = Nothing
-    }
+    Samples.workout exercise.name ( Block.unnamed (Main Metcon) (Samples.amrap 600 [ Set.reps 10 exercise ]), [] )
 
 
 today : Date

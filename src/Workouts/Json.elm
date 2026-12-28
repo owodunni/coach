@@ -1,4 +1,4 @@
-module Workouts.Json exposing (blockDecoder, changeDecoder, companyDecoder, companyId, decoder, encode, encodeBlock, encodeChange, encodeVariant, named, nonEmptyDecoder, ownDecoder, styleDecoder, styleId)
+module Workouts.Json exposing (blockDecoder, changeDecoder, companyDecoder, companyId, decoder, encode, encodeBlock, encodeChange, encodeVariant, nonEmptyDecoder, ownDecoder, styleDecoder, styleId, variant)
 
 {-| Blocks and workouts as they are saved and sent. A block names its exercises by their id, and a
 workout its blocks.
@@ -229,8 +229,8 @@ encodeLoad load =
 
 
 encodeVariant : String -> List ( String, Value ) -> Value
-encodeVariant variant fields =
-    Encode.object (( "type", Encode.string variant ) :: fields)
+encodeVariant name fields =
+    Encode.object (( "type", Encode.string name ) :: fields)
 
 
 encodeNonEmpty : (a -> Value) -> NonEmpty a -> Value
@@ -306,22 +306,11 @@ remixDecoder exercises blocks =
 
 changeDecoder : Decoder Exercise -> Decoder Change
 changeDecoder exercise =
-    named "change"
-        (Decode.field "type" Decode.string)
-        (\change ->
-            case change of
-                "scaling" ->
-                    Just (Decode.map Scale (Decode.field "how" Decode.string))
-
-                "smallerTarget" ->
-                    Just (Decode.map ScaleTo (Decode.field "targets" (nonEmptyDecoder targetDecoder)))
-
-                "substitute" ->
-                    Just (Decode.map2 SubstituteWith (Decode.field "timesAsMuch" Decode.float) (Decode.field "substitute" exercise))
-
-                _ ->
-                    Nothing
-        )
+    variant "change"
+        [ ( "scaling", Decode.map Scale (Decode.field "how" Decode.string) )
+        , ( "smallerTarget", Decode.map ScaleTo (Decode.field "targets" (nonEmptyDecoder targetDecoder)) )
+        , ( "substitute", Decode.map2 SubstituteWith (Decode.field "timesAsMuch" Decode.float) (Decode.field "substitute" exercise) )
+        ]
 
 
 arrangedDecoder : List Block -> Decoder (NonEmpty Block)
@@ -391,31 +380,14 @@ prescriptionDecoder equipment exercises =
 
 formatDecoder : Decoder Equipment -> Decoder Format
 formatDecoder equipment =
-    named "format"
-        (Decode.field "type" Decode.string)
-        (\format ->
-            case format of
-                "forTime" ->
-                    Just (Decode.map ForTime (cappedRounds Format.noRest))
-
-                "amrap" ->
-                    Just (Decode.map (\seconds -> Amrap { seconds = seconds }) (secondsIn "seconds"))
-
-                "roundsWithRest" ->
-                    Just (Decode.field "restSeconds" restDecoder |> Decode.andThen (\seconds -> Decode.map OwnPace (cappedRounds ( seconds, [] ))))
-
-                "emom" ->
-                    Just (Decode.map2 (\rounds everySeconds -> Emom { rounds = rounds, everySeconds = everySeconds }) roundCount (secondsIn "everySeconds"))
-
-                "intervals" ->
-                    Just (Decode.map3 (\rounds workSeconds restSeconds -> Intervals { rounds = rounds, workSeconds = workSeconds, restSeconds = restSeconds }) roundCount (secondsIn "workSeconds") (secondsIn "restSeconds"))
-
-                "followAlong" ->
-                    Just (Decode.map3 (\video seconds needed -> FollowAlong { video = video, seconds = seconds, equipment = needed }) (Decode.field "video" Exercises.Json.videoIdDecoder) (secondsIn "seconds") (Decode.field "equipment" (Decode.list equipment)))
-
-                _ ->
-                    Nothing
-        )
+    variant "format"
+        [ ( "forTime", Decode.map ForTime (cappedRounds Format.noRest) )
+        , ( "amrap", Decode.map (\seconds -> Amrap { seconds = seconds }) (secondsIn "seconds") )
+        , ( "roundsWithRest", Decode.field "restSeconds" restDecoder |> Decode.andThen (\seconds -> Decode.map OwnPace (cappedRounds ( seconds, [] ))) )
+        , ( "emom", Decode.map2 (\rounds everySeconds -> Emom { rounds = rounds, everySeconds = everySeconds }) roundCount (secondsIn "everySeconds") )
+        , ( "intervals", Decode.map3 (\rounds workSeconds restSeconds -> Intervals { rounds = rounds, workSeconds = workSeconds, restSeconds = restSeconds }) roundCount (secondsIn "workSeconds") (secondsIn "restSeconds") )
+        , ( "followAlong", Decode.map3 (\video seconds needed -> FollowAlong { video = video, seconds = seconds, equipment = needed }) (Decode.field "video" Exercises.Json.videoIdDecoder) (secondsIn "seconds") (Decode.field "equipment" (Decode.list equipment)) )
+        ]
 
 
 cappedRounds : Format.Rests -> Decoder CappedRounds
@@ -451,52 +423,28 @@ setDecoder exercises =
 
 targetDecoder : Decoder Target
 targetDecoder =
-    named "target"
-        (Decode.field "type" Decode.string)
-        (\target ->
-            case target of
-                "reps" ->
-                    Just (Decode.map Reps amount)
-
-                "meters" ->
-                    Just (Decode.map Meters amounts)
-
-                "calories" ->
-                    Just (Decode.map Calories amounts)
-
-                "seconds" ->
-                    Just (Decode.map Seconds amount)
-
-                "asManyAsYouCan" ->
-                    Just (Decode.succeed AsManyAsYouCan)
-
-                _ ->
-                    Nothing
-        )
+    variant "target"
+        [ ( "reps", Decode.map Reps amount )
+        , ( "meters", Decode.map Meters amounts )
+        , ( "calories", Decode.map Calories amounts )
+        , ( "seconds", Decode.map Seconds amount )
+        , ( "asManyAsYouCan", Decode.succeed AsManyAsYouCan )
+        ]
 
 
 loadDecoder : Decoder Load
 loadDecoder =
-    named "load"
-        (Decode.field "type" Decode.string)
-        (\load ->
-            case load of
-                "kilograms" ->
-                    Just (Decode.map2 (\men women -> Kilograms { men = men, women = women }) (Decode.field "men" kilograms) (Decode.field "women" kilograms))
-
-                "heavy" ->
-                    Just (Decode.succeed Heavy)
-
-                _ ->
-                    Nothing
-        )
+    variant "load"
+        [ ( "kilograms", Decode.map2 (\men women -> Kilograms { men = men, women = women }) (Decode.field "men" kilograms) (Decode.field "women" kilograms) )
+        , ( "heavy", Decode.succeed Heavy )
+        ]
 
 
-named : String -> Decoder String -> (String -> Maybe (Decoder a)) -> Decoder a
-named what nameDecoder toDecoder =
-    nameDecoder
-        |> Decode.andThen
-            (\name -> toDecoder name |> Maybe.withDefault (Decode.fail ("There is no " ++ what ++ " “" ++ name ++ "”.")))
+{-| Reads what `encodeVariant` wrote.
+-}
+variant : String -> List ( String, Decoder a ) -> Decoder a
+variant what decoders =
+    Decode.field "type" (Exercises.Json.oneOf what Tuple.first decoders) |> Decode.andThen Tuple.second
 
 
 amount : Decoder Int

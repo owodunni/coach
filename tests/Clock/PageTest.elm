@@ -8,6 +8,7 @@ import Exercises.Video as Video
 import Expect
 import Fuzz exposing (Fuzzer)
 import Fuzzers
+import Samples
 import Test exposing (Test)
 import Test.Html.Query as Query
 import Test.Html.Selector as Selector
@@ -65,7 +66,7 @@ suite =
         , Test.test "the cap ends a workout for time that is not done" <|
             \() -> after 9999 fran |> shows [ "Time cap", "10:00", "0 of 3 rounds" ]
         , Test.test "does not count rounds when there is only one" <|
-            \() -> after 75 (ForTime { rounds = 1, rests = Format.noRest, capSeconds = 600 }) |> Page.view (Links.fromNames []) |> Query.fromHtml |> Query.hasNot [ Selector.text "Round 1" ]
+            \() -> after 75 (ForTime { rounds = 1, rests = Format.noRest, capSeconds = 600 }) |> html |> Query.hasNot [ Selector.text "Round 1" ]
         , Test.test "counts AMRAP rounds without limit" <|
             \() ->
                 after 10 (Amrap { seconds = 60 })
@@ -106,7 +107,7 @@ suite =
                 afterARound twentyOneFifteenNine
                     |> Expect.all
                         [ shows [ "15" ]
-                        , Page.view (Links.fromNames []) >> Query.fromHtml >> Query.hasNot [ Selector.text "21" ]
+                        , html >> Query.hasNot [ Selector.text "21" ]
                         ]
         , Test.fuzz2 withClock (Fuzz.list Fuzzers.attempt) "goes on to the next block when one is over" <|
             \next later ->
@@ -280,7 +281,7 @@ suite =
                     [ \() -> at 30 |> shows [ "Work", "0:40", "Round 1 of 6", "Air squats", "Next: Max Push-ups" ]
                     , \() -> at 80 |> shows [ "Work", "0:50", "Round 2 of 6", "Push-ups", "Next: rest" ]
                     , \() -> at 140 |> shows [ "Rest", "0:50", "Round 4 of 6 is next", "Air squats" ]
-                    , \() -> at 320 |> Page.view (Links.fromNames []) |> Query.fromHtml |> Query.hasNot [ Selector.text "ext" ]
+                    , \() -> at 320 |> html |> Query.hasNot [ Selector.text "ext" ]
                     ]
                     ()
         , Test.test "the phone keeps what it shows until the first tick" <|
@@ -344,55 +345,40 @@ fran =
 
 someWorkout : Workout
 someWorkout =
-    { id = "test", name = "Test workout", blocks = ( twentyOneFifteenNine.block, [] ), video = Nothing, sources = [], remix = Nothing }
+    Samples.workout "test" ( twentyOneFifteenNine.block, [] )
 
 
 twentyOneFifteenNine : Attempt
 twentyOneFifteenNine =
-    { block =
-        Block.unnamed (Main Metcon)
-            { format = fran
-            , rounds = ( [ Set.reps 21 Exercises.thruster ], [ [ Set.reps 15 Exercises.thruster ], [ Set.reps 9 Exercises.thruster ] ] )
-            }
-    , picks = []
-    , changes = []
-    }
+    Block.unnamed (Main Metcon)
+        { format = fran
+        , rounds = ( [ Set.reps 21 Exercises.thruster ], [ [ Set.reps 15 Exercises.thruster ], [ Set.reps 9 Exercises.thruster ] ] )
+        }
+        |> Samples.attempt
 
 
 squatsPushUpsAndRest : Attempt
 squatsPushUpsAndRest =
-    { block =
-        Block.unnamed (Main Metcon)
-            { format = Emom { rounds = 6, everySeconds = 60 }
-            , rounds = ( [ Set.doing AsManyAsYouCan Exercises.airSquat ], [ [ Set.doing AsManyAsYouCan Exercises.pushUp ], [] ] )
-            }
-    , picks = []
-    , changes = []
-    }
+    Block.unnamed (Main Metcon)
+        { format = Emom { rounds = 6, everySeconds = 60 }
+        , rounds = ( [ Set.doing AsManyAsYouCan Exercises.airSquat ], [ [ Set.doing AsManyAsYouCan Exercises.pushUp ], [] ] )
+        }
+        |> Samples.attempt
 
 
 strengthWithRest : Set -> Attempt
 strengthWithRest set =
-    { block =
-        Block.unnamed (Main Strength)
-            { format = OwnPace { rounds = 4, rests = ( 90, [] ), capSeconds = 480 }
-            , rounds = ( [ set ], [] )
-            }
-    , picks = []
-    , changes = []
-    }
+    Block.unnamed (Main Strength)
+        { format = OwnPace { rounds = 4, rests = ( 90, [] ), capSeconds = 480 }
+        , rounds = ( [ set ], [] )
+        }
+        |> Samples.attempt
 
 
 heavyDeadlifts : Attempt
 heavyDeadlifts =
-    { block =
-        Block.unnamed (Main Strength)
-            { format = Emom { rounds = 5, everySeconds = 120 }
-            , rounds = ( [ Set.reps 5 Exercises.deadlift |> Set.lifting Heavy ], [] )
-            }
-    , picks = []
-    , changes = [ ( Exercises.deadlift, Scale "lighter" ) ]
-    }
+    Block.unnamed (Main Strength) { format = Emom { rounds = 5, everySeconds = 120 }, rounds = ( [ Set.reps 5 Exercises.deadlift |> Set.lifting Heavy ], [] ) }
+        |> Attempt.start (always Nothing) [ ( Exercises.deadlift, Scale "lighter" ) ]
 
 
 after : Int -> Format -> Model
@@ -420,10 +406,14 @@ barShows texts model =
     Page.viewBar model |> Query.fromHtml |> Query.has (List.map Selector.text texts)
 
 
+html : Model -> Query.Single Msg
+html =
+    Page.view (Links.fromNames []) >> Query.fromHtml
+
+
 shows : List String -> Model -> Expect.Expectation
 shows texts model =
-    Page.view (Links.fromNames []) model
-        |> Query.fromHtml
+    html model
         |> Query.has (List.map Selector.text texts)
 
 

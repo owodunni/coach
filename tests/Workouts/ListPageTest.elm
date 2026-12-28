@@ -5,11 +5,9 @@ import Expect
 import Fuzz
 import Fuzzers
 import Html
-import Html.Attributes
+import Pressing
 import Test exposing (Test)
-import Test.Html.Event as Event
 import Test.Html.Query as Query
-import Test.Html.Selector as Selector
 import Wiki.Links as Links
 import Workouts.Filter as Filter exposing (Filter)
 import Workouts.Library as Library
@@ -43,9 +41,7 @@ suite =
 press : String -> String -> Result String ( Page.Model, Effect )
 press label text =
     view Nothing text
-        |> Query.find [ Selector.tag "button", Selector.attribute (Html.Attributes.attribute "aria-label" label) ]
-        |> Event.simulate Event.click
-        |> Event.toResult
+        |> Pressing.press [ Pressing.called label ]
         |> Result.map (\msg -> Page.update msg Page.init)
 
 

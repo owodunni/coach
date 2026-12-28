@@ -4,23 +4,19 @@ import Date
 import Exercises.Library as Exercises
 import Expect
 import Html
-import Html.Attributes
-import NonEmpty exposing (NonEmpty)
+import Pressing
+import Samples
 import Test exposing (Test)
-import Test.Html.Event as Event
 import Test.Html.Query as Query
 import Test.Html.Selector as Selector exposing (Selector)
-import Timer.Format exposing (Format(..))
 import Today.History as History
 import Today.Page as Page
 import Today.WorkoutOfTheDay as WorkoutOfTheDay
 import Wiki.Links as Links
-import Workouts.Block exposing (Block, Company(..), Kind(..), MainKind(..))
+import Workouts.Block exposing (Block, Kind(..), MainKind(..))
 import Workouts.Favourites as Favourites
 import Workouts.Filter as Filter
-import Workouts.Prescription exposing (Prescription)
 import Workouts.Set as Set
-import Workouts.Style as Style
 import Workouts.Workout exposing (Workout)
 
 
@@ -37,49 +33,32 @@ suite =
 
 pressAnother : Page.Model -> Page.Model
 pressAnother =
-    pressIn [ named "A" ( airSquats, [] ), named "B" ( airSquats, [] ) ] another
+    pressIn [ Samples.workout "A" ( airSquats, [] ), Samples.workout "B" ( airSquats, [] ) ] another
 
 
 pressIn : List Workout -> List Selector -> Page.Model -> Page.Model
 pressIn workouts which model =
     view workouts model
-        |> Query.find (Selector.tag "button" :: which)
-        |> Event.simulate Event.click
-        |> Event.toResult
+        |> Pressing.press which
         |> Result.map (\msg -> Page.update msg model)
         |> Result.withDefault model
-
-
-ariaLabel : String -> Selector
-ariaLabel label =
-    Selector.attribute (Html.Attributes.attribute "aria-label" label)
 
 
 shownOf : List String -> Page.Model -> Maybe String
 shownOf names model =
     names
-        |> List.filter (\name -> view (List.map (\each -> named each ( airSquats, [] )) names) model |> Query.has [ Selector.exactText name ] |> (==) Expect.pass)
+        |> List.filter (\name -> view (List.map (\each -> Samples.workout each ( airSquats, [] )) names) model |> Query.has [ Selector.exactText name ] |> (==) Expect.pass)
         |> List.head
 
 
 another : List Selector
 another =
-    [ ariaLabel "Another workout" ]
-
-
-named : String -> NonEmpty Block -> Workout
-named name blocks =
-    { id = name, name = name, blocks = blocks, video = Nothing, sources = [], remix = Nothing }
-
-
-metcon : String -> Prescription -> Block
-metcon name prescription =
-    { id = name, name = name, kind = Main Metcon, style = Style.CrossFit, company = Solo, prescription = prescription, goal = Nothing, pairings = [], video = Nothing, sources = [] }
+    [ Pressing.called "Another workout" ]
 
 
 airSquats : Block
 airSquats =
-    metcon "Air squats" { format = Amrap { seconds = 60 }, rounds = ( [ Set.reps 10 Exercises.airSquat ], [] ) }
+    Samples.amrap 60 [ Set.reps 10 Exercises.airSquat ] |> Samples.block "Air squats" (Main Metcon)
 
 
 view : List Workout -> Page.Model -> Query.Single Page.Msg

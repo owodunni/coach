@@ -3,18 +3,16 @@ module Workouts.PageTest exposing (suite)
 import Exercises.Library as Exercises
 import Expect
 import Fuzzers
-import Html.Attributes as Attr
 import NonEmpty
+import Pressing
+import Samples exposing (cindy, heavyFives)
 import Test exposing (Test)
-import Test.Html.Event as Event
 import Test.Html.Query as Query
 import Test.Html.Selector as Selector exposing (Selector)
-import Timer.Format exposing (Format(..))
 import UI.Sheet as Sheet
 import Wiki.Links as Links
 import Workouts.Attempt as Attempt exposing (Change(..))
 import Workouts.Block as Block exposing (Kind(..), MainKind(..))
-import Workouts.Library
 import Workouts.Page as Page exposing (Effect(..), Model, Msg)
 import Workouts.Set as Set
 import Workouts.Workout as Workout exposing (Workout)
@@ -39,7 +37,7 @@ suite =
                 Expect.all
                     [ \_ -> Page.init |> view remix |> Query.has [ Selector.text " with your changes" ]
                     , \_ -> Page.init |> view cindy |> Query.has [ Selector.text " as prescribed" ]
-                    , \_ -> Page.init |> pressIn (view remix Page.init) (Selector.attribute (Attr.attribute "aria-label" "Do Push-ups as prescribed")) |> Tuple.second |> Expect.equal (SaveChanges remix [])
+                    , \_ -> Page.init |> pressIn (view remix Page.init) (Pressing.called "Do Push-ups as prescribed") |> Tuple.second |> Expect.equal (SaveChanges remix [])
                     ]
                     ()
         , Test.test "a change in the sheet is to be saved" <|
@@ -71,7 +69,7 @@ suite =
                 Expect.all
                     [ \_ -> Page.init |> press "Change" cindy |> Expect.equal ( Page.init, OpenSheet cindy )
                     , \_ -> Page.init |> pressInSheet cindy (labelled "Done") |> Expect.equal ( Page.init, CloseSheet )
-                    , \_ -> Page.init |> pressInSheet cindy (Selector.attribute (Attr.attribute "aria-label" "Close")) |> Expect.equal ( Page.init, CloseSheet )
+                    , \_ -> Page.init |> pressInSheet cindy (Pressing.called "Close") |> Expect.equal ( Page.init, CloseSheet )
                     ]
                     ()
         ]
@@ -79,29 +77,7 @@ suite =
 
 runOrRope : Workout
 runOrRope =
-    { id = "run-or-rope"
-    , name = "Run or rope"
-    , blocks =
-        ( Block.unnamed (Main Metcon)
-            { format = Amrap { seconds = 600 }
-            , rounds = ( [ Set.reps 50 Exercises.run |> Set.withOption Exercises.doubleUnder ], [] )
-            }
-        , []
-        )
-    , video = Nothing
-    , sources = []
-    , remix = Nothing
-    }
-
-
-cindy : Workout
-cindy =
-    Workouts.Library.all |> List.filter (.id >> (==) "cindy") |> List.head |> Maybe.withDefault heavyFives
-
-
-heavyFives : Workout
-heavyFives =
-    Workouts.Library.heavyFives
+    Samples.workout "Run or rope" ( Block.unnamed (Main Metcon) (Samples.amrap 600 [ Set.reps 50 Exercises.run |> Set.withOption Exercises.doubleUnder ]), [] )
 
 
 pushUpsOnYourKnees : Workout.Changes
@@ -121,10 +97,7 @@ pressInSheet workout which model =
 
 pressIn : Query.Single Msg -> Selector -> Model -> ( Model, Effect )
 pressIn shown which model =
-    shown
-        |> Query.find [ Selector.tag "button", which ]
-        |> Event.simulate Event.click
-        |> Event.toResult
+    Pressing.press [ which ] shown
         |> Result.map (\msg -> Page.update msg model)
         |> Result.withDefault ( model, NoEffect )
 

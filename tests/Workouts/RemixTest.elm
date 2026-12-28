@@ -6,6 +6,7 @@ import Exercises.Library as Exercises
 import Expect
 import Fuzz exposing (Fuzzer)
 import NonEmpty
+import Samples exposing (cindy)
 import Test exposing (Test)
 import Workouts.Attempt exposing (Change(..))
 import Workouts.Block exposing (Block)
@@ -131,8 +132,3 @@ change ( exercise, chosen ) workout =
 
         Unchanged ->
             workout
-
-
-cindy : Workout
-cindy =
-    Workouts.Library.all |> ById.find "cindy" |> Maybe.withDefault Workouts.Library.heavyFives

@@ -200,7 +200,8 @@ e2e/                what only a browser can show, one spec per feature;
   trips, order not mattering, nothing lost, a rule that holds after any run of
   messages. Use an example test for a specific expected output.
 - Shared fuzzers live in `tests/Fuzzers.elm`; one module's fuzzers stay in its
-  test.
+  test. Example workouts and blocks are made with `tests/Samples.elm`, and buttons pressed with
+  `tests/Pressing.elm`.
 - A counterexample that is a bug: fix it and keep the shrunk case as an example
   test.
 - When steps can be interrupted, repeated or come in another order (saving, updating,

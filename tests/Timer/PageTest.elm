@@ -2,7 +2,7 @@ module Timer.PageTest exposing (suite)
 
 import Expect
 import Fuzzers
-import Html.Attributes as Attr
+import Pressing
 import Test exposing (Test)
 import Test.Html.Query as Query
 import Test.Html.Selector as Selector
@@ -26,7 +26,7 @@ suite =
             \() ->
                 Page.view (Links.fromNames []) (Emom { rounds = 1, everySeconds = 60 })
                     |> Query.fromHtml
-                    |> Query.find [ Selector.attribute (Attr.attribute "aria-label" "Rounds") ]
-                    |> Query.find [ Selector.attribute (Attr.attribute "aria-label" "Less") ]
+                    |> Query.find [ Pressing.called "Rounds" ]
+                    |> Query.find [ Pressing.called "Less" ]
                     |> Query.has [ Selector.disabled True ]
         ]

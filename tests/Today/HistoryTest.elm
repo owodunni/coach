@@ -4,9 +4,9 @@ import Date exposing (Date)
 import Expect
 import Fuzz exposing (Fuzzer)
 import Json.Decode as Decode
+import Samples
 import Test exposing (Test)
 import Today.History as History exposing (History)
-import Workouts.Library as Workouts
 import Workouts.Workout exposing (Workout)
 
 
@@ -62,7 +62,7 @@ today =
 
 named : String -> Workout
 named id =
-    { id = id, name = id, blocks = Workouts.heavyFives.blocks, video = Nothing, sources = [], remix = Nothing }
+    Samples.workout id Samples.heavyFives.blocks
 
 
 workout : Fuzzer Workout

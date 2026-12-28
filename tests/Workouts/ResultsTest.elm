@@ -9,15 +9,17 @@ import Fuzzers
 import Json.Decode as Decode
 import Json.Encode as Encode
 import NonEmpty
+import Samples
 import Test exposing (Test)
 import Time
-import Timer.Format as Format exposing (Format(..))
+import Timer.Format as Format
 import Workouts.Attempt as Attempt exposing (Change(..))
 import Workouts.Block as Block exposing (Kind(..), MainKind(..))
-import Workouts.Prescription as Prescription
+import Workouts.Prescription as Prescription exposing (Prescription)
 import Workouts.Results as Results exposing (DoneBlock, Results)
 import Workouts.Score exposing (Score(..))
-import Workouts.Set as Set exposing (Set, Target(..))
+import Workouts.Set as Set exposing (Target(..))
+import Workouts.Workout exposing (Workout)
 
 
 suite : Test
@@ -95,8 +97,13 @@ suite =
 
 everything : DoneBlock
 everything =
+    let
+        heavy : Workout
+        heavy =
+            Samples.workout "Heavy" ( Block.unnamed (Main Metcon) prescription, [] )
+    in
     { startedAt = Time.millisToPosix 1000
-    , workout = { id = "heavy", name = "Heavy", blocks = ( Block.unnamed (Main Metcon) prescription, [] ), video = Nothing, sources = [], remix = Nothing }
+    , workout = { heavy | id = "heavy" }
     , result =
         { attempt =
             { block = Block.unnamed (Main Metcon) prescription
@@ -109,14 +116,9 @@ everything =
     }
 
 
-prescription : { format : Format, rounds : ( List Set, List (List Set) ) }
+prescription : Prescription
 prescription =
-    { format = Amrap { seconds = 600 }
-    , rounds =
-        ( [ Set.reps 10 Exercises.doubleUnder, Set.reps 5 Exercises.pullUp, Set.reps 3 Exercises.burpee |> Set.withOption Exercises.run ]
-        , []
-        )
-    }
+    Samples.amrap 600 [ Set.reps 10 Exercises.doubleUnder, Set.reps 5 Exercises.pullUp, Set.reps 3 Exercises.burpee |> Set.withOption Exercises.run ]
 
 
 fromLater : Encode.Value

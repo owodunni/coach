@@ -2,10 +2,6 @@
    explains how a platform changes the design system. */
 
 :root[data-platform="ios"] {
-  --color-surface: light-dark(var(--palette-cool-50), var(--palette-black));
-  --color-raised: light-dark(var(--palette-white), var(--palette-cool-900));
-  --color-control: light-dark(var(--palette-cool-200), var(--palette-cool-800));
-
   --radius-card: 1.625rem;
   --radius-sheet: 2.25rem;
   --radius-field: 1.375rem;
@@ -48,6 +44,7 @@
   --unchecked-border: 1.5px solid var(--color-handle);
   --link-action-line: none;
   --tab-chosen-fill: var(--color-control);
+  --tab-chosen-ink: var(--color-accent);
   --option-fill: var(--color-control);
   --option-shadow: none;
   --option-chosen-fill: var(--color-accent);

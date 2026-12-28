@@ -11,7 +11,7 @@ import UI.Sheet as Sheet
 import Wiki.Links as Links
 import Workouts.Block exposing (Company(..))
 import Workouts.Favourites as Favourites
-import Workouts.Filter as Filter exposing (Setting(..), init)
+import Workouts.Filter as Filter exposing (Setting(..), Time(..), init)
 import Workouts.FilterSheet as FilterSheet exposing (Effect(..), Msg(..))
 import Workouts.Style as Style
 
@@ -21,19 +21,19 @@ suite =
     Test.describe "Workouts.FilterSheet"
         [ Test.fuzz2 (Fuzz.oneOfValues Filter.times) (Fuzz.oneOfValues Equipment.all) "what you choose ends up in the filter" <|
             \time item ->
-                after [ TimeChosen (Just time), EquipmentChosen item True, CompanyChosen WithPartner, StyleToggled Style.Flow, StyleToggled Style.Hiit, StyleToggled Style.Flow ]
+                after [ TimeToggled time, EquipmentChosen item True, CompanyChosen WithPartner, StyleToggled Style.Flow, StyleToggled Style.Hiit, StyleToggled Style.Flow ]
                     |> .setting
                     |> Expect.equal (On { time = Just time, equipment = [ item.id ], company = WithPartner, styles = [ Style.Hiit ] })
-        , Test.test "choosing what is already so turns the filter on, but not any time, which the list shows as chosen without one" <|
+        , Test.test "choosing what is already so turns the filter on, and choosing a time again leaves any time" <|
             \() ->
-                ( (after [ CompanyChosen Solo ]).setting, (after [ TimeChosen Nothing ]).setting )
-                    |> Expect.equal ( On Filter.init, Off { equipment = [] } )
+                ( (after [ CompanyChosen Solo ]).setting, (after [ TimeToggled (UpTo 15), TimeToggled (UpTo 15) ]).setting )
+                    |> Expect.equal ( On Filter.init, On Filter.init )
         , Test.fuzz (Fuzz.oneOfValues Equipment.all) "clearing the filter leaves only your equipment, which comes back with your next choice" <|
             \item ->
                 let
                     chosen : List Msg
                     chosen =
-                        [ TimeChosen (Just 15), CompanyChosen WithPartner, StyleToggled Style.Flow, EquipmentChosen item True, Cleared ]
+                        [ TimeToggled (UpTo 15), CompanyChosen WithPartner, StyleToggled Style.Flow, EquipmentChosen item True, Cleared ]
                 in
                 Expect.all
                     [ \() -> (after chosen).setting |> Expect.equal (Off { equipment = [ item.id ] })
@@ -57,7 +57,7 @@ suite =
                     ()
         , Test.test "every choice is saved, but not what is unfolded" <|
             \() ->
-                [ TimeChosen (Just 60), EquipmentChosen Equipment.barbell True, FavouriteToggled Equipment.barbell, Cleared, GroupToggled Equipment.machines ]
+                [ TimeToggled HourOrMore, EquipmentChosen Equipment.barbell True, FavouriteToggled Equipment.barbell, Cleared, GroupToggled Equipment.machines ]
                     |> List.map (\msg -> FilterSheet.update msg (FilterSheet.init Nothing) |> Tuple.second |> (/=) NoEffect)
                     |> Expect.equal [ True, True, True, True, False ]
         ]

@@ -11,7 +11,7 @@ import Test exposing (Test)
 import Timer.Format exposing (Format(..))
 import Workouts.Block as Block exposing (Block, Company(..), Kind(..), MainKind(..))
 import Workouts.Composer as Composer
-import Workouts.Filter as Filter exposing (Filter)
+import Workouts.Filter as Filter exposing (Filter, Time(..))
 import Workouts.Library as Library
 import Workouts.Set as Set
 import Workouts.Style as Style
@@ -83,7 +83,7 @@ suite =
                 ]
                     |> List.concatMap
                         (\blocks ->
-                            Composer.compose 0 { time = Just 20, equipment = [ Equipment.jumpRope.id ], company = Solo, styles = [] } (Composer.prepare (libraryWith blocks))
+                            Composer.compose 0 { time = Just (UpTo 20), equipment = [ Equipment.jumpRope.id ], company = Solo, styles = [] } (Composer.prepare (libraryWith blocks))
                                 |> List.map (.blocks >> NonEmpty.toList >> List.map .name)
                         )
                     |> Expect.equal [ [ "For Annie", "Annie" ], [ "General", "Annie" ], [ "Annie" ] ]
@@ -146,7 +146,7 @@ hasTwice blocks =
 filter : Fuzzer Filter
 filter =
     Fuzz.map4 Filter
-        (Fuzz.maybe (Fuzz.oneOfValues [ 10, 30, 45, 60 ]))
+        (Fuzz.maybe (Fuzz.oneOfValues [ UpTo 10, UpTo 30, UpTo 45, UpTo 60, HourOrMore ]))
         (Fuzz.oneOfValues [ [], List.map .id Equipment.all ])
         (Fuzz.oneOfValues [ Solo, WithPartner ])
         (Fuzz.oneOfValues [ [], [ Style.CrossFit ], [ Style.Tabata, Style.Hiit ] ])

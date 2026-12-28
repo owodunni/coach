@@ -6,7 +6,7 @@ module Workouts.WarmedUp exposing (Shelf, add, explainTime, find, idWithout, wit
 import NonEmpty exposing (NonEmpty)
 import Timer.Format as Format
 import Workouts.Block as Block exposing (Block, Kind(..), MainKind(..))
-import Workouts.Filter as Filter exposing (Filter)
+import Workouts.Filter as Filter exposing (Filter, Time(..))
 import Workouts.Workout as Workout exposing (Original, Workout)
 
 
@@ -87,7 +87,7 @@ you may have removed it yourself.
 explainTime : { filter : Filter, isChanged : Bool } -> Workout -> Maybe String
 explainTime { filter, isChanged } workout =
     case filter.time of
-        Just time ->
+        Just ((UpTo _) as time) ->
             if not (hasWarmUp workout || isChanged || Workout.hasOtherBlocks workout) then
                 Just ("There is no time for a warm-up in " ++ Filter.timeName time ++ ".")
 
@@ -103,7 +103,7 @@ explainTime { filter, isChanged } workout =
                 else
                     Nothing
 
-        Nothing ->
+        _ ->
             Nothing
 
 

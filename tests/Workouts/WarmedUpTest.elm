@@ -10,7 +10,7 @@ import Test exposing (Test)
 import Workouts.Attempt exposing (Change(..))
 import Workouts.Block exposing (Block, Kind(..), MainKind(..))
 import Workouts.Composer as Composer
-import Workouts.Filter as Filter exposing (Filter)
+import Workouts.Filter as Filter exposing (Filter, Time(..))
 import Workouts.Library as Library
 import Workouts.Remix as Remix exposing (Outcome(..))
 import Workouts.WarmedUp as WarmedUp
@@ -44,7 +44,7 @@ suite =
                         ()
         , Test.test "one that is paired comes before the others, and none when there is no time" <|
             \() ->
-                [ Nothing, Just 24, Just 23 ]
+                [ Nothing, Just (UpTo 24), Just (UpTo 23) ]
                     |> List.map (\time -> WarmedUp.add 0 { filter = { init | time = time }, warmUps = [ { general | id = "short" }, forCindy ] } cindy |> .id)
                     |> Expect.equal [ "for-cindy_cindy", "short_cindy", "cindy" ]
         , Test.test "before strength it comes on top of the time, the shortest first" <|
@@ -59,7 +59,7 @@ suite =
 
                             filter : Filter
                             filter =
-                                { init | time = Just minutes }
+                                { init | time = Just (UpTo minutes) }
 
                             warmed : Workout
                             warmed =

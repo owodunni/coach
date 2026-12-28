@@ -69,9 +69,12 @@ Each feature has:
   Time counts the whole workout, up to its caps. A workout fits in the minutes and fills at least half:
   before, 30 minutes could give you 4, and "45+ min" had no end. Half is enough, because no clock counts
   setting up and resting between blocks. The cost is variety: without equipment fewer workouts are left for
-  half an hour, and what takes over an hour only comes up with "Any".
-  There are three times, 15, 30 and 60 minutes. Five made it hard to choose the right one, as a workout fitted
-  several. There is no "60+", because only a few long hero workouts take more. Each is now twice the one before, so it fits only one. A time you chose before becomes the nearest.
+  half an hour.
+  The times are 15, 30, 45 and 60+. Before, there were also 10, 20 and "Any", and it was hard to choose the right one.
+  60+ says that you have an hour or more, and gives what takes longer than 45 minutes. Were it only what takes
+  over an hour, a workout of 50 minutes would fit none of them, and there would be few: to find a long workout you should
+  not have to list them all. A time you chose before becomes the nearest.
+  There is no "Any": as with the styles, nothing chosen means any, and a second tap takes a choice off.
   One of a few is joined together, and several are chips: they looked the same, so nothing said
   that you could choose more styles. The sheet says nothing more about what you chose: with a text beside every
   title it was cluttered. What changes from day to day comes first, and

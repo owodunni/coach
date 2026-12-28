@@ -144,11 +144,11 @@ The settings put `data-appearance` and `data-theme` on `<html>`. A script in `in
 does so before the first paint, from what `Settings/wear.ts` saved. `Settings/Look.elm`
 knows which there are; anything else looks like green, following the phone.
 
-A theme is five values: `--theme-light` and `--theme-dark`, the accent in each mode,
-`--theme-on-dark`, the text on the latter, and `--theme-secondary-light` and `--theme-secondary-dark`, Material's secondary container in
-each mode, with the other as its text. Take those two from Google's material-color-utilities, tones 90 and 30 of the secondary palette for `--theme-light`:
-mixing the accent into a card gives other colours. The accent roles and the hero are made from
-them, and the surfaces take a slight tint. To add a theme, put its colours in the palette,
+A theme is five values: `--theme-light` and `--theme-dark`, the accent in each mode, `--theme-on-dark`, the text on the
+latter, and `--theme-secondary-light` and `--theme-secondary-dark`, for what is chosen on Android, each with the other as its text.
+Give those another hue than the accent, or what is chosen looks disabled, and no orange or yellow, which are brown in the
+dark. They are tones 90 and 30 of a palette from Google's material-color-utilities. Mono has no other hue, so there what is chosen is as strong as the main button. The accent roles and the hero are made from
+the accent. The surfaces are the same neutral greys in every theme and on iOS. To add a theme, put its colours in the palette,
 write a `[data-theme="..."]` block, and add it to `Settings/Look.elm` and `e2e/look.ts`, so
 that the tests check its contrast.
 
@@ -208,8 +208,7 @@ A platform gives the same roles and materials other values; the views stay as th
 On an iPhone or an iPad, in Safari or in the web view of another app, `index.html` puts
 `data-platform="ios"` on the `<html>` element before the first paint. Then these count:
 
-- **`src/ios.css`** has the values: San Francisco instead of Inter, the greys of iOS, rounder
-  cards, and glass. They win over ours in both modes, so give a colour both. The accent is
+- **`src/ios.css`** has the values: San Francisco instead of Inter, rounder cards, and glass. They win over ours in both modes, so give a colour both. The accent is
   left to the themes. A value made from roles, like `--floating-fill`, follows them by itself.
 - **The same file** has rules for what is built differently, and not only painted
   differently. Each hangs on a class from the end of `src/style.css`:

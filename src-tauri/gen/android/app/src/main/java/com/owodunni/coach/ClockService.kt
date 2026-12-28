@@ -126,6 +126,7 @@ class ClockService : Service() {
       when (reading.phase) {
         "work" -> R.color.work
         "rest" -> R.color.rest
+        // Also a phase that a newer web app may add.
         else -> R.color.get_ready
       }
     )

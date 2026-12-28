@@ -8,6 +8,7 @@ import NonEmpty
 import Route exposing (Route)
 import Sentence
 import Timer.Format as Format exposing (CappedRounds, Format(..))
+import UI.Optional as Optional
 import Wiki.Glossary as Glossary
 import Wiki.LinkedText as LinkedText
 import Wiki.Links as Links exposing (Links)
@@ -195,7 +196,7 @@ viewZoom links workout =
             ++ [ { fill = RestFill, size = toFloat setCount, word = Word.definition Glossary.rest, title = "Rest", detail = "until " ++ Format.clockTime (blockSeconds // rounds) } ]
             |> viewBar links
         , viewBeam { from = 0, to = 50 / toFloat setCount }
-        , List.head sets |> Maybe.map (viewSet links) |> Maybe.withDefault (Html.text "")
+        , List.head sets |> Optional.view (viewSet links)
         ]
 
 
@@ -282,10 +283,10 @@ viewBlock links { kind, prescription, goal } =
             [ Html.strong [] [ LinkedText.viewWord links (WordFor.kind kind) (Block.kindName kind) ]
             , Html.span [ Attr.class "text-detail" ] (LinkedText.view links (Format.describe prescription.format))
             ]
-        , Format.fixedRoundCount prescription.format |> Maybe.map viewTicks |> Maybe.withDefault (Html.text "")
+        , Format.fixedRoundCount prescription.format |> Optional.view viewTicks
         , Html.p [ Attr.class "text-detail" ]
             (LinkedText.view links (Prescription.roundRows 1 prescription |> Prescription.describeRound))
-        , goal |> Maybe.map (\text -> Html.p [ Attr.class "text-detail" ] (LinkedText.view links ("Goal: " ++ text))) |> Maybe.withDefault (Html.text "")
+        , goal |> Optional.view (\text -> Html.p [ Attr.class "text-detail" ] (LinkedText.view links ("Goal: " ++ text)))
         ]
 
 
@@ -308,10 +309,15 @@ viewRounds links prescription =
 
 viewRound : Links Route -> Bool -> Int -> Prescription -> Html msg
 viewRound links restFollows number prescription =
+    let
+        viewSetInRound : Set -> Html msg
+        viewSetInRound { target, options } =
+            viewStretch links SetFill { name = Set.optionsName options, shownAs = Set.targetName target ++ " " ++ Set.optionsName options }
+    in
     Html.li [ Attr.class "flex items-center gap-1 text-detail" ]
         [ Html.span [ Attr.class "w-16 shrink-0" ] [ Html.text ("Round " ++ String.fromInt number) ]
         , Html.div [ Attr.class "flex min-w-0 flex-1 flex-wrap gap-0.5 text-center text-drawing" ]
-            (List.map (\{ target, options } -> viewStretch links SetFill { name = Set.optionsName options, shownAs = Set.targetName target ++ " " ++ Set.optionsName options }) (NonEmpty.getCycling (number - 1) prescription.rounds)
+            (List.map viewSetInRound (NonEmpty.getCycling (number - 1) prescription.rounds)
                 ++ (if restFollows then
                         [ viewStretch links RestFill { name = (Word.definition Glossary.rest).title, shownAs = "Rest" } ]
 
@@ -443,11 +449,8 @@ viewResult links { attempt, score } =
                             List.concatMap .rows rounds |> List.map Prescription.describeRow
                    )
             )
-        , if List.isEmpty attempt.changes then
-            Html.text ""
-
-          else
-            Html.p [ Attr.class "text-detail font-strong" ]
+        , Optional.unless (List.isEmpty attempt.changes)
+            (Html.p [ Attr.class "text-detail font-strong" ]
                 (LinkedText.view links
                     ("Changed: "
                         ++ (attempt.changes
@@ -456,6 +459,7 @@ viewResult links { attempt, score } =
                            )
                     )
                 )
+            )
         ]
 
 

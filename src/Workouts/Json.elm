@@ -9,7 +9,7 @@ import Exercises.Equipment exposing (Equipment)
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Json
 import Exercises.Video as Video
-import Id
+import Id exposing (Id)
 import Json.Decode as Decode exposing (Decoder)
 import Json.Encode as Encode exposing (Value)
 import NonEmpty exposing (NonEmpty)
@@ -37,8 +37,13 @@ encode workout =
 
 encodeRemix : Remix -> Value
 encodeRemix { original, changes } =
+    let
+        named : { named | id : Id what, name : String } -> List ( String, Value )
+        named { id, name } =
+            [ ( "id", Exercises.Json.encodeId id ), ( "name", Encode.string name ) ]
+    in
     Encode.object
-        [ ( "original", Encode.object [ ( "id", Exercises.Json.encodeId original.id ), ( "name", Encode.string original.name ), ( "blocks", Encode.list (\{ id, name } -> Encode.object [ ( "id", Exercises.Json.encodeId id ), ( "name", Encode.string name ) ]) original.blocks ) ] )
+        [ ( "original", Encode.object (named original ++ [ ( "blocks", Encode.list (named >> Encode.object) original.blocks ) ]) )
         , ( "changes", Encode.list (\( number, change ) -> Encode.object (( "block", Encode.int number ) :: encodeChange change)) changes )
         ]
 
@@ -260,7 +265,12 @@ ownDecoder library =
         blocks : Decoder (NonEmpty Block)
         blocks =
             Exercises.Json.idDecoder
-                |> Decode.andThen (\id -> WithSubstitutes.find id library |> Maybe.map Decode.succeed |> Maybe.withDefault (Decode.fail ("There is no block “" ++ Id.toString id ++ "”.")))
+                |> Decode.andThen
+                    (\id ->
+                        WithSubstitutes.find id library
+                            |> Maybe.map Decode.succeed
+                            |> Maybe.withDefault (Decode.fail ("There is no block “" ++ Id.toString id ++ "”."))
+                    )
                 |> blocksDecoder
     in
     decoderWith blocks
@@ -394,8 +404,18 @@ formatDecoder equipment =
         , ( "amrap", Decode.map (\seconds -> Amrap { seconds = seconds }) (secondsIn "seconds") )
         , ( "roundsWithRest", Decode.field "restSeconds" restDecoder |> Decode.andThen (\seconds -> Decode.map OwnPace (cappedRounds ( seconds, [] ))) )
         , ( "emom", Decode.map2 (\rounds everySeconds -> Emom { rounds = rounds, everySeconds = everySeconds }) roundCount (secondsIn "everySeconds") )
-        , ( "intervals", Decode.map3 (\rounds workSeconds restSeconds -> Intervals { rounds = rounds, workSeconds = workSeconds, restSeconds = restSeconds }) roundCount (secondsIn "workSeconds") (secondsIn "restSeconds") )
-        , ( "followAlong", Decode.map3 (\video seconds needed -> FollowAlong { video = video, seconds = seconds, equipment = needed }) (Decode.field "video" Exercises.Json.videoIdDecoder) (secondsIn "seconds") (Decode.field "equipment" (Decode.list equipment)) )
+        , ( "intervals"
+          , Decode.map3 (\rounds workSeconds restSeconds -> Intervals { rounds = rounds, workSeconds = workSeconds, restSeconds = restSeconds })
+                roundCount
+                (secondsIn "workSeconds")
+                (secondsIn "restSeconds")
+          )
+        , ( "followAlong"
+          , Decode.map3 (\video seconds needed -> FollowAlong { video = video, seconds = seconds, equipment = needed })
+                (Decode.field "video" Exercises.Json.videoIdDecoder)
+                (secondsIn "seconds")
+                (Decode.field "equipment" (Decode.list equipment))
+          )
         ]
 
 

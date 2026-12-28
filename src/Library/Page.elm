@@ -13,6 +13,7 @@ import UI.Button as Button
 import UI.CheckList as CheckList
 import UI.Choice as Choice
 import UI.Icon as Icon
+import UI.Optional as Optional
 import UI.RowList as RowList
 import UI.Screen as Screen
 import UI.SearchField as SearchField
@@ -117,11 +118,8 @@ view links { entries, isFilterOpen } model =
             ]
         }
         [ viewChips model
-        , if String.trim model.search == "" && List.member model.shown [ Entry.everything, Words ] then
+        , Optional.when (String.trim model.search == "" && List.member model.shown [ Entry.everything, Words ])
             viewIntroduction
-
-          else
-            Html.text ""
         , Html.Lazy.lazy2 viewFound entries model
         ]
 
@@ -218,11 +216,8 @@ viewFilterSheet place links entries model =
     Sheet.view place
         { title = "Filters"
         , corner =
-            if Filter.equipmentCount filter == 0 then
-                Html.text ""
-
-            else
-                Button.quiet { label = "Clear", onPress = EquipmentCleared }
+            Optional.unless (Filter.equipmentCount filter == 0)
+                (Button.quiet { label = "Clear", onPress = EquipmentCleared })
         , action =
             case List.length (found entries model) of
                 0 ->

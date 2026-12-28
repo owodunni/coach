@@ -15,6 +15,7 @@ place, and give iOS its own look. Views say what a thing is, not how it looks.
      wide button, which stays at the bottom and rounds the card it cuts off, `viewWithSearch` for a list, whose search takes the place of the title in the bar as you scroll, `viewHeroTitle` for a page of the wiki, which draws the rest
      itself, `section`, `sectionUnlessEmpty`, `card` and `message`. `Frame` puts the way
      back, alone in the left corner, and the gear beside the title. Both stay at the top, and on the first screen of a tab the title starts large and shrinks into the bar.
+   - `Optional`: `when`, `unless` and `view` for a part that is only sometimes there
    - `RowList`: rows that link somewhere, together in one card. They have no arrow: in a list where every row
      leads somewhere, it only repeats itself. `linkWithArrow` is for a row on its own, or between rows that lead nowhere. `button` is a row that does
      something, with the word for it at its end. `withAction` puts a small button or link beside a row. `adding` is a card that ends in a plus, and leads to where you can add something; `addingButton` looks the same, for when more has to happen than following a link. `shortLink` is for a long

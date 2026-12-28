@@ -15,6 +15,7 @@ import Timer.Format as Format exposing (Format(..))
 import UI.Button as Button
 import UI.Icon as Icon
 import UI.NumberField as NumberField
+import UI.Optional as Optional
 import UI.RowList as RowList
 import Wiki.LinkedText as LinkedText
 import Wiki.Links exposing (Links)
@@ -157,11 +158,8 @@ viewVideo video model =
             , viewNextBlock Button.quiet model
             , Button.quiet { label = "Stop", onPress = StopPressed }
             ]
-        , if model.state == CannotPlay then
-            Html.p [ Attr.class "px-4 py-2", Attr.attribute "role" "alert" ] [ Html.text "This video cannot play now. It needs a network, or it is no longer on YouTube." ]
-
-          else
-            Html.text ""
+        , Optional.when (model.state == CannotPlay)
+            (Html.p [ Attr.class "px-4 py-2", Attr.attribute "role" "alert" ] [ Html.text "This video cannot play now. It needs a network, or it is no longer on YouTube." ])
         , Keyed.node "div"
             [ Attr.class "flex min-h-0 flex-1" ]
             [ ( String.fromInt (Clock.blocksLeft model)
@@ -235,11 +233,8 @@ viewCurrentOrNextRound segment model =
 
         rows ->
             Html.div [ Attr.class "flex flex-col gap-1" ]
-                [ if segment.phase == Rest then
-                    Html.p [ Attr.class "text-lead" ] [ Html.text "Next" ]
-
-                  else
-                    Html.text ""
+                [ Optional.when (segment.phase == Rest)
+                    (Html.p [ Attr.class "text-lead" ] [ Html.text "Next" ])
                 , rows
                     |> List.map (\row -> { label = Html.text (Prescription.amountWithLoad row), content = [ Html.text (Set.name row) ] })
                     |> RowList.labelled
@@ -298,11 +293,8 @@ viewMissingPartOfScore model =
             let
                 askExtraRepsAtCap : Html Msg
                 askExtraRepsAtCap =
-                    if Clock.stoppedByCap model then
-                        ask "Extra reps"
-
-                    else
-                        Html.text ""
+                    Optional.when (Clock.stoppedByCap model)
+                        (ask "Extra reps")
             in
             case Score.measure current.block of
                 ByTime ->

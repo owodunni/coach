@@ -14,6 +14,7 @@ import Route exposing (Route)
 import UI.Button as Button
 import UI.Icon as Icon
 import UI.Link as Link
+import UI.Optional as Optional
 import UI.Sheet as Sheet
 
 
@@ -210,18 +211,12 @@ viewCorners parts navigation route =
     else
         viewInCorners parts
             route
-            (if isFirstOfTab route then
-                Html.text ""
-
-             else
-                viewBack parts
+            (Optional.unless (isFirstOfTab route)
+                (viewBack parts)
             )
             [ parts.viewAction route
-            , if Navigation.isWide navigation || route == Route.Settings then
-                Html.text ""
-
-              else
-                Link.icon { label = "Settings", icon = Icon.gear, href = Route.toHref Route.Settings }
+            , Optional.unless (Navigation.isWide navigation || route == Route.Settings)
+                (Link.icon { label = "Settings", icon = Icon.gear, href = Route.toHref Route.Settings })
             ]
 
 
@@ -231,11 +226,8 @@ viewPanelCorners : Parts msg -> Navigation -> Route -> Html msg
 viewPanelCorners parts navigation route =
     viewInCorners parts
         route
-        (if Address.stepsToScreen (Navigation.address navigation) > 1 then
-            viewBack parts
-
-         else
-            Html.text ""
+        (Optional.when (Address.stepsToScreen (Navigation.address navigation) > 1)
+            (viewBack parts)
         )
         [ parts.viewAction route
         , Button.icon { label = "Close", icon = Html.span [ Attr.class "text-icon" ] [ Icon.close ], onPress = parts.onClose }

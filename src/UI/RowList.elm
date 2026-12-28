@@ -8,6 +8,7 @@ import Html.Lazy
 import Json.Decode as Decode
 import UI.Button as Button
 import UI.Icon as Icon
+import UI.Optional as Optional
 
 
 links : List { title : String, detail : String, href : String } -> Html msg
@@ -126,11 +127,8 @@ long : { drawn : Int, onNearEnd : msg, toKey : item -> String, viewItem : item -
 long { drawn, onNearEnd, toKey, viewItem } items =
     Html.div []
         [ keyed { toKey = toKey, viewItem = viewItem } (List.take drawn items)
-        , if List.isEmpty (List.drop drawn items) then
-            Html.text ""
-
-          else
-            nearEnd { drawn = drawn, onNear = onNearEnd }
+        , Optional.unless (List.isEmpty (List.drop drawn items))
+            (nearEnd { drawn = drawn, onNear = onNearEnd })
         ]
 
 
@@ -228,11 +226,8 @@ viewName : String -> String -> Html msg
 viewName name detail =
     Html.span [ Attr.class "flex min-w-0 flex-col" ]
         [ Html.span [ Attr.class "font-strong" ] [ Html.text name ]
-        , if detail == "" then
-            Html.text ""
-
-          else
-            Html.span [ Attr.class "text-detail text-ink-soft" ] [ Html.text detail ]
+        , Optional.unless (detail == "")
+            (Html.span [ Attr.class "text-detail text-ink-soft" ] [ Html.text detail ])
         ]
 
 

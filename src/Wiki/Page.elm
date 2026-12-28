@@ -7,6 +7,7 @@ import Route exposing (Route)
 import Timer.Format as Format exposing (Format)
 import UI.Icon as Icon
 import UI.Link as Link
+import UI.Optional as Optional
 import UI.RowList as RowList
 import UI.Screen as Screen
 import Wiki.Article as Article exposing (Article, Section)
@@ -288,7 +289,7 @@ viewArticle contents { definition, parts, picture } =
         , Html.div [ Attr.class "mx-auto flex max-w-page flex-col gap-4 px-4 py-5" ]
             (List.map (paragraph links) definition.details
                 ++ [ viewWhereToGo contents.introduction definition
-                   , picture |> Maybe.map (viewPicture links contents) |> Maybe.withDefault (Html.text "")
+                   , picture |> Optional.view (viewPicture links contents)
                    , Screen.sectionUnlessEmpty (Html.text "What it has") (viewParts links) others
                    , Screen.sectionUnlessEmpty (Html.text "One of these") (viewParts links) alternatives
                    , Screen.sectionUnlessEmpty (Html.text "Where it is used") viewLinks (List.filter (Article.mentions definition) (Contents.articles contents))
@@ -367,11 +368,8 @@ viewWhereToGo { withEveryKind } definition =
         |> List.filter (\( shownOn, _, _ ) -> shownOn == definition)
         |> List.map (\( _, label, route ) -> { title = label, detail = "", href = Route.toHref route })
         |> (\rows ->
-                if List.isEmpty rows then
-                    Html.text ""
-
-                else
-                    RowList.view (List.map RowList.linkWithArrow rows)
+                Optional.unless (List.isEmpty rows)
+                    (RowList.view (List.map RowList.linkWithArrow rows))
            )
 
 

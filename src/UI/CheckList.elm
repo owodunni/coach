@@ -5,6 +5,7 @@ import Html.Attributes as Attr
 import Html.Events as Events
 import UI.Choice as Choice
 import UI.Icon as Icon
+import UI.Optional as Optional
 
 
 type alias Row msg =
@@ -67,11 +68,8 @@ viewTitle { title, isUnfolded, onToggle, rows } =
         ]
         [ Html.span [ Attr.class "flex min-w-0 flex-1 flex-col" ]
             [ Html.span [ Attr.class "font-strong" ] [ Html.text title ]
-            , if List.any .isChecked rows then
-                Html.span [ Attr.class "truncate text-detail text-ink-soft" ] [ Html.text (summary rows) ]
-
-              else
-                Html.text ""
+            , Optional.when (List.any .isChecked rows)
+                (Html.span [ Attr.class "truncate text-detail text-ink-soft" ] [ Html.text (summary rows) ])
             ]
         , Html.span [ Attr.class "text-ink-soft" ]
             [ if isUnfolded then
@@ -121,7 +119,7 @@ viewRow { name, isChecked, onCheck, star } =
             , onCheck = onCheck
             }
             [ Html.text name ]
-        , star |> Maybe.map (viewStar name) |> Maybe.withDefault (Html.text "")
+        , star |> Optional.view (viewStar name)
         ]
 
 

@@ -81,8 +81,12 @@ start pickedOf changes block =
         withPicks : Attempt
         withPicks =
             { block = block, picks = picks, changes = [] }
+
+        changeFor : ( Exercise, List Set ) -> Maybe ( Exercise, Change )
+        changeFor ( exercise, itsSets ) =
+            changeOf exercise |> Maybe.andThen (forSets itsSets) |> Maybe.map (Tuple.pair exercise)
     in
-    { withPicks | changes = exercisesToDo withPicks |> List.filterMap (\( exercise, itsSets ) -> changeOf exercise |> Maybe.andThen (forSets itsSets) |> Maybe.map (Tuple.pair exercise)) }
+    { withPicks | changes = exercisesToDo withPicks |> List.filterMap changeFor }
 
 
 forSets : List Set -> Change -> Maybe Change

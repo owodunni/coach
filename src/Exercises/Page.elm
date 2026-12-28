@@ -9,6 +9,7 @@ import Html.Attributes as Attr
 import Route exposing (Route)
 import UI.Icon as Icon
 import UI.Link as Link
+import UI.Optional as Optional
 import UI.RowList as RowList
 import UI.Screen as Screen
 import Url.Builder
@@ -35,10 +36,15 @@ view links inWorkout { exercises, workouts } exercise =
         choices =
             inWorkout |> Maybe.andThen (.choices >> List.filter (.exercise >> .id >> (==) exercise.id) >> List.head)
 
+        allChanges : List Change
+        allChanges =
+            List.map Attempt.scaling exercise.scalings
+                ++ List.map (\( timesAsMuch, substitute ) -> SubstituteWith timesAsMuch substitute) (Exercise.substitutes exercises exercise)
+
         ( scalings, substitutes ) =
             choices
                 |> Maybe.map .offered
-                |> Maybe.withDefault (List.map Attempt.scaling exercise.scalings ++ List.map (\( timesAsMuch, substitute ) -> SubstituteWith timesAsMuch substitute) (Exercise.substitutes exercises exercise))
+                |> Maybe.withDefault allChanges
                 |> List.partition (Attempt.substituteIn >> (==) Nothing)
 
         viewChanges : List Change -> Html msg
@@ -50,7 +56,7 @@ view links inWorkout { exercises, workouts } exercise =
             inWorkout |> Maybe.map .toRoute |> Maybe.withDefault (.id >> Route.Exercise)
     in
     Screen.view (Screen.titleBesideAction exercise.name)
-        [ inWorkout |> Maybe.map (viewInWorkout exercise) |> Maybe.withDefault (Html.text "")
+        [ inWorkout |> Optional.view (viewInWorkout exercise)
         , Html.p [] [ Html.text exercise.summary ]
         , VideoView.view exercise
         , RowList.numbered (List.map Html.text exercise.steps)

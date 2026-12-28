@@ -50,6 +50,7 @@ import Today.WorkoutOfTheDay as WorkoutOfTheDay exposing (Recommendations)
 import UI.Button as Button
 import UI.DeleteQuestion as DeleteQuestion
 import UI.Icon as Icon
+import UI.Optional as Optional
 import UI.Screen as Screen
 import UI.Sheet as Sheet
 import Url exposing (Url)
@@ -1006,7 +1007,7 @@ view model =
                 [ viewSaveProblem model.saveProblem
                 , model.askingToDelete |> Maybe.andThen (viewDeleteQuestion model.available.collection) |> Maybe.withDefault (Html.text "")
                 , Banner.view { onClose = NoticeClosed, onUpdate = UpdateAccepted } (noticeToShow model)
-                , model.clock |> Maybe.map (ClockPage.viewBar >> Html.map ClockMsg) |> Maybe.withDefault (Html.text "")
+                , model.clock |> Optional.view (ClockPage.viewBar >> Html.map ClockMsg)
                 ]
             }
             model.navigation
@@ -1169,7 +1170,10 @@ viewScreen model route =
                             , filter = Filter.evenWhenOff model.filterSheet.setting
                             , history = Maybe.withDefault History.none model.history
                             , collection = model.available.collection
-                            , viewBriefing = \workout -> Briefing.viewBriefing model.available.links Html.h3 model.available.collection.exercises (todaysChanges model workout) workout model.briefing |> Html.map BriefingMsg
+                            , viewBriefing =
+                                \workout ->
+                                    Briefing.viewBriefing model.available.links Html.h3 model.available.collection.exercises (todaysChanges model workout) workout model.briefing
+                                        |> Html.map BriefingMsg
                             , viewStart = \workout -> Briefing.viewStart workout model.briefing |> Html.map BriefingMsg
                             , viewFilters =
                                 \{ isOnlyAction } ->
@@ -1192,7 +1196,11 @@ viewScreen model route =
 
         Route.Workout id ->
             Collection.findWorkout id model.available.collection
-                |> Maybe.map (\workout -> Briefing.view model.available.links model.available.collection.exercises (todaysChanges model workout) workout model.briefing |> Html.map BriefingMsg)
+                |> Maybe.map
+                    (\workout ->
+                        Briefing.view model.available.links model.available.collection.exercises (todaysChanges model workout) workout model.briefing
+                            |> Html.map BriefingMsg
+                    )
                 |> Maybe.withDefault viewNotFound
 
         Route.WorkoutExercise { workout, blockNumber, exercise } ->
@@ -1236,8 +1244,7 @@ viewScreen model route =
 
         Route.Clock ->
             shownClock model
-                |> Maybe.map (ClockPage.view model.available.links >> Html.map ClockMsg)
-                |> Maybe.withDefault (Html.text "")
+                |> Optional.view (ClockPage.view model.available.links >> Html.map ClockMsg)
 
         Route.Settings ->
             Settings.view model.available.links

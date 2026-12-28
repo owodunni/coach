@@ -94,7 +94,8 @@ Each feature has:
   where you expect the way back and a thumb hardly reaches, nor a row of chips above the workout, which takes room
   to repeat what you know.
   The checkbox of a group of equipment checks all of it, or none, as in the library: in a gym you have whole groups, and
-  one tap for each piece is too much. A tap on the name of a group only unfolds it. With a
+  one tap for each piece is too much. A tap on the name of a group only unfolds it. The names of what you chose are not
+  below it: that line came and went as you chose, and moved everything under it. The checkbox says whether you have all, some or none. With a
   partner you get only workouts for partners. Of a set with options, the equipment for one is
   enough. The groups of equipment come from the server, so that we can change them without a new version of
   the app: a macebell among the odd objects was hard to find. A group without equipment is not shown.

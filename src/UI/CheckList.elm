@@ -52,18 +52,14 @@ viewHeader group =
 
 
 viewTitle : Group msg -> Html msg
-viewTitle { title, isUnfolded, onToggle, rows } =
+viewTitle { title, isUnfolded, onToggle } =
     Html.button
         [ Attr.type_ "button"
         , Attr.attribute "aria-expanded" (boolean isUnfolded)
         , Attr.class "flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-2 px-4 py-2 text-left"
         , Events.onClick onToggle
         ]
-        [ Html.span [ Attr.class "flex min-w-0 flex-1 flex-col" ]
-            [ Html.span [ Attr.class "font-strong" ] [ Html.text title ]
-            , Optional.when (List.any .isChecked rows)
-                (Html.span [ Attr.class "truncate text-detail text-ink-soft" ] [ Html.text (summary rows) ])
-            ]
+        [ Html.span [ Attr.class "min-w-0 flex-1 font-strong" ] [ Html.text title ]
         , Html.span [ Attr.class "text-ink-soft" ]
             [ if isUnfolded then
                 Icon.fold
@@ -93,15 +89,6 @@ checkOf rows =
 
     else
         Unchecked
-
-
-summary : List (Row msg) -> String
-summary rows =
-    if checkOf rows == Checked then
-        "All"
-
-    else
-        rows |> List.filter .isChecked |> List.map .name |> String.join ", "
 
 
 viewRow : Row msg -> Html msg

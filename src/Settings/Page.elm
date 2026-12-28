@@ -40,7 +40,7 @@ viewAppearances { onChooseLook } look =
         (Html.div [ Attr.class "grid grid-cols-3 gap-2" ]
             (List.map
                 (\appearance -> viewAppearance { chosen = appearance == look.appearance, onPress = onChooseLook { look | appearance = appearance } } appearance)
-                Look.appearances
+                Look.allAppearances
             )
         )
 
@@ -77,7 +77,7 @@ viewThemes { onChooseLook } look =
         (Html.div [ Attr.class "-mx-4 flex overflow-x-auto px-4 py-1" ]
             (List.map
                 (\theme -> viewSwatch { chosen = theme == look.theme, onPress = onChooseLook { look | theme = theme } } theme)
-                Look.themes
+                Look.allThemes
             )
         )
 
@@ -151,7 +151,7 @@ viewPreview { onLeavePreview, onChooseLook } look preview =
             , options =
                 List.map
                     (\platform -> { label = Look.platformName platform, chosen = platform == look.platform, onPress = onChooseLook { look | platform = platform } })
-                    Look.platforms
+                    Look.allPlatforms
             }
         ]
 

@@ -1,16 +1,6 @@
-import type { Cue, Ports } from "../Main.elm";
+import type { Ports } from "../Main.elm";
 
-interface Tone {
-  readonly hertz: number;
-  readonly seconds: number;
-}
-
-export const tones: Readonly<Record<Cue, Tone>> = {
-  countdown: { hertz: 660, seconds: 0.15 },
-  go: { hertz: 1320, seconds: 0.7 },
-  rest: { hertz: 440, seconds: 0.7 },
-  finished: { hertz: 1320, seconds: 1.5 },
-};
+type Tone = Parameters<Parameters<Ports["playTone"]["subscribe"]>[0]>[0];
 
 export function connectSound(ports: Ports): void {
   let context: AudioContext | undefined;
@@ -19,10 +9,10 @@ export function connectSound(ports: Ports): void {
     // Refused until a tap, or while the phone is in a call.
     context?.resume().catch(() => undefined);
   };
-  const play = (cue: Cue): void => {
+  const play = (tone: Tone): void => {
     // A tone that waits for the audio to wake would come too late, with others on top.
     if (context?.state === "running") {
-      beep(context, tones[cue]);
+      beep(context, tone);
     } else {
       wake();
     }
@@ -33,8 +23,8 @@ export function connectSound(ports: Ports): void {
     wake();
   });
   document.addEventListener("visibilitychange", wake);
-  ports.playCue.subscribe(play);
-  ports.reachCue.subscribe(play);
+  ports.playTone.subscribe(play);
+  ports.reachTone.subscribe(play);
 }
 
 function beep(context: AudioContext, { hertz, seconds }: Tone): void {

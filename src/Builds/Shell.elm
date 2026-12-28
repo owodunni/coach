@@ -1,14 +1,27 @@
-port module Builds.Shell exposing (forget, leavePreview, notices, open, running, updateNow)
+port module Builds.Shell exposing (acceptUpdate, closePreview, forgetPreview, notices, openPreview, running)
 
-import Builds.Notice as Notice exposing (Notice)
-import Builds.Running as Running exposing (Running)
-import Json.Decode as Decode
-
-
-port buildNotices : (Decode.Value -> msg) -> Sub msg
+import Builds.Notice exposing (Apk(..), Notice(..))
+import Builds.Running as Running exposing (Running, Told)
 
 
-port runningBuilds : (Decode.Value -> msg) -> Sub msg
+port openingPreview : (String -> msg) -> Sub msg
+
+
+port previewFailed : (String -> msg) -> Sub msg
+
+
+{-| The preview, or nothing when it is about a release.
+-}
+port needsNewApp : (Maybe String -> msg) -> Sub msg
+
+
+port updateReady : (String -> msg) -> Sub msg
+
+
+port waitsForRestart : (() -> msg) -> Sub msg
+
+
+port runningBuilds : (Told -> msg) -> Sub msg
 
 
 port acceptUpdate : () -> Cmd msg
@@ -23,31 +36,17 @@ port openPreview : String -> Cmd msg
 port forgetPreview : String -> Cmd msg
 
 
-notices : (Maybe Notice -> msg) -> Sub msg
+notices : (Notice -> msg) -> Sub msg
 notices toMsg =
-    buildNotices (Decode.decodeValue Notice.decoder >> Result.toMaybe >> toMsg)
+    Sub.batch
+        [ openingPreview (OpeningPreview >> toMsg)
+        , previewFailed (PreviewFailed >> toMsg)
+        , needsNewApp (Maybe.map OfPreview >> Maybe.withDefault Latest >> NeedsNewApp >> toMsg)
+        , updateReady (UpdateReady >> toMsg)
+        , waitsForRestart (\() -> toMsg WaitsForRestart)
+        ]
 
 
-running : (Maybe Running -> msg) -> Sub msg
+running : (Running -> msg) -> Sub msg
 running toMsg =
-    runningBuilds (Decode.decodeValue Running.decoder >> Result.toMaybe >> toMsg)
-
-
-leavePreview : Cmd msg
-leavePreview =
-    closePreview ()
-
-
-open : String -> Cmd msg
-open =
-    openPreview
-
-
-forget : String -> Cmd msg
-forget =
-    forgetPreview
-
-
-updateNow : Cmd msg
-updateNow =
-    acceptUpdate ()
+    runningBuilds (Running.from >> toMsg)

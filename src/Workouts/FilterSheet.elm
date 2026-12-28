@@ -15,7 +15,7 @@ import Wiki.Glossary as Glossary
 import Wiki.LinkedText as LinkedText
 import Wiki.Links exposing (Links)
 import Wiki.Word as Word
-import Workouts.Block as Block exposing (Company(..))
+import Workouts.Block as Block exposing (Company)
 import Workouts.Favourites as Favourites exposing (Favourites)
 import Workouts.Filter as Filter exposing (Filter, Setting(..), Time)
 import Workouts.SavedFilter exposing (SavedFilter)
@@ -207,13 +207,13 @@ viewChoices links equipment filter model =
     [ Choice.view
         { title = LinkedText.viewTitle links (Word.definition Glossary.filter) "Minutes you have"
         , options =
-            Filter.times
+            Filter.allTimes
                 |> List.map (\option -> { label = Filter.timeLabel option, chosen = time == Just option, onPress = TimeToggled option })
         }
     , Choice.view
         { title = LinkedText.viewTitle links (Word.definition Glossary.company) "Who is training"
         , options =
-            [ Solo, WithPartner ]
+            Block.allCompanies
                 |> List.map (\company -> { label = Block.companyName company, chosen = Maybe.map .company filter == Just company, onPress = CompanyChosen company })
         }
     , Choice.viewSeveral

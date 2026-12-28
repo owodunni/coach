@@ -151,7 +151,7 @@ e2e/                what only a browser can show, one spec per feature;
   list beside it too; the compiler finds the rest, also for a new format or kind
   of block.
 - Call a list of every value of a type `all`, or start its name with it: `lint:elm-review` then
-  reports a value that is missing.
+  reports a variant that is missing. For what a variant holds, use a list of its own: `List.map Main allMainKinds`.
 - Name every variant of our own types in a `case`: `lint:elm-review` reports a `_ ->` beside them, because it hides a new one from
   the compiler. Ask the question in one function, such as `Route.isWorkout`, when the list gets in the way.
 - An id has the type of what it belongs to, such as `BlockId` (`Id.elm`), and `ById` looks things up by it. Turn text into an id only
@@ -173,8 +173,9 @@ e2e/                what only a browser can show, one spec per feature;
   write middleware, Zod for what a request must look like, and Drizzle for every query.
   To change a table, change `server/schema.ts` and run `pnpm run migration:new`. A push
   applies it, so never change a migration that was pushed.
-- No check compares the two sides of a port. Change the Elm module, its `.ts` file
-  and `elm.d.ts` together, and try it in the app.
+- Give a port the types it really has, not a `Value`, and one port to each kind of message instead of a text that says which.
+  `src/ports.d.ts` is what the ports in Elm say, for TypeScript: `lint:elm-review` compares them, and
+  `pnpm exec elm-review --fix` writes it. No check compares the names and arguments of the Rust commands: try those in the app.
 - Split a module when it holds a second concept, not when it gets long.
 
 ## Styling

@@ -1,6 +1,5 @@
 import { Channel, invoke, isTauri } from "@tauri-apps/api/core";
 import type { Ports } from "../Main.elm";
-import { tones } from "./sound.ts";
 
 export const isOnPhone = isTauri() && navigator.userAgent.includes("Android");
 
@@ -30,11 +29,10 @@ export function connectPhone(ports: Ports): void {
     if (clock === null) {
       call("stop");
     } else {
-      const cues = clock.cues.map(({ at, cue }) => ({ at, tone: tones[cue] }));
-      call("show", { ...clock, cues });
+      call("show", clock);
     }
   });
-  ports.playCue.subscribe((cue) => {
-    call("play", { ...tones[cue] });
+  ports.playTone.subscribe((tone) => {
+    call("play", tone);
   });
 }

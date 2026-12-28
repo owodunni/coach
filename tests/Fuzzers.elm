@@ -13,7 +13,7 @@ import Id
 import NonEmpty exposing (NonEmpty)
 import Timer.Format as Format exposing (Format(..))
 import Workouts.Attempt exposing (Attempt, Change(..))
-import Workouts.Block as Block exposing (Block, Company(..), Kind(..), MainKind(..))
+import Workouts.Block as Block exposing (Block, Kind(..), MainKind(..))
 import Workouts.Favourites as Favourites exposing (Favourites)
 import Workouts.Filter as Filter exposing (Filter)
 import Workouts.Prescription as Prescription exposing (Prescription, Round)
@@ -107,7 +107,7 @@ block : Fuzzer Exercise -> Fuzzer Block
 block someExercise =
     Fuzz.map7 (\( itsKind, itsStyle ) -> Block (Id.fromString "test") "Test block" itsKind itsStyle)
         kindAndStyle
-        (Fuzz.oneOfValues [ Solo, WithPartner ])
+        (Fuzz.oneOfValues Block.allCompanies)
         (prescription someExercise)
         (Fuzz.maybe (Fuzz.constant "5–7 rounds"))
         (Fuzz.listOfLengthBetween 0 3 (Fuzz.intRange 0 8 |> Fuzz.map (String.fromInt >> Id.fromString)))
@@ -133,7 +133,7 @@ kindAndStyle =
     Fuzz.oneOf
         [ Fuzz.constant ( Main Flow, Style.Flow )
         , Fuzz.pair
-            (Fuzz.oneOfValues (List.filter ((/=) (Main Flow)) Block.kinds))
+            (Fuzz.oneOfValues (List.filter ((/=) (Main Flow)) Block.allKinds))
             (Fuzz.oneOfValues (List.filter ((/=) Style.Flow) Style.all))
         ]
 
@@ -225,13 +225,13 @@ workouts =
 filter : Fuzzer Filter
 filter =
     Fuzz.map4 Filter
-        (Fuzz.maybe (Fuzz.oneOfValues Filter.times))
+        (Fuzz.maybe (Fuzz.oneOfValues Filter.allTimes))
         (Equipment.all
             |> List.map (\{ id } -> Fuzz.maybe (Fuzz.constant id))
             |> Fuzz.sequence
             |> Fuzz.map (List.filterMap identity)
         )
-        (Fuzz.oneOfValues [ Solo, WithPartner ])
+        (Fuzz.oneOfValues Block.allCompanies)
         (Fuzz.listOfLengthBetween 0 2 (Fuzz.oneOfValues Style.all) |> Fuzz.map (Distinct.by identity))
 
 

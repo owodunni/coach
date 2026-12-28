@@ -31,9 +31,9 @@ suite =
 look : Fuzzer Look
 look =
     Fuzz.map3 Look
-        (Fuzz.oneOfValues Look.appearances)
-        (Fuzz.oneOfValues Look.themes)
-        (Fuzz.oneOfValues Look.platforms)
+        (Fuzz.oneOfValues Look.allAppearances)
+        (Fuzz.oneOfValues Look.allThemes)
+        (Fuzz.oneOfValues Look.allPlatforms)
 
 
 firstLook : Look

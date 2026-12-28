@@ -141,5 +141,5 @@ filter =
     Fuzz.map4 Filter
         (Fuzz.maybe (Fuzz.oneOfValues [ UpTo 10, UpTo 30, UpTo 45, UpTo 60, HourOrMore ]))
         (Fuzz.oneOfValues [ [], List.map .id Equipment.all ])
-        (Fuzz.oneOfValues [ Solo, WithPartner ])
+        (Fuzz.oneOfValues Block.allCompanies)
         (Fuzz.oneOfValues [ [], [ Style.CrossFit ], [ Style.Tabata, Style.Hiit ] ])

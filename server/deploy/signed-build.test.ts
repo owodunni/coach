@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { unzipSync } from "fflate";
-import { signedZip } from "./signed-build.ts";
+import { isSignedFor, signedZip } from "./signed-build.ts";
 
 void test("puts the signature of the zip on a line before it", () => {
   const files = {
@@ -18,4 +22,33 @@ void test("puts the signature of the zip on a line before it", () => {
   assert.equal(bundle.subarray(0, end).toString(), "signature");
   assert.deepEqual(bundle.subarray(end + 1), signed);
   assert.deepEqual({ ...unzipSync(signed) }, files);
+});
+
+void test("tells whether the key that signed belongs to the one in the app", () => {
+  const folder = mkdtempSync(join(tmpdir(), "coach-"));
+  const signer = (...args: string[]): void => {
+    execFileSync("node_modules/.bin/tauri", ["signer", ...args], {
+      stdio: ["ignore", "ignore", "inherit"],
+    });
+  };
+  const read = (name: string): string =>
+    readFileSync(join(folder, name), "utf8");
+  try {
+    for (const key of ["ours", "another"]) {
+      signer("generate", "--ci", "--password=", "-w", join(folder, key));
+    }
+    writeFileSync(join(folder, "zip"), "zip");
+    signer(
+      "sign",
+      "--password=",
+      "-f",
+      join(folder, "ours"),
+      join(folder, "zip"),
+    );
+
+    assert.equal(isSignedFor(read("ours.pub"), read("zip.sig")), true);
+    assert.equal(isSignedFor(read("another.pub"), read("zip.sig")), false);
+  } finally {
+    rmSync(folder, { recursive: true });
+  }
 });

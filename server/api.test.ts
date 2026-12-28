@@ -13,7 +13,14 @@ import { migrate } from "drizzle-orm/d1/migrator";
 import { catchUp, type Known } from "../src/Library/changes.ts";
 import { api } from "./api.ts";
 import { type Check, checkWith } from "./library/logic.ts";
-import { collections } from "./schema.ts";
+import {
+  collections,
+  companies,
+  kinds,
+  muscles,
+  styles,
+  zones,
+} from "./schema.ts";
 import { LibraryRepository } from "./library/repository.ts";
 import type {
   Changes,
@@ -25,6 +32,7 @@ import type {
 const writer = "coach_writer";
 const deleter = "coach_deleter";
 
+let elm: ReturnType<typeof compileElm>;
 let check: Check;
 let db: Awaited<ReturnType<typeof server.getD1Database>>;
 
@@ -54,7 +62,8 @@ const server = new Miniflare({
 });
 
 before(() => {
-  check = checkWith(compileElm());
+  elm = compileElm();
+  check = checkWith(elm);
 });
 
 beforeEach(async () => {
@@ -216,6 +225,13 @@ function block(exercise: string, change: object = {}, rounds = 1): object {
 function workout(...blocks: string[]): object {
   return { name: "Rows", blocks };
 }
+
+void test("takes the same kinds, styles, companies, zones and muscles as the app", async () => {
+  const known = await new Promise((resolve) => {
+    elm.Library.Check.init().ports.ids.subscribe(resolve);
+  });
+  assert.deepEqual(known, { kinds, styles, companies, zones, muscles });
+});
 
 void test("starts with a library that the app can read", async () => {
   const found = await library();

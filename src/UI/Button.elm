@@ -1,4 +1,4 @@
-module UI.Button exposing (close, disabled, externalLink, icon, opener, openerWithText, primary, quiet, secondary, secondaryIcon)
+module UI.Button exposing (Opener, close, disabled, externalLink, icon, opener, openerInRow, openerWithText, primary, quiet, secondary, secondaryIcon)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -46,24 +46,16 @@ icon options =
 {-| Opens a sheet or a page beside the screen, and looks pressed while that is open. Pressing it again
 should close it. The count is on the corner of the icon, unless it is zero.
 -}
-opener : { label : String, icon : Html msg, count : Int, isOpen : Bool, onPress : msg } -> Html msg
+opener : Opener msg -> Html msg
 opener options =
-    let
-        ( label, count ) =
-            if options.count == 0 then
-                ( options.label, Html.text "" )
+    iconOpener [ Attr.class "size-11", openLook { closed = Attr.class "", isOpen = options.isOpen } ] options
 
-            else
-                ( options.label ++ ", " ++ String.fromInt options.count
-                , Html.span [ Attr.class "absolute top-0.5 right-0.5 flex size-count items-center justify-center material-count rounded-count text-count" ]
-                    [ Html.text (String.fromInt options.count) ]
-                )
-    in
-    iconButton
-        [ Attr.class "relative size-11", openLook { closed = Attr.class "", isOpen = options.isOpen }, expanded options.isOpen ]
-        label
-        options.onPress
-        [ options.icon, count ]
+
+{-| An `opener` beside a field, and as high as that is.
+-}
+openerInRow : Opener msg -> Html msg
+openerInRow options =
+    iconOpener [ Attr.class "size-control", openLook { closed = Attr.class "material-control", isOpen = options.isOpen } ] options
 
 
 {-| An `opener` beside a wide button. The text says what is chosen, if anything is.
@@ -86,6 +78,10 @@ openerWithText options =
         [ options.icon, Html.text (Maybe.withDefault options.label options.chosen) ]
 
 
+type alias Opener msg =
+    { label : String, icon : Html msg, count : Int, isOpen : Bool, onPress : msg }
+
+
 openLook : { closed : Html.Attribute msg, isOpen : Bool } -> Html.Attribute msg
 openLook { closed, isOpen } =
     if isOpen then
@@ -104,6 +100,26 @@ expanded isOpen =
          else
             "false"
         )
+
+
+iconOpener : List (Html.Attribute msg) -> Opener msg -> Html msg
+iconOpener attributes options =
+    let
+        ( label, count ) =
+            if options.count == 0 then
+                ( options.label, Html.text "" )
+
+            else
+                ( options.label ++ ", " ++ String.fromInt options.count
+                , Html.span [ Attr.class "absolute top-0.5 right-0.5 flex size-count items-center justify-center material-count rounded-count text-count" ]
+                    [ Html.text (String.fromInt options.count) ]
+                )
+    in
+    iconButton
+        (Attr.class "relative" :: expanded options.isOpen :: attributes)
+        label
+        options.onPress
+        [ options.icon, count ]
 
 
 iconButton : List (Html.Attribute msg) -> String -> msg -> List (Html msg) -> Html msg

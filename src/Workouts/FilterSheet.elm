@@ -1,4 +1,4 @@
-module Workouts.FilterSheet exposing (Effect(..), Model, Msg(..), init, update, viewButton, viewIcon, viewSheet, viewWideButton)
+module Workouts.FilterSheet exposing (Effect(..), Model, Msg(..), init, update, viewButton, viewButtonInRow, viewSheet, viewWideButton)
 
 import Distinct
 import Exercises.Equipment as Equipment exposing (Equipment, Group)
@@ -135,9 +135,9 @@ viewWideButton { isOpen } model =
         Button.primary { label = "Filters", onPress = Opened }
 
 
-viewIcon : { isOpen : Bool } -> List Equipment -> Model -> Html Msg
-viewIcon { isOpen } equipment { filter } =
-    Button.opener
+viewButtonInRow : { isOpen : Bool } -> List Equipment -> Model -> Html Msg
+viewButtonInRow { isOpen } equipment { filter } =
+    Button.openerInRow
         { label = "Filters"
         , icon = Icon.filter
         , count = filter |> Maybe.map (Filter.choiceCount equipment) |> Maybe.withDefault 0

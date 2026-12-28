@@ -8,7 +8,7 @@ place, and give iOS its own look. Views say what a thing is, not how it looks.
 1. **Use a function from `UI/`** if one fits:
    - `Button`: `primary` for the one thing to do next, `secondary` for the running clock, notices and questions,
      `secondaryIcon` for one beside a button or a field, `quiet` for a small one beside a
-     title or a text, `close`, `icon`, `opener` for an icon that opens a sheet or the side panel and shows that it is open, `openerWithText` for one beside a wide button, `disabled`, and
+     title or a text, `close`, `icon`, `opener` for an icon that opens a sheet or the side panel and shows that it is open, `openerInRow` for one beside a field and `openerWithText` for one beside a wide button, `disabled`, and
      `externalLink` for a link that looks like a button.
      `DeleteQuestion` asks before something is deleted
    - `Screen`: `view` for a page with its title, `viewWithActions` for one that ends in a
@@ -31,7 +31,7 @@ place, and give iOS its own look. Views say what a thing is, not how it looks.
      the side panel instead, with a cross to close it
    - `CheckList`: a card that unfolds to rows you can check and star. The checkbox in its title
      checks them all. `single` is a checkbox without a group
-   - `Choice` (`viewChips` for many, in a line that scrolls sideways), `Stepper`, `NumberField` and `SearchField` for input, `viewWithAction` for one with an icon inside it, such as the filters
+   - `Choice` (`viewChips` for many, in a line that scrolls sideways), `Stepper`, `NumberField` and `SearchField` for input
    - `Icon`, and `Link`: `icon` for an icon to tap, `external` for another site,
      `name` for a title in a card that leads to a screen of its own
 2. **Otherwise combine a material, a shape and a size**, as in
@@ -55,7 +55,7 @@ Every screen has one purpose, and its buttons serve that.
   the screen beside it changes at once.
 - **What you do with the whole screen** is an icon in the corner, before the gear, such as the
   pencil, the bin and the plus. `Main.viewScreenAction` says which.
-- **What you do with a list**, such as filtering it, goes in its search field, or beside its title: an icon, or a `quiet`
+- **What you do with a list**, such as filtering it, goes beside its search or its title: an icon, or a `quiet`
   button when an icon would not be clear.
 - **What leads to another screen** is a row in a `RowList`, not a button.
 - Say what happens: the briefing says "Start workout", and only the timer "Start the clock".

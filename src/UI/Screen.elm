@@ -23,11 +23,11 @@ viewWithActions actions title content =
 {-| The title scrolls away, and the search takes its place between the icons that Main puts there. As soon as
 you type, `UI/searchBar.ts` scrolls back to the first of what you find.
 -}
-viewWithSearch : { title : Html msg, search : Html msg } -> List (Html msg) -> Html msg
+viewWithSearch : { title : Html msg, search : List (Html msg) } -> List (Html msg) -> Html msg
 viewWithSearch { title, search } content =
     Html.div [ Attr.class "mx-auto flex w-full max-w-page flex-col gap-4 flex-1 clear-of-bar screen-with-search px-4 pb-6" ]
         (viewTitle title
-            :: Html.node "search-bar" [ Attr.class "block screen-search" ] [ search ]
+            :: Html.node "search-bar" [ Attr.class "flex gap-2 screen-search" ] search
             :: content
         )
 

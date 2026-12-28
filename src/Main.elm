@@ -1801,7 +1801,7 @@ viewScreen model route =
                 { equipment = model.collection.equipment
                 , filter = model.filterSheet.filter
                 , workouts = model.listed
-                , viewFilters = FilterSheet.viewIcon { isOpen = isFilterOpen model } model.collection.equipment model.filterSheet |> Html.map FilterMsg
+                , viewFilters = FilterSheet.viewButtonInRow { isOpen = isFilterOpen model } model.collection.equipment model.filterSheet |> Html.map FilterMsg
                 , toMsg = WorkoutListMsg
                 }
                 model.workoutList

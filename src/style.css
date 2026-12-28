@@ -729,7 +729,8 @@
 @utility screen-search {
   --toolbar-room: 3.25rem;
   --left-room: var(--toolbar-room);
-  --right-room: var(--toolbar-room);
+  /* More on this side, so that a button beside the field stays apart from the gear. */
+  --right-room: calc(var(--toolbar-room) + 0.5rem);
 
   position: sticky;
   top: -0.5rem;

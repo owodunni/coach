@@ -64,7 +64,7 @@ Each feature has:
 - **On purpose**: no filter is not the same as a filter with nothing chosen. Without one, the
   list shows every workout; with an empty one, it leaves out those that need equipment. Time
   counts the whole workout, up to its caps. On Today the button is beside "Start workout", and in the lists
-  inside the search field, so that it is not one more icon beside the gear. It was in the top left corner, where you expect the way back and which a thumb hardly
+  beside the search field. Inside the field it seemed to work only while you search. It was in the top left corner, where you expect the way back and which a thumb hardly
   reaches. On Today it is small and grey, because starting is what you mostly do. It shows your time,
   as we take that to change more from day to day than your equipment, and a count of your equipment said little. The choices
   are not in a row of chips above the workout: that takes room, to repeat what you know. When no workout fits, it is

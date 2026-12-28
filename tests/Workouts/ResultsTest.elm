@@ -153,7 +153,7 @@ readable =
     Fuzz.map4
         (\block change picks score -> { everything | result = { attempt = { block = block, picks = picks, changes = [ change ] }, score = score } })
         (Fuzzers.block anExercise |> Fuzz.filter (.prescription >> .format >> Format.equipment >> List.isEmpty))
-        (Fuzz.map2 Tuple.pair anExercise (Fuzz.oneOf [ Fuzz.map (SubstituteWith 0.5) anExercise, Fuzz.constant (Scale "lighter"), Fuzz.constant (ScaleTo ( Reps 45, [ Seconds 30 ] )) ]))
+        (Fuzz.map2 Tuple.pair anExercise (Fuzz.oneOf [ Fuzz.map (SubstituteWith 0.5) anExercise, Fuzz.constant Lighter, Fuzz.constant (ScaleTo ( Reps 45, [ Seconds 30 ] )) ]))
         (Fuzz.listOfLengthBetween 0 2 (Fuzz.map2 (\picked other -> ( ( other, [ picked ] ), picked )) anExercise anExercise))
         someScore
 

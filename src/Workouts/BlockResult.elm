@@ -2,7 +2,7 @@ module Workouts.BlockResult exposing (BlockResult, describe, kindName)
 
 import Workouts.Attempt as Attempt exposing (Attempt)
 import Workouts.Block as Block
-import Workouts.Score as Score exposing (Score(..))
+import Workouts.Score as Score exposing (Score)
 
 
 type alias BlockResult =
@@ -20,9 +20,8 @@ kindName { attempt } =
 -}
 describe : BlockResult -> String
 describe { attempt, score } =
-    case score of
-        StoppedEarly _ ->
-            Score.describe score
+    if Score.secondsUntilStopped score == Nothing then
+        Score.describe score ++ ", " ++ Attempt.ratingName (Attempt.rating attempt)
 
-        _ ->
-            Score.describe score ++ ", " ++ Attempt.ratingName (Attempt.rating attempt)
+    else
+        Score.describe score

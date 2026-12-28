@@ -378,7 +378,7 @@ strengthWithRest set =
 heavyDeadlifts : Attempt
 heavyDeadlifts =
     Block.unnamed (Main Strength) { format = Emom { rounds = 5, everySeconds = 120 }, rounds = ( [ Set.reps 5 Exercises.deadlift |> Set.lifting Heavy ], [] ) }
-        |> Attempt.start (always Nothing) [ ( Exercises.deadlift, Scale "lighter" ) ]
+        |> Attempt.start (always Nothing) [ ( Exercises.deadlift, Lighter ) ]
 
 
 after : Int -> Format -> Model

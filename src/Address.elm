@@ -1,4 +1,4 @@
-module Address exposing (Address, Beside(..), Move(..), Opened, Sheet(..), beside, close, follow, fromUrl, front, map, only, openSheet, stepsToScreen, toHref)
+module Address exposing (Address, Beside(..), Move(..), Opened, Sheet(..), beside, close, follow, fromUrl, front, map, only, openSheet, openedSheet, stepsToScreen, toHref)
 
 import Route exposing (Route)
 import Url exposing (Url)
@@ -65,11 +65,15 @@ front address =
         Just (SheetOfPage route _) ->
             route
 
-        _ ->
+        Just (SheetOfScreen _) ->
+            address.screen
+
+        Nothing ->
             address.screen
 
 
-{-| Going back from a page that a sheet led to leads to the screen, not to the sheet.
+{-| Going back from a page that a sheet led to leads to the screen, not to the sheet. A workout does not open beside the clock,
+because it can start one: there is only one clock, and the next one takes its place.
 -}
 follow : { isWide : Bool } -> Route -> Address -> Move
 follow { isWide } route address =
@@ -79,7 +83,7 @@ follow { isWide } route address =
     else if isWide && beside address == Just (Page route) then
         Stay
 
-    else if isWide && opensBeside route && not (address.screen == Route.Clock && canStartClock route) then
+    else if isWide && opensBeside route && not (address.screen == Route.Clock && Route.isWorkout route) then
         open (Page route) address
 
     else if hasSheet address then
@@ -114,18 +118,6 @@ closeAll address =
 
     else
         GoBack (stepsToScreen address)
-
-
-{-| There is only one clock, and the next one takes its place.
--}
-canStartClock : Route -> Bool
-canStartClock route =
-    case route of
-        Route.Workout _ ->
-            True
-
-        _ ->
-            False
 
 
 opensBeside : Route -> Bool
@@ -208,21 +200,35 @@ close address =
         Just (SheetOfPage _ _) ->
             GoBack 1
 
-        _ ->
+        Just (SheetOfScreen _) ->
+            closeAll address
+
+        Just (Page _) ->
+            closeAll address
+
+        Nothing ->
             closeAll address
 
 
 hasSheet : Address -> Bool
 hasSheet address =
+    openedSheet address /= Nothing
+
+
+openedSheet : Address -> Maybe Sheet
+openedSheet address =
     case beside address of
         Nothing ->
-            False
+            Nothing
 
         Just (Page _) ->
-            False
+            Nothing
 
-        _ ->
-            True
+        Just (SheetOfScreen sheet) ->
+            Just sheet
+
+        Just (SheetOfPage _ sheet) ->
+            Just sheet
 
 
 {-| Such as `/workouts#1+/exercises/burpee`, with the steps before what is open.

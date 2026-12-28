@@ -1,4 +1,4 @@
-module Workouts.Score exposing (Measure(..), Progress, Score(..), describe, measure, measureFormat)
+module Workouts.Score exposing (Measure(..), Progress, Score(..), describe, measure, measureFormat, secondsUntilStopped)
 
 import Timer.Format as Format exposing (Format(..))
 import Workouts.Block exposing (Block, Kind(..), MainKind(..))
@@ -118,3 +118,27 @@ describeProgress { rounds, extraReps } =
             else
                 " + " ++ String.fromInt extraReps
            )
+
+
+{-| Nothing unless the athlete stopped before the end.
+-}
+secondsUntilStopped : Score -> Maybe Int
+secondsUntilStopped score =
+    case score of
+        StoppedEarly { seconds } ->
+            Just seconds
+
+        Time _ ->
+            Nothing
+
+        StoppedByCap _ ->
+            Nothing
+
+        RoundsAndReps _ ->
+            Nothing
+
+        HeaviestLoad _ ->
+            Nothing
+
+        Completed ->
+            Nothing

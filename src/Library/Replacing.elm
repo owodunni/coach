@@ -101,5 +101,35 @@ withWorkout { from, to, renumber } route =
             else
                 route
 
-        _ ->
+        Route.Today ->
+            route
+
+        Route.Workouts ->
+            route
+
+        Route.Blocks ->
+            route
+
+        Route.Block _ ->
+            route
+
+        Route.Library ->
+            route
+
+        Route.Exercise _ ->
+            route
+
+        Route.Timer ->
+            route
+
+        Route.Wiki ->
+            route
+
+        Route.Article _ ->
+            route
+
+        Route.Clock ->
+            route
+
+        Route.Settings ->
             route

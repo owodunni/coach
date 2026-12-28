@@ -38,7 +38,7 @@ view links inWorkout { exercises, workouts } exercise =
         ( scalings, substitutes ) =
             choices
                 |> Maybe.map .offered
-                |> Maybe.withDefault (List.map Scale exercise.scalings ++ List.map (\( timesAsMuch, substitute ) -> SubstituteWith timesAsMuch substitute) (Exercise.substitutes exercises exercise))
+                |> Maybe.withDefault (List.map Attempt.scaling exercise.scalings ++ List.map (\( timesAsMuch, substitute ) -> SubstituteWith timesAsMuch substitute) (Exercise.substitutes exercises exercise))
                 |> List.partition (Attempt.substituteIn >> (==) Nothing)
 
         viewChanges : List Change -> Html msg

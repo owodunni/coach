@@ -27,23 +27,21 @@ encode { setting, favourites } =
 -}
 encodeFilter : Filter -> Value
 encodeFilter { time, equipment, company, styles } =
-    Encode.object
-        [ ( "minutes"
-          , case time of
-                Just (UpTo minutes) ->
-                    Encode.int minutes
+    let
+        ( minutes, minutesOrMore ) =
+            case time of
+                Just (UpTo limit) ->
+                    ( Encode.int limit, Encode.null )
 
-                _ ->
-                    Encode.null
-          )
-        , ( "minutesOrMore"
-          , case time of
                 Just HourOrMore ->
-                    Encode.int 60
+                    ( Encode.null, Encode.int 60 )
 
-                _ ->
-                    Encode.null
-          )
+                Nothing ->
+                    ( Encode.null, Encode.null )
+    in
+    Encode.object
+        [ ( "minutes", minutes )
+        , ( "minutesOrMore", minutesOrMore )
         , ( "equipment", Encode.list Exercises.Json.encodeId equipment )
         , ( "company", Encode.string (Workouts.Json.companyId company) )
         , ( "styles", Encode.list (Workouts.Json.styleId >> Encode.string) styles )

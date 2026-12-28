@@ -4,7 +4,7 @@ import Distinct
 import Exercises.Exercise exposing (Exercise)
 import Id exposing (BlockId, WorkoutId)
 import NonEmpty exposing (NonEmpty)
-import Workouts.Attempt exposing (Change(..))
+import Workouts.Attempt as Attempt exposing (Change(..))
 import Workouts.Block exposing (Block)
 import Workouts.Set as Set
 import Workouts.WarmedUp as WarmedUp
@@ -224,8 +224,8 @@ nameWithChanges changed name =
 describe : ( Exercise, Change ) -> String
 describe ( { name }, change ) =
     case change of
-        Scale "lighter" ->
-            "lighter " ++ String.toLower name
+        Lighter ->
+            Attempt.lighter ++ " " ++ String.toLower name
 
         Scale how ->
             String.toLower name ++ " " ++ how

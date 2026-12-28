@@ -24,6 +24,7 @@ import NoUnused.Modules
 import NoUnused.Parameters
 import NoUnused.Patterns
 import NoUnused.Variables
+import NoWildcardForOwnTypes
 import OnlyDesignSystemClasses
 import OnlyDesignSystemSelectors
 import Review.Rule exposing (Rule)
@@ -56,6 +57,7 @@ config =
     , NoUnused.Patterns.rule
     , NoUnused.Variables.rule
     , NoDuplicateUtilities.rule
+    , NoWildcardForOwnTypes.rule |> Review.Rule.ignoreErrorsForDirectories [ "tests" ]
     , OnlyDesignSystemClasses.rule
     , OnlyDesignSystemSelectors.rule
     , Simplify.rule Simplify.defaults

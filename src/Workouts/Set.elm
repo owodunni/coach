@@ -107,7 +107,10 @@ isWeighed { load } =
         Just (Kilograms _) ->
             True
 
-        _ ->
+        Just Heavy ->
+            False
+
+        Nothing ->
             False
 
 
@@ -125,7 +128,16 @@ isReps target =
         Reps _ ->
             True
 
-        _ ->
+        Meters _ ->
+            False
+
+        Calories _ ->
+            False
+
+        Seconds _ ->
+            False
+
+        AsManyAsYouCan ->
             False
 
 
@@ -216,12 +228,11 @@ targetName target =
 -}
 targetInWords : Target -> String
 targetInWords target =
-    case target of
-        Reps count ->
-            String.fromInt count ++ " reps"
+    if isReps target then
+        targetName target ++ " reps"
 
-        _ ->
-            targetName target
+    else
+        targetName target
 
 
 amountsName : Amounts -> String

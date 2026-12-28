@@ -172,7 +172,10 @@ isLeaving { next } (Navigation state) =
         ClosingToReplaceScreen _ ->
             False
 
-        _ ->
+        Closing ->
+            next /= state.address
+
+        NotClosing ->
             next /= state.address
 
 
@@ -189,8 +192,11 @@ arrive context next (Navigation state) =
                 ClosingToReplaceScreen replacement ->
                     ( { state | address = next, closing = NotClosing, leftAt = List.drop 1 state.leftAt }, [ ReplaceUrl (Address.only replacement) ] )
 
-                _ ->
+                Closing ->
                     arriveWhereItIsNow context next { state | closing = NotClosing }
+
+                NotClosing ->
+                    arriveWhereItIsNow context next state
 
 
 {-| Whatever is pushed puts the address it leaves on top, so only going back finds its own there.

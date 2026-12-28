@@ -14,7 +14,7 @@ import Workouts.Block as Block
 import Workouts.BlockResult exposing (BlockResult)
 import Workouts.Prescription as Prescription exposing (Prescription)
 import Workouts.Results as Results exposing (Results)
-import Workouts.Score exposing (Score(..))
+import Workouts.Score as Score
 import Workouts.Set exposing (Load(..))
 import Workouts.Workout as Workout exposing (Workout)
 
@@ -58,12 +58,7 @@ trainedBefore today exercises results =
 
 countsAsTrained : BlockResult -> Bool
 countsAsTrained { attempt, score } =
-    case score of
-        StoppedEarly { seconds } ->
-            Block.isMain attempt.block && seconds >= 120
-
-        _ ->
-            Block.isMain attempt.block
+    Block.isMain attempt.block && (Score.secondsUntilStopped score |> Maybe.map (\seconds -> seconds >= 120) |> Maybe.withDefault True)
 
 
 {-| A workout that ties with the last of the better half is in it too.

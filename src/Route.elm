@@ -1,4 +1,4 @@
-module Route exposing (Route(..), fromUrl, toHref)
+module Route exposing (Route(..), fromUrl, isWorkout, toHref)
 
 import Id exposing (ArticleId, BlockId, ExerciseId, WorkoutId)
 import Url exposing (Url)
@@ -109,3 +109,46 @@ fromUrl url =
 
         _ ->
             Today
+
+
+isWorkout : Route -> Bool
+isWorkout route =
+    case route of
+        Today ->
+            False
+
+        Workouts ->
+            False
+
+        Workout _ ->
+            True
+
+        WorkoutExercise _ ->
+            False
+
+        Blocks ->
+            False
+
+        Block _ ->
+            False
+
+        Library ->
+            False
+
+        Exercise _ ->
+            False
+
+        Timer ->
+            False
+
+        Wiki ->
+            False
+
+        Article _ ->
+            False
+
+        Clock ->
+            False
+
+        Settings ->
+            False

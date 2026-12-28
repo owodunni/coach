@@ -48,7 +48,7 @@ suite =
                     |> Result.andThen restart
                     |> Result.map (Own.read library)
                     |> Expect.equal (Ok { equipment = [], exercises = [ ownExercise ], blocks = [ block ], workouts = [ ownWorkout ] })
-        , Test.fuzz (Fuzz.listOfLengthBetween 1 3 (Fuzz.oneOfValues [ Scale "lighter", ScaleTo ( Reps 5, [] ), SubstituteWith 2 Exercises.singleUnder ])) "a remix of a composed workout is the same after a restart, and leaves no block behind" <|
+        , Test.fuzz (Fuzz.listOfLengthBetween 1 3 (Fuzz.oneOfValues [ Lighter, ScaleTo ( Reps 5, [] ), SubstituteWith 2 Exercises.singleUnder ])) "a remix of a composed workout is the same after a restart, and leaves no block behind" <|
             \changes ->
                 let
                     composed : Maybe Workout

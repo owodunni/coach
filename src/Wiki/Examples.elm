@@ -178,7 +178,7 @@ scaled : BlockResult
 scaled =
     resultOf
         { time = 9 * 60 + 15
-        , changes = ( Exercises.thruster, Scale "lighter" ) :: (Exercises.toesToBar.scalings |> List.take 1 |> List.map (\how -> ( Exercises.toesToBar, Scale how )))
+        , changes = ( Exercises.thruster, Lighter ) :: (Exercises.toesToBar.scalings |> List.take 1 |> List.map (\how -> ( Exercises.toesToBar, Attempt.scaling how )))
         }
 
 

@@ -33,7 +33,7 @@ place, and give iOS its own look. Views say what a thing is, not how it looks.
      checks them all. `viewTogether` has several groups in one card, without that checkbox. `single` is a checkbox without a group
    - `Choice`: `view` for a few, joined together when they fit on a line, and otherwise chips; `viewExplained` is the same with a few words beside the title
      that says what you get; `viewSeveral` for any number, as chips; `viewChips` for one of many, in a line that scrolls sideways.
-     What is chosen has Material's secondary container on Android, a second colour in every theme, and not the accent, which is for the main button. It has no check mark, although Material has one: nothing may move when you choose. They look like the segmented button and the filter chips of
+     What is chosen has Material's secondary container on Android, a duller shade of the accent, and not the accent, which is for the main button. It has no check mark, although Material has one: nothing may move when you choose. They look like the segmented button and the filter chips of
      Material 3 on Android, in the sizes and with the round corners of ours on iOS, which we liked better. `touch-target` makes a
      chip of 32 pixels 44 to a finger. Google has since replaced the segmented button by
      a connected button group; we keep the segmented one, because the gaps of the other looked cluttered
@@ -144,19 +144,18 @@ The settings put `data-appearance` and `data-theme` on `<html>`. A script in `in
 does so before the first paint, from what `Settings/wear.ts` saved. `Settings/Look.elm`
 knows which there are; anything else looks like green, following the phone.
 
-`src/themes.css` has the themes, with the names of Material's colour roles. The tones come from the library behind
-[Material Theme Builder](https://material-foundation.github.io/material-theme-builder/), `material-color-utilities`. These are the core
-colours, for its fields Primary, Secondary, Neutral and Neutral variant:
+`src/themes.css` has the themes, with the names of Material's colour roles. They are the default scheme (tonal spot) of
+[Material Theme Builder](https://material-foundation.github.io/material-theme-builder/), made with the library behind it,
+`material-color-utilities`. From one source colour it derives a primary, a secondary, a neutral and a neutral variant colour:
 
-| Theme  | Primary   | Secondary | Neutral   | Neutral variant |
-| ------ | --------- | --------- | --------- | --------------- |
-| Green  | `#378653` | `#477f87` | `#747873` | `#707a70`       |
-| Blue   | `#0076e2` | `#776eb3` | `#76777c` | `#737781`       |
-| Violet | `#855fdf` | `#99678d` | `#79767b` | `#7a7580`       |
-| Orange | `#c45700` | `#a86372` | `#807570` | `#86736a`       |
-| Teal   | `#368289` | `#527aa5` | `#737878` | `#6e797a`       |
-| Gold   | `#977100` | `#ab6542` | `#7c766d` | `#807665`       |
-| Mono   | `#777777` | `#777777` | `#777777` | `#777777`       |
+| Theme  | Source colour |
+| ------ | ------------- |
+| Green  | `#378653`     |
+| Blue   | `#0076e2`     |
+| Violet | `#855fdf`     |
+| Orange | `#c45700`     |
+| Teal   | `#368289`     |
+| Gold   | `#977100`     |
 
 Each role is a tone of one of these colours, from 0 for black to 100 for white:
 
@@ -165,16 +164,16 @@ Each role is a tone of one of these colours, from 0 for black to 100 for white:
 | `light`, `dark` and `on-dark`: the accent, and text on it   | primary         | 40          | 80, 20     |
 | `primary-container`                                         | primary         | 90          | 30         |
 | `hero`                                                      | primary         | 40          | 30         |
-| `secondary-container`, `on-secondary-container`             | secondary       | 90, 10      | 30, 90     |
+| `secondary-container`, `on-secondary-container`             | secondary       | 90, 30      | 30, 90     |
 | `surface`, `surface-container`, `surface-container-highest` | neutral         | 96, 100, 90 | 6, 12, 22  |
 | `on-surface`                                                | neutral         | 10          | 90         |
 | `on-surface-variant`, `outline`, `outline-variant`          | neutral variant | 30, 50, 80  | 80, 60, 30 |
 
-Mono has no hue to tell things apart, so its tones are further apart: 18 and 90 for the accent, 85 and 40 for what is
+Mono is ours, in greys only. It has no hue to tell things apart, so its tones are further apart: 18 and 90 for the accent, 85 and 40 for what is
 chosen.
 
-- **The secondary colour is a neighbour of the primary one**, such as berry beside orange, and as colourful
-  as a container can be without shouting. The one that the builder derives is nearly grey, and looks disabled. A plain grey looked bad too, and a hue from the other side of the wheel stood out too much.
+- **What is chosen has the secondary colour that the scheme derives**, a duller shade of the accent. Secondary colours of
+  our own were tried: a plain grey looked bad, and a hue from the other side of the wheel stood out too much.
 - iOS takes the accents, and has neutral surfaces of its own.
 
 To add a theme, make it with the builder, write a `[data-theme="..."]` block, and add it to `Settings/Look.elm` and

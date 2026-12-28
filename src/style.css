@@ -650,7 +650,7 @@
 
 @utility toolbar-group {
   position: absolute;
-  top: 0.25rem;
+  top: 0.5rem;
   display: flex;
 }
 
@@ -687,7 +687,7 @@
       top: calc(-1 * var(--title-way));
       justify-content: start;
       container-type: inline-size;
-      padding: 3.5rem 1rem 0;
+      padding: 3.75rem 1rem 0;
 
       > * {
         /* The way counts on one line, also when the phone enlarges its text. */
@@ -732,7 +732,7 @@
   --right-room: var(--toolbar-room);
 
   position: sticky;
-  top: -0.75rem;
+  top: -0.5rem;
   z-index: 5;
   margin: -1rem -1rem -0.25rem;
   padding: 1rem var(--right-room) 0.25rem var(--left-room);
@@ -759,7 +759,7 @@
     animation: search-makes-room linear both;
     animation-timeline: --title-leaves;
     /* Done before the field is as high as the icons. */
-    animation-range: exit calc(100% - 3rem) exit calc(100% - 2rem);
+    animation-range: exit calc(100% - 3.25rem) exit calc(100% - 2.25rem);
   }
 }
 

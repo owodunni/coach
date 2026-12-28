@@ -112,9 +112,7 @@ view links { entries, isFilterOpen } model =
     Screen.viewWithSearch
         { title = LinkedText.viewTitle links (Word.definition Glossary.library) "Library"
         , search =
-            [ SearchField.view { label = "Search exercises and words", value = model.search, onInput = SearchTyped }
-            , viewFilterButton { isOpen = isFilterOpen } model
-            ]
+            SearchField.viewWithAction { label = "Search exercises and words", value = model.search, onInput = SearchTyped, action = viewFilterButton { isOpen = isFilterOpen } model }
         }
         [ viewChips model
         , if String.trim model.search == "" && List.member model.shown [ Entry.everything, Words ] then
@@ -198,7 +196,7 @@ zoneIcon zone =
 
 viewFilterButton : { isOpen : Bool } -> Model -> Html Msg
 viewFilterButton { isOpen } model =
-    Button.openerInRow
+    Button.opener
         { label = "Filters"
         , icon = Icon.filter
         , count = Filter.equipmentCount (filterOf model)

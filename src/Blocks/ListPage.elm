@@ -51,7 +51,7 @@ view : Links Route -> Maybe Workout -> List Block -> Model -> Html Msg
 view links today blocks model =
     Screen.viewWithSearch
         { title = LinkedText.viewTitle links (Word.definition Glossary.block) "Blocks"
-        , search = [ SearchField.view { label = "Search blocks and exercises", value = model.search, onInput = SearchTyped } ]
+        , search = SearchField.view { label = "Search blocks and exercises", value = model.search, onInput = SearchTyped }
         }
         [ today |> Maybe.map viewToday |> Maybe.withDefault (Html.text "")
         , viewChips model

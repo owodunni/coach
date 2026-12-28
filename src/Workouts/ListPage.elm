@@ -74,9 +74,7 @@ view links { equipment, filter, workouts, viewFilters, toMsg } model =
     Screen.viewWithSearch
         { title = LinkedText.viewTitle links (Word.definition Glossary.workout) "Workouts"
         , search =
-            [ SearchField.view { label = "Search workouts and exercises", value = model.search, onInput = SearchTyped >> toMsg }
-            , viewFilters
-            ]
+            SearchField.viewWithAction { label = "Search workouts and exercises", value = model.search, onInput = SearchTyped >> toMsg, action = viewFilters }
         }
         [ if String.trim model.search == "" then
             RowList.view [ RowList.linkWithArrow { title = "All blocks", detail = "What workouts are made of", href = Route.toHref Route.Blocks } ]

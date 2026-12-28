@@ -10,6 +10,7 @@ import NonEmpty exposing (NonEmpty)
 import Route exposing (Route)
 import UI.Button as Button
 import UI.Icon as Icon
+import UI.Optional as Optional
 import UI.RowList as RowList
 import UI.Screen as Screen
 import UI.SearchField as SearchField
@@ -79,11 +80,8 @@ view links { equipment, filter, workouts, viewFilters, toMsg } model =
             , viewFilters
             ]
         }
-        [ if String.trim model.search == "" then
-            RowList.view [ RowList.linkWithArrow { title = "All blocks", detail = "What workouts are made of", href = Route.toHref Route.Blocks } ]
-
-          else
-            Html.text ""
+        [ Optional.when (String.trim model.search == "")
+            (RowList.view [ RowList.linkWithArrow { title = "All blocks", detail = "What workouts are made of", href = Route.toHref Route.Blocks } ])
         , Html.Lazy.lazy5 viewFound links equipment filter workouts model |> Html.map toMsg
         ]
 
@@ -128,11 +126,8 @@ viewSummary links equipment filter shown =
                 Just chosen ->
                     LinkedText.view links (count ++ " · " ++ Filter.describe equipment chosen)
             )
-        , if filter == Nothing then
-            Html.text ""
-
-          else
-            Button.quiet { label = "Show all", onPress = ShowAllPressed }
+        , Optional.unless (filter == Nothing)
+            (Button.quiet { label = "Show all", onPress = ShowAllPressed })
         , case shown of
             first :: others ->
                 Button.icon { label = "Pick one for me", icon = Icon.shuffle, onPress = PickPressed ( first, others ) }

@@ -11,6 +11,7 @@ import UI.Button as Button
 import UI.Choice as Choice
 import UI.Icon as Icon
 import UI.Link as Link
+import UI.Optional as Optional
 import UI.RowList as RowList
 import UI.Screen as Screen
 import Wiki.LinkedText as LinkedText
@@ -62,11 +63,8 @@ viewAppearance option appearance =
     viewSample option
         [ Attr.class "relative min-h-20 px-1 text-button", sample ]
         [ Html.text name
-        , if option.chosen then
-            Html.span [ Attr.class "absolute top-1 left-1 material-count rounded-count" ] [ Icon.check ]
-
-          else
-            Html.text ""
+        , Optional.when option.chosen
+            (Html.span [ Attr.class "absolute top-1 left-1 material-count rounded-count" ] [ Icon.check ])
         ]
 
 
@@ -138,11 +136,8 @@ viewPreview { onLeavePreview, onChooseLook } look preview =
     Screen.card
         [ Html.div [ Attr.class "flex items-center justify-between gap-4" ]
             [ Html.h2 [ Attr.class "text-card-title" ] [ Html.text "Preview" ]
-            , if preview.canBeLeft then
-                Button.close { label = "Leave the preview", onPress = onLeavePreview }
-
-              else
-                Html.text ""
+            , Optional.when preview.canBeLeft
+                (Button.close { label = "Leave the preview", onPress = onLeavePreview })
             ]
         , Html.p [ Attr.class "break-words" ] [ Html.text ("You are trying “" ++ preview.name ++ "”.") ]
         , Link.external { label = "Pull request", href = Running.pullRequestUrl preview }

@@ -1,4 +1,4 @@
-module Today.Page exposing (Model, Msg, init, recommended, update, view)
+module Today.Page exposing (Model, Msg, Today, init, recommended, update, view)
 
 import Date exposing (Date)
 import Html exposing (Html)
@@ -12,6 +12,7 @@ import Today.WorkoutOfTheDay as WorkoutOfTheDay
 import UI.Button as Button
 import UI.Icon as Icon
 import UI.Link as Link
+import UI.Optional as Optional
 import UI.RowList as RowList
 import UI.Screen as Screen
 import Wiki.Glossary as Glossary
@@ -53,7 +54,22 @@ recommended { recommendations, changed } { skipped } =
         changed
 
 
-view : Links Route -> Date -> { recommendations : List Workout, changed : Maybe Workout, filter : Filter, history : History, collection : Collection, viewBriefing : Workout -> Html msg, viewStart : Workout -> Html msg, viewFilters : { isOnlyAction : Bool } -> Html msg, toMsg : Msg -> msg } -> Model -> Html msg
+{-| What `Main` knows about today, and the parts of other pages that it hands over.
+-}
+type alias Today msg =
+    { recommendations : List Workout
+    , changed : Maybe Workout
+    , filter : Filter
+    , history : History
+    , collection : Collection
+    , viewBriefing : Workout -> Html msg
+    , viewStart : Workout -> Html msg
+    , viewFilters : { isOnlyAction : Bool } -> Html msg
+    , toMsg : Msg -> msg
+    }
+
+
+view : Links Route -> Date -> Today msg -> Model -> Html msg
 view links date ({ recommendations, changed, filter, history, collection, viewBriefing, viewStart, viewFilters, toMsg } as today) model =
     let
         title : Html msg
@@ -76,7 +92,14 @@ view links date ({ recommendations, changed, filter, history, collection, viewBr
             Screen.viewWithActions
                 [ Html.div [ Attr.class "flex gap-2" ] [ viewFilters { isOnlyAction = False }, Html.div [ Attr.class "grid flex-1" ] [ viewStart workout ] ] ]
                 title
-                (viewWorkout links { hasOthers = List.any (\{ id } -> id /= workout.id) recommendations, isDone = isDoneOn date history workout, onAnother = toMsg AnotherPressed, note = WarmedUp.explainTime { filter = filter, isChanged = changed /= Nothing } workout } workout (viewBriefing workout)
+                (viewWorkout links
+                    { hasOthers = List.any (\{ id } -> id /= workout.id) recommendations
+                    , isDone = isDoneOn date history workout
+                    , onAnother = toMsg AnotherPressed
+                    , note = WarmedUp.explainTime { filter = filter, isChanged = changed /= Nothing } workout
+                    }
+                    workout
+                    (viewBriefing workout)
                     :: before
                 )
 
@@ -128,19 +151,13 @@ viewWorkout links { hasOthers, isDone, onAnother, note } workout briefing =
             [ Html.div [ Attr.class "flex min-w-0 flex-col" ]
                 [ Html.h2 [ Attr.class "-my-2.5 text-heading" ] [ Link.name { name = workout.name, href = Route.toHref (Route.Workout workout.id) } ]
                 , WorkoutView.viewSummary links [ Attr.class "text-ink-soft" ] workout
-                , if isDone then
+                , Optional.when isDone
                     RowList.doneTag
-
-                  else
-                    Html.text ""
                 ]
-            , if hasOthers then
-                Button.secondaryIcon { label = "Another workout", icon = Icon.another, onPress = onAnother }
-
-              else
-                Html.text ""
+            , Optional.when hasOthers
+                (Button.secondaryIcon { label = "Another workout", icon = Icon.another, onPress = onAnother })
             ]
-        , note |> Maybe.map (\text -> Html.p [ Attr.class "text-ink-soft" ] (LinkedText.view links text)) |> Maybe.withDefault (Html.text "")
+        , note |> Optional.view (\text -> Html.p [ Attr.class "text-ink-soft" ] (LinkedText.view links text))
         , briefing
         , RowList.adding { title = "Add a block", detail = "Such as a skill or a cool-down", href = Route.toHref Route.Blocks }
         ]

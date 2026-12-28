@@ -9,6 +9,7 @@ import UI.Button as Button
 import UI.CheckList as CheckList
 import UI.Choice as Choice
 import UI.Icon as Icon
+import UI.Optional as Optional
 import UI.Screen as Screen
 import UI.Sheet as Sheet
 import Wiki.Glossary as Glossary
@@ -152,11 +153,8 @@ viewSheet place links { goesBy, equipment, found, show } model =
     Sheet.view place
         { title = "Filters"
         , corner =
-            if filter == goesBy (Filter.turnOff model.setting) then
-                Html.text ""
-
-            else
-                Button.quiet { label = "Clear", onPress = Cleared }
+            Optional.unless (filter == goesBy (Filter.turnOff model.setting))
+                (Button.quiet { label = "Clear", onPress = Cleared })
         , action =
             if found == 0 then
                 Button.disabled "No workout fits"

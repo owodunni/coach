@@ -7,6 +7,7 @@ import Id
 import Library.Own as Own
 import Route exposing (Route)
 import UI.Choice as Choice
+import UI.Optional as Optional
 import UI.RowList as RowList
 import UI.Screen as Screen
 import UI.SearchField as SearchField
@@ -64,7 +65,7 @@ view links today blocks model =
         { title = LinkedText.viewTitle links (Word.definition Glossary.block) "Blocks"
         , search = [ SearchField.view { label = "Search blocks and exercises", value = model.search, onInput = SearchTyped } ]
         }
-        [ today |> Maybe.map viewToday |> Maybe.withDefault (Html.text "")
+        [ today |> Optional.view viewToday
         , viewChips model
         , Html.Lazy.lazy3 viewKinds links blocks model
         ]

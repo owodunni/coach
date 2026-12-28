@@ -7,6 +7,7 @@ import Timer.Format as Format
 import UI.Button as Button
 import UI.Icon as Icon
 import UI.Link as Link
+import UI.Optional as Optional
 import Wiki.Glossary as Glossary
 import Wiki.LinkedText as LinkedText
 import Wiki.Links exposing (Links)
@@ -62,14 +63,11 @@ viewCard links { besideKind, name } rounds { kind, prescription, goal } =
         , Html.div [ Attr.class "flex flex-col" ]
             [ Html.p [ Attr.class "text-ink-soft" ] [ LinkedText.viewWord links (WordFor.format prescription.format) (Format.describeRounds prescription.format) ]
             , Html.p [ Attr.class "mt-2 text-detail text-ink-soft" ] (LinkedText.view links (Format.explain prescription.format))
-            , goal |> Maybe.map (viewGoal links) |> Maybe.withDefault (Html.text "")
+            , goal |> Optional.view (viewGoal links)
             ]
         , rounds
-        , if Prescription.startsOver prescription then
-            Html.p [ Attr.class "text-detail text-ink-soft" ] [ Html.text "Then start over." ]
-
-          else
-            Html.text ""
+        , Optional.when (Prescription.startsOver prescription)
+            (Html.p [ Attr.class "text-detail text-ink-soft" ] [ Html.text "Then start over." ])
         ]
 
 

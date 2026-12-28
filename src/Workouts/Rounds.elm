@@ -5,6 +5,7 @@ import Html exposing (Html)
 import Html.Attributes as Attr
 import Route exposing (Route)
 import Timer.Format as Format
+import UI.Optional as Optional
 import UI.RowList as RowList exposing (AmountLink)
 import Workouts.Prescription as Prescription exposing (Overview(..), Row, SameRounds)
 
@@ -44,11 +45,8 @@ viewSameRounds { first, last, restSeconds } rows =
                 )
             ]
         , rows
-        , if restSeconds == 0 then
-            Html.text ""
-
-          else
-            Html.p [ Attr.class "text-ink-soft" ] [ Html.text ("Then rest " ++ Format.clockTime restSeconds) ]
+        , Optional.unless (restSeconds == 0)
+            (Html.p [ Attr.class "text-ink-soft" ] [ Html.text ("Then rest " ++ Format.clockTime restSeconds) ])
         ]
 
 

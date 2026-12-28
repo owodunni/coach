@@ -71,7 +71,9 @@ Code is grouped by feature, not by layer: what changes together lives together.
 
 ```
 src/
-  Main.elm          wires pages to the browser, and draws the tabs
+  Main.elm          wires pages to the browser and the ports, and does what they ask for
+  Frame.elm         what is around a screen: the tabs or the rail, the corners, the side panel
+  Navigation.elm    where you are, and what you come back to
   Route.elm         the screens and their addresses
   comeBack.ts       tells when the person comes back to the app
   Address.elm       a screen and what is open beside it, and where a link leads
@@ -87,7 +89,8 @@ src/
   Clock/Phone.elm   the port to phone.ts, which hands the clock to Android
   Library/          the library and your own, as they are saved and downloaded;
                     Storage.elm is the port to storage.ts, which downloads with changes.ts, and
-                    Check.elm runs on the server
+                    Check.elm runs on the server. Available.elm is the library with your own in it,
+                    and Replacing.elm says where a remix takes the place of a workout
   Builds/           updates and previews; Shell.elm is the port to updates.ts, and
                     offline/ keeps the web app in a browser
   Settings/         light, dark and the themes, put on by wear.ts, and which
@@ -118,10 +121,12 @@ e2e/                what only a browser can show, one spec per feature;
   holds the filter for Today and for the list of workouts, and `Main` draws it over them.
   Today gets the briefing of its workout from `Workouts.Page`, with your changes.
 - Composing goes through the whole library, so `Main` keeps today's recommendations
-  (`Remembered`) and works them out again only when what they come from changes. What does not
+  (`Today.WorkoutOfTheDay`) and works them out again only when what they come from changes. What does not
   depend on the filter belongs in `Composer.prepare`, which runs once for a library. Never compose
   in a `view` that is drawn while you scroll, and look blocks up (`Workouts.Pairings`) instead
   of comparing each with all the others.
+- The rules of `Main` are in modules of their own, free of `Cmd`: `Navigation` returns the steps that the browser has
+  to take, and only `Main` turns them into commands.
 - A page's `update` returns its own `Effect`, not a `Cmd`; `Main` turns it into
   one. This lets tests see what a page asked for. A page without effects returns
   only its model, and one without state is only a view.
@@ -132,7 +137,7 @@ e2e/                what only a browser can show, one spec per feature;
   which blocks make a workout, `Workouts.Composer` makes new ones, `Workouts.WithSubstitutes` changes the exercises of a block for it, and `Workouts.WarmedUp` puts a warm-up before today's workout. A prescription is the plan and never changes; what the
   athlete does with a block is an `Attempt`, and how it went a `BlockResult`. `Workouts.Remix` keeps the
   changes to a workout, also blocks added and removed: use `Workout.blocksToDo` for what the athlete does, and `blocks` for what is prescribed.
-- `Main` draws the `main` landmark around the screen, and the side panel of a wide one. A page
+- `Frame` draws the `main` landmark around the screen, and the side panel of a wide one. A page
   can be in either, so it brings no landmark of its own.
 - `Main` keeps the clock on every screen, until the athlete stops it. Android only follows it:
   `Clock.Notification` is all it needs to go on by itself, and a press on the notification

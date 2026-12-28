@@ -1,24 +1,98 @@
-module Today.WorkoutOfTheDay exposing (Prepared, choose, fittingWithComposed, inTurn, prepare, recommendations, spread, warmUpsFor)
+module Today.WorkoutOfTheDay exposing (From, Recommendations, choose, inOrder, inTurn, notYet, recommended, refresh, spread, warmUpsFor)
 
 import Date exposing (Date)
 import Dict exposing (Dict)
 import Distinct
 import Exercises.Exercise exposing (Exercise)
+import Library.Collection as Collection exposing (Collection)
 import NonEmpty
+import Remembered exposing (Remembered)
 import Set exposing (Set)
+import Today.Choices as Choices exposing (Choices)
 import Today.Steering as Steering exposing (Trained)
 import Workouts.Block exposing (Block, Kind(..))
 import Workouts.Composer as Composer
 import Workouts.Favourites as Favourites exposing (Favourites)
 import Workouts.Filter as Filter exposing (Filter)
+import Workouts.Results exposing (Results)
 import Workouts.WarmedUp as WarmedUp
 import Workouts.Workout as Workout exposing (Workout)
 
 
+{-| The workout of the day comes first, and then those you get when you ask for another. They are kept because composing
+goes through the whole library. What does not depend on the filter is kept apart, as you change the filter several times in
+a row.
+-}
+type Recommendations
+    = Recommendations
+        { prepared : Remembered PreparedFrom (Maybe Prepared)
+        , recommended : Remembered RecommendedFrom (List Workout)
+        }
+
+
+type alias From =
+    { date : Maybe Date, choices : Maybe Choices, collection : Collection, results : Maybe Results, filter : Filter, favourites : Favourites }
+
+
+type alias PreparedFrom =
+    { choices : Maybe Choices, collection : Collection }
+
+
+type alias RecommendedFrom =
+    { date : Maybe Date, preparedFrom : PreparedFrom, trained : Maybe Trained, filter : Filter, favourites : Favourites }
+
+
+notYet : Recommendations
+notYet =
+    Recommendations { prepared = Remembered.notYet Nothing, recommended = Remembered.notYet [] }
+
+
+recommended : Recommendations -> List Workout
+recommended (Recommendations recommendations) =
+    Remembered.value recommendations.recommended
+
+
+refresh : From -> Recommendations -> Recommendations
+refresh { date, choices, collection, results, filter, favourites } (Recommendations before) =
+    let
+        preparedFrom : PreparedFrom
+        preparedFrom =
+            { choices = Maybe.map Choices.forgetChanged choices, collection = collection }
+
+        prepared : Remembered PreparedFrom (Maybe Prepared)
+        prepared =
+            Remembered.refresh prepareFrom preparedFrom before.prepared
+    in
+    Recommendations
+        { prepared = prepared
+        , recommended =
+            Remembered.refresh (recommend (Remembered.value prepared))
+                { date = date, preparedFrom = preparedFrom, trained = trainedBefore date collection results, filter = filter, favourites = favourites }
+                before.recommended
+        }
+
+
+trainedBefore : Maybe Date -> Collection -> Maybe Results -> Maybe Trained
+trainedBefore date collection results =
+    Maybe.map2 (\day -> Steering.trainedBefore day (Collection.known collection).exercises) date results
+        |> Maybe.andThen identity
+
+
+prepareFrom : PreparedFrom -> Maybe Prepared
+prepareFrom { choices, collection } =
+    Maybe.map (Choices.among collection >> prepare) choices
+
+
+recommend : Maybe Prepared -> RecommendedFrom -> List Workout
+recommend prepared { date, trained, filter, favourites } =
+    Maybe.map2 (\day -> fittingWithComposed day filter >> inOrder day trained favourites) date prepared
+        |> Maybe.withDefault []
+
+
 {-| One that needs a favourite can be there twice.
 -}
-recommendations : Date -> Maybe Trained -> Favourites -> List Workout -> List Workout
-recommendations date trained favourites =
+inOrder : Date -> Maybe Trained -> Favourites -> List Workout -> List Workout
+inOrder date trained favourites =
     spread
         >> Steering.betterHalf trained
         >> Tuple.mapBoth (Favourites.moreOften favourites) (Favourites.moreOften favourites)

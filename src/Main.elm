@@ -1,6 +1,6 @@
-module Main exposing (Closing, Flags, Left, Model, Msg, Panes, PreparedFrom, RecommendedFrom, RemovedBlock, Replacing, SaveProblem, Window, main)
+module Main exposing (Flags, Model, Msg, RemovedBlock, SaveProblem, main)
 
-import Address exposing (Address, Beside(..), Move(..))
+import Address exposing (Address, Beside(..))
 import Blocks.AddToToday as AddToToday
 import Blocks.ListPage as BlockList
 import Blocks.Page as Blocks
@@ -21,20 +21,19 @@ import Distinct
 import Exercises.EquipmentLibrary
 import Exercises.Library
 import Exercises.Page as Exercises
+import Frame
 import Html exposing (Html)
 import Html.Attributes as Attr
-import Html.Events as Events
-import Html.Keyed as Keyed
-import Json.Decode as Decode exposing (Decoder)
 import Json.Encode exposing (Value)
+import Library.Available as Available exposing (Available)
 import Library.Collection as Collection exposing (Collection)
-import Library.Entry as Entry exposing (Entry)
-import Library.Own as Own exposing (Own)
+import Library.Own exposing (Own)
 import Library.Page as Library
+import Library.Replacing as Replacing exposing (Replacing)
 import Library.Storage as Storage
+import Navigation exposing (Navigation, Pane)
 import NonEmpty
 import Random
-import Remembered exposing (Remembered)
 import Route exposing (Route)
 import Settings.Look as Look exposing (Look)
 import Settings.Page as Settings
@@ -45,26 +44,20 @@ import Timer.Page as Timer
 import Today.Choices as Choices exposing (Choices)
 import Today.History as History exposing (History)
 import Today.Page as Today
-import Today.Steering as Steering exposing (Trained)
-import Today.WorkoutOfTheDay as WorkoutOfTheDay
+import Today.WorkoutOfTheDay as WorkoutOfTheDay exposing (Recommendations)
 import UI.Button as Button
 import UI.DeleteQuestion as DeleteQuestion
 import UI.Icon as Icon
-import UI.Link as Link
 import UI.Screen as Screen
 import UI.Sheet as Sheet
 import Url exposing (Url)
-import Wiki.Contents as Contents exposing (Contents)
 import Wiki.Library
-import Wiki.Links exposing (Links)
 import Wiki.Page as Wiki
 import Workouts.Block as Block exposing (Block, Kind(..))
-import Workouts.Favourites exposing (Favourites)
-import Workouts.Filter as Filter exposing (Filter)
+import Workouts.Filter as Filter
 import Workouts.FilterSheet as FilterSheet
 import Workouts.Library
 import Workouts.ListPage as WorkoutList
-import Workouts.Listed as Listed exposing (Listed)
 import Workouts.Page as Briefing
 import Workouts.Remix as Remix
 import Workouts.Results as Results exposing (Results)
@@ -74,26 +67,15 @@ import Workouts.Workout as Workout exposing (Workout)
 
 type alias Model =
     { key : Nav.Key
-    , startedAt : Route
-    , address : Address
-    , window : Window
-    , scrolledTo : Panes Float
-    , leftAt : List Left
+    , navigation : Navigation
     , askingToDelete : Maybe Route
-    , closing : Closing
-    , downloaded : Collection
-    , own : Maybe Own
-    , collection : Collection
-    , listed : List Listed
-    , entries : List Entry
-    , links : Links Route
+    , available : Available
     , saveProblem : Maybe SaveProblem
     , date : Maybe Date
     , choices : Maybe Choices
     , history : Maybe History
     , results : Maybe Results
-    , prepared : Remembered PreparedFrom (Maybe WorkoutOfTheDay.Prepared)
-    , recommendations : Remembered RecommendedFrom (List Workout)
+    , recommendations : Recommendations
     , today : Today.Model
     , filterSheet : FilterSheet.Model
     , workoutList : WorkoutList.Model
@@ -111,45 +93,17 @@ type alias Model =
     }
 
 
-{-| A page that you left, to go back to. A workout on it can have become a remix since, or its original again.
--}
-type alias Left =
-    { address : Address, became : Address, scrolledTo : Panes Float }
-
-
 {-| Until you change something else or leave the screen, you can have it back.
 -}
 type alias RemovedBlock =
     { number : Int, block : Block, ownBefore : Own, undo : Replacing }
 
 
-type alias PreparedFrom =
-    { choices : Maybe Choices, collection : Collection }
-
-
-type alias RecommendedFrom =
-    { date : Maybe Date, preparedFrom : PreparedFrom, trained : Maybe Trained, filter : Filter, favourites : Favourites }
-
-
-{-| The address says what is open: a sheet, or a page beside the screen. Closing it goes back in the
-history, which takes a moment. Until then it stays, so that a tap does not land on what is under it,
-and a second tap does not go back once more.
--}
-type Closing
-    = NotClosing
-    | Closing
-    | ClosingToReplaceScreen Route
-
-
 type alias Flags =
     { look : { appearance : Maybe String, theme : Maybe String, platform : Maybe String }
     , saved : Value
-    , window : Window
+    , window : Navigation.Window
     }
-
-
-type alias Window =
-    { width : Int, height : Int }
 
 
 type SaveProblem
@@ -162,7 +116,7 @@ type Msg
     = LinkClicked Browser.UrlRequest
     | ScrolledTo Pane Float
     | UrlChanged Url
-    | Resized Window
+    | Resized Navigation.Window
     | DateMayHaveChanged
     | DateRead Date
     | FilterMsg FilterSheet.Msg
@@ -225,91 +179,41 @@ init flags url key =
                     , retired = { equipment = [], exercises = [], blocks = [], workouts = [] }
                     }
 
-        collection : Collection
-        collection =
-            withOwn saved.own library
-
-        address : Address
-        address =
-            Address.fromUrl url
-
-        start : Route
-        start =
-            if isWide flags then
-                address.screen
+        ( navigation, steps ) =
+            Navigation.init flags.window (Address.fromUrl url)
+    in
+    ( { key = key
+      , navigation = navigation
+      , askingToDelete = Nothing
+      , available = Available.from { downloaded = library, own = saved.own, wiki = Wiki.Library.contents }
+      , saveProblem =
+            if saved.results == Nothing then
+                Just ResultsCannotBeRead
 
             else
-                Address.front address
-
-        ( model, showStart ) =
-            show (Address.only start)
-                { key = key
-                , startedAt = start
-                , address = Address.only start
-                , window = flags.window
-                , scrolledTo = { screen = 0, panel = 0 }
-                , leftAt = []
-                , askingToDelete = Nothing
-                , closing = NotClosing
-                , downloaded = library
-                , own = saved.own
-                , collection = collection
-                , listed = List.map Listed.from collection.workouts
-                , entries = Entry.all collection.exercises (wiki library)
-                , links = Contents.links (wiki library)
-                , saveProblem =
-                    if saved.results == Nothing then
-                        Just ResultsCannotBeRead
-
-                    else
-                        Nothing
-                , date = Nothing
-                , choices = saved.choices
-                , history = saved.history
-                , results = saved.results
-                , prepared = Remembered.notYet Nothing
-                , recommendations = Remembered.notYet []
-                , today = Today.init
-                , filterSheet = FilterSheet.init saved.filter
-                , workoutList = WorkoutList.init
-                , blockList = BlockList.init
-                , removedBlock = Nothing
-                , briefing = Briefing.init
-                , timer = Timer.init
-                , library = Library.init
-                , clock = Nothing
-                , stoppedClock = Nothing
-                , onPhone = Nothing
-                , notice = Nothing
-                , running = Nothing
-                , look = Look.fromIds flags.look
-                }
-    in
-    ( model
-    , Cmd.batch
-        [ if address.opened == Nothing then
-            showStart
-
-          else
-            -- As after a reload. There may be nothing to go back to when it closes, so it does not open.
-            Nav.replaceUrl key (Route.toHref start)
-        , readDate
-        ]
+                Nothing
+      , date = Nothing
+      , choices = saved.choices
+      , history = saved.history
+      , results = saved.results
+      , recommendations = WorkoutOfTheDay.notYet
+      , today = Today.init
+      , filterSheet = FilterSheet.init saved.filter
+      , workoutList = WorkoutList.init
+      , blockList = BlockList.init
+      , removedBlock = Nothing
+      , briefing = Briefing.init
+      , timer = Timer.init
+      , library = Library.init
+      , clock = Nothing
+      , stoppedClock = Nothing
+      , onPhone = Nothing
+      , notice = Nothing
+      , running = Nothing
+      , look = Look.fromIds flags.look
+      }
+    , Cmd.batch (readDate :: List.map (perform key) steps)
     )
-
-
-withOwn : Maybe Own -> Collection -> Collection
-withOwn own library =
-    own
-        |> Maybe.map (\found -> Collection.withOwn (Own.read (Collection.known library) found) library)
-        |> Maybe.withDefault library
-
-
-{-| Room for the rail and two pages. A phone on its side is as wide, but too low.
--}
-isWide : { a | window : Window } -> Bool
-isWide { window } =
-    window.width >= 840 && window.height >= 480
 
 
 readDate : Cmd Msg
@@ -343,29 +247,22 @@ update msg model =
         LinkClicked (Browser.Internal url) ->
             case Route.fromUrl url of
                 Route.Blocks ->
-                    followLink Route.Blocks { model | blockList = BlockList.showAll model.blockList }
+                    go (Navigation.follow Route.Blocks) { model | blockList = BlockList.showAll model.blockList }
 
                 route ->
-                    followLink route model
+                    go (Navigation.follow route) model
 
         LinkClicked (Browser.External href) ->
             ( model, Nav.load href )
 
         ScrolledTo pane y ->
-            ( { model | scrolledTo = scrolled pane y model.scrolledTo }, Cmd.none )
+            ( { model | navigation = Navigation.scroll pane y model.navigation }, Cmd.none )
 
         UrlChanged url ->
             changeAddress (Address.fromUrl url) model
 
         Resized window ->
-            -- Android's keyboard only takes height. The field you type in must not move to another layout.
-            ( if window.width == model.window.width && window.height < model.window.height then
-                model
-
-              else
-                { model | window = window }
-            , Cmd.none
-            )
+            ( { model | navigation = Navigation.resize window model.navigation }, Cmd.none )
 
         DateMayHaveChanged ->
             ( model, readDate )
@@ -391,7 +288,7 @@ update msg model =
             performWorkoutList effect { model | workoutList = workoutList }
 
         WorkoutPicked workout ->
-            followLink (Route.Workout workout.id) model
+            go (Navigation.follow (Route.Workout workout.id)) model
 
         BlockListMsg listMsg ->
             ( { model | blockList = BlockList.update listMsg model.blockList }, Cmd.none )
@@ -468,19 +365,18 @@ update msg model =
             ( model, Nav.back model.key 1 )
 
         ClosePressed ->
-            closeWhatIsOpen model
+            go Navigation.closeWhatIsOpen model
 
         SidePanelFocused ->
             ( model, Cmd.none )
 
         SettingsPressed ->
-            followLink Route.Settings model
+            go (Navigation.follow Route.Settings) model
 
         LibraryDownloaded download ->
             case Storage.readDownload Exercises.EquipmentLibrary.all download of
                 Just library ->
-                    ( { model | downloaded = library, links = Contents.links (wiki library) }
-                        |> withCollection (withOwn model.own library)
+                    ( { model | available = Available.withDownloaded library model.available }
                     , Storage.saveLibrary download
                     )
                         |> recordToday
@@ -527,7 +423,7 @@ startDay date model =
         let
             choices : Choices
             choices =
-                Choices.forDay date model.collection
+                Choices.forDay date model.available.collection
         in
         ( { model | choices = Just choices }, Storage.saveChoices choices )
 
@@ -551,7 +447,18 @@ recordToday ( model, cmd ) =
     let
         refreshed : Model
         refreshed =
-            refreshRecommendations model
+            { model
+                | recommendations =
+                    WorkoutOfTheDay.refresh
+                        { date = model.date
+                        , choices = model.choices
+                        , collection = model.available.collection
+                        , results = model.results
+                        , filter = Filter.evenWhenOff model.filterSheet.setting
+                        , favourites = model.filterSheet.favourites
+                        }
+                        model.recommendations
+            }
     in
     ( refreshed, cmd )
         |> record History.recommend (recommendedToday refreshed)
@@ -592,189 +499,64 @@ saveResult clock ( model, cmd ) =
             ( model, cmd )
 
 
-{-| Going back can lead to something of your own that you deleted. Then it goes back once more.
--}
-changeAddress : Address -> Model -> ( Model, Cmd Msg )
-changeAddress address model =
-    if address == model.address then
-        -- Nav.back first reports the address it is leaving.
-        show address model
-
-    else
-        case model.closing of
-            ClosingToReplaceScreen next ->
-                ( { model | address = address, closing = NotClosing, leftAt = List.drop 1 model.leftAt }, Nav.replaceUrl model.key (Route.toHref next) )
-
-            _ ->
-                { model | closing = NotClosing, removedBlock = Nothing }
-                    |> mergeTwinOnClosing { next = address }
-                    |> andThen (arriveWhereItIsNow address)
-
-
 andThen : (Model -> ( Model, Cmd Msg )) -> ( Model, Cmd Msg ) -> ( Model, Cmd Msg )
 andThen next ( model, cmd ) =
     next model |> Tuple.mapSecond (\nextCmd -> Cmd.batch [ cmd, nextCmd ])
 
 
-{-| Whatever is pushed puts the address it leaves on top, so only going back finds its own there.
--}
-arriveWhereItIsNow : Address -> Model -> ( Model, Cmd Msg )
-arriveWhereItIsNow address model =
-    case model.leftAt of
-        left :: others ->
-            if left.address == address && left.became /= address then
-                arriveAt left.became { model | leftAt = { left | address = left.became } :: others }
-                    |> andThen (\arrived -> ( arrived, Nav.replaceUrl model.key (Address.toHref left.became) ))
-
-            else
-                arriveAt address model
-
-        [] ->
-            arriveAt address model
-
-
-arriveAt : Address -> Model -> ( Model, Cmd Msg )
-arriveAt address model =
+go : (Navigation -> Navigation.Going) -> Model -> ( Model, Cmd Msg )
+go to model =
     let
-        ( shown, cmd ) =
-            show address model
-                |> scrollBackFrom model
+        ( navigation, steps ) =
+            to model.navigation
     in
-    ( shown
-    , if isDeleted address.screen shown || isDeleted (Address.front address) shown then
-        Nav.back model.key 1
-
-      else if isWide shown && Address.beside address /= Nothing && Address.beside address /= Address.beside model.address then
-        Cmd.batch [ cmd, Dom.focus sidePanelId |> Task.attempt (\_ -> SidePanelFocused) ]
-
-      else
-        cmd
-    )
+    ( { model | navigation = navigation }, Cmd.batch (List.map (perform model.key) steps) )
 
 
-type Pane
-    = ScreenPane
-    | PanelPane
+perform : Nav.Key -> Navigation.Step -> Cmd Msg
+perform key step =
+    case step of
+        Navigation.PushUrl address ->
+            Nav.pushUrl key (Address.toHref address)
+
+        Navigation.ReplaceUrl address ->
+            Nav.replaceUrl key (Address.toHref address)
+
+        Navigation.Back steps ->
+            Nav.back key steps
+
+        Navigation.ScrollTo pane y ->
+            Dom.setViewportOf (Frame.paneId pane) 0 y |> Task.attempt (\_ -> ScrolledTo pane y)
+
+        Navigation.FocusSidePanel ->
+            Dom.focus Frame.sidePanelId |> Task.attempt (\_ -> SidePanelFocused)
 
 
-type alias Panes a =
-    { screen : a, panel : a }
-
-
-screenOf : Model -> Route
-screenOf model =
-    if isWide model then
-        model.address.screen
+changeAddress : Address -> Model -> ( Model, Cmd Msg )
+changeAddress address model =
+    if Navigation.isLeaving { next = address } model.navigation then
+        { model | removedBlock = Nothing }
+            |> mergeTwinOnClosing { next = address }
+            |> andThen (arrive address)
 
     else
-        Address.front model.address
+        arrive address model
 
 
-pageBeside : Model -> Maybe Route
-pageBeside model =
-    case ( isWide model, Address.beside model.address ) of
-        ( True, Just (Page route) ) ->
-            Just route
-
-        _ ->
-            Nothing
-
-
-scrollBackFrom : Model -> ( Model, Cmd Msg ) -> ( Model, Cmd Msg )
-scrollBackFrom before ( model, cmd ) =
-    let
-        ( leftHere, leftAt ) =
-            case model.leftAt of
-                left :: others ->
-                    if left.address == model.address then
-                        ( Just left.scrolledTo, others )
-
-                    else
-                        ( Nothing, model.leftAt )
-
-                [] ->
-                    ( Nothing, [] )
-
-        scroll : Pane -> Bool -> Float -> Maybe Float -> ( Float, Cmd Msg )
-        scroll pane isSamePage scrolledTo left =
-            case ( isSamePage, left ) of
-                ( True, _ ) ->
-                    ( scrolledTo, Cmd.none )
-
-                ( False, Just y ) ->
-                    ( y, Dom.setViewportOf (paneId pane) 0 y |> Task.attempt (\_ -> ScrolledTo pane y) )
-
-                ( False, Nothing ) ->
-                    ( 0, Cmd.none )
-
-        ( screen, scrollScreen ) =
-            scroll ScreenPane (screenOf before == screenOf model) model.scrolledTo.screen (Maybe.map .screen leftHere)
-
-        ( panel, scrollPanel ) =
-            scroll PanelPane (pageBeside before == pageBeside model) model.scrolledTo.panel (Maybe.map .panel leftHere)
-    in
-    ( { model | leftAt = leftAt, scrolledTo = { screen = screen, panel = panel } }
-    , Cmd.batch [ cmd, scrollScreen, scrollPanel ]
-    )
-
-
-scrolled : Pane -> Float -> Panes Float -> Panes Float
-scrolled pane y before =
-    case pane of
-        ScreenPane ->
-            { before | screen = y }
-
-        PanelPane ->
-            { before | panel = y }
-
-
-{-| Silent when nothing moved: a message just before a tap delays what the tap saves.
+{-| A clock that you stopped stays until its address is gone, because Nav.back first reports the address it is leaving.
 -}
-scrolledFrom : Pane -> Panes Float -> Decoder Msg
-scrolledFrom pane before =
-    Decode.at [ "currentTarget", "scrollTop" ] Decode.float
-        |> Decode.andThen
-            (\y ->
-                if scrolled pane y before == before then
-                    Decode.fail "It did not scroll."
+arrive : Address -> Model -> ( Model, Cmd Msg )
+arrive address model =
+    go (Navigation.arrive { hasClock = shownClock model /= Nothing, isGone = Available.isGone model.available } address)
+        { model
+            | askingToDelete = Nothing
+            , stoppedClock =
+                if address.screen == Route.Clock then
+                    model.stoppedClock
 
                 else
-                    Decode.succeed (ScrolledTo pane y)
-            )
-
-
-paneId : Pane -> String
-paneId pane =
-    case pane of
-        ScreenPane ->
-            "screen"
-
-        PanelPane ->
-            "panel"
-
-
-isDeleted : Route -> Model -> Bool
-isDeleted route { own, collection } =
-    let
-        isMissing : (String -> Collection -> Maybe a) -> String -> Bool
-        isMissing find id =
-            own /= Nothing && Own.isOwn id && find id collection == Nothing
-    in
-    case route of
-        Route.Workout id ->
-            isMissing Collection.findWorkout id
-
-        Route.WorkoutExercise { workout, exercise } ->
-            isMissing Collection.findWorkout workout || isMissing Collection.findExercise exercise
-
-        Route.Block id ->
-            isMissing Collection.findBlock id
-
-        Route.Exercise id ->
-            isMissing Collection.findExercise id
-
-        _ ->
-            False
+                    Nothing
+        }
 
 
 {-| Another filter, or another favourite, starts from the day's own workout again.
@@ -794,68 +576,10 @@ updateFilter msg model =
         |> recordToday
 
 
-{-| The clock's address means nothing without a clock, as after a reload. One that you
-stopped stays until its address is gone, because Nav.back first reports the address it is leaving.
--}
-show : Address -> Model -> ( Model, Cmd Msg )
-show address before =
-    let
-        model : Model
-        model =
-            { before | askingToDelete = Nothing }
-    in
-    if address.screen /= Route.Clock then
-        ( { model | address = address, stoppedClock = Nothing }, Cmd.none )
-
-    else if model.clock == Nothing && model.stoppedClock == Nothing then
-        ( { model | address = Address.only Route.Today }, Nav.replaceUrl model.key (Route.toHref Route.Today) )
-
-    else
-        ( { model | address = address }, Cmd.none )
-
-
 startClock : Clock.Model -> Model -> ( Model, Cmd Msg )
 startClock clock model =
-    move (Push (Address.only Route.Clock)) { model | clock = Just clock }
+    go Navigation.openClock { model | clock = Just clock }
         |> (model.clock |> Maybe.map saveResult |> Maybe.withDefault identity)
-
-
-followLink : Route -> Model -> ( Model, Cmd Msg )
-followLink route model =
-    move (Address.follow { isWide = isWide model } route model.address) model
-
-
-openSheet : Address.Sheet -> Route -> Model -> ( Model, Cmd Msg )
-openSheet sheet route model =
-    move (Address.openSheet sheet route model.address) model
-
-
-closeWhatIsOpen : Model -> ( Model, Cmd Msg )
-closeWhatIsOpen model =
-    move (Address.close model.address) model
-
-
-{-| A swipe closes a sheet several times, and must go back only once.
--}
-move : Move -> Model -> ( Model, Cmd Msg )
-move to model =
-    case to of
-        Stay ->
-            ( model, Cmd.none )
-
-        Push address ->
-            ( { model | leftAt = { address = model.address, became = model.address, scrolledTo = model.scrolledTo } :: model.leftAt }, Nav.pushUrl model.key (Address.toHref address) )
-
-        Replace address ->
-            ( model, Nav.replaceUrl model.key (Address.toHref address) )
-
-        GoBack steps ->
-            goBack steps { model | closing = Closing } |> unlessClosing model
-
-
-goBack : Int -> Model -> ( Model, Cmd Msg )
-goBack steps model =
-    ( { model | leftAt = List.drop (steps - 1) model.leftAt }, Nav.back model.key steps )
 
 
 performFilter : FilterSheet.Effect -> Model -> ( Model, Cmd Msg )
@@ -865,10 +589,10 @@ performFilter effect model =
             ( model, Cmd.none )
 
         FilterSheet.OpenSheet ->
-            openSheet Address.FilterSheet model.address.screen model
+            go (Navigation.openSheet Address.FilterSheet (Navigation.address model.navigation).screen) model
 
         FilterSheet.CloseSheet ->
-            closeWhatIsOpen model
+            go Navigation.closeWhatIsOpen model
 
         FilterSheet.Save filter ->
             ( model, Storage.saveFilter filter )
@@ -881,10 +605,10 @@ performLibrary effect model =
             ( model, Cmd.none )
 
         Library.OpenFilterSheet ->
-            openSheet Address.FilterSheet model.address.screen model
+            go (Navigation.openSheet Address.FilterSheet (Navigation.address model.navigation).screen) model
 
         Library.CloseFilterSheet ->
-            closeWhatIsOpen model
+            go Navigation.closeWhatIsOpen model
 
 
 performWorkoutList : WorkoutList.Effect -> Model -> ( Model, Cmd Msg )
@@ -904,32 +628,19 @@ changeToday : AddToToday.Msg -> Model -> ( Model, Cmd Msg )
 changeToday change =
     case change of
         AddToToday.AddBlock today block ->
-            saveBlocks (\_ -> comeToToday) today (Remix.addBlock block today)
+            saveBlocks (\_ -> go comeToToday) today (Remix.addBlock block today)
 
         AddToToday.RemoveBlock today number ->
             removeBlock today number
 
 
-comeToToday : Model -> ( Model, Cmd Msg )
-comeToToday model =
-    if model.address.screen == Route.Today then
-        followLink Route.Today model
+comeToToday : Navigation -> Navigation.Going
+comeToToday navigation =
+    if (Navigation.address navigation).screen == Route.Today then
+        Navigation.follow Route.Today navigation
 
     else
-        case stepsBackTo (\{ became } -> became == Address.only Route.Today) model of
-            Just steps ->
-                move (GoBack steps) model
-
-            Nothing ->
-                followLink Route.Today model
-
-
-stepsBackTo : (Left -> Bool) -> Model -> Maybe Int
-stepsBackTo isIt { leftAt } =
-    List.indexedMap (\index left -> ( index + 1, isIt left )) leftAt
-        |> List.filter Tuple.second
-        |> List.head
-        |> Maybe.map Tuple.first
+        Navigation.goBackTo ((==) (Address.only Route.Today)) { otherwise = Navigation.follow Route.Today } navigation
 
 
 removeBlock : Workout -> Int -> Model -> ( Model, Cmd Msg )
@@ -957,7 +668,7 @@ removeBlock workout number before =
                                 }
                             }
                         )
-                        before.own
+                        before.available.own
                         (NonEmpty.toList workout.blocks |> List.drop number |> List.head)
               }
             , Cmd.none
@@ -985,7 +696,7 @@ saveBlocks next workout edit model =
                     ( remixed, saved ) =
                         saveChanges workout edited model |> mergeTwin
                 in
-                saved |> andThen (stayWith (replacements workout edited remixed)) |> andThen (next remixed)
+                saved |> andThen (stayWith (Replacing.replacements workout edited remixed)) |> andThen (next remixed)
 
         Nothing ->
             ( model, Cmd.none )
@@ -999,17 +710,19 @@ performBriefing effect model =
 
         Briefing.OpenSheet workout ->
             -- Today shows a briefing too, also while another workout is open beside it.
-            openSheet Address.ChangeSheet
-                (if Address.front model.address == Route.Workout workout.id then
-                    Route.Workout workout.id
+            go
+                (Navigation.openSheet Address.ChangeSheet
+                    (if Address.front (Navigation.address model.navigation) == Route.Workout workout.id then
+                        Route.Workout workout.id
 
-                 else
-                    model.address.screen
+                     else
+                        (Navigation.address model.navigation).screen
+                    )
                 )
                 model
 
         Briefing.CloseSheet ->
-            closeWhatIsOpen model
+            go Navigation.closeWhatIsOpen model
 
         Briefing.SaveChanges workout changes ->
             unlessClosing model <|
@@ -1021,7 +734,7 @@ performBriefing effect model =
                     ( remixed, saved ) =
                         saveChanges workout edit model
                 in
-                saved |> andThen (stayWith (replacements workout edit remixed))
+                saved |> andThen (stayWith (Replacing.replacements workout edit remixed))
 
         Briefing.RemoveBlock workout number ->
             removeBlock workout number model
@@ -1033,13 +746,13 @@ performBriefing effect model =
             ( { model | removedBlock = Nothing }, Cmd.none )
 
         Briefing.ChooseWarmUp ->
-            followLink Route.Blocks { model | blockList = BlockList.showOnly WarmUp }
+            go (Navigation.follow Route.Blocks) { model | blockList = BlockList.showOnly WarmUp }
 
         Briefing.ReplaceWith workout next ->
             let
                 change : List Replacing
                 change =
-                    [ { from = workout.id, to = next.id, renumber = Just } ]
+                    Replacing.only { from = workout.id, to = next.id }
             in
             unlessClosing model (replacing change (\changed -> ( changed, Cmd.none )) model |> andThen (stayWith change))
 
@@ -1057,11 +770,11 @@ performBriefing effect model =
 
 unlessClosing : Model -> ( Model, Cmd Msg ) -> ( Model, Cmd Msg )
 unlessClosing model changed =
-    if model.closing == NotClosing then
-        changed
+    if Navigation.isClosing model.navigation then
+        ( model, Cmd.none )
 
     else
-        ( model, Cmd.none )
+        changed
 
 
 {-| After a restart, nothing says where you came from.
@@ -1069,79 +782,52 @@ unlessClosing model changed =
 leaveExercise : String -> Model -> ( Model, Cmd Msg )
 leaveExercise workout model =
     let
-        isTodays : Bool
-        isTodays =
-            Maybe.map .id (recommendedToday model) == Just workout
+        briefing : Route
+        briefing =
+            if isTodays workout model then
+                Route.Today
 
-        hasWorkout : Left -> Bool
-        hasWorkout { became } =
-            Address.front became == Route.Workout workout || (isTodays && Address.front became == Route.Today)
+            else
+                Route.Workout workout
     in
-    case stepsBackTo hasWorkout model of
-        Just steps ->
-            move (GoBack steps) model
-
-        Nothing ->
-            replaceScreen
-                (if isTodays then
-                    Route.Today
-
-                 else
-                    Route.Workout workout
-                )
-                model
+    go
+        (Navigation.goBackTo (Address.front >> (\route -> route == Route.Workout workout || route == briefing))
+            { otherwise = Navigation.replaceScreen briefing }
+        )
+        model
 
 
 saveChanges : Workout -> Remix.Edit -> Model -> ( String, ( Model, Cmd Msg ) )
 saveChanges workout edit model =
-    let
-        replaceWith : String -> Own -> ( String, ( Model, Cmd Msg ) )
-        replaceWith id own =
-            ( id, putInPlace (replacements workout edit id) own model )
-    in
-    case model.own of
+    case model.available.own of
         Just own ->
-            case ( Remix.recommendedAgain (Remembered.value model.recommendations) edit workout, Remix.apply { newId = Own.newId own, findWorkout = \id -> Collection.findWorkout id model.collection } edit workout ) of
-                ( _, Remix.Unchanged ) ->
-                    ( workout.id, ( model, Cmd.none ) )
-
-                ( Just recommended, _ ) ->
-                    replaceWith recommended.id own
-
-                ( Nothing, Remix.Saved remix ) ->
-                    replaceWith remix.id (Own.saveWorkout remix own)
-
-                ( Nothing, Remix.BackTo { original } ) ->
-                    replaceWith original (Own.removeWorkout (WarmedUp.idWithout workout.id) own)
+            Replacing.save { recommendations = WorkoutOfTheDay.recommended model.recommendations, collection = model.available.collection } own edit workout
+                |> performReplacing workout.id model
 
         Nothing ->
             ( workout.id, ( { model | saveProblem = Just OwnCannotBeRead }, Cmd.none ) )
 
 
-{-| Changing your remix with a warm-up that Coach put in front of it changes that remix too, where each block is one
-place earlier.
--}
-replacements : Workout -> Remix.Edit -> String -> List Replacing
-replacements workout { renumber } to =
-    let
-        withoutWarmUp : String
-        withoutWarmUp =
-            WarmedUp.idWithout workout.id
-    in
-    if workout.remix /= Nothing && withoutWarmUp /= workout.id then
-        [ { from = withoutWarmUp, to = to, renumber = (+) 1 >> renumber }, { from = workout.id, to = to, renumber = renumber } ]
+mergeTwin : ( String, ( Model, Cmd Msg ) ) -> ( String, ( Model, Cmd Msg ) )
+mergeTwin ( id, ( model, cmd ) ) =
+    case model.available.own of
+        Just own ->
+            Replacing.mergeTwin model.available.collection own id
+                |> performReplacing id model
+                |> Tuple.mapSecond (Tuple.mapSecond (\nextCmd -> Cmd.batch [ cmd, nextCmd ]))
 
-    else
-        [ { from = workout.id, to = to, renumber = renumber } ]
+        Nothing ->
+            ( id, ( model, cmd ) )
 
 
-type alias Replacing =
-    { from : String, to : String, renumber : Int -> Maybe Int }
+performReplacing : String -> Model -> Replacing.Outcome -> ( String, ( Model, Cmd Msg ) )
+performReplacing id model outcome =
+    case outcome of
+        Replacing.Unchanged ->
+            ( id, ( model, Cmd.none ) )
 
-
-putInPlace : List Replacing -> Own -> Model -> ( Model, Cmd Msg )
-putInPlace changes own =
-    replacing changes (\model -> ( withSaved own model, Storage.saveOwn own ))
+        Replacing.Replaced { own, changes, to } ->
+            ( to, putInPlace changes own model )
 
 
 {-| What is saved comes in between, as today's workout has to be found before and after.
@@ -1150,17 +836,11 @@ replacing : List Replacing -> (Model -> ( Model, Cmd Msg )) -> Model -> ( Model,
 replacing changes save model =
     save
         { model
-            | leftAt = List.map (\left -> { left | became = Address.map (withWorkouts changes) left.became }) model.leftAt
+            | navigation = Navigation.rename (Replacing.inRoute changes) model.navigation
             , briefing = List.foldl Briefing.movePicks model.briefing changes
-            , startedAt =
-                if model.startedAt == model.address.screen then
-                    model.startedAt
-
-                else
-                    withWorkouts changes model.startedAt
             , removedBlock = Nothing
         }
-        |> (case List.filter (\{ from } -> Maybe.map .id (recommendedToday model) == Just from) changes of
+        |> (case List.filter (\{ from } -> isTodays from model) changes of
                 { to } :: _ ->
                     changeChoices (Choices.showChanged { workout = to })
 
@@ -1170,48 +850,24 @@ replacing changes save model =
         |> recordToday
 
 
-withWorkouts : List Replacing -> Route -> Route
-withWorkouts changes route =
-    List.foldl withWorkout route changes
-
-
-withWorkout : Replacing -> Route -> Route
-withWorkout { from, to, renumber } route =
-    case route of
-        Route.Workout id ->
-            if id == from then
-                Route.Workout to
-
-            else
-                route
-
-        Route.WorkoutExercise place ->
-            if place.workout == from then
-                renumber place.blockNumber
-                    |> Maybe.map (\number -> Route.WorkoutExercise { place | workout = to, blockNumber = number })
-                    |> Maybe.withDefault (Route.Workout to)
-
-            else
-                route
-
-        _ ->
-            route
-
-
 stayWith : List Replacing -> Model -> ( Model, Cmd Msg )
-stayWith changes model =
-    let
-        address : Address
-        address =
-            Address.map (withWorkouts changes) model.address
-    in
-    if address == model.address then
-        ( model, Cmd.none )
+stayWith changes =
+    go (Navigation.stayWith (Replacing.inRoute changes))
 
-    else
-        ( { model | address = address, startedAt = withWorkouts changes model.startedAt }
-        , Nav.replaceUrl model.key (Address.toHref address)
-        )
+
+recommendedToday : Model -> Maybe Workout
+recommendedToday model =
+    Today.recommended { recommendations = WorkoutOfTheDay.recommended model.recommendations, changed = changedToday model } model.today
+
+
+isTodays : String -> Model -> Bool
+isTodays workout model =
+    Maybe.map .id (recommendedToday model) == Just workout
+
+
+putInPlace : List Replacing -> Own -> Model -> ( Model, Cmd Msg )
+putInPlace changes own =
+    replacing changes (\model -> ( withSaved own model, Storage.saveOwn own ))
 
 
 {-| When you are done with the changes, and not before: on the way to another remix, yours can be the same as one
@@ -1222,7 +878,7 @@ mergeTwinOnClosing { next } model =
     let
         isChanging : Bool
         isChanging =
-            case Address.beside model.address of
+            case Address.beside (Navigation.address model.navigation) of
                 Just (SheetOfScreen Address.ChangeSheet) ->
                     True
 
@@ -1234,7 +890,7 @@ mergeTwinOnClosing { next } model =
 
         changed : Maybe String
         changed =
-            case Address.front model.address of
+            case Address.front (Navigation.address model.navigation) of
                 Route.Today ->
                     recommendedToday model |> Maybe.map .id
 
@@ -1244,7 +900,7 @@ mergeTwinOnClosing { next } model =
                 _ ->
                     Nothing
     in
-    case ( isChanging && Address.beside next /= Address.beside model.address, changed ) of
+    case ( isChanging && Address.beside next /= Address.beside (Navigation.address model.navigation), changed ) of
         ( True, Just id ) ->
             mergeTwin ( id, ( model, Cmd.none ) ) |> Tuple.second
 
@@ -1252,54 +908,9 @@ mergeTwinOnClosing { next } model =
             ( model, Cmd.none )
 
 
-mergeTwin : ( String, ( Model, Cmd Msg ) ) -> ( String, ( Model, Cmd Msg ) )
-mergeTwin ( id, ( model, cmd ) ) =
-    case Maybe.map2 Tuple.pair model.own (Collection.findWorkout id model.collection |> Maybe.andThen (Remix.twin model.collection.workouts)) of
-        Just ( own, twin ) ->
-            ( twin.id, ( model, cmd ) |> andThen (putInPlace [ { from = id, to = twin.id, renumber = Just } ] (Own.removeWorkout id own)) )
-
-        Nothing ->
-            ( id, ( model, cmd ) )
-
-
-type alias Deletable =
-    { name : String, usedBy : List String, remove : Own -> Own, list : Route }
-
-
-deletable : Collection -> Route -> Maybe Deletable
-deletable collection route =
-    let
-        ifOwn : String -> Maybe Deletable -> Maybe Deletable
-        ifOwn id found =
-            if Own.isOwn id then
-                found
-
-            else
-                Nothing
-    in
-    case route of
-        Route.Workout id ->
-            Collection.findWorkout id collection
-                |> Maybe.map (\{ name } -> { name = name, usedBy = [], remove = Own.removeWorkout (WarmedUp.idWithout id), list = Route.Workouts })
-                |> ifOwn (WarmedUp.idWithout id)
-
-        Route.Block id ->
-            Collection.findBlock id collection
-                |> Maybe.map (\{ name } -> { name = name, usedBy = Collection.blockUsers id collection |> List.map .name, remove = Own.removeBlock id, list = Route.Blocks })
-                |> ifOwn id
-
-        Route.Exercise id ->
-            Collection.findExercise id collection
-                |> Maybe.map (\{ name } -> { name = name, usedBy = Collection.exerciseUsers id collection, remove = Own.removeExercise id, list = Route.Library })
-                |> ifOwn id
-
-        _ ->
-            Nothing
-
-
 deleteOwn : Route -> Model -> ( Model, Cmd Msg )
 deleteOwn route model =
-    case Maybe.map2 Tuple.pair model.own (deletable model.collection route) of
+    case Maybe.map2 Tuple.pair model.available.own (Available.deletable model.available.collection route) of
         Just ( before, { remove, list } ) ->
             let
                 own : Own
@@ -1307,59 +918,16 @@ deleteOwn route model =
                     remove before
             in
             ( withSaved own { model | askingToDelete = Nothing }, Storage.saveOwn own )
-                |> andThen (leaveDeleted route { list = list })
+                |> andThen (go (Navigation.leaveDeleted route { list = list }))
                 |> recordToday
 
         Nothing ->
             ( model, Cmd.none )
 
 
-{-| Only when the app started on the page, there may be nothing to go back to.
--}
-leaveDeleted : Route -> { list : Route } -> Model -> ( Model, Cmd Msg )
-leaveDeleted route { list } model =
-    if model.address.screen /= route then
-        move (GoBack 1) model
-
-    else if model.startedAt == route then
-        replaceScreen list model
-
-    else
-        move (GoBack (Address.stepsToScreen model.address + 1)) model
-
-
 withSaved : Own -> Model -> Model
 withSaved own model =
-    { model | own = Just own, saveProblem = Nothing, removedBlock = Nothing }
-        |> withCollection (withOwn (Just own) model.downloaded)
-
-
-withCollection : Collection -> Model -> Model
-withCollection collection model =
-    { model
-        | collection = collection
-        , listed = List.map Listed.from collection.workouts
-        , entries = Entry.all collection.exercises (wiki model.downloaded)
-    }
-
-
-replaceScreen : Route -> Model -> ( Model, Cmd Msg )
-replaceScreen next ({ address } as model) =
-    let
-        started : Model
-        started =
-            if model.startedAt == address.screen then
-                { model | startedAt = next }
-
-            else
-                model
-    in
-    case Address.stepsToScreen address of
-        0 ->
-            ( started, Nav.replaceUrl model.key (Route.toHref next) )
-
-        steps ->
-            goBack steps { started | closing = ClosingToReplaceScreen next }
+    { model | available = Available.withOwn own model.available, saveProblem = Nothing, removedBlock = Nothing }
 
 
 performTimer : Timer.Effect -> Model -> ( Model, Cmd Msg )
@@ -1385,15 +953,10 @@ performClock effect model =
             ( model, Sound.reach cue )
 
         Clock.GoBack ->
-            leaveClock model
+            go Navigation.leave model
 
         Clock.Stop ->
-            leaveClock { model | clock = Nothing, stoppedClock = model.clock }
-
-
-leaveClock : Model -> ( Model, Cmd Msg )
-leaveClock model =
-    move (GoBack (Address.stepsToScreen model.address + 1)) model
+            go Navigation.leave { model | clock = Nothing, stoppedClock = model.clock }
 
 
 shownClock : Model -> Maybe Clock.Model
@@ -1403,73 +966,26 @@ shownClock { clock, stoppedClock } =
 
 view : Model -> Browser.Document Msg
 view model =
-    let
-        screen : Route
-        screen =
-            screenOf model
-
-        around : { rail : Html Msg, panel : Html Msg, sheet : Html Msg, tabs : Html Msg }
-        around =
-            if isWide model then
-                { rail = viewRail model.address, panel = viewSidePanel model, sheet = Html.text "", tabs = Html.text "" }
-
-            else
-                { rail = Html.text "", panel = Html.text "", sheet = viewSheet Sheet.OverScreen model, tabs = viewTabs screen }
-    in
     { title = "Coach"
     , body =
-        [ if screen == Route.Clock then
-            Html.text ""
-
-          else
-            viewBehindStatusBar screen
-        , Html.div
-            (Attr.class "flex min-h-0 flex-1 overflow-clip"
-                :: (if screen == Route.Clock then
-                        [ Attr.class "safe-area", shownClock model |> Maybe.map Clock.colours |> Maybe.withDefault (Attr.class "") ]
-
-                    else
-                        [ Attr.class "safe-area-sides" ]
-                   )
-            )
-            [ around.rail
-            , Html.div
-                [ Attr.class "flex min-w-0 flex-1 flex-col"
-                , Attr.class
-                    (if hasPrimaryBeside model then
-                        "primary-beside"
-
-                     else
-                        ""
-                    )
-                ]
-                [ viewPage model ScreenPane screen ]
-            , around.panel
-            ]
-        , around.sheet
-        , if screen == Route.Clock then
-            -- Stays in the page, because ios.ts measures it.
-            Html.div [ Attr.id barId, Attr.hidden True ] []
-
-          else
-            Html.div
-                [ Attr.id barId
-                , Attr.class "material-bar"
-                , Attr.class
-                    (if isWide model then
-                        "below-rail"
-
-                     else
-                        ""
-                    )
-                ]
+        Frame.view
+            { onScroll = ScrolledTo
+            , onBack = BackPressed
+            , onClose = ClosePressed
+            , onSettings = SettingsPressed
+            , isOnHero = isOnHero
+            , clockColours = shownClock model |> Maybe.map Clock.colours |> Maybe.withDefault (Attr.class "")
+            , viewScreen = viewScreen model
+            , viewAction = viewScreenAction model
+            , viewSheet = \place -> viewSheet place model
+            , aboveTabs =
                 [ viewSaveProblem model.saveProblem
-                , model.askingToDelete |> Maybe.andThen (viewDeleteQuestion model.collection) |> Maybe.withDefault (Html.text "")
+                , model.askingToDelete |> Maybe.andThen (viewDeleteQuestion model.available.collection) |> Maybe.withDefault (Html.text "")
                 , Banner.view { onClose = NoticeClosed, onUpdate = UpdateAccepted } (noticeToShow model)
                 , model.clock |> Maybe.map (Clock.viewBar >> Html.map ClockMsg) |> Maybe.withDefault (Html.text "")
-                , around.tabs
                 ]
-        ]
+            }
+            model.navigation
     }
 
 
@@ -1484,88 +1000,11 @@ noticeToShow model =
         model.notice
 
 
-{-| UI/ios.ts looks for it.
--}
-barId : String
-barId =
-    "bar"
-
-
-{-| Keyed around what scrolls, so that every new page starts at its top.
--}
-viewPage : Model -> Pane -> Route -> Html Msg
-viewPage model pane route =
-    let
-        ( corners, landmark ) =
-            case pane of
-                ScreenPane ->
-                    ( viewCorners model route, Html.main_ )
-
-                PanelPane ->
-                    ( viewPanelCorners model route, Html.div )
-    in
-    Keyed.node "div"
-        [ Attr.class "flex min-h-0 flex-1 flex-col pane" ]
-        [ ( Route.toHref route
-          , Html.div
-                [ Attr.id (paneId pane)
-                , Attr.class "min-h-0 flex-1 scroll-pt-16 overflow-y-auto"
-                , Events.on "pointerdown" (scrolledFrom pane model.scrolledTo)
-
-                -- Without a finger or a mouse, as with a keyboard or a screen reader.
-                , Events.on "scrollend" (scrolledFrom pane model.scrolledTo)
-                ]
-                [ Html.div
-                    [ Attr.class "flex min-h-full flex-col"
-                    , Attr.attribute "data-screen"
-                        (if isFirstOfTab route then
-                            "first"
-
-                         else
-                            "opened"
-                        )
-                    ]
-                    [ corners, landmark [ Attr.class "flex flex-1 flex-col" ] [ viewScreen model route ] ]
-                ]
-          )
-        ]
-
-
-{-| Two buttons that both say "Start workout" would look the same. The one you opened last counts.
--}
-hasPrimaryBeside : Model -> Bool
-hasPrimaryBeside model =
-    case pageBeside model of
-        Just (Route.Workout _) ->
-            True
-
-        _ ->
-            False
-
-
-viewSidePanel : Model -> Html Msg
-viewSidePanel model =
-    let
-        panel : List (Html Msg) -> Html Msg
-        panel =
-            Html.aside [ Attr.id sidePanelId, Attr.tabindex -1, Attr.attribute "aria-label" "Side panel", Attr.class "flex w-96 shrink-0 flex-col material-side-panel rounded-side-panel" ]
-    in
-    case Address.beside model.address of
-        Nothing ->
-            Html.text ""
-
-        Just (Page route) ->
-            panel [ viewPage model PanelPane route ]
-
-        Just _ ->
-            panel [ viewSheet Sheet.InSidePanel model ]
-
-
 viewSheet : Sheet.Place -> Model -> Html Msg
 viewSheet place model =
-    (case Address.beside model.address of
+    (case Address.beside (Navigation.address model.navigation) of
         Just (SheetOfScreen sheet) ->
-            viewSheetOf sheet model.address.screen place model
+            viewSheetOf sheet (Navigation.address model.navigation).screen place model
 
         Just (SheetOfPage route sheet) ->
             viewSheetOf sheet route place model
@@ -1576,11 +1015,6 @@ viewSheet place model =
         |> Maybe.withDefault (Html.text "")
 
 
-sidePanelId : String
-sidePanelId =
-    "side-panel"
-
-
 {-| Today and the list of workouts share one filter.
 -}
 viewSheetOf : Address.Sheet -> Route -> Sheet.Place -> Model -> Maybe (Html Msg)
@@ -1588,15 +1022,15 @@ viewSheetOf sheet route place model =
     let
         viewChanges : Workout -> Html Msg
         viewChanges workout =
-            Briefing.viewSheet place model.links model.collection.exercises workout model.briefing |> Html.map BriefingMsg
+            Briefing.viewSheet place model.available.links model.available.collection.exercises workout model.briefing |> Html.map BriefingMsg
     in
     case ( sheet, route ) of
         ( Address.FilterSheet, Route.Today ) ->
             FilterSheet.viewSheet place
-                model.links
+                model.available.links
                 { goesBy = Filter.evenWhenOff >> Just
-                , equipment = model.collection.equipment
-                , found = List.length (Distinct.byId (Remembered.value model.recommendations))
+                , equipment = model.available.collection.equipment
+                , found = List.length (Distinct.byId (WorkoutOfTheDay.recommended model.recommendations))
                 , show =
                     \count ->
                         if count == 1 then
@@ -1611,10 +1045,10 @@ viewSheetOf sheet route place model =
 
         ( Address.FilterSheet, Route.Workouts ) ->
             FilterSheet.viewSheet place
-                model.links
+                model.available.links
                 { goesBy = Filter.whenOn
-                , equipment = model.collection.equipment
-                , found = List.length (WorkoutList.found (Filter.whenOn model.filterSheet.setting) model.listed model.workoutList)
+                , equipment = model.available.collection.equipment
+                , found = List.length (WorkoutList.found (Filter.whenOn model.filterSheet.setting) model.available.listed model.workoutList)
                 , show = \count -> "Show " ++ Workout.countName count
                 }
                 model.filterSheet
@@ -1622,7 +1056,7 @@ viewSheetOf sheet route place model =
                 |> Just
 
         ( Address.FilterSheet, Route.Library ) ->
-            Library.viewFilterSheet place model.links model.entries model.library
+            Library.viewFilterSheet place model.available.links model.available.entries model.library
                 |> Html.map LibraryMsg
                 |> Just
 
@@ -1630,119 +1064,25 @@ viewSheetOf sheet route place model =
             recommendedToday model |> Maybe.map viewChanges
 
         ( Address.ChangeSheet, Route.Workout id ) ->
-            Collection.findWorkout id model.collection |> Maybe.map viewChanges
+            Collection.findWorkout id model.available.collection |> Maybe.map viewChanges
 
         _ ->
             Nothing
 
 
-{-| On a wide screen the settings are in the rail.
--}
-viewCorners : Model -> Route -> Html Msg
-viewCorners model route =
-    if route == Route.Clock then
-        Html.text ""
-
-    else
-        viewInCorners route
-            (if isFirstOfTab route then
-                Html.text ""
-
-             else
-                viewBack
-            )
-            [ viewScreenAction model route
-            , if isWide model || route == Route.Settings then
-                Html.text ""
-
-              else
-                Link.icon { label = "Settings", icon = Icon.gear, href = Route.toHref Route.Settings }
-            ]
-
-
 isFilterOpen : Model -> Bool
-isFilterOpen { address } =
-    Address.beside address == Just (SheetOfScreen Address.FilterSheet)
-
-
-viewSettingsOpener : Address -> Html Msg
-viewSettingsOpener address =
-    if address.screen == Route.Settings then
-        Html.text ""
-
-    else
-        Button.opener
-            { label = "Settings"
-            , icon = Icon.gear
-            , isOpen = Address.beside address == Just (Page Route.Settings)
-            , onOpen = SettingsPressed
-            , onClose = ClosePressed
-            }
-
-
-{-| Going back from the first page would only close the panel.
--}
-viewPanelCorners : Model -> Route -> Html Msg
-viewPanelCorners model route =
-    viewInCorners route
-        (if Address.stepsToScreen model.address > 1 then
-            viewBack
-
-         else
-            Html.text ""
-        )
-        [ viewScreenAction model route
-        , Button.icon { label = "Close", icon = Html.span [ Attr.class "text-icon" ] [ Icon.close ], onPress = ClosePressed }
-        ]
-
-
-viewBack : Html Msg
-viewBack =
-    Button.icon { label = "Back", icon = Icon.back, onPress = BackPressed }
-
-
-viewInCorners : Route -> Html msg -> List (Html msg) -> Html msg
-viewInCorners route left right =
-    Html.header
-        [ Attr.class "mx-auto w-full max-w-page toolbar"
-        , Attr.class
-            (if isOnHero route then
-                "text-on-hero"
-
-             else
-                "text-ink"
-            )
-        ]
-        [ Html.div [ Attr.class "left-1 toolbar-group material-floating rounded-floating" ] [ left ]
-        , Html.div [ Attr.class "right-1 toolbar-group material-floating rounded-floating" ] right
-        ]
+isFilterOpen { navigation } =
+    Address.beside (Navigation.address navigation) == Just (SheetOfScreen Address.FilterSheet)
 
 
 viewScreenAction : Model -> Route -> Html Msg
-viewScreenAction { collection } route =
-    case deletable collection route of
+viewScreenAction { available } route =
+    case Available.deletable available.collection route of
         Just _ ->
             Button.icon { label = "Delete", icon = Icon.delete, onPress = DeletePressed route }
 
         Nothing ->
             Html.text ""
-
-
-{-| Stays when the screen scrolls, so that no text runs through the time and the icons of the phone.
--}
-viewBehindStatusBar : Route -> Html msg
-viewBehindStatusBar route =
-    Html.div
-        [ Attr.class "h-status-bar shrink-0"
-        , Attr.class
-            (if isOnHero route then
-                "bg-hero"
-
-             else
-                "bg-surface"
-            )
-        ]
-        []
 
 
 isOnHero : Route -> Bool
@@ -1765,14 +1105,14 @@ viewScreen model route =
             model.date
                 |> Maybe.map
                     (\date ->
-                        Today.view model.links
+                        Today.view model.available.links
                             date
-                            { recommendations = Remembered.value model.recommendations
+                            { recommendations = WorkoutOfTheDay.recommended model.recommendations
                             , changed = changedToday model
                             , filter = Filter.evenWhenOff model.filterSheet.setting
                             , history = Maybe.withDefault History.none model.history
-                            , collection = model.collection
-                            , viewBriefing = \workout -> Briefing.viewBriefing model.links Html.h3 model.collection.exercises (todaysChanges model workout) workout model.briefing |> Html.map BriefingMsg
+                            , collection = model.available.collection
+                            , viewBriefing = \workout -> Briefing.viewBriefing model.available.links Html.h3 model.available.collection.exercises (todaysChanges model workout) workout model.briefing |> Html.map BriefingMsg
                             , viewStart = \workout -> Briefing.viewStart workout model.briefing |> Html.map BriefingMsg
                             , viewFilters =
                                 \{ isOnlyAction } ->
@@ -1784,66 +1124,66 @@ viewScreen model route =
                 |> Maybe.withDefault (Html.text "")
 
         Route.Workouts ->
-            WorkoutList.view model.links
-                { equipment = model.collection.equipment
+            WorkoutList.view model.available.links
+                { equipment = model.available.collection.equipment
                 , filter = Filter.whenOn model.filterSheet.setting
-                , workouts = model.listed
-                , viewFilters = FilterSheet.viewButtonInRow { isOpen = isFilterOpen model } model.collection.equipment model.filterSheet |> Html.map FilterMsg
+                , workouts = model.available.listed
+                , viewFilters = FilterSheet.viewButtonInRow { isOpen = isFilterOpen model } model.available.collection.equipment model.filterSheet |> Html.map FilterMsg
                 , toMsg = WorkoutListMsg
                 }
                 model.workoutList
 
         Route.Workout id ->
-            Collection.findWorkout id model.collection
-                |> Maybe.map (\workout -> Briefing.view model.links model.collection.exercises (todaysChanges model workout) workout model.briefing |> Html.map BriefingMsg)
+            Collection.findWorkout id model.available.collection
+                |> Maybe.map (\workout -> Briefing.view model.available.links model.available.collection.exercises (todaysChanges model workout) workout model.briefing |> Html.map BriefingMsg)
                 |> Maybe.withDefault viewNotFound
 
         Route.WorkoutExercise { workout, blockNumber, exercise } ->
-            Collection.findExercise exercise model.collection
+            Collection.findExercise exercise model.available.collection
                 |> Maybe.map
-                    (Exercises.view model.links
-                        (Collection.findWorkout workout model.collection
-                            |> Maybe.andThen (\found -> Briefing.inBlock model.collection.exercises blockNumber found model.briefing)
+                    (Exercises.view model.available.links
+                        (Collection.findWorkout workout model.available.collection
+                            |> Maybe.andThen (\found -> Briefing.inBlock model.available.collection.exercises blockNumber found model.briefing)
                         )
-                        model.collection
+                        model.available.collection
                         >> Html.map BriefingMsg
                     )
                 |> Maybe.withDefault viewNotFound
 
         Route.Blocks ->
-            BlockList.view model.links (recommendedToday model) model.collection.blocks model.blockList |> Html.map BlockListMsg
+            BlockList.view model.available.links (recommendedToday model) model.available.collection.blocks model.blockList |> Html.map BlockListMsg
 
         Route.Block id ->
-            Collection.findBlock id model.collection
+            Collection.findBlock id model.available.collection
                 |> Maybe.map (viewBlock model)
                 |> Maybe.withDefault viewNotFound
 
         Route.Library ->
-            Library.view model.links { entries = model.entries, isFilterOpen = isFilterOpen model } model.library |> Html.map LibraryMsg
+            Library.view model.available.links { entries = model.available.entries, isFilterOpen = isFilterOpen model } model.library |> Html.map LibraryMsg
 
         Route.Exercise id ->
-            Collection.findExercise id model.collection
-                |> Maybe.map (Exercises.view model.links Nothing model.collection)
+            Collection.findExercise id model.available.collection
+                |> Maybe.map (Exercises.view model.available.links Nothing model.available.collection)
                 |> Maybe.withDefault viewNotFound
 
         Route.Timer ->
-            Timer.view model.links model.timer |> Html.map TimerMsg
+            Timer.view model.available.links model.timer |> Html.map TimerMsg
 
         Route.Wiki ->
-            Wiki.viewIntroduction (wiki model.downloaded)
+            Wiki.viewIntroduction model.available.wiki
 
         Route.Article id ->
             Wiki.Library.find id
-                |> Maybe.map (Wiki.viewArticle (wiki model.downloaded))
+                |> Maybe.map (Wiki.viewArticle model.available.wiki)
                 |> Maybe.withDefault viewNotFound
 
         Route.Clock ->
             shownClock model
-                |> Maybe.map (Clock.view model.links >> Html.map ClockMsg)
+                |> Maybe.map (Clock.view model.available.links >> Html.map ClockMsg)
                 |> Maybe.withDefault (Html.text "")
 
         Route.Settings ->
-            Settings.view model.links
+            Settings.view model.available.links
                 { onChooseLook = LookChosen
                 , onLeavePreview = PreviewLeft
                 , onOpenPreview = PreviewOpened
@@ -1853,17 +1193,12 @@ viewScreen model route =
                 model.running
 
 
-recommendedToday : Model -> Maybe Workout
-recommendedToday model =
-    Today.recommended { recommendations = Remembered.value model.recommendations, changed = changedToday model } model.today
-
-
 todaysChanges : Model -> Workout -> Briefing.TodaysChanges
 todaysChanges model workout =
     { withAnotherWarmUp =
         if Maybe.map .id (recommendedToday model) == Just workout.id then
-            WarmedUp.withAnother (\id -> Collection.findWorkout id model.collection)
-                (WorkoutOfTheDay.warmUpsFor (Filter.evenWhenOff model.filterSheet.setting) model.collection.blocks)
+            WarmedUp.withAnother (\id -> Collection.findWorkout id model.available.collection)
+                (WorkoutOfTheDay.warmUpsFor (Filter.evenWhenOff model.filterSheet.setting) model.available.collection.blocks)
                 workout
 
         else
@@ -1883,55 +1218,16 @@ todaysChanges model workout =
 
 
 changedToday : Model -> Maybe Workout
-changedToday { choices, collection } =
-    choices |> Maybe.andThen Choices.changed |> Maybe.andThen (\id -> Collection.findWorkout id collection)
-
-
-{-| What does not depend on the filter is kept apart, as you change the filter several times in a row.
--}
-refreshRecommendations : Model -> Model
-refreshRecommendations ({ date, choices, collection, filterSheet } as model) =
-    let
-        preparedFrom : PreparedFrom
-        preparedFrom =
-            { choices = Maybe.map Choices.forgetChanged choices, collection = collection }
-
-        prepared : Remembered PreparedFrom (Maybe WorkoutOfTheDay.Prepared)
-        prepared =
-            Remembered.refresh prepare preparedFrom model.prepared
-    in
-    { model
-        | prepared = prepared
-        , recommendations =
-            Remembered.refresh (recommend (Remembered.value prepared))
-                { date = date, preparedFrom = preparedFrom, trained = trainedBefore model, filter = Filter.evenWhenOff filterSheet.setting, favourites = filterSheet.favourites }
-                model.recommendations
-    }
-
-
-trainedBefore : Model -> Maybe Trained
-trainedBefore { date, collection, results } =
-    Maybe.map2 (\day -> Steering.trainedBefore day (Collection.known collection).exercises) date results
-        |> Maybe.andThen identity
-
-
-prepare : PreparedFrom -> Maybe WorkoutOfTheDay.Prepared
-prepare { choices, collection } =
-    Maybe.map (Choices.among collection >> WorkoutOfTheDay.prepare) choices
-
-
-recommend : Maybe WorkoutOfTheDay.Prepared -> RecommendedFrom -> List Workout
-recommend prepared { date, trained, filter, favourites } =
-    Maybe.map2 (\day -> WorkoutOfTheDay.fittingWithComposed day filter >> WorkoutOfTheDay.recommendations day trained favourites) date prepared
-        |> Maybe.withDefault []
+changedToday { choices, available } =
+    choices |> Maybe.andThen Choices.changed |> Maybe.andThen (\id -> Collection.findWorkout id available.collection)
 
 
 viewBlock : Model -> Block -> Html Msg
-viewBlock ({ links, collection } as model) block =
-    Blocks.viewBlock links
+viewBlock ({ available } as model) block =
+    Blocks.viewBlock available.links
         { today = recommendedToday model
-        , paired = List.filter (Block.arePaired block) collection.blocks
-        , workouts = Collection.blockUsers block.id collection
+        , paired = List.filter (Block.arePaired block) available.collection.blocks
+        , workouts = Collection.blockUsers block.id available.collection
         }
         block
         |> Html.map AddToTodayMsg
@@ -1939,7 +1235,7 @@ viewBlock ({ links, collection } as model) block =
 
 viewDeleteQuestion : Collection -> Route -> Maybe (Html Msg)
 viewDeleteQuestion collection route =
-    deletable collection route
+    Available.deletable collection route
         |> Maybe.map
             (\{ name, usedBy } ->
                 Html.div [ Attr.class "flex flex-col gap-3 material-floating rounded-floating p-4" ]
@@ -1973,136 +1269,6 @@ describeSaveProblem problem =
             "What you saved before cannot be read. Nothing is saved now, so that it is not lost. Start the app again."
 
 
-{-| Your own exercises stay out: one called “Rest” would take over a word of the wiki.
--}
-wiki : Collection -> Contents
-wiki { equipment, exercises } =
-    let
-        contents : Contents
-        contents =
-            Wiki.Library.contents
-    in
-    { contents | equipment = equipment, exercises = exercises }
-
-
 viewNotFound : Html msg
 viewNotFound =
     Screen.view (Html.text "Not found") [ Screen.message [ Html.text "This is not in the app any more." ] ]
-
-
-{-| The tabs of a wide screen, beside it.
--}
-viewRail : Address -> Html Msg
-viewRail address =
-    Html.nav [ Attr.class "w-20 shrink-0 items-center gap-3 overflow-y-auto py-3 tab-rail material-floating rounded-floating" ]
-        [ Html.div [ Attr.class "flex flex-1 flex-col gap-1 self-stretch" ] (List.map (viewRailTab address.screen) tabs)
-        , viewSettingsOpener address
-        ]
-
-
-type alias Tab =
-    { route : Route, label : String, icon : Html Msg }
-
-
-tabs : List Tab
-tabs =
-    [ { route = Route.Today, label = "Today", icon = Icon.calendar }
-    , { route = Route.Workouts, label = "Workouts", icon = Icon.clipboard }
-    , { route = Route.Timer, label = "Timer", icon = Icon.stopwatch }
-    , { route = Route.Library, label = "Library", icon = Icon.book }
-    ]
-
-
-viewTabs : Route -> Html Msg
-viewTabs current =
-    Html.nav [ Attr.class "tab-bar material-floating rounded-floating" ] (List.map (viewTab current) tabs)
-
-
-viewTab : Route -> Tab -> Html Msg
-viewTab current tab =
-    let
-        ( look, state ) =
-            lookOfTab current tab
-    in
-    Html.a (Attr.href (Route.toHref tab.route) :: Attr.class "flex min-h-tab flex-1 items-center justify-center" :: state)
-        [ Html.span [ Attr.class "flex w-full flex-col items-center py-1.5 rounded-tab", look ] [ tab.icon, Html.span [ Attr.class "text-tab" ] [ Html.text tab.label ] ] ]
-
-
-viewRailTab : Route -> Tab -> Html Msg
-viewRailTab current tab =
-    let
-        ( look, state ) =
-            lookOfTab current tab
-    in
-    Html.a (Attr.href (Route.toHref tab.route) :: Attr.class "flex min-h-tab shrink-0 flex-col items-center justify-center gap-1" :: state)
-        [ Html.span [ Attr.class "rounded-tab px-4 py-1", look ] [ tab.icon ]
-        , Html.span [ Attr.class "text-tab" ] [ Html.text tab.label ]
-        ]
-
-
-lookOfTab : Route -> Tab -> ( Html.Attribute msg, List (Html.Attribute msg) )
-lookOfTab current { route } =
-    if tabOf current == Just route then
-        ( Attr.class "tab-chosen", [ Attr.attribute "aria-current" "page" ] )
-
-    else
-        ( Attr.class
-            -- The colours of the clock have only one for what is on them.
-            (if current == Route.Clock then
-                ""
-
-             else
-                "text-ink-soft"
-            )
-        , []
-        )
-
-
-isFirstOfTab : Route -> Bool
-isFirstOfTab route =
-    tabOf route == Just route
-
-
-{-| The settings have no tab: you reach them from inside the other screens.
--}
-tabOf : Route -> Maybe Route
-tabOf route =
-    case route of
-        Route.Today ->
-            Just Route.Today
-
-        Route.Workouts ->
-            Just Route.Workouts
-
-        Route.Workout _ ->
-            Just Route.Workouts
-
-        Route.WorkoutExercise _ ->
-            Just Route.Workouts
-
-        Route.Blocks ->
-            Just Route.Workouts
-
-        Route.Block _ ->
-            Just Route.Workouts
-
-        Route.Timer ->
-            Just Route.Timer
-
-        Route.Library ->
-            Just Route.Library
-
-        Route.Exercise _ ->
-            Just Route.Library
-
-        Route.Wiki ->
-            Just Route.Library
-
-        Route.Article _ ->
-            Just Route.Library
-
-        Route.Settings ->
-            Nothing
-
-        Route.Clock ->
-            Nothing

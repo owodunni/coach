@@ -25,20 +25,25 @@ suite =
                         , \() -> Workout.prescriptions workout |> List.filter (Prescription.canBeDoneWith chosen.equipment >> not) |> Expect.equal []
                         , \() -> List.isEmpty chosen.styles || List.member (Workout.style (NonEmpty.toList workout.blocks)) chosen.styles |> Expect.equal True
                         , \() ->
-                            case chosen.time of
-                                Just (UpTo minutes) ->
-                                    Workout.totalSeconds workout |> Expect.all [ Expect.atMost (minutes * 60), Expect.atLeast (minutes * 30) ]
-
-                                Just HourOrMore ->
-                                    Workout.totalSeconds workout |> Expect.greaterThan (45 * 60)
-
-                                Nothing ->
-                                    Expect.pass
+                            List.isEmpty chosen.times || List.any (takes (Workout.totalSeconds workout)) chosen.times |> Expect.equal True
                         ]
                         ()
 
                 else
                     Expect.pass
+        , Test.test "says how long the workouts take that fit, without a gap where the times meet" <|
+            \() ->
+                [ [], [ UpTo 30 ], [ HourOrMore ], [ UpTo 15, UpTo 30 ], [ UpTo 15, UpTo 45 ], [ UpTo 15, UpTo 30, HourOrMore ], Filter.allTimes ]
+                    |> List.map (\times -> ( Filter.lengths times, Filter.timesInShort times ))
+                    |> Expect.equal
+                        [ ( "any length", Nothing )
+                        , ( "15–30 min", Just "30 min" )
+                        , ( "45+ min", Just "60+ min" )
+                        , ( "8–30 min", Just "8–30 min" )
+                        , ( "8–15 or 23–45 min", Just "8–45 min" )
+                        , ( "8–30 or 45+ min", Just "8+ min" )
+                        , ( "8+ min", Just "8+ min" )
+                        ]
         , Test.test "one of the options is enough" <|
             \() ->
                 [ [], [ Equipment.pullUpBar.id ], [ Equipment.kettlebell.id ], [ Equipment.barbell.id ] ]
@@ -54,3 +59,13 @@ suite =
                         , choose [ item ] False >> .equipment >> Expect.equal (List.filter ((/=) item.id) chosen.equipment)
                         ]
         ]
+
+
+takes : Int -> Time -> Bool
+takes seconds time =
+    case time of
+        UpTo minutes ->
+            seconds <= minutes * 60 && seconds >= minutes * 30
+
+        HourOrMore ->
+            seconds > 45 * 60

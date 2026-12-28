@@ -1,9 +1,8 @@
-module UI.Choice exposing (Chip, Option, pressed, view, viewChips, viewSeveral, viewTitled)
+module UI.Choice exposing (Chip, Option, pressed, view, viewChips, viewExplained, viewSeveral, viewTitled)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Html.Events as Events
-import UI.Icon as Icon
 
 
 type alias Option msg =
@@ -12,19 +11,40 @@ type alias Option msg =
 
 view : { title : Html msg, options : List (Option msg) } -> Html msg
 view { title, options } =
-    if fitsOneLine (List.map .label options) then
-        viewTitled title (Html.div [ Attr.class "segments" ] (List.map viewSegment options))
+    viewTitled title (viewOptions options)
 
-    else
-        viewSeveral { title = title, options = options }
+
+{-| The meaning says what you get for what is chosen. It is always there, on a line of its own, so that nothing moves.
+-}
+viewExplained : { title : Html msg, meaning : String, options : List (Option msg) } -> Html msg
+viewExplained { title, meaning, options } =
+    viewTitled title
+        (Html.div [ Attr.class "-mt-1 flex flex-col gap-3" ]
+            [ Html.p [ Attr.class "text-detail text-ink-soft" ] [ Html.text meaning ]
+            , viewOptions options
+            ]
+        )
 
 
 viewSeveral : { title : Html msg, options : List (Option msg) } -> Html msg
 viewSeveral { title, options } =
+    viewTitled title (viewWrapped options)
+
+
+viewOptions : List (Option msg) -> Html msg
+viewOptions options =
+    if fitsOneLine (List.map .label options) then
+        Html.div [ Attr.class "segments" ] (List.map viewSegment options)
+
+    else
+        viewWrapped options
+
+
+viewWrapped : List (Option msg) -> Html msg
+viewWrapped options =
     options
         |> List.map (\{ label, chosen, onPress } -> viewChip { label = label, icon = Nothing, chosen = chosen, onPress = onPress })
         |> Html.div [ Attr.class "flex flex-wrap gap-x-2 gap-y-3" ]
-        |> viewTitled title
 
 
 viewTitled : Html msg -> Html msg -> Html msg
@@ -50,14 +70,8 @@ viewChips { label, chips } =
 
 
 viewChip : Chip msg -> Html msg
-viewChip ({ label, chosen } as chip) =
-    case
-        if chosen then
-            Just Icon.check
-
-        else
-            chip.icon
-    of
+viewChip ({ label } as chip) =
+    case chip.icon of
         Just icon ->
             viewButton [ Attr.class "min-h-8 shrink-0 rounded-choice pr-3 pl-2" ] chip [ icon, Html.text label ]
 
@@ -65,24 +79,16 @@ viewChip ({ label, chosen } as chip) =
             viewButton [ Attr.class "min-h-8 shrink-0 rounded-choice px-3" ] chip [ Html.text label ]
 
 
-{-| On the narrowest phone, with every option as wide as the longest, and room for its check mark.
+{-| On the narrowest phone, with every option as wide as the longest.
 -}
 fitsOneLine : List String -> Bool
 fitsOneLine labels =
-    List.length labels * (42 + 7 * (labels |> List.map String.length |> List.maximum |> Maybe.withDefault 0)) <= 288
+    List.length labels * (20 + 7 * (labels |> List.map String.length |> List.maximum |> Maybe.withDefault 0)) <= 288
 
 
 viewSegment : Option msg -> Html msg
-viewSegment ({ label, chosen } as option) =
-    viewButton [ Attr.class "min-h-10 flex-1 justify-center px-2" ]
-        option
-        [ if chosen then
-            Icon.check
-
-          else
-            Html.text ""
-        , Html.text label
-        ]
+viewSegment ({ label } as option) =
+    viewButton [ Attr.class "min-h-10 flex-1 justify-center px-2" ] option [ Html.text label ]
 
 
 viewButton : List (Html.Attribute msg) -> { option | chosen : Bool, onPress : msg } -> List (Html msg) -> Html msg

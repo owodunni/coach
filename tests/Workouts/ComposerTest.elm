@@ -41,6 +41,21 @@ suite =
                     |> List.map (.blocks >> NonEmpty.toList)
                     |> List.filter (\composed -> hasStranger composed || hasTwice composed)
                     |> Expect.equal []
+        , Test.fuzz3 Fuzz.int filter Fuzzers.blocks "another time takes no workout away" <|
+            \number chosen blocks ->
+                let
+                    composedFor : Filter -> List Workout
+                    composedFor asked =
+                        Composer.compose number asked (Composer.prepare (libraryWith blocks))
+
+                    all : List Workout
+                    all =
+                        composedFor chosen
+                in
+                Filter.perTime chosen
+                    |> List.concatMap composedFor
+                    |> List.filter (\workout -> not (List.member workout all))
+                    |> Expect.equal []
         , Test.fuzz3 Fuzz.int filter Fuzzers.blocks "finds each by its id again" <|
             \number chosen blocks ->
                 let
@@ -53,7 +68,7 @@ suite =
                     |> Expect.equal (List.map Just composed)
         , Test.test "builds up to strength, and has the metcon last" <|
             \() ->
-                Composer.compose 0 { time = Nothing, equipment = List.map .id Equipment.all, company = Solo, styles = [] } (Composer.prepare (libraryWith Library.blocks))
+                Composer.compose 0 { times = [], equipment = List.map .id Equipment.all, company = Solo, styles = [] } (Composer.prepare (libraryWith Library.blocks))
                     |> List.filter (\{ name } -> name == "Heavy deadlifts and Burpee engine")
                     |> List.head
                     |> Maybe.map (.blocks >> NonEmpty.toList >> List.map (.kind >> Block.kindName))
@@ -86,7 +101,7 @@ suite =
                 ]
                     |> List.concatMap
                         (\blocks ->
-                            Composer.compose 0 { time = Just (UpTo 20), equipment = [ Equipment.jumpRope.id ], company = Solo, styles = [] } (Composer.prepare (libraryWith blocks))
+                            Composer.compose 0 { times = [ UpTo 20 ], equipment = [ Equipment.jumpRope.id ], company = Solo, styles = [] } (Composer.prepare (libraryWith blocks))
                                 |> List.map (.blocks >> NonEmpty.toList >> List.map .name)
                         )
                     |> Expect.equal [ [ "For Annie", "Annie" ], [ "General", "Annie" ], [ "Annie" ] ]
@@ -115,7 +130,7 @@ warmUp name minutes pairings =
 
 composedFrom : List Block -> List EquipmentId -> Int -> List (List String)
 composedFrom blocks equipment day =
-    Composer.compose day { time = Nothing, equipment = equipment, company = Solo, styles = [] } (Composer.prepare (libraryWith blocks))
+    Composer.compose day { times = [], equipment = equipment, company = Solo, styles = [] } (Composer.prepare (libraryWith blocks))
         |> List.map (.blocks >> NonEmpty.toList >> List.map .name)
 
 
@@ -139,7 +154,7 @@ hasTwice blocks =
 filter : Fuzzer Filter
 filter =
     Fuzz.map4 Filter
-        (Fuzz.maybe (Fuzz.oneOfValues [ UpTo 10, UpTo 30, UpTo 45, UpTo 60, HourOrMore ]))
+        (Fuzz.oneOfValues [ [], [ UpTo 10 ], [ UpTo 30 ], [ UpTo 45 ], [ HourOrMore ], [ UpTo 10, UpTo 45 ], [ UpTo 15, HourOrMore ] ])
         (Fuzz.oneOfValues [ [], List.map .id Equipment.all ])
         (Fuzz.oneOfValues Block.allCompanies)
         (Fuzz.oneOfValues [ [], [ Style.CrossFit ], [ Style.Tabata, Style.Hiit ] ])

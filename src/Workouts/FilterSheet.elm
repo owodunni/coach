@@ -119,7 +119,7 @@ viewButton { isOpen, isOnlyAction } { setting } =
         Button.openerWithText
             { label = "Filters"
             , icon = Icon.filter
-            , chosen = Filter.whenOn setting |> Maybe.andThen .time |> Maybe.map Filter.timeName
+            , chosen = Filter.whenOn setting |> Maybe.andThen (.times >> Filter.timesInShort)
             , isOpen = isOpen
             , onOpen = Opened
             , onClose = Closed
@@ -192,9 +192,9 @@ viewFound found =
 viewChoices : Links Route -> List Equipment -> Maybe Filter -> Model -> List (Html Msg)
 viewChoices links equipment filter model =
     let
-        time : Maybe Time
-        time =
-            Maybe.andThen .time filter
+        times : List Time
+        times =
+            filter |> Maybe.map .times |> Maybe.withDefault []
 
         styles : List Style
         styles =
@@ -204,11 +204,12 @@ viewChoices links equipment filter model =
         owned =
             Filter.chosenEquipment equipment (Filter.evenWhenOff model.setting)
     in
-    [ Choice.view
+    [ Choice.viewExplained
         { title = LinkedText.viewTitle links (Word.definition Glossary.filter) "Minutes you have"
+        , meaning = "Workouts of " ++ Filter.lengths times
         , options =
             Filter.allTimes
-                |> List.map (\option -> { label = Filter.timeLabel option, chosen = time == Just option, onPress = TimeToggled option })
+                |> List.map (\option -> { label = Filter.timeLabel option, chosen = List.member option times, onPress = TimeToggled option })
         }
     , Choice.view
         { title = LinkedText.viewTitle links (Word.definition Glossary.company) "Who is training"

@@ -64,11 +64,15 @@ compose number filter (Prepared { index, blocks }) =
             , coolDowns = general CoolDown
             }
     in
-    fitting
-        |> List.filter (\{ block } -> Block.isMain block && block.company == filter.company)
-        |> List.indexedMap (\place main -> composeAround main (number + place) filter shelf)
+    Filter.perTime filter
+        |> List.concatMap
+            (\forTime ->
+                fitting
+                    |> List.filter (\{ block } -> Block.isMain block && block.company == filter.company && Filter.hasTimeFor forTime [ block ])
+                    |> List.indexedMap (\place main -> composeAround main (number + place) forTime shelf)
+                    |> List.filter (\composed -> Filter.fillsTime forTime composed && Filter.hasStyle filter composed)
+            )
         |> List.filterMap fromBlocks
-        |> List.filter (\workout -> Filter.fillsTime filter workout && Filter.hasStyle filter (NonEmpty.toList workout.blocks))
         |> Distinct.byId
 
 

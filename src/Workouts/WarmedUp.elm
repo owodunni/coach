@@ -7,7 +7,7 @@ import Id exposing (BlockId, WorkoutId)
 import NonEmpty exposing (NonEmpty)
 import Timer.Format as Format
 import Workouts.Block as Block exposing (Block, Kind(..), MainKind(..))
-import Workouts.Filter as Filter exposing (Filter, Time(..))
+import Workouts.Filter as Filter exposing (Filter)
 import Workouts.Workout as Workout exposing (Original, Workout)
 import Workouts.WorkoutId as WorkoutId exposing (Made(..))
 
@@ -47,7 +47,7 @@ byPreference { filter, warmUps } blocks =
 
         withTime : List (NonEmpty Block)
         withTime =
-            [ paired, general ] |> List.filterMap (List.filter (\warmUp -> Filter.hasTimeFor filter (warmUp :: blocks)) >> NonEmpty.fromList)
+            [ paired, general ] |> List.filterMap (List.filter (\warmUp -> Filter.fillsTime filter (warmUp :: blocks)) >> NonEmpty.fromList)
     in
     if List.isEmpty withTime && List.any (.kind >> (==) (Main Strength)) blocks then
         paired ++ general |> List.sortBy (.prescription >> .format >> Format.totalSeconds) |> List.map (\warmUp -> ( warmUp, [] ))
@@ -88,25 +88,21 @@ you may have removed it yourself.
 -}
 explainTime : { filter : Filter, isChanged : Bool } -> Workout -> Maybe String
 explainTime { filter, isChanged } workout =
-    case filter.time of
-        Just ((UpTo _) as time) ->
+    let
+        blocks : List Block
+        blocks =
+            NonEmpty.toList workout.blocks
+    in
+    case Filter.shortestTimeFor (List.filter (.kind >> (/=) WarmUp) blocks) filter of
+        Just time ->
             if not (hasWarmUp workout || isChanged || Workout.hasOtherBlocks workout) then
                 Just ("There is no time for a warm-up in " ++ Filter.timeName time ++ ".")
 
+            else if Filter.hasTimeFor { filter | times = [ time ] } blocks || Filter.fillsTime filter blocks then
+                Nothing
+
             else
-                let
-                    blocks : List Block
-                    blocks =
-                        NonEmpty.toList workout.blocks
-                in
-                if not (Filter.hasTimeFor filter blocks) && Filter.hasTimeFor filter (List.filter (.kind >> (/=) WarmUp) blocks) then
-                    Just ("The warm-up comes on top of your " ++ Filter.timeName time ++ ".")
-
-                else
-                    Nothing
-
-        Just HourOrMore ->
-            Nothing
+                Just ("The warm-up comes on top of your " ++ Filter.timeName time ++ ".")
 
         Nothing ->
             Nothing

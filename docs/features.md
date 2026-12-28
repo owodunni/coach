@@ -75,11 +75,14 @@ Each feature has:
   over an hour, a workout of 50 minutes would fit none of them, and there would be few: to find a long workout you should
   not have to list them all. A time you chose before becomes the nearest.
   There is no "Any": as with the styles, nothing chosen means any, and a second tap takes a choice off.
-  One of a few is joined together, and several are chips: they looked the same, so nothing said
-  that you could choose more styles. The sheet says nothing more about what you chose: with a text beside every
-  title it was cluttered. What changes from day to day comes first, and
+  You can choose several times, and a workout has to fit one of them. Another time only adds composed workouts, and
+  takes none away. A warm-up does not bring a workout between two times that do not meet.
+  Above the times it says how long the workouts take, such as "8–15 or 23–45 min", or you would not know what a time
+  allows. The other choices have no such text: with one beside every title the sheet was cluttered.
+  A choice has no check mark when it is chosen: it moved what was beside it, which was disorienting. The colour
+  has to say it alone, so it is the full accent: a darker tint was too muted. What changes from day to day comes first, and
   equipment last. On Today the button is beside
-  "Start workout", small and grey, because starting is what you mostly do. It shows your time, as we take that to
+  "Start workout", small and grey, because starting is what you mostly do. It shows your time, or with several the shortest and the longest workout, as we take that to
   change more from day to day than your equipment. When no workout fits, it is the wide button. In the lists it is
   beside the search field: inside it, it seemed to work only while you search. It is not in the top left corner,
   where you expect the way back and a thumb hardly reaches, nor a row of chips above the workout, which takes room

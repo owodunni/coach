@@ -50,8 +50,6 @@
   --tab-chosen-fill: var(--color-control);
   --option-fill: var(--color-control);
   --option-shadow: none;
-  --option-chosen-fill: var(--color-accent);
-  --option-chosen-ink: var(--color-on-accent);
   --segments-border: none;
 
   body {
@@ -153,10 +151,6 @@
 
     > button {
       border-radius: inherit;
-    }
-
-    [data-icon="check"] {
-      display: none;
     }
   }
 

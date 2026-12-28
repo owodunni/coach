@@ -36,7 +36,7 @@ suite =
                 [ [], [ UpTo 30 ], [ HourOrMore ], [ UpTo 15, UpTo 30 ], [ UpTo 15, UpTo 45 ], [ UpTo 15, UpTo 30, HourOrMore ], Filter.allTimes ]
                     |> List.map (\times -> ( Filter.lengths times, Filter.timesInShort times ))
                     |> Expect.equal
-                        [ ( "any length", Nothing )
+                        [ ( "Any length", Nothing )
                         , ( "15–30 min", Just "30 min" )
                         , ( "45+ min", Just "60+ min" )
                         , ( "8–30 min", Just "8–30 min" )

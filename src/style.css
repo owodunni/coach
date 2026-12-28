@@ -96,6 +96,23 @@
   --palette-red-500: #bd4038;
   --palette-red-600: #b3322a;
 
+  /* Material's secondary colour of each theme, as its material-color-utilities make it from the light accent: the same
+     hue with little colour, in the tones 90 and 30. */
+  --palette-green-secondary-90: #d0e8d7;
+  --palette-green-secondary-30: #364b3f;
+  --palette-blue-secondary-90: #dae2f9;
+  --palette-blue-secondary-30: #3e4759;
+  --palette-violet-secondary-90: #e8def8;
+  --palette-violet-secondary-30: #4a4458;
+  --palette-orange-secondary-90: #ffdbca;
+  --palette-orange-secondary-30: #5c4032;
+  --palette-teal-secondary-90: #cee7ee;
+  --palette-teal-secondary-30: #334a50;
+  --palette-gold-secondary-90: #f5e0bb;
+  --palette-gold-secondary-30: #52452a;
+  --palette-mono-secondary-90: #e2e2e2;
+  --palette-mono-secondary-30: #474747;
+
   /* 2. Roles: colour, as light-dark(in the light, in the dark). The theme's accent
      tints the surfaces. What the clock and the wiki say with a colour is the same in
      every theme. */
@@ -126,14 +143,13 @@
     color-mix(in srgb, var(--theme-light) 13%, var(--color-raised)),
     color-mix(in srgb, var(--theme-light) 33%, var(--color-raised))
   );
-  /* Material's secondary container. In the dark it is lighter than Material's own, because our cards are too. */
   --color-secondary-container: light-dark(
-    color-mix(in srgb, var(--theme-light) 20%, var(--color-raised)),
-    color-mix(in srgb, var(--theme-dark) 27%, var(--color-raised))
+    var(--theme-secondary-light),
+    var(--theme-secondary-dark)
   );
   --color-on-secondary-container: light-dark(
-    color-mix(in srgb, var(--theme-light) 45%, var(--palette-black)),
-    color-mix(in srgb, var(--theme-dark) 25%, var(--palette-white))
+    var(--theme-secondary-dark),
+    var(--theme-secondary-light)
   );
   --color-hero: light-dark(
     var(--theme-light),
@@ -289,12 +305,16 @@
   --theme-light: var(--palette-green-600);
   --theme-dark: var(--palette-green-300);
   --theme-on-dark: var(--palette-green-900);
+  --theme-secondary-light: var(--palette-green-secondary-90);
+  --theme-secondary-dark: var(--palette-green-secondary-30);
 }
 
 [data-theme="blue"] {
   --theme-light: var(--palette-blue-700);
   --theme-dark: var(--palette-blue-300);
   --theme-on-dark: var(--palette-blue-900);
+  --theme-secondary-light: var(--palette-blue-secondary-90);
+  --theme-secondary-dark: var(--palette-blue-secondary-30);
 
   /* Darker, or the wiki's rests would look like the hero they are drawn on. */
   --color-hero: light-dark(
@@ -307,12 +327,16 @@
   --theme-light: var(--palette-violet-700);
   --theme-dark: var(--palette-violet-300);
   --theme-on-dark: var(--palette-violet-900);
+  --theme-secondary-light: var(--palette-violet-secondary-90);
+  --theme-secondary-dark: var(--palette-violet-secondary-30);
 }
 
 [data-theme="orange"] {
   --theme-light: var(--palette-orange-700);
   --theme-dark: var(--palette-orange-300);
   --theme-on-dark: var(--palette-orange-900);
+  --theme-secondary-light: var(--palette-orange-secondary-90);
+  --theme-secondary-dark: var(--palette-orange-secondary-30);
 
   /* Darker, or the wiki's red sets would look like the hero they are drawn on. */
   --color-hero: color-mix(
@@ -326,18 +350,24 @@
   --theme-light: var(--palette-teal-700);
   --theme-dark: var(--palette-teal-300);
   --theme-on-dark: var(--palette-teal-900);
+  --theme-secondary-light: var(--palette-teal-secondary-90);
+  --theme-secondary-dark: var(--palette-teal-secondary-30);
 }
 
 [data-theme="gold"] {
   --theme-light: var(--palette-gold-700);
   --theme-dark: var(--palette-gold-300);
   --theme-on-dark: var(--palette-gold-900);
+  --theme-secondary-light: var(--palette-gold-secondary-90);
+  --theme-secondary-dark: var(--palette-gold-secondary-30);
 }
 
 [data-theme="mono"] {
   --theme-light: var(--palette-grey-750);
   --theme-dark: var(--palette-grey-200);
   --theme-on-dark: var(--palette-grey-900);
+  --theme-secondary-light: var(--palette-mono-secondary-90);
+  --theme-secondary-dark: var(--palette-mono-secondary-30);
 
   /* The others mix their light accent into the dark. This one's is as dark as the
      card itself. */

@@ -206,7 +206,7 @@ viewChoices links equipment filter model =
     in
     [ Choice.viewExplained
         { title = LinkedText.viewTitle links (Word.definition Glossary.filter) "Minutes you have"
-        , meaning = "Workouts of " ++ Filter.lengths times
+        , meaning = Filter.lengths times
         , options =
             Filter.allTimes
                 |> List.map (\option -> { label = Filter.timeLabel option, chosen = List.member option times, onPress = TimeToggled option })

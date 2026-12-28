@@ -77,7 +77,7 @@ Each feature has:
   There is no "Any": as with the styles, nothing chosen means any, and a second tap takes a choice off.
   You can choose several times, and a workout has to fit one of them. Another time only adds composed workouts, and
   takes none away. A warm-up does not bring a workout between two times that do not meet.
-  Above the times it says how long the workouts take, such as "8–15 or 23–45 min", or you would not know what a time
+  Beside their title it says how long the workouts take, such as "8–15 or 23–45 min", or you would not know what a time
   allows. The other choices have no such text: with one beside every title the sheet was cluttered.
   A choice has no check mark when it is chosen: it moved what was beside it, which was disorienting. The colour
   has to say it alone. A dark tint of the theme was too muted, and the accent is for the main button, so it has the colours

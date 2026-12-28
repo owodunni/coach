@@ -333,3 +333,38 @@ for (const { address, last } of [
     await expect(row).toBeInViewport();
   });
 }
+
+for (const { address, search } of [
+  { address: "/workouts", search: "Workout 0" },
+  { address: "/blocks", search: "Block 0" },
+  { address: "/library", search: "Exercise 0" },
+]) {
+  test(`the search of ${address} stays in the bar, beside its icons, and shows what it finds from the start`, async ({
+    page,
+  }) => {
+    await saveLongLibrary(page);
+    await page.goto(address);
+    const field = page.getByRole("searchbox");
+    const screen = page.locator("#screen");
+    await expect(field).toBeVisible();
+    const wide = (await field.boundingBox())?.width ?? 0;
+    await screen.evaluate((element) => {
+      element.scrollTo(0, 2000);
+    });
+    const gear = page.getByRole("link", { name: "Settings" });
+    const icon = (await gear.boundingBox()) ?? { x: 0, y: 0, height: 0 };
+    await expect
+      .poll(async () => (await field.boundingBox())?.y)
+      .toBeCloseTo(icon.y, 0);
+    const box = (await field.boundingBox()) ?? { x: 0, y: 0, width: 999 };
+    expect(box.x + box.width).toBeLessThanOrEqual(icon.x);
+    expect(box.width).toBeLessThan(wide);
+
+    await field.tap();
+    await page.keyboard.type(search);
+    await expect(
+      page.getByRole("main").getByRole("link", { name: `${search}01` }),
+    ).toBeInViewport({ ratio: 1 });
+    expect((await field.boundingBox())?.y).toBeCloseTo(box.y, 0);
+  });
+}

@@ -1,4 +1,4 @@
-module Workouts.FilterSheet exposing (Effect(..), Model, Msg(..), init, update, viewButton, viewSheet)
+module Workouts.FilterSheet exposing (Effect(..), Model, Msg(..), init, update, viewButton, viewButtonInRow, viewSheet)
 
 import Distinct
 import Exercises.Equipment as Equipment exposing (Equipment, Group)
@@ -111,19 +111,33 @@ save model =
     ( model, Save { filter = model.filter, favourites = model.favourites } )
 
 
-viewButton : { isOpen : Bool } -> List Equipment -> Model -> Html Msg
-viewButton { isOpen } equipment { filter } =
-    Button.opener
+{-| Shows your time, as that is what changes from day to day. It is wide when changing the filter is all there is to do.
+-}
+viewButton : { isOpen : Bool, isOnlyAction : Bool } -> Model -> Html Msg
+viewButton { isOpen, isOnlyAction } { filter } =
+    if isOnlyAction && not isOpen then
+        Button.primary { label = "Filters", onPress = Opened }
+
+    else
+        Button.openerWithText
+            { label = "Filters"
+            , icon = Icon.filter
+            , chosen = filter |> Maybe.andThen .time |> Maybe.map Filter.timeName
+            , isOpen = isOpen
+            , onOpen = Opened
+            , onClose = Closed
+            }
+
+
+viewButtonInRow : { isOpen : Bool } -> List Equipment -> Model -> Html Msg
+viewButtonInRow { isOpen } equipment { filter } =
+    Button.openerInRow
         { label = "Filters"
         , icon = Icon.filter
         , count = filter |> Maybe.map (Filter.choiceCount equipment) |> Maybe.withDefault 0
         , isOpen = isOpen
-        , onPress =
-            if isOpen then
-                Closed
-
-            else
-                Opened
+        , onOpen = Opened
+        , onClose = Closed
         }
 
 

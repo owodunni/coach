@@ -8,13 +8,13 @@ place, and give iOS its own look. Views say what a thing is, not how it looks.
 1. **Use a function from `UI/`** if one fits:
    - `Button`: `primary` for the one thing to do next, `secondary` for the running clock, notices and questions,
      `secondaryIcon` for one beside a button or a field, `quiet` for a small one beside a
-     title or a text, `close`, `icon`, `opener` for an icon that opens a sheet or the side panel and shows that it is open, `disabled`, and
+     title or a text, `close`, `icon`, `opener` for an icon that opens a sheet or the side panel and shows that it is open (`openerInRow` beside a field, `openerWithText` beside a wide button), `disabled`, and
      `externalLink` for a link that looks like a button.
      `DeleteQuestion` asks before something is deleted
    - `Screen`: `view` for a page with its title, `viewWithActions` for one that ends in a
-     wide button, which stays at the bottom and rounds the card it cuts off, `viewHeroTitle` for a page of the wiki, which draws the rest
+     wide button, which stays at the bottom and rounds the card it cuts off, `viewWithSearch` for a list, whose search takes the place of the title in the bar as you scroll, `viewHeroTitle` for a page of the wiki, which draws the rest
      itself, `section`, `sectionUnlessEmpty`, `card` and `message`. `Main` puts the way
-     back or the filters, and the gear, beside the title. Both stay at the top, and on the first screen of a tab the title starts large and shrinks into the bar.
+     back, alone in the left corner, and the gear beside the title. Both stay at the top, and on the first screen of a tab the title starts large and shrinks into the bar.
    - `RowList`: rows that link somewhere, together in one card. They have no arrow: in a list where every row
      leads somewhere, it only repeats itself. `linkWithArrow` is for a row on its own, or between rows that lead nowhere. `button` is a row that does
      something, with the word for it at its end. `withAction` puts a small button or link beside a row. `adding` is a card that ends in a plus, and leads to where you can add something. `shortLink` is for a long
@@ -48,14 +48,14 @@ reads the style sheet, so it knows a new role at once.
 Every screen has one purpose, and its buttons serve that.
 
 - **One wide button at most**, for the one thing to do next, at the bottom: "Start workout",
-  "Save". Never stack a second one. The running clock is the exception: you tap it with
+  "Save". Never stack a second one. What changes what the button is for can go before it, small and grey, as the filters do on Today. The running clock is the exception: you tap it with
   sweaty hands.
 - **On a tablet it is the same button**, as wide as its page and not as the window. When the side panel
   has one too, the one of the screen turns grey (`primary-beside`), so that one stands out. A sheet has none there:
   the screen beside it changes at once.
 - **What you do with the whole screen** is an icon in the corner, before the gear, such as the
   pencil, the bin and the plus. `Main.viewScreenAction` says which.
-- **What you do with a list** goes beside its search or its title: an icon, or a `quiet`
+- **What you do with a list**, such as filtering it, goes beside its search or its title: an icon, or a `quiet`
   button when an icon would not be clear.
 - **What leads to another screen** is a row in a `RowList`, not a button.
 - Say what happens: the briefing says "Start workout", and only the timer "Start the clock".

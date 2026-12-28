@@ -1,4 +1,4 @@
-module UI.Screen exposing (card, message, section, sectionUnlessEmpty, titleBesideAction, view, viewHeroTitle, viewWithActions)
+module UI.Screen exposing (card, message, section, sectionUnlessEmpty, titleBesideAction, view, viewHeroTitle, viewWithActions, viewWithSearch)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -20,6 +20,13 @@ viewWithActions actions title content =
         )
 
 
+{-| The title scrolls away, and the search takes its place between the icons that Main puts there.
+-}
+viewWithSearch : { title : Html msg, search : List (Html msg) } -> List (Html msg) -> Html msg
+viewWithSearch { title, search } content =
+    view title (Html.node "search-bar" [ Attr.class "flex gap-2 stays-at-top screen-search" ] search :: content)
+
+
 viewTitle : Html msg -> Html msg
 viewTitle =
     viewTitleOn (Attr.class "-mx-4")
@@ -37,7 +44,7 @@ viewHeroTitle =
 -}
 viewTitleOn : Html.Attribute msg -> Html msg -> Html msg
 viewTitleOn ground title =
-    Html.h1 [ Attr.class "flex min-h-12 items-center screen-title pt-1 text-title", ground ] [ Html.span [] [ title ] ]
+    Html.h1 [ Attr.class "flex min-h-13 items-center stays-at-top screen-title pt-2 text-title", ground ] [ Html.span [] [ title ] ]
 
 
 {-| For a name of any length, on a screen where Main puts an action beside the gear.

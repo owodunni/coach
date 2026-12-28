@@ -650,22 +650,16 @@
 
 @utility toolbar-group {
   position: absolute;
-  top: 0.25rem;
+  top: 0.5rem;
   display: flex;
 }
 
-/* Stays at the top, and the screen scrolls behind it. Leaves room on both sides for the toolbar. On the
-   first screen of a tab it is large, and shrinks into the bar, where the browser knows scroll timelines. */
-@utility screen-title {
+/* The screen scrolls behind it, and fades out below it, clear of the icons. */
+@utility stays-at-top {
   position: sticky;
-  top: 0;
   z-index: 5;
-  justify-content: center;
-  padding-inline: 3.25rem;
   background: var(--title-fill);
-  text-align: center;
 
-  /* Below the title, so that what scrolls behind it fades out clear of the icons. */
   &::after {
     content: "";
     position: absolute;
@@ -674,6 +668,15 @@
     background: linear-gradient(var(--title-fill), transparent);
     pointer-events: none;
   }
+}
+
+/* Leaves room on both sides for the toolbar. On the first screen of a tab it is large, and shrinks into the
+   bar, where the browser knows scroll timelines. */
+@utility screen-title {
+  top: 0;
+  justify-content: center;
+  padding-inline: 3.25rem;
+  text-align: center;
 
   @supports (animation-timeline: scroll()) {
     [data-screen="first"] & {
@@ -687,7 +690,7 @@
       top: calc(-1 * var(--title-way));
       justify-content: start;
       container-type: inline-size;
-      padding: 3.5rem 1rem 0;
+      padding: 3.75rem 1rem 0;
 
       > * {
         /* The way counts on one line, also when the phone enlarges its text. */
@@ -699,6 +702,66 @@
         animation-range: 0 var(--title-way);
       }
     }
+  }
+
+  &:has(+ .screen-search) {
+    position: static;
+    view-timeline: --title-leaves block;
+    /* Or scroll-padding counts. */
+    view-timeline-inset: 0;
+
+    &::after {
+      content: none;
+    }
+
+    > * {
+      animation: none;
+    }
+  }
+}
+
+/* Makes room for the icons as it takes the place of the title. Where the browser cannot do that as you
+   scroll, there is always room. */
+@utility screen-search {
+  --toolbar-room: 3.25rem;
+  --left-room: var(--toolbar-room);
+  /* More on this side, so that a button beside the field stays apart from the gear. */
+  --right-room: calc(var(--toolbar-room) + 0.5rem);
+
+  top: -0.5rem;
+  margin: -1rem -1rem -0.25rem;
+  padding: 1rem var(--right-room) 0.25rem var(--left-room);
+
+  /* Or the browser scrolls the field clear of the bar it is in, at every key. */
+  :has(&:focus-within) {
+    scroll-padding-top: 0;
+  }
+
+  :has(> &) {
+    timeline-scope: --title-leaves;
+    /* Or the browser scrolls on when what is above the list goes as you type. */
+    overflow-anchor: none;
+  }
+
+  :has(> .toolbar > .toolbar-group:first-child:empty) & {
+    --left-room: 1rem;
+  }
+
+  :has(> .toolbar > .toolbar-group:last-child:empty) & {
+    --right-room: 1rem;
+  }
+
+  @supports (timeline-scope: --title-leaves) {
+    animation: search-makes-room linear both;
+    animation-timeline: --title-leaves;
+    /* Done before the field is as high as the icons. */
+    animation-range: exit calc(100% - 3.25rem) exit calc(100% - 2.25rem);
+  }
+}
+
+@keyframes search-makes-room {
+  from {
+    padding-inline: 1rem;
   }
 }
 

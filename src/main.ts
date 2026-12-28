@@ -10,10 +10,12 @@ import { connectLook, lookAtStart } from "./Settings/wear.ts";
 import "./style.css";
 import { behaveLikeIos } from "./UI/ios.ts";
 import { tellNearEnd } from "./UI/nearEnd.ts";
+import { defineSearchBar } from "./UI/searchBar.ts";
 
 async function start(): Promise<void> {
   tellNearEnd();
   followVideos();
+  defineSearchBar();
   const app = Elm.Main.init({
     flags: {
       look: lookAtStart(),

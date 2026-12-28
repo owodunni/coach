@@ -1,4 +1,4 @@
-module UI.Button exposing (close, disabled, externalLink, icon, opener, primary, quiet, secondary, secondaryIcon)
+module UI.Button exposing (close, disabled, externalLink, icon, opener, openerInRow, openerWithText, primary, quiet, secondary, secondaryIcon)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -43,11 +43,17 @@ icon options =
     iconButton [ Attr.class "size-11" ] options.label options.onPress [ options.icon ]
 
 
-{-| Opens a sheet or a page beside the screen, and looks pressed while that is open. Pressing it again
-should close it. The count is on the corner of the icon, unless it is zero.
+{-| Opens a sheet or a page beside the screen, and looks pressed while that is open.
 -}
-opener : { label : String, icon : Html msg, count : Int, isOpen : Bool, onPress : msg } -> Html msg
+opener : { label : String, icon : Html msg, isOpen : Bool, onOpen : msg, onClose : msg } -> Html msg
 opener options =
+    toggle { shape = Attr.class "size-11", closed = Attr.class "", label = options.label } options [ options.icon ]
+
+
+{-| An `opener` beside a field. The count is on the corner of the icon, unless it is zero.
+-}
+openerInRow : { label : String, icon : Html msg, count : Int, isOpen : Bool, onOpen : msg, onClose : msg } -> Html msg
+openerInRow options =
     let
         ( label, count ) =
             if options.count == 0 then
@@ -59,18 +65,29 @@ opener options =
                     [ Html.text (String.fromInt options.count) ]
                 )
     in
-    iconButton
-        (Attr.class "relative size-11"
-            :: (if options.isOpen then
-                    [ Attr.class "bg-accent-soft text-accent", Attr.attribute "aria-expanded" "true" ]
+    toggle { shape = Attr.class "relative size-control", closed = Attr.class "material-control", label = label } options [ options.icon, count ]
 
-                else
-                    [ Attr.attribute "aria-expanded" "false" ]
-               )
-        )
-        label
-        options.onPress
-        [ options.icon, count ]
+
+{-| An `opener` beside a wide button. The text says what is chosen, if anything is.
+-}
+openerWithText : { label : String, icon : Html msg, chosen : Maybe String, isOpen : Bool, onOpen : msg, onClose : msg } -> Html msg
+openerWithText options =
+    toggle
+        { shape = Attr.class "min-h-control gap-2 px-4 text-button"
+        , closed = Attr.class "material-control"
+        , label = options.label :: List.filterMap identity [ options.chosen ] |> String.join ", "
+        }
+        options
+        [ options.icon, Html.text (Maybe.withDefault options.label options.chosen) ]
+
+
+toggle : { shape : Html.Attribute msg, closed : Html.Attribute msg, label : String } -> { options | isOpen : Bool, onOpen : msg, onClose : msg } -> List (Html msg) -> Html msg
+toggle { shape, closed, label } { isOpen, onOpen, onClose } =
+    if isOpen then
+        iconButton [ shape, Attr.class "bg-accent-soft text-accent", Attr.attribute "aria-expanded" "true" ] label onClose
+
+    else
+        iconButton [ shape, closed, Attr.attribute "aria-expanded" "false" ] label onOpen
 
 
 iconButton : List (Html.Attribute msg) -> String -> msg -> List (Html msg) -> Html msg

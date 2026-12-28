@@ -63,7 +63,12 @@ Each feature has:
   is still there after a restart.
 - **On purpose**: no filter is not the same as a filter with nothing chosen. Without one, the
   list shows every workout; with an empty one, it leaves out those that need equipment. Time
-  counts the whole workout, up to its caps. "45+ min" leaves out what takes less than half of
+  counts the whole workout, up to its caps. On Today the button is beside
+  "Start workout", small and grey, because starting is what you mostly do. It shows your time, as we take that to
+  change more from day to day than your equipment. When no workout fits, it is the wide button. In the lists it is
+  beside the search field: inside it, it seemed to work only while you search. It is not in the top left corner,
+  where you expect the way back and a thumb hardly reaches, nor a row of chips above the workout, which takes room
+  to repeat what you know. "45+ min" leaves out what takes less than half of
   that; half is enough, because no clock counts setting up and resting between blocks. With a
   partner you get only workouts for partners. Of a set with options, the equipment for one is
   enough. The groups of equipment come from the server, so that we can change them without a new version of
@@ -107,7 +112,9 @@ Each feature has:
   opens one of those shown, for when you cannot decide.
 - **On purpose**: the search and the filter count together, and the search is still there when
   you come back. Only the first rows are drawn, and more as you scroll, so that the list is as
-  fast in a large library; the lists of blocks and the Library tab do the same.
+  fast in a large library; the lists of blocks and the Library tab do the same. In all three the search takes the
+  place of the title in the bar as you scroll, so that it and the filters are always there. When you type, the list goes back to its start,
+  or you would be in the middle of what you find.
 - **Check**: `tests/Workouts/ListPageTest.elm`, `e2e/workouts.spec.ts`, `e2e/coach.spec.ts`
 
 ## What a workout is made of

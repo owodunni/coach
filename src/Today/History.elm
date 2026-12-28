@@ -4,6 +4,8 @@ module Today.History exposing (Day, Entry, History, before, decoder, encode, fin
 -}
 
 import Date exposing (Date)
+import Exercises.Json
+import Id exposing (WorkoutId)
 import Json.Decode as Decode exposing (Decoder)
 import Json.Encode as Encode exposing (Value)
 import Today.DateJson as DateJson
@@ -24,7 +26,7 @@ type alias SavedDay =
 
 
 type alias Named =
-    { id : String, name : String }
+    { id : WorkoutId, name : String }
 
 
 type alias Day =
@@ -32,7 +34,7 @@ type alias Day =
 
 
 type alias Entry =
-    { id : String, name : String, isDone : Bool }
+    { id : WorkoutId, name : String, isDone : Bool }
 
 
 none : History
@@ -69,7 +71,7 @@ named { id, name } =
     { id = id, name = name }
 
 
-isIn : List Named -> { workout | id : String } -> Bool
+isIn : List Named -> { workout | id : WorkoutId } -> Bool
 isIn workouts { id } =
     List.any (\workout -> workout.id == id) workouts
 
@@ -133,7 +135,7 @@ encode (History days) =
 
 encodeNamed : Named -> Value
 encodeNamed { id, name } =
-    Encode.object [ ( "id", Encode.string id ), ( "name", Encode.string name ) ]
+    Encode.object [ ( "id", Exercises.Json.encodeId id ), ( "name", Encode.string name ) ]
 
 
 decoder : Decoder History
@@ -148,4 +150,4 @@ decoder =
 
 namedDecoder : Decoder Named
 namedDecoder =
-    Decode.map2 Named (Decode.field "id" Decode.string) (Decode.field "name" Decode.string)
+    Decode.map2 Named (Decode.field "id" Exercises.Json.idDecoder) (Decode.field "name" Decode.string)

@@ -1,6 +1,7 @@
 module Workouts.Prescription exposing (Overview(..), Prescription, Round, Row, SameRounds, allSets, amountWithLoad, canBeDoneWith, describeRound, describeRow, exercises, mapSets, overview, overviewWith, roundRows, rowDetail, startsOver, withoutStrayRest)
 
 import Exercises.Exercise exposing (Exercise)
+import Id exposing (EquipmentId)
 import NonEmpty exposing (NonEmpty)
 import Timer.Format as Format exposing (Format(..))
 import Workouts.Set as Set exposing (Load(..), Set)
@@ -42,7 +43,7 @@ exercises =
     allSets >> List.concatMap (.options >> NonEmpty.toList)
 
 
-canBeDoneWith : List String -> Prescription -> Bool
+canBeDoneWith : List EquipmentId -> Prescription -> Bool
 canBeDoneWith equipment prescription =
     Set.hasEquipmentFor equipment { equipment = Format.equipment prescription.format }
         && List.all (Set.canBeDoneWith equipment) (allSets prescription)

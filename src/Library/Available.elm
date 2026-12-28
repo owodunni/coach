@@ -3,6 +3,7 @@ module Library.Available exposing (Available, Deletable, deletable, from, isGone
 {-| The library with your own in it, and what the lists and the links make of them.
 -}
 
+import Id exposing (Id)
 import Library.Collection as Collection exposing (Collection)
 import Library.Entry as Entry exposing (Entry)
 import Library.Own as Own exposing (Own)
@@ -79,7 +80,7 @@ together own library =
 isGone : Available -> Route -> Bool
 isGone { own, collection } route =
     let
-        isMissing : (String -> Collection -> Maybe a) -> String -> Bool
+        isMissing : (Id what -> Collection -> Maybe a) -> Id what -> Bool
         isMissing find id =
             own /= Nothing && Own.isOwn id && find id collection == Nothing
     in
@@ -107,7 +108,7 @@ type alias Deletable =
 deletable : Collection -> Route -> Maybe Deletable
 deletable collection route =
     let
-        ifOwn : String -> Maybe Deletable -> Maybe Deletable
+        ifOwn : Id what -> Maybe Deletable -> Maybe Deletable
         ifOwn id found =
             if Own.isOwn id then
                 found

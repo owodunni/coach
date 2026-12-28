@@ -10,6 +10,7 @@ import Exercises.Zones as Zones exposing (Zone(..))
 import Expect
 import Fuzz
 import Fuzzers
+import Id
 import Json.Decode as Decode
 import Json.Encode as Encode
 import Library.Collection as Collection exposing (Items)
@@ -31,7 +32,7 @@ import Workouts.Workout as Workout exposing (Workout)
 suite : Test
 suite =
     Test.describe "Library.Own"
-        [ Test.fuzz (Fuzzers.workoutOf (Fuzzers.block (Fuzz.oneOfValues (ownExercise :: Exercises.all)) |> Fuzz.map (\block -> { block | id = "own-2" }))) "a workout and its blocks are the same after a restart" <|
+        [ Test.fuzz (Fuzzers.workoutOf (Fuzzers.block (Fuzz.oneOfValues (ownExercise :: Exercises.all)) |> Fuzz.map (\block -> { block | id = Id.fromString "own-2" }))) "a workout and its blocks are the same after a restart" <|
             \workout ->
                 let
                     block : Block
@@ -40,7 +41,7 @@ suite =
 
                     ownWorkout : Workout
                     ownWorkout =
-                        { workout | id = "own-3", blocks = ( block, [ block ] ) }
+                        { workout | id = Id.fromString "own-3", blocks = ( block, [ block ] ) }
                 in
                 savedWith { exercises = [ ownExercise ], blocks = [ block ] }
                     |> Result.map (Own.saveWorkout ownWorkout)
@@ -52,11 +53,11 @@ suite =
                 let
                     composed : Maybe Workout
                     composed =
-                        Composer.find "_annie~double-under--single-under" { exercises = Exercises.all, blocks = Workouts.Library.blocks }
+                        Composer.find (Id.fromString "_annie~double-under--single-under") { exercises = Exercises.all, blocks = Workouts.Library.blocks }
 
                     saved : Maybe Workout
                     saved =
-                        composed |> Maybe.map (\workout -> { workout | id = "own-1", remix = Just { original = Workout.original workout, changes = List.map (\change -> ( 0, ( Exercises.sitUp, change ) )) changes } })
+                        composed |> Maybe.map (\workout -> { workout | id = Id.fromString "own-1", remix = Just { original = Workout.original workout, changes = List.map (\change -> ( 0, ( Exercises.sitUp, change ) )) changes } })
                 in
                 saved
                     |> Maybe.map (\remix -> Own.none |> Own.saveWorkout remix |> restart |> Result.map (Own.read bundled))
@@ -74,20 +75,20 @@ suite =
                             ( Own.newId own :: ids
                             , own
                                 |> Own.saveWorkout { heavyFives | id = Own.newId own }
-                                |> Own.removeWorkout ("own-" ++ String.fromInt deleted)
+                                |> Own.removeWorkout (Id.fromString ("own-" ++ String.fromInt deleted))
                             )
                         )
                         ( [], Own.none )
                     |> (\( ids, own ) -> Own.newId own :: ids)
-                    |> (\ids -> SetOf.size (SetOf.fromList ids) |> Expect.equal (List.length ids))
+                    |> (\ids -> SetOf.size (SetOf.fromList (List.map Id.toString ids)) |> Expect.equal (List.length ids))
         , Test.test "saving again replaces, and deleting removes" <|
             \() ->
                 Own.none
-                    |> Own.saveWorkout { heavyFives | id = "own-1" }
-                    |> Own.saveWorkout { heavyFives | id = "own-1", name = "Better" }
+                    |> Own.saveWorkout { heavyFives | id = Id.fromString "own-1" }
+                    |> Own.saveWorkout { heavyFives | id = Id.fromString "own-1", name = "Better" }
                     |> Expect.all
                         [ Own.read bundled >> .workouts >> List.map .name >> Expect.equal [ "Better" ]
-                        , Own.removeWorkout "own-1" >> Own.read bundled >> .workouts >> Expect.equal []
+                        , Own.removeWorkout (Id.fromString "own-1") >> Own.read bundled >> .workouts >> Expect.equal []
                         ]
         , Test.test "keeps what this version of the app cannot read" <|
             \() ->
@@ -96,21 +97,21 @@ suite =
                         (\own ->
                             ( Own.read library own |> .exercises
                             , Own.newId own
-                            , own |> Own.removeWorkout "own-1" |> Own.encode |> Encode.encode 0
+                            , own |> Own.removeWorkout (Id.fromString "own-1") |> Own.encode |> Encode.encode 0
                             )
                         )
-                    |> Expect.equal (Ok ( [], "own-8", """{"lastId":7,"exercises":[{"id":"own-7","from":"the future"}],"blocks":[],"workouts":[]}""" ))
+                    |> Expect.equal (Ok ( [], Id.fromString "own-8", """{"lastId":7,"exercises":[{"id":"own-7","from":"the future"}],"blocks":[],"workouts":[]}""" ))
         , Test.test "reads a remix from before it could have other blocks than its original" <|
             \() ->
                 Decode.decodeString Own.decoder """{"lastId":1,"exercises":[],"blocks":[],"workouts":[{"id":"own-1","name":"Mine","blocks":["cindy"],"video":null,"sources":[],"remix":{"original":{"id":"cindy","name":"Cindy"},"changes":[]}}]}"""
                     |> Result.map (Own.read bundled >> .workouts >> List.map (Workout.original >> .blocks >> List.map .id))
-                    |> Expect.equal (Ok [ [ "cindy" ] ])
+                    |> Expect.equal (Ok [ [ Id.fromString "cindy" ] ])
         , Test.fuzz (Fuzzers.block (Fuzz.constant ownExercise) |> Fuzz.filter (.prescription >> Prescription.exercises >> (/=) [])) "knows what still uses an exercise or a block" <|
             \block ->
                 { equipment = []
                 , exercises = [ ownExercise ]
                 , blocks = [ { block | name = "Mine" } ]
-                , workouts = [ { id = "mine", name = "My workout", blocks = ( block, [] ), video = Nothing, sources = [], remix = Nothing } ]
+                , workouts = [ { id = Id.fromString "mine", name = "My workout", blocks = ( block, [] ), video = Nothing, sources = [], remix = Nothing } ]
                 , retired = { equipment = [], exercises = [], blocks = [], workouts = [] }
                 }
                     |> Expect.all
@@ -151,7 +152,7 @@ restart =
 
 ownExercise : Exercise
 ownExercise =
-    { id = "own-1"
+    { id = Id.fromString "own-1"
     , name = "Cossack squats"
     , equipment = []
     , summary = "Side to side."

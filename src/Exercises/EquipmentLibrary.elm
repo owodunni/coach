@@ -1,6 +1,7 @@
 module Exercises.EquipmentLibrary exposing (all, barbell, dumbbells, jumpRope, kettlebell, machines, plyoBox, pullUpBar)
 
 import Exercises.Equipment exposing (Equipment, Group)
+import Id
 
 
 all : List Equipment
@@ -8,76 +9,86 @@ all =
     [ barbell
     , dumbbells
     , kettlebell
-    , Equipment "weighted-ball" "Weighted ball" freeWeights
-    , Equipment "weight-vest" "Weight vest" freeWeights
+    , equipment "weighted-ball" "Weighted ball" freeWeights
+    , equipment "weight-vest" "Weight vest" freeWeights
     , pullUpBar
-    , Equipment "gymnastic-rings" "Gymnastic rings" barsAndRings
-    , Equipment "dip-bars" "Dip bars" barsAndRings
-    , Equipment "suspension-trainer" "Suspension trainer" barsAndRings
-    , Equipment "wall" "Wall" barsAndRings
+    , equipment "gymnastic-rings" "Gymnastic rings" barsAndRings
+    , equipment "dip-bars" "Dip bars" barsAndRings
+    , equipment "suspension-trainer" "Suspension trainer" barsAndRings
+    , equipment "wall" "Wall" barsAndRings
     , plyoBox
-    , Equipment "climbing-rope" "Rope to climb" barsAndRings
-    , Equipment "ghd-machine" "GHD machine" barsAndRings
-    , Equipment "rowing-machine" "Rowing machine" machines
-    , Equipment "ski-erg" "SkiErg" machines
-    , Equipment "bike" "BikeErg or bicycle" machines
-    , Equipment "assault-bike" "Assault Bike" machines
-    , Equipment "space-to-run" "Space to run" machines
+    , equipment "climbing-rope" "Rope to climb" barsAndRings
+    , equipment "ghd-machine" "GHD machine" barsAndRings
+    , equipment "rowing-machine" "Rowing machine" machines
+    , equipment "ski-erg" "SkiErg" machines
+    , equipment "bike" "BikeErg or bicycle" machines
+    , equipment "assault-bike" "Assault Bike" machines
+    , equipment "space-to-run" "Space to run" machines
     , jumpRope
-    , Equipment "swimming-pool" "Swimming pool" machines
-    , Equipment "sandbag" "Sandbag" oddObjects
-    , Equipment "sled" "Sled" oddObjects
-    , Equipment "tyre" "Tyre" oddObjects
-    , Equipment "sledgehammer" "Sledgehammer" oddObjects
-    , Equipment "battle-rope" "Battle rope" oddObjects
+    , equipment "swimming-pool" "Swimming pool" machines
+    , equipment "sandbag" "Sandbag" oddObjects
+    , equipment "sled" "Sled" oddObjects
+    , equipment "tyre" "Tyre" oddObjects
+    , equipment "sledgehammer" "Sledgehammer" oddObjects
+    , equipment "battle-rope" "Battle rope" oddObjects
     ]
+
+
+equipment : String -> String -> Group -> Equipment
+equipment id name itsGroup =
+    { id = Id.fromString id, name = name, group = itsGroup }
+
+
+group : String -> String -> Int -> Group
+group id name position =
+    { id = Id.fromString id, name = name, position = position }
 
 
 barbell : Equipment
 barbell =
-    Equipment "barbell" "Barbell" freeWeights
+    equipment "barbell" "Barbell" freeWeights
 
 
 dumbbells : Equipment
 dumbbells =
-    Equipment "dumbbells" "Dumbbells" freeWeights
+    equipment "dumbbells" "Dumbbells" freeWeights
 
 
 kettlebell : Equipment
 kettlebell =
-    Equipment "kettlebell" "Kettlebell" freeWeights
+    equipment "kettlebell" "Kettlebell" freeWeights
 
 
 pullUpBar : Equipment
 pullUpBar =
-    Equipment "pull-up-bar" "Pull-up bar" barsAndRings
+    equipment "pull-up-bar" "Pull-up bar" barsAndRings
 
 
 plyoBox : Equipment
 plyoBox =
-    Equipment "plyo-box" "Plyo box" barsAndRings
+    equipment "plyo-box" "Plyo box" barsAndRings
 
 
 jumpRope : Equipment
 jumpRope =
-    Equipment "jump-rope" "Jump rope" machines
+    equipment "jump-rope" "Jump rope" machines
 
 
 freeWeights : Group
 freeWeights =
-    Group "freeWeights" "Free weights" 1
+    group "freeWeights" "Free weights" 1
 
 
 barsAndRings : Group
 barsAndRings =
-    Group "barsAndRings" "Bars, rings and bodyweight" 2
+    group "barsAndRings" "Bars, rings and bodyweight" 2
 
 
 machines : Group
 machines =
-    Group "machines" "Machines and cardio" 3
+    group "machines" "Machines and cardio" 3
 
 
 oddObjects : Group
 oddObjects =
-    Group "oddObjects" "Sandbags and odd objects" 4
+    group "oddObjects" "Sandbags and odd objects" 4

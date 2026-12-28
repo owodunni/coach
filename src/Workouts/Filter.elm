@@ -2,6 +2,7 @@ module Workouts.Filter exposing (Filter, Setting(..), Time(..), choiceCount, cho
 
 import Distinct
 import Exercises.Equipment exposing (Equipment)
+import Id exposing (EquipmentId)
 import NonEmpty
 import Timer.Format as Format
 import Workouts.Block as Block exposing (Block, Company(..))
@@ -15,7 +16,7 @@ Without styles, any will do.
 -}
 type alias Filter =
     { time : Maybe Time
-    , equipment : List String
+    , equipment : List EquipmentId
     , company : Company
     , styles : List Style
     }
@@ -31,7 +32,7 @@ type Time
 {-| Off is not the same as a filter that asks for nothing special: that still leaves out the workouts for partners.
 -}
 type Setting
-    = Off { equipment : List String }
+    = Off { equipment : List EquipmentId }
     | On Filter
 
 

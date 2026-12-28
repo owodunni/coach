@@ -5,6 +5,7 @@ import Exercises.Library as Exercises
 import Expect
 import Fuzz
 import Fuzzers
+import Id exposing (WorkoutId)
 import NonEmpty
 import Samples exposing (cindy, heavyFives)
 import Test exposing (Test)
@@ -46,7 +47,7 @@ suite =
         , Test.test "one that is paired comes before the others, and none when there is no time" <|
             \() ->
                 [ Nothing, Just (UpTo 24), Just (UpTo 23) ]
-                    |> List.map (\time -> WarmedUp.add 0 { filter = { init | time = time }, warmUps = [ { general | id = "short" }, forCindy ] } cindy |> .id)
+                    |> List.map (\time -> WarmedUp.add 0 { filter = { init | time = time }, warmUps = [ { general | id = Id.fromString "short" }, forCindy ] } cindy |> .id |> Id.toString)
                     |> Expect.equal [ "for-cindy_cindy", "short_cindy", "cindy" ]
         , Test.test "before strength it comes on top of the time, the shortest first" <|
             \() ->
@@ -66,9 +67,9 @@ suite =
                             warmed =
                                 WarmedUp.add 3 { filter = filter, warmUps = [ { forCindy | pairings = [] }, general ] } deadlifts
                         in
-                        ( warmed.id, WarmedUp.explainTime { filter = filter, isChanged = False } warmed |> Maybe.map (String.left 33) )
+                        ( Id.toString warmed.id, WarmedUp.explainTime { filter = filter, isChanged = False } warmed |> Maybe.map (String.left 33) )
                 in
-                findComposed "_heavy-deadlifts"
+                findComposed (Id.fromString "_heavy-deadlifts")
                     |> Maybe.map explained
                     |> Expect.equal (Just ( "squat-and-climb__heavy-deadlifts", Just "The warm-up comes on top of your " ))
         , Test.test "another one takes the place of the one that Coach put in it, also in a composed workout, until you had them all" <|
@@ -88,17 +89,17 @@ suite =
 
                     start : Maybe Workout
                     start =
-                        findComposed "_squat-and-climb_burpee-engine"
+                        findComposed (Id.fromString "_squat-and-climb_burpee-engine")
 
                     warmUps : List (Maybe String)
                     warmUps =
                         List.range 1 (List.length shelf.warmUps)
-                            |> List.map (\count -> List.foldl (\_ -> next) start (List.range 1 count) |> Maybe.map (.blocks >> Tuple.first >> .id))
+                            |> List.map (\count -> List.foldl (\_ -> next) start (List.range 1 count) |> Maybe.map (.blocks >> Tuple.first >> .id >> Id.toString))
                 in
                 Expect.all
-                    [ \_ -> List.sortBy (Maybe.withDefault "") warmUps |> Expect.equal (List.map (.id >> Just) shelf.warmUps |> List.sortBy (Maybe.withDefault ""))
+                    [ \_ -> List.sortBy (Maybe.withDefault "") warmUps |> Expect.equal (List.map (.id >> Id.toString >> Just) shelf.warmUps |> List.sortBy (Maybe.withDefault ""))
                     , \_ -> List.drop (List.length warmUps - 1) warmUps |> Expect.equal [ Just "squat-and-climb" ]
-                    , \_ -> next start |> Maybe.andThen (removeFirst findComposed) |> Expect.equal (Just (BackTo { original = "_burpee-engine" }))
+                    , \_ -> next start |> Maybe.andThen (removeFirst findComposed) |> Expect.equal (Just (BackTo { original = Id.fromString "_burpee-engine" }))
                     , \_ -> another heavyFives |> Expect.equal Nothing
                     ]
                     ()
@@ -106,22 +107,22 @@ suite =
             \() ->
                 WarmedUp.add 0 { filter = init, warmUps = [ general ] } cindy
                     |> removeFirst (always (Just cindy))
-                    |> Expect.equal (Just (BackTo { original = "cindy" }))
+                    |> Expect.equal (Just (BackTo { original = Id.fromString "cindy" }))
         , Test.test "removing it from your own remix leads back to that remix" <|
             \() ->
                 let
                     mine : Workout
                     mine =
-                        { cindy | id = "own-1", name = "Cindy with push-ups slowly", remix = Just { original = Workout.original cindy, changes = [ ( 0, ( Exercises.pushUp, Scale "slowly" ) ) ] } }
+                        { cindy | id = Id.fromString "own-1", name = "Cindy with push-ups slowly", remix = Just { original = Workout.original cindy, changes = [ ( 0, ( Exercises.pushUp, Scale "slowly" ) ) ] } }
                 in
                 WarmedUp.add 0 { filter = init, warmUps = [ general ] } mine
                     |> removeFirst (always (Just cindy))
                     |> Expect.equal (Just (Saved mine))
         , Test.test "removing it from a composed workout leads to that workout without it" <|
             \() ->
-                findComposed "_squat-and-climb_burpee-engine"
+                findComposed (Id.fromString "_squat-and-climb_burpee-engine")
                     |> Maybe.andThen (removeFirst findComposed)
-                    |> Expect.equal (Just (BackTo { original = "_burpee-engine" }))
+                    |> Expect.equal (Just (BackTo { original = Id.fromString "_burpee-engine" }))
         , Test.test "it does not come back when you chose the blocks" <|
             \() ->
                 case removeFirst (always (Just heavyFives)) heavyFives of
@@ -133,14 +134,14 @@ suite =
         ]
 
 
-findComposed : String -> Maybe Workout
+findComposed : WorkoutId -> Maybe Workout
 findComposed id =
     Composer.find id { exercises = Exercises.all, blocks = Library.blocks }
 
 
-removeFirst : (String -> Maybe Workout) -> Workout -> Maybe Outcome
+removeFirst : (WorkoutId -> Maybe Workout) -> Workout -> Maybe Outcome
 removeFirst findWorkout workout =
-    Remix.removeBlock 0 workout |> Maybe.map (\edit -> Remix.apply { newId = "own-2", findWorkout = findWorkout } edit workout)
+    Remix.removeBlock 0 workout |> Maybe.map (\edit -> Remix.apply { newId = Id.fromString "own-2", findWorkout = findWorkout } edit workout)
 
 
 init : Filter
@@ -150,12 +151,12 @@ init =
 
 general : Block
 general =
-    Library.blocks |> ById.find "squat-and-climb" |> Maybe.withDefault (NonEmpty.last heavyFives.blocks)
+    Library.blocks |> ById.find (Id.fromString "squat-and-climb") |> Maybe.withDefault (NonEmpty.last heavyFives.blocks)
 
 
 forCindy : Block
 forCindy =
     Library.blocks
-        |> ById.find "jacks-and-squats"
-        |> Maybe.map (\block -> { block | id = "for-cindy", pairings = List.map .id (NonEmpty.toList cindy.blocks) })
+        |> ById.find (Id.fromString "jacks-and-squats")
+        |> Maybe.map (\block -> { block | id = Id.fromString "for-cindy", pairings = List.map .id (NonEmpty.toList cindy.blocks) })
         |> Maybe.withDefault general

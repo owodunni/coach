@@ -1,11 +1,13 @@
 module Workouts.Pairings exposing (BlocksByPlace, Pairings, among, group, with)
 
+import ById exposing (ById)
 import Dict exposing (Dict)
+import Id exposing (Id)
 import Workouts.Block exposing (Block)
 
 
 type Pairings
-    = Pairings { byId : Dict String BlocksByPlace, naming : Dict String BlocksByPlace }
+    = Pairings { byId : ById Id.Block BlocksByPlace, naming : ById Id.Block BlocksByPlace }
 
 
 type alias BlocksByPlace =
@@ -22,19 +24,12 @@ among blocks =
 with : Block -> Pairings -> BlocksByPlace
 with { id, pairings } (Pairings { byId, naming }) =
     pairings
-        |> List.filterMap (\other -> Dict.get other byId)
-        |> List.foldl Dict.union (Dict.get id naming |> Maybe.withDefault Dict.empty)
+        |> List.filterMap (\other -> ById.get other byId)
+        |> List.foldl Dict.union (ById.get id naming |> Maybe.withDefault Dict.empty)
 
 
-group : (Block -> List String) -> List Block -> Dict String BlocksByPlace
-group toKeys blocks =
-    blocks
-        |> List.indexedMap Tuple.pair
-        |> List.foldl
-            (\( place, block ) groups ->
-                List.foldl
-                    (\key -> Dict.update key (Maybe.withDefault Dict.empty >> Dict.insert place block >> Just))
-                    groups
-                    (toKeys block)
-            )
-            Dict.empty
+group : (Block -> List (Id what)) -> List Block -> ById what BlocksByPlace
+group toIds =
+    List.indexedMap Tuple.pair
+        >> ById.group (Tuple.second >> toIds)
+        >> ById.map Dict.fromList

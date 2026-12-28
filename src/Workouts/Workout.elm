@@ -5,6 +5,7 @@ import Exercises.Equipment exposing (Equipment)
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Source as Source exposing (Source)
 import Exercises.Video exposing (Video)
+import Id exposing (BlockId, WorkoutId)
 import NonEmpty exposing (NonEmpty)
 import Timer.Format as Format
 import Workouts.Attempt as Attempt exposing (Change)
@@ -16,7 +17,7 @@ import Workouts.Style as Style exposing (Style)
 {-| `arrange` makes the list of blocks.
 -}
 type alias Workout =
-    { id : String
+    { id : WorkoutId
     , name : String
     , blocks : NonEmpty Block
     , video : Maybe Video
@@ -36,11 +37,11 @@ type alias Remix =
 {-| It keeps its name for when it is gone, and its blocks to tell which ones were added and removed.
 -}
 type alias Original =
-    { id : String, name : String, blocks : List Named }
+    { id : WorkoutId, name : String, blocks : List Named }
 
 
 type alias Named =
-    { id : String, name : String }
+    { id : BlockId, name : String }
 
 
 type alias Changes =

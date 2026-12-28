@@ -2,6 +2,7 @@ module Workouts.Set exposing (Amounts, Load(..), Set, Target(..), canBeDoneWith,
 
 import Exercises.Equipment exposing (Equipment)
 import Exercises.Exercise exposing (Exercise)
+import Id exposing (EquipmentId, ExerciseId)
 import NonEmpty exposing (NonEmpty)
 
 
@@ -83,19 +84,19 @@ onlyExercise { options } =
             Nothing
 
 
-hasOption : String -> Set -> Bool
+hasOption : ExerciseId -> Set -> Bool
 hasOption id { options } =
     NonEmpty.toList options |> List.any (\option -> option.id == id)
 
 
 {-| One of its options is enough. The equipment is by its id.
 -}
-canBeDoneWith : List String -> Set -> Bool
+canBeDoneWith : List EquipmentId -> Set -> Bool
 canBeDoneWith equipment { options } =
     NonEmpty.toList options |> List.any (hasEquipmentFor equipment)
 
 
-hasEquipmentFor : List String -> { needing | equipment : List Equipment } -> Bool
+hasEquipmentFor : List EquipmentId -> { needing | equipment : List Equipment } -> Bool
 hasEquipmentFor equipment needing =
     List.all (\{ id } -> List.member id equipment) needing.equipment
 

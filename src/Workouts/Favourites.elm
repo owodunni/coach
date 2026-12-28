@@ -1,11 +1,12 @@
 module Workouts.Favourites exposing (Favourites, fromIds, has, ids, moreOften, none, toggle)
 
 import Distinct
+import Id exposing (EquipmentId)
 import Workouts.Workout as Workout exposing (Workout)
 
 
 type Favourites
-    = Favourites (List String)
+    = Favourites (List EquipmentId)
 
 
 none : Favourites
@@ -13,22 +14,22 @@ none =
     Favourites []
 
 
-fromIds : List String -> Favourites
+fromIds : List EquipmentId -> Favourites
 fromIds =
     Favourites
 
 
-ids : Favourites -> List String
+ids : Favourites -> List EquipmentId
 ids (Favourites favourites) =
     favourites
 
 
-has : String -> Favourites -> Bool
+has : EquipmentId -> Favourites -> Bool
 has id (Favourites favourites) =
     List.member id favourites
 
 
-toggle : String -> Favourites -> Favourites
+toggle : EquipmentId -> Favourites -> Favourites
 toggle id (Favourites favourites) =
     Favourites (Distinct.toggle id favourites)
 

@@ -6,11 +6,13 @@ import Exercises.Library as Exercises
 import Expect
 import Fuzz exposing (Fuzzer)
 import Fuzzers
+import Id exposing (BlockId, EquipmentId)
 import NonEmpty
 import Samples
 import Test exposing (Test)
 import Timer.Format exposing (Format(..))
 import Workouts.Block as Block exposing (Block, Company(..), Kind(..), MainKind(..))
+import Workouts.BlockId as BlockId
 import Workouts.Composer as Composer
 import Workouts.Filter as Filter exposing (Filter, Time(..))
 import Workouts.Library as Library
@@ -29,7 +31,7 @@ suite =
                         [ List.filter (Filter.matches chosen >> not) >> Expect.equal []
                         , \composed ->
                             blocks
-                                |> List.filter (\block -> Block.isMain block && Filter.matches chosen { id = "", name = "", blocks = ( block, [] ), video = Nothing, sources = [], remix = Nothing })
+                                |> List.filter (\block -> Block.isMain block && Filter.matches chosen { id = Id.fromString "", name = "", blocks = ( block, [] ), video = Nothing, sources = [], remix = Nothing })
                                 |> List.filter (\{ id } -> not (List.member id (List.concatMap originalIds composed)))
                                 |> Expect.equal []
                         ]
@@ -103,23 +105,23 @@ annie =
 
 practiceFor : Exercise -> List String -> Block
 practiceFor exercise pairings =
-    { annie | id = exercise.id, name = exercise.name, kind = SkillBlock, prescription = { format = Amrap { seconds = 60 }, rounds = ( [ Set.reps 10 exercise ], [] ) }, pairings = pairings }
+    { annie | id = Id.fromString exercise.name, name = exercise.name, kind = SkillBlock, prescription = { format = Amrap { seconds = 60 }, rounds = ( [ Set.reps 10 exercise ], [] ) }, pairings = List.map Id.fromString pairings }
 
 
 warmUp : String -> Int -> List String -> Block
 warmUp name minutes pairings =
-    { annie | id = name, name = name, kind = WarmUp, prescription = { format = Amrap { seconds = minutes * 60 }, rounds = ( [ Set.reps 10 Exercises.airSquat ], [] ) }, pairings = pairings }
+    { annie | id = Id.fromString name, name = name, kind = WarmUp, prescription = { format = Amrap { seconds = minutes * 60 }, rounds = ( [ Set.reps 10 Exercises.airSquat ], [] ) }, pairings = List.map Id.fromString pairings }
 
 
-composedFrom : List Block -> List String -> Int -> List (List String)
+composedFrom : List Block -> List EquipmentId -> Int -> List (List String)
 composedFrom blocks equipment day =
     Composer.compose day { time = Nothing, equipment = equipment, company = Solo, styles = [] } (Composer.prepare (libraryWith blocks))
         |> List.map (.blocks >> NonEmpty.toList >> List.map .name)
 
 
-originalIds : Workout -> List String
+originalIds : Workout -> List BlockId
 originalIds { blocks } =
-    NonEmpty.toList blocks |> List.filterMap (.id >> String.split "~" >> List.head)
+    NonEmpty.toList blocks |> List.filterMap (.id >> BlockId.read >> Maybe.map .block)
 
 
 hasStranger : List Block -> Bool

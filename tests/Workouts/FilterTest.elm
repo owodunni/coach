@@ -41,7 +41,7 @@ suite =
                     Expect.pass
         , Test.test "one of the options is enough" <|
             \() ->
-                [ [], [ "pull-up-bar" ], [ "kettlebell" ], [ "barbell" ] ]
+                [ [], [ Equipment.pullUpBar.id ], [ Equipment.kettlebell.id ], [ Equipment.barbell.id ] ]
                     |> List.map (\owned -> Set.reps 5 Exercises.pullUp |> Set.withOption Exercises.kettlebellSwing |> Set.canBeDoneWith owned)
                     |> Expect.equal [ False, True, True, False ]
         , Test.fuzz2 (Fuzz.oneOfValues Equipment.all) Fuzzers.filter "equipment you do not have any more leaves the rest, and nothing is there twice" <|

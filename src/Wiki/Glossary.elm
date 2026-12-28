@@ -6,6 +6,7 @@ import Exercises.Exercise exposing (Exercise, Skill, Substitute)
 import Exercises.Muscle exposing (Muscle)
 import Exercises.Source exposing (Source)
 import Exercises.Zones exposing (Zone)
+import Id exposing (BlockId)
 import Timer.Format exposing (Format)
 import Wiki.Word as Word exposing (Word)
 import Workouts.Attempt exposing (Attempt, Change, Rating)
@@ -38,7 +39,7 @@ block =
         }
 
 
-pairing : Word String
+pairing : Word BlockId
 pairing =
     Word.define
         { title = "Pairing"

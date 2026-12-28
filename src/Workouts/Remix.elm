@@ -2,6 +2,7 @@ module Workouts.Remix exposing (Edit, Outcome(..), addBlock, apply, changeExerci
 
 import Distinct
 import Exercises.Exercise exposing (Exercise)
+import Id exposing (BlockId, WorkoutId)
 import NonEmpty exposing (NonEmpty)
 import Workouts.Attempt exposing (Change(..))
 import Workouts.Block exposing (Block)
@@ -13,7 +14,7 @@ import Workouts.Workout as Workout exposing (Changes, Original, Workout)
 type Outcome
     = Unchanged
     | Saved Workout
-    | BackTo { original : String }
+    | BackTo { original : WorkoutId }
 
 
 isFor : Int -> Exercise -> ( Int, ( Exercise, Change ) ) -> Bool
@@ -119,7 +120,7 @@ edit blocks renumber workout =
             )
 
 
-apply : { newId : String, findWorkout : String -> Maybe Workout } -> Edit -> Workout -> Outcome
+apply : { newId : WorkoutId, findWorkout : WorkoutId -> Maybe Workout } -> Edit -> Workout -> Outcome
 apply { newId, findWorkout } { blocks, changes } workout =
     if changes == Workout.changes workout && blocks == workout.blocks then
         Unchanged
@@ -169,7 +170,7 @@ recommendedAgain recommendations { blocks, changes } workout =
 
 {-| A workout can have the same block twice.
 -}
-namesBesides : List { a | id : String } -> List { b | id : String, name : String } -> List String
+namesBesides : List { a | id : BlockId } -> List { b | id : BlockId, name : String } -> List String
 namesBesides others blocks =
     List.foldl (\{ id } left -> removeAt (Workout.numberOfFirst (\block -> block.id == id) left) left) blocks others
         |> List.map .name

@@ -1,5 +1,6 @@
 module Workouts.SavedFilterTest exposing (suite)
 
+import Exercises.EquipmentLibrary as Equipment
 import Expect
 import Fuzz
 import Fuzzers
@@ -28,7 +29,7 @@ suite =
                     |> List.map (Decode.decodeString SavedFilter.decoder >> Result.map .setting)
                     |> Expect.equal
                         [ Ok (Off { equipment = [] })
-                        , Ok (On { init | time = Just HourOrMore, equipment = [ "barbell" ] })
+                        , Ok (On { init | time = Just HourOrMore, equipment = [ Equipment.barbell.id ] })
                         , Ok (On { init | time = Just (UpTo 45) })
                         ]
         ]

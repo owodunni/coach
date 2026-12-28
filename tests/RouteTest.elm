@@ -2,6 +2,7 @@ module RouteTest exposing (suite)
 
 import Expect
 import Fuzz
+import Id
 import Route exposing (Route(..))
 import Test exposing (Test)
 import Url
@@ -11,7 +12,7 @@ suite : Test
 suite =
     Test.describe "Route"
         [ Test.fuzz
-            (Fuzz.oneOfValues [ Today, Workouts, Workout "fran", WorkoutExercise { workout = "fran", blockNumber = 1, exercise = "pull-up" }, Blocks, Block "cindy", Library, Exercise "burpee", Timer, Wiki, Article "workout-of-the-day", Clock, Settings ])
+            (Fuzz.oneOfValues [ Today, Workouts, Workout (Id.fromString "fran"), WorkoutExercise { workout = Id.fromString "fran", blockNumber = 1, exercise = Id.fromString "pull-up" }, Blocks, Block (Id.fromString "cindy"), Library, Exercise (Id.fromString "burpee"), Timer, Wiki, Article (Id.fromString "workout-of-the-day"), Clock, Settings ])
             "every screen's address leads back to it"
           <|
             \route ->

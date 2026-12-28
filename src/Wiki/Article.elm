@@ -1,5 +1,6 @@
 module Wiki.Article exposing (Article, Section, about, idOf, idea, mentions, route, withPicture)
 
+import Id exposing (ArticleId)
 import Route exposing (Route)
 import Wiki.Parts as Parts exposing (Name(..), Part, Parts)
 import Wiki.Picture exposing (Picture)
@@ -7,7 +8,7 @@ import Wiki.Word as Word exposing (Definition, Word)
 
 
 type alias Article =
-    { id : String
+    { id : ArticleId
     , definition : Definition
     , parts : List Part
     , picture : Maybe Picture
@@ -45,9 +46,9 @@ withPicture picture article =
     { article | picture = Just picture }
 
 
-idOf : Definition -> String
+idOf : Definition -> ArticleId
 idOf { title } =
-    title |> String.toLower |> String.replace " " "-"
+    title |> String.toLower |> String.replace " " "-" |> Id.fromString
 
 
 route : Definition -> Route

@@ -6,6 +6,7 @@ import Exercises.Library as Exercises
 import Expect
 import Fuzz
 import Fuzzers
+import Id
 import Samples
 import Test exposing (Test)
 import Time
@@ -28,7 +29,7 @@ suite =
                         betterHalfAfter (did 1 (attempt trained) Completed Results.none) workouts
                 in
                 Expect.all
-                    [ \() -> List.sort (List.map .id (first ++ others)) |> Expect.equal (List.sort (List.map .id workouts))
+                    [ \() -> List.sort (List.map (.id >> Id.toString) (first ++ others)) |> Expect.equal (List.sort (List.map (.id >> Id.toString) workouts))
                     , \() -> List.length first |> Expect.atLeast (List.length others)
                     ]
                     ()

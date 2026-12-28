@@ -9,6 +9,7 @@ import Exercises.Equipment exposing (Equipment)
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Json
 import Exercises.Video as Video
+import Id
 import Json.Decode as Decode exposing (Decoder)
 import Json.Encode as Encode exposing (Value)
 import NonEmpty exposing (NonEmpty)
@@ -25,9 +26,9 @@ import Workouts.Workout as Workout exposing (Named, Original, Remix, Workout)
 encode : Workout -> Value
 encode workout =
     Encode.object
-        [ ( "id", Encode.string workout.id )
+        [ ( "id", Exercises.Json.encodeId workout.id )
         , ( "name", Encode.string workout.name )
-        , ( "blocks", encodeNonEmpty (.id >> Encode.string) workout.blocks )
+        , ( "blocks", encodeNonEmpty (.id >> Exercises.Json.encodeId) workout.blocks )
         , ( "video", Exercises.Json.encodeVideo workout.video )
         , ( "sources", Exercises.Json.encodeSources workout.sources )
         , ( "remix", Exercises.Json.encodeMaybe encodeRemix workout.remix )
@@ -37,14 +38,14 @@ encode workout =
 encodeRemix : Remix -> Value
 encodeRemix { original, changes } =
     Encode.object
-        [ ( "original", Encode.object [ ( "id", Encode.string original.id ), ( "name", Encode.string original.name ), ( "blocks", Encode.list (\{ id, name } -> Encode.object [ ( "id", Encode.string id ), ( "name", Encode.string name ) ]) original.blocks ) ] )
+        [ ( "original", Encode.object [ ( "id", Exercises.Json.encodeId original.id ), ( "name", Encode.string original.name ), ( "blocks", Encode.list (\{ id, name } -> Encode.object [ ( "id", Exercises.Json.encodeId id ), ( "name", Encode.string name ) ]) original.blocks ) ] )
         , ( "changes", Encode.list (\( number, change ) -> Encode.object (( "block", Encode.int number ) :: encodeChange change)) changes )
         ]
 
 
 encodeChange : ( Exercise, Change ) -> List ( String, Value )
 encodeChange ( { id }, change ) =
-    ( "exercise", Encode.string id )
+    ( "exercise", Exercises.Json.encodeId id )
         :: (case change of
                 Scale how ->
                     [ ( "type", Encode.string "scaling" ), ( "how", Encode.string how ) ]
@@ -53,20 +54,20 @@ encodeChange ( { id }, change ) =
                     [ ( "type", Encode.string "smallerTarget" ), ( "targets", Encode.list encodeTarget (NonEmpty.toList targets) ) ]
 
                 SubstituteWith timesAsMuch substitute ->
-                    [ ( "type", Encode.string "substitute" ), ( "substitute", Encode.string substitute.id ), ( "timesAsMuch", Encode.float timesAsMuch ) ]
+                    [ ( "type", Encode.string "substitute" ), ( "substitute", Exercises.Json.encodeId substitute.id ), ( "timesAsMuch", Encode.float timesAsMuch ) ]
            )
 
 
 encodeBlock : Block -> Value
 encodeBlock block =
     Encode.object
-        ([ ( "id", Encode.string block.id )
+        ([ ( "id", Exercises.Json.encodeId block.id )
          , ( "name", Encode.string block.name )
          , ( "kind", Encode.string (kindId block.kind) )
          , ( "style", Encode.string (styleId block.style) )
          , ( "company", Encode.string (companyId block.company) )
          , ( "prescription", encodePrescription block.prescription )
-         , ( "pairings", Encode.list Encode.string block.pairings )
+         , ( "pairings", Encode.list Exercises.Json.encodeId block.pairings )
          , ( "video", Exercises.Json.encodeVideo block.video )
          , ( "sources", Exercises.Json.encodeSources block.sources )
          ]
@@ -159,7 +160,7 @@ encodeFormat format =
             encodeVariant "intervals" [ ( "rounds", Encode.int rounds ), ( "workSeconds", Encode.int workSeconds ), ( "restSeconds", Encode.int restSeconds ) ]
 
         FollowAlong { video, seconds, equipment } ->
-            encodeVariant "followAlong" [ ( "video", Encode.string (Video.id video) ), ( "seconds", Encode.int seconds ), ( "equipment", Encode.list (.id >> Encode.string) equipment ) ]
+            encodeVariant "followAlong" [ ( "video", Encode.string (Video.id video) ), ( "seconds", Encode.int seconds ), ( "equipment", Encode.list (.id >> Exercises.Json.encodeId) equipment ) ]
 
 
 {-| Apps from before a set could have options read only the first, as its exercise.
@@ -173,14 +174,14 @@ encodeSet { target, smallerTarget, load, options, note } =
     Encode.object
         ([ ( "target", encodeTarget target )
          , ( "load", Exercises.Json.encodeMaybe encodeLoad load )
-         , ( "exercise", Encode.string first.id )
+         , ( "exercise", Exercises.Json.encodeId first.id )
          , ( "note", Exercises.Json.encodeMaybe Encode.string note )
          ]
             ++ (if List.isEmpty others then
                     []
 
                 else
-                    [ ( "otherOptions", Encode.list (.id >> Encode.string) others ) ]
+                    [ ( "otherOptions", Encode.list (.id >> Exercises.Json.encodeId) others ) ]
                )
             ++ (smallerTarget |> Maybe.map (\smaller -> [ ( "smallerTarget", encodeTarget smaller ) ]) |> Maybe.withDefault [])
         )
@@ -240,7 +241,7 @@ encodeNonEmpty encodeItem =
 
 decoder : List Block -> Decoder Workout
 decoder blocks =
-    decoderWith (blocksDecoder (Exercises.Json.oneOf "block" .id blocks)) (Decode.succeed Nothing)
+    decoderWith (blocksDecoder (Exercises.Json.known "block" blocks)) (Decode.succeed Nothing)
 
 
 {-| Your own can be a remix, also of a composed workout that has a block with substitutes.
@@ -250,8 +251,8 @@ ownDecoder library =
     let
         blocks : Decoder (NonEmpty Block)
         blocks =
-            Decode.string
-                |> Decode.andThen (\id -> WithSubstitutes.find id library |> Maybe.map Decode.succeed |> Maybe.withDefault (Decode.fail ("There is no block “" ++ id ++ "”.")))
+            Exercises.Json.idDecoder
+                |> Decode.andThen (\id -> WithSubstitutes.find id library |> Maybe.map Decode.succeed |> Maybe.withDefault (Decode.fail ("There is no block “" ++ Id.toString id ++ "”.")))
                 |> blocksDecoder
     in
     decoderWith blocks
@@ -266,7 +267,7 @@ blocksDecoder block =
 decoderWith : Decoder (NonEmpty Block) -> Decoder (Maybe Remix) -> Decoder Workout
 decoderWith blocks remix =
     Decode.map6 Workout
-        (Decode.field "id" Decode.string)
+        (Decode.field "id" Exercises.Json.idDecoder)
         (Decode.field "name" Exercises.Json.nameDecoder)
         blocks
         Exercises.Json.videoDecoder
@@ -281,16 +282,16 @@ remixDecoder exercises blocks =
     let
         exercise : Decoder Exercise
         exercise =
-            Exercises.Json.oneOf "exercise" .id exercises
+            Exercises.Json.known "exercise" exercises
     in
     Decode.map2 Remix
         (Decode.field "original"
             (Decode.map3 Original
-                (Decode.field "id" Decode.string)
+                (Decode.field "id" Exercises.Json.idDecoder)
                 (Decode.field "name" Decode.string)
                 (Exercises.Json.fieldOr (NonEmpty.toList blocks |> List.map Workout.named)
                     "blocks"
-                    (Decode.list (Decode.map2 Named (Decode.field "id" Decode.string) (Decode.field "name" Decode.string)))
+                    (Decode.list (Decode.map2 Named (Decode.field "id" Exercises.Json.idDecoder) (Decode.field "name" Decode.string)))
                 )
             )
         )
@@ -328,14 +329,14 @@ arrangedDecoder blocks =
 blockDecoder : Decoder Equipment -> List Exercise -> Decoder Block
 blockDecoder equipment exercises =
     Decode.map7 Block
-        (Decode.field "id" Decode.string)
+        (Decode.field "id" Exercises.Json.idDecoder)
         (Decode.field "name" Exercises.Json.nameDecoder)
         (Decode.field "kind" kindDecoder)
         (Exercises.Json.fieldOr Style.CrossFit "style" styleDecoder)
         (Decode.field "company" companyDecoder)
         (Decode.field "prescription" (prescriptionDecoder equipment exercises))
         (Exercises.Json.fieldOr Nothing "goal" (Decode.nullable Decode.string))
-        |> Decode.map2 (|>) (Decode.field "pairings" (Decode.list Decode.string))
+        |> Decode.map2 (|>) (Decode.field "pairings" (Decode.list Exercises.Json.idDecoder))
         |> Decode.map2 (|>) Exercises.Json.videoDecoder
         |> Decode.map2 (|>) Exercises.Json.sourcesDecoder
         |> Decode.andThen
@@ -408,7 +409,7 @@ setDecoder exercises =
     let
         option : Decoder Exercise
         option =
-            Exercises.Json.oneOf "exercise" .id exercises
+            Exercises.Json.known "exercise" exercises
     in
     Decode.map5 Set
         (Decode.field "target" targetDecoder)

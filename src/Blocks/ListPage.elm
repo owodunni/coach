@@ -3,6 +3,7 @@ module Blocks.ListPage exposing (Model, Msg, init, showAll, showOnly, update, vi
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Html.Lazy
+import Id
 import Library.Own as Own
 import Route exposing (Route)
 import UI.Choice as Choice
@@ -143,7 +144,7 @@ viewKinds links blocks model =
 viewKind : Links Route -> Kind -> List Block -> Html Msg
 viewKind links kind =
     Screen.sectionUnlessEmpty (LinkedText.viewTitle links (WordFor.kind kind) (Block.kindName kind))
-        (RowList.keyed { toKey = .id, viewItem = viewRow })
+        (RowList.keyed { toKey = .id >> Id.toString, viewItem = viewRow })
 
 
 viewRow : Block -> Html msg

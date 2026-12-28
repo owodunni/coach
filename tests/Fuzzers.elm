@@ -9,6 +9,7 @@ import Exercises.Source as Source exposing (Source)
 import Exercises.Video as Video exposing (Video)
 import Exercises.Zones as Zones exposing (Working)
 import Fuzz exposing (Fuzzer)
+import Id
 import NonEmpty exposing (NonEmpty)
 import Timer.Format as Format exposing (Format(..))
 import Workouts.Attempt exposing (Attempt, Change(..))
@@ -76,7 +77,7 @@ workoutOf someBlock =
                     else
                         { main | kind = Main Metcon, style = Style.CrossFit }
             in
-            { id = "test"
+            { id = Id.fromString "test"
             , name = "Test workout"
             , blocks =
                 List.filter (\other -> other.kind /= WarmUp && other.kind /= CoolDown) others
@@ -99,17 +100,17 @@ workoutOf someBlock =
 blocks : Fuzzer (List Block)
 blocks =
     Fuzz.listOfLengthBetween 0 8 (block (Fuzz.oneOfValues Exercises.Library.all))
-        |> Fuzz.map (List.indexedMap (\index found -> { found | id = String.fromInt index }))
+        |> Fuzz.map (List.indexedMap (\index found -> { found | id = Id.fromString (String.fromInt index) }))
 
 
 block : Fuzzer Exercise -> Fuzzer Block
 block someExercise =
-    Fuzz.map7 (\( itsKind, itsStyle ) -> Block "test" "Test block" itsKind itsStyle)
+    Fuzz.map7 (\( itsKind, itsStyle ) -> Block (Id.fromString "test") "Test block" itsKind itsStyle)
         kindAndStyle
         (Fuzz.oneOfValues [ Solo, WithPartner ])
         (prescription someExercise)
         (Fuzz.maybe (Fuzz.constant "5–7 rounds"))
-        (Fuzz.listOfLengthBetween 0 3 (Fuzz.intRange 0 8 |> Fuzz.map String.fromInt))
+        (Fuzz.listOfLengthBetween 0 3 (Fuzz.intRange 0 8 |> Fuzz.map (String.fromInt >> Id.fromString)))
         someVideo
         someSources
 
@@ -193,7 +194,7 @@ exercise : Fuzzer Exercise
 exercise =
     Fuzz.map2
         (\equipment zones ->
-            { id = "test", name = "Tests", equipment = equipment, summary = "", steps = [], skills = [], scalings = [], substitutes = [], video = Nothing, sources = [], zones = zones }
+            { id = Id.fromString "test", name = "Tests", equipment = equipment, summary = "", steps = [], skills = [], scalings = [], substitutes = [], video = Nothing, sources = [], zones = zones }
         )
         (Fuzz.listOfLengthBetween 0 2 (Fuzz.oneOfValues Equipment.all))
         (Fuzz.maybe
@@ -218,7 +219,7 @@ someOf =
 workouts : Fuzzer (List Workout)
 workouts =
     Fuzz.listOfLengthBetween 0 8 workout
-        |> Fuzz.map (List.indexedMap (\index found -> { found | id = String.fromInt index }))
+        |> Fuzz.map (List.indexedMap (\index found -> { found | id = Id.fromString (String.fromInt index) }))
 
 
 filter : Fuzzer Filter

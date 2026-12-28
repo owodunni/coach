@@ -3,6 +3,7 @@ module Today.HistoryTest exposing (suite)
 import Date exposing (Date)
 import Expect
 import Fuzz exposing (Fuzzer)
+import Id
 import Json.Decode as Decode
 import Samples
 import Test exposing (Test)
@@ -43,7 +44,7 @@ suite =
                     |> History.finish today (named "c")
                     |> History.finish today (named "c")
                     |> History.on today
-                    |> Expect.equal [ { id = "b", name = "b", isDone = False }, { id = "c", name = "c", isDone = True } ]
+                    |> Expect.equal [ { id = Id.fromString "b", name = "b", isDone = False }, { id = Id.fromString "c", name = "c", isDone = True } ]
         , Test.test "another workout does not replace the one you did" <|
             \() ->
                 History.none
@@ -51,7 +52,7 @@ suite =
                     |> History.finish today (named "a")
                     |> History.recommend today (named "b")
                     |> History.on today
-                    |> Expect.equal [ { id = "a", name = "a", isDone = True } ]
+                    |> Expect.equal [ { id = Id.fromString "a", name = "a", isDone = True } ]
         ]
 
 

@@ -4,6 +4,7 @@ import Exercises.Equipment exposing (Equipment)
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Html.Lazy
+import Id
 import Library.Own as Own
 import NonEmpty exposing (NonEmpty)
 import Route exposing (Route)
@@ -102,7 +103,7 @@ viewFound links equipment filter workouts model =
             Screen.message (LinkedText.view links (nothingFound filter model))
 
           else
-            RowList.long { drawn = model.rowsDrawn, onNearEnd = EndNeared, toKey = .workout >> .id, viewItem = viewRow } shown
+            RowList.long { drawn = model.rowsDrawn, onNearEnd = EndNeared, toKey = .workout >> .id >> Id.toString, viewItem = viewRow } shown
         ]
 
 

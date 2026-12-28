@@ -6,6 +6,7 @@ import Exercises.Library as Exercises
 import Expect
 import Fuzz exposing (Fuzzer)
 import Fuzzers
+import Id
 import Json.Decode as Decode
 import Json.Encode as Encode
 import NonEmpty
@@ -103,7 +104,7 @@ everything =
             Samples.workout "Heavy" ( Block.unnamed (Main Metcon) prescription, [] )
     in
     { startedAt = Time.millisToPosix 1000
-    , workout = { heavy | id = "heavy" }
+    , workout = { heavy | id = Id.fromString "heavy" }
     , result =
         { attempt =
             { block = Block.unnamed (Main Metcon) prescription

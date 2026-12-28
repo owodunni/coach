@@ -1,5 +1,6 @@
 module Exercises.FilterTest exposing (suite)
 
+import Exercises.EquipmentLibrary as Equipment
 import Exercises.Filter as Filter exposing (init)
 import Exercises.Library
 import Exercises.Zones exposing (Zone(..))
@@ -13,10 +14,10 @@ suite =
         [ Test.test "finds what uses any of the equipment, or none, for the zone" <|
             \() ->
                 [ init
-                , { init | equipment = [ "pull-up-bar" ] }
+                , { init | equipment = [ Equipment.pullUpBar.id ] }
                 , { init | noEquipment = True }
-                , { init | equipment = [ "pull-up-bar" ], noEquipment = True }
-                , { zone = Just Core, equipment = [ "pull-up-bar" ], noEquipment = True }
+                , { init | equipment = [ Equipment.pullUpBar.id ], noEquipment = True }
+                , { zone = Just Core, equipment = [ Equipment.pullUpBar.id ], noEquipment = True }
                 ]
                     |> List.map
                         (\filter ->

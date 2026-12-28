@@ -1,4 +1,4 @@
-module Workouts.Filter exposing (Filter, Setting(..), Time(..), allTimes, choiceCount, chosenEquipment, describe, evenWhenOff, fillsTime, fits, fitsBesidesEquipment, hasStyle, hasTimeFor, init, limits, matches, nothingFits, timeLabel, timeName, toggleStyle, toggleTime, turnOff, whenOn)
+module Workouts.Filter exposing (Filter, Setting(..), Time(..), allTimes, choiceCount, chosenEquipment, describe, evenWhenOff, fillsTime, fits, fitsBesidesEquipment, hasStyle, hasTimeFor, init, lengths, limits, matches, nothingFits, perTime, shortestTimeFor, timeLabel, timeName, timesInShort, toggleStyle, toggleTime, turnOff, whenOn)
 
 import Distinct
 import Exercises.Equipment exposing (Equipment)
@@ -12,10 +12,10 @@ import Workouts.Workout as Workout exposing (Workout)
 
 
 {-| The equipment is what you have, by its id, so that you still have it when its name changes.
-Without styles, any will do.
+Without styles, any will do, and without times, any length. The times are in the order in which they are offered.
 -}
 type alias Filter =
-    { time : Maybe Time
+    { times : List Time
     , equipment : List EquipmentId
     , company : Company
     , styles : List Style
@@ -38,7 +38,7 @@ type Setting
 
 init : Filter
 init =
-    { time = Nothing, equipment = [], company = Solo, styles = [] }
+    { times = [], equipment = [], company = Solo, styles = [] }
 
 
 turnOff : Setting -> Setting
@@ -75,20 +75,12 @@ toggleStyle style filter =
 
 toggleTime : Time -> Filter -> Filter
 toggleTime time filter =
-    { filter
-        | time =
-            if filter.time == Just time then
-                Nothing
-
-            else
-                Just time
-    }
+    { filter | times = List.filter (\offered -> List.member offered filter.times /= (offered == time)) allTimes }
 
 
 matches : Filter -> Workout -> Bool
 matches filter workout =
-    hasTimeFor filter (NonEmpty.toList workout.blocks)
-        && fillsTime filter workout
+    fillsTime filter (NonEmpty.toList workout.blocks)
         && (Workout.company workout == filter.company)
         && hasStyle filter (NonEmpty.toList workout.blocks)
         && List.all (Prescription.canBeDoneWith filter.equipment) (Workout.prescriptions workout)
@@ -114,37 +106,72 @@ hasStyle { styles } blocks =
     List.isEmpty styles || List.member (Workout.style blocks) styles
 
 
+{-| In the longest of the times, while there may still come more blocks.
+-}
 hasTimeFor : Filter -> List Block -> Bool
-hasTimeFor filter blocks =
-    case filter.time of
-        Just (UpTo minutes) ->
-            (blocks |> List.map (.prescription >> .format >> Format.totalSeconds) |> List.sum) <= minutes * 60
+hasTimeFor { times } blocks =
+    List.isEmpty times || List.any (isLongEnoughFor blocks) times
 
-        Just HourOrMore ->
-            True
 
-        Nothing ->
+isLongEnoughFor : List Block -> Time -> Bool
+isLongEnoughFor blocks time =
+    case time of
+        UpTo minutes ->
+            totalSeconds blocks <= minutes * 60
+
+        HourOrMore ->
             True
 
 
 {-| Half is enough: setting up and resting between blocks take time that no clock counts.
 -}
-fillsTime : Filter -> Workout -> Bool
-fillsTime filter workout =
-    case filter.time of
-        Just (UpTo minutes) ->
-            Workout.totalSeconds workout * 2 >= minutes * 60
+fillsTime : Filter -> List Block -> Bool
+fillsTime { times } blocks =
+    let
+        isFilled : Time -> Bool
+        isFilled time =
+            case time of
+                UpTo minutes ->
+                    totalSeconds blocks * 2 >= minutes * 60
 
-        Just HourOrMore ->
-            List.all (\limit -> Workout.totalSeconds workout > limit * 60) limits
+                HourOrMore ->
+                    totalSeconds blocks > longestLimit * 60
+    in
+    List.isEmpty times || List.any (\time -> isLongEnoughFor blocks time && isFilled time) times
 
-        Nothing ->
-            True
+
+totalSeconds : List Block -> Int
+totalSeconds =
+    List.map (.prescription >> .format >> Format.totalSeconds) >> List.sum
+
+
+{-| Nothing when only an hour or more will do, as that has no end.
+-}
+shortestTimeFor : List Block -> Filter -> Maybe Time
+shortestTimeFor blocks { times } =
+    times |> List.filter (\time -> time /= HourOrMore && isLongEnoughFor blocks time) |> List.head
+
+
+{-| A workout for one of the times is composed as if you had chosen only that one, so that another choice adds
+workouts and takes none away.
+-}
+perTime : Filter -> List Filter
+perTime filter =
+    if List.isEmpty filter.times then
+        [ filter ]
+
+    else
+        List.map (\time -> { filter | times = [ time ] }) filter.times
 
 
 limits : List Int
 limits =
     [ 15, 30, 45 ]
+
+
+longestLimit : Int
+longestLimit =
+    List.maximum limits |> Maybe.withDefault 0
 
 
 allTimes : List Time
@@ -156,9 +183,9 @@ allTimes =
 cannot see any other.
 -}
 choiceCount : List Equipment -> Filter -> Int
-choiceCount offered ({ time, company, styles } as filter) =
+choiceCount offered ({ times, company, styles } as filter) =
     List.length (chosenEquipment offered filter)
-        + List.length (List.filter identity [ time /= init.time, company /= init.company, styles /= init.styles ])
+        + List.length (List.filter identity [ times /= init.times, company /= init.company, styles /= init.styles ])
 
 
 chosenEquipment : List Equipment -> Filter -> List Equipment
@@ -168,7 +195,11 @@ chosenEquipment offered { equipment } =
 
 describe : List Equipment -> Filter -> String
 describe offered filter =
-    [ filter.time |> Maybe.map timeName
+    [ if List.isEmpty filter.times then
+        Nothing
+
+      else
+        Just (lengths filter.times)
     , Just
         (case chosenEquipment offered filter of
             [] ->
@@ -186,6 +217,72 @@ describe offered filter =
         |> List.filterMap identity
         |> List.append (Style.all |> List.filter (\style -> List.member style filter.styles) |> List.map Style.name)
         |> String.join " · "
+
+
+{-| In minutes, and without an end after an hour or more.
+-}
+type alias Interval =
+    { from : Int, to : Maybe Int }
+
+
+{-| How long the workouts take that fit.
+-}
+lengths : List Time -> String
+lengths times =
+    if List.isEmpty times then
+        "any length"
+
+    else
+        (times |> List.map interval |> List.foldr join [] |> List.map intervalName |> String.join " or ") ++ " min"
+
+
+{-| Where there is little room: a time by its name, and several from the shortest workout to the longest.
+-}
+timesInShort : List Time -> Maybe String
+timesInShort times =
+    case times of
+        [] ->
+            Nothing
+
+        [ time ] ->
+            Just (timeName time)
+
+        first :: others ->
+            Just (intervalName { from = (interval first).from, to = List.foldl (\time _ -> (interval time).to) Nothing others } ++ " min")
+
+
+interval : Time -> Interval
+interval time =
+    case time of
+        UpTo minutes ->
+            { from = (minutes + 1) // 2, to = Just minutes }
+
+        HourOrMore ->
+            { from = longestLimit, to = Nothing }
+
+
+join : Interval -> List Interval -> List Interval
+join earlier later =
+    case later of
+        next :: others ->
+            if earlier.to |> Maybe.map (\end -> end >= next.from) |> Maybe.withDefault True then
+                { earlier | to = next.to } :: others
+
+            else
+                earlier :: later
+
+        [] ->
+            [ earlier ]
+
+
+intervalName : Interval -> String
+intervalName { from, to } =
+    case to of
+        Just end ->
+            String.fromInt from ++ "–" ++ String.fromInt end
+
+        Nothing ->
+            String.fromInt from ++ "+"
 
 
 timeName : Time -> String

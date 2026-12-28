@@ -23,13 +23,13 @@ encode { setting, favourites } =
         ]
 
 
-{-| Older apps cannot read a filter without "minutes".
+{-| Older apps read one time, from "minutes" or "minutesOrMore", and cannot do without the first. They get the longest.
 -}
 encodeFilter : Filter -> Value
-encodeFilter { time, equipment, company, styles } =
+encodeFilter { times, equipment, company, styles } =
     let
         ( minutes, minutesOrMore ) =
-            case time of
+            case times |> List.reverse |> List.head of
                 Just (UpTo limit) ->
                     ( Encode.int limit, Encode.null )
 
@@ -40,12 +40,23 @@ encodeFilter { time, equipment, company, styles } =
                     ( Encode.null, Encode.null )
     in
     Encode.object
-        [ ( "minutes", minutes )
+        [ ( "times", Encode.list encodeTime times )
+        , ( "minutes", minutes )
         , ( "minutesOrMore", minutesOrMore )
         , ( "equipment", Encode.list Exercises.Json.encodeId equipment )
         , ( "company", Encode.string (Workouts.Json.companyId company) )
         , ( "styles", Encode.list (Workouts.Json.styleId >> Encode.string) styles )
         ]
+
+
+encodeTime : Time -> Value
+encodeTime time =
+    case time of
+        UpTo minutes ->
+            Encode.object [ ( "minutes", Encode.int minutes ) ]
+
+        HourOrMore ->
+            Encode.object [ ( "minutesOrMore", Encode.int 60 ) ]
 
 
 decoder : Decoder SavedFilter
@@ -60,6 +71,17 @@ settingDecoder =
     Decode.map2 (\filter equipment -> filter |> Maybe.map On |> Maybe.withDefault (Off { equipment = equipment }))
         (Decode.field "filter" (Decode.nullable filterDecoder))
         (Exercises.Json.fieldOr [] "equipment" (Decode.list Exercises.Json.idDecoder))
+
+
+{-| Older apps had at most one.
+-}
+timesDecoder : Decoder (List Time)
+timesDecoder =
+    Decode.oneOf
+        [ Decode.field "times" (Decode.list timeDecoder)
+        , Decode.map List.singleton timeDecoder
+        , Decode.succeed []
+        ]
 
 
 {-| Older apps had "45+ min", which means the same as our "60+", and times that we no longer offer.
@@ -80,7 +102,7 @@ nearestLimit minutes =
 filterDecoder : Decoder Filter
 filterDecoder =
     Decode.map4 Filter
-        (Decode.maybe timeDecoder)
+        timesDecoder
         (Decode.field "equipment" (Decode.list Exercises.Json.idDecoder))
         (Decode.field "company" Workouts.Json.companyDecoder)
         (Exercises.Json.fieldOr [] "styles" (Decode.list Workouts.Json.styleDecoder))

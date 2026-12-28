@@ -24,7 +24,10 @@ suite =
             \time item ->
                 after [ TimeToggled time, EquipmentChosen item True, CompanyChosen WithPartner, StyleToggled Style.Flow, StyleToggled Style.Hiit, StyleToggled Style.Flow ]
                     |> .setting
-                    |> Expect.equal (On { time = Just time, equipment = [ item.id ], company = WithPartner, styles = [ Style.Hiit ] })
+                    |> Expect.equal (On { times = [ time ], equipment = [ item.id ], company = WithPartner, styles = [ Style.Hiit ] })
+        , Test.fuzz (Fuzz.shuffledList Filter.allTimes) "it does not matter in which order you choose the times" <|
+            \times ->
+                (after (List.map TimeToggled times)).setting |> Expect.equal (On { init | times = Filter.allTimes })
         , Test.test "choosing what is already so turns the filter on, and choosing a time again leaves any time" <|
             \() ->
                 ( (after [ CompanyChosen Solo ]).setting, (after [ TimeToggled (UpTo 15), TimeToggled (UpTo 15) ]).setting )

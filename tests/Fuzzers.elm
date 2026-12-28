@@ -225,7 +225,11 @@ workouts =
 filter : Fuzzer Filter
 filter =
     Fuzz.map4 Filter
-        (Fuzz.maybe (Fuzz.oneOfValues Filter.allTimes))
+        (Filter.allTimes
+            |> List.map (\time -> Fuzz.maybe (Fuzz.constant time))
+            |> Fuzz.sequence
+            |> Fuzz.map (List.filterMap identity)
+        )
         (Equipment.all
             |> List.map (\{ id } -> Fuzz.maybe (Fuzz.constant id))
             |> Fuzz.sequence

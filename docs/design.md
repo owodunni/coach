@@ -31,9 +31,9 @@ place, and give iOS its own look. Views say what a thing is, not how it looks.
      the side panel instead, with a cross to close it
    - `CheckList`: a card that unfolds to rows you can check and star. The checkbox in its title
      checks them all. `viewTogether` has several groups in one card, without that checkbox. `single` is a checkbox without a group
-   - `Choice`: `view` for one of a few, joined together when they fit on a line, and otherwise chips; `viewSeveral` for any number, as
-     chips, with a check mark on what is chosen; `viewChips` for one of many, in a line that scrolls sideways. The look says
-     how many you can choose, so never swap them. They look like the segmented button and the filter chips of
+   - `Choice`: `view` for a few, joined together when they fit on a line, and otherwise chips; `viewExplained` is the same with a line
+     that says what you get; `viewSeveral` for any number, as chips; `viewChips` for one of many, in a line that scrolls sideways.
+     What is chosen has the accent and no check mark, although Material has one: nothing may move when you choose. They look like the segmented button and the filter chips of
      Material 3 on Android, in the sizes and with the round corners of ours on iOS, which we liked better. `touch-target` makes a
      chip of 32 pixels 44 to a finger. Google has since replaced the segmented button by
      a connected button group; we keep the segmented one, because the gaps of the other looked cluttered

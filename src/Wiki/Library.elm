@@ -585,7 +585,7 @@ aroundTheWorkout =
     , Article.idea Glossary.ownWorkout
     , Article.about Glossary.filter
         (record Filter
-            |> field .time (optional (called "The minutes you have"))
+            |> field .times (anyNumber (called "Minutes you have"))
             |> field .equipment (anyNumber equipmentById)
             |> field .company (one Glossary.company)
             |> field .styles (anyNumber (one Glossary.style))

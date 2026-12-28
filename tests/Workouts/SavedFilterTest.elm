@@ -25,11 +25,13 @@ suite =
                 [ """{"filter":null,"favourites":[]}"""
                 , """{"filter":{"minutes":null,"minutesOrMore":45,"equipment":["barbell"],"company":"solo"},"favourites":[]}"""
                 , """{"filter":{"minutes":60,"equipment":[],"company":"solo"},"favourites":[]}"""
+                , """{"filter":{"minutes":null,"equipment":[],"company":"solo"},"favourites":[]}"""
                 ]
                     |> List.map (Decode.decodeString SavedFilter.decoder >> Result.map .setting)
                     |> Expect.equal
                         [ Ok (Off { equipment = [] })
-                        , Ok (On { init | time = Just HourOrMore, equipment = [ Equipment.barbell.id ] })
-                        , Ok (On { init | time = Just (UpTo 45) })
+                        , Ok (On { init | times = [ HourOrMore ], equipment = [ Equipment.barbell.id ] })
+                        , Ok (On { init | times = [ UpTo 45 ] })
+                        , Ok (On init)
                         ]
         ]

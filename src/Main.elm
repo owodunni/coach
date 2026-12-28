@@ -1628,7 +1628,7 @@ viewSheetOf sheet route place model =
             Nothing
 
 
-{-| On a wide screen the settings are in the rail, and the filters at the right, beside the panel they open.
+{-| On a wide screen the settings are in the rail.
 -}
 viewCorners : Model -> Route -> Html Msg
 viewCorners model route =
@@ -1637,45 +1637,27 @@ viewCorners model route =
 
     else
         let
-            filters : Html Msg
-            filters =
-                viewFilterButton route model
-
-            ( left, right ) =
-                if isWide model then
-                    ( Html.text "", filters )
-
-                else if route == Route.Settings then
-                    ( Html.text "", Html.text "" )
+            settings : Html Msg
+            settings =
+                if isWide model || route == Route.Settings then
+                    Html.text ""
 
                 else
-                    ( filters, Link.icon { label = "Settings", icon = Icon.gear, href = Route.toHref Route.Settings } )
+                    Link.icon { label = "Settings", icon = Icon.gear, href = Route.toHref Route.Settings }
         in
         viewInCorners route
             (if isFirstOfTab route then
-                left
+                Html.text ""
 
              else
                 viewBack
             )
-            [ viewScreenAction model route, right ]
+            [ viewScreenAction model route, settings ]
 
 
-viewFilterButton : Route -> Model -> Html Msg
-viewFilterButton route { address, collection, filterSheet, library } =
-    let
-        isOpen : Bool
-        isOpen =
-            Address.beside address == Just (SheetOfScreen Address.FilterSheet)
-    in
-    if route == Route.Today || route == Route.Workouts then
-        FilterSheet.viewButton { isOpen = isOpen } collection.equipment filterSheet |> Html.map FilterMsg
-
-    else if route == Route.Library then
-        Library.viewFilterButton { isOpen = isOpen } library |> Html.map LibraryMsg
-
-    else
-        Html.text ""
+isFilterOpen : Model -> Bool
+isFilterOpen { address } =
+    Address.beside address == Just (SheetOfScreen Address.FilterSheet)
 
 
 viewSettingsOpener : Address -> Html Msg
@@ -1797,6 +1779,17 @@ viewScreen model route =
                             , collection = model.collection
                             , viewBriefing = \workout -> Briefing.viewBriefing model.links Html.h3 model.collection.exercises (todaysChanges model workout) workout model.briefing |> Html.map BriefingMsg
                             , viewStart = \workout -> Briefing.viewStart workout model.briefing |> Html.map BriefingMsg
+                            , viewFilters =
+                                \{ isOnlyAction } ->
+                                    (if isOnlyAction then
+                                        FilterSheet.viewWideButton
+
+                                     else
+                                        FilterSheet.viewButton
+                                    )
+                                        { isOpen = isFilterOpen model }
+                                        model.filterSheet
+                                        |> Html.map FilterMsg
                             , toMsg = TodayMsg
                             }
                             model.today
@@ -1804,7 +1797,14 @@ viewScreen model route =
                 |> Maybe.withDefault (Html.text "")
 
         Route.Workouts ->
-            WorkoutList.view model.links model.collection.equipment model.filterSheet.filter model.listed model.workoutList |> Html.map WorkoutListMsg
+            WorkoutList.view model.links
+                { equipment = model.collection.equipment
+                , filter = model.filterSheet.filter
+                , workouts = model.listed
+                , viewFilters = FilterSheet.viewButtonInRow { isOpen = isFilterOpen model } model.collection.equipment model.filterSheet |> Html.map FilterMsg
+                , toMsg = WorkoutListMsg
+                }
+                model.workoutList
 
         Route.Workout id ->
             Collection.findWorkout id model.collection
@@ -1832,7 +1832,7 @@ viewScreen model route =
                 |> Maybe.withDefault viewNotFound
 
         Route.Library ->
-            Library.view model.links model.entries model.library |> Html.map LibraryMsg
+            Library.view model.links { entries = model.entries, isFilterOpen = isFilterOpen model } model.library |> Html.map LibraryMsg
 
         Route.Exercise id ->
             Collection.findExercise id model.collection

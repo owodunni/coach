@@ -1,4 +1,4 @@
-module Library.Page exposing (Effect(..), Model, Msg, init, update, view, viewFilterButton, viewFilterSheet)
+module Library.Page exposing (Effect(..), Model, Msg, init, update, view, viewFilterSheet)
 
 import Distinct
 import Exercises.Equipment as Equipment exposing (Equipment, Group)
@@ -107,11 +107,16 @@ filterOf { shown } =
             Filter.init
 
 
-view : Links Route -> List Entry -> Model -> Html Msg
-view links entries model =
-    Screen.view (LinkedText.viewTitle links (Word.definition Glossary.library) "Library")
-        [ SearchField.view { label = "Search exercises and words", value = model.search, onInput = SearchTyped }
-        , viewChips model
+view : Links Route -> { entries : List Entry, isFilterOpen : Bool } -> Model -> Html Msg
+view links { entries, isFilterOpen } model =
+    Screen.viewWithSearch
+        { title = LinkedText.viewTitle links (Word.definition Glossary.library) "Library"
+        , search =
+            [ SearchField.view { label = "Search exercises and words", value = model.search, onInput = SearchTyped }
+            , viewFilterButton { isOpen = isFilterOpen } model
+            ]
+        }
+        [ viewChips model
         , if String.trim model.search == "" && List.member model.shown [ Entry.everything, Words ] then
             viewIntroduction
 
@@ -193,7 +198,7 @@ zoneIcon zone =
 
 viewFilterButton : { isOpen : Bool } -> Model -> Html Msg
 viewFilterButton { isOpen } model =
-    Button.opener
+    Button.openerInRow
         { label = "Filters"
         , icon = Icon.filter
         , count = Filter.equipmentCount (filterOf model)

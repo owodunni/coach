@@ -91,6 +91,10 @@
     padding-inline: 4.5rem;
   }
 
+  .screen-search {
+    --toolbar-room: 4.25rem;
+  }
+
   .material-bar {
     position: fixed;
     right: 0;

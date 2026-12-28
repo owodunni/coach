@@ -69,17 +69,21 @@ found filter workouts { search } =
     Listed.matches search workouts |> List.filter fits
 
 
-view : Links Route -> List Equipment -> Maybe Filter -> List Listed -> Model -> Html Msg
-view links equipment filter workouts model =
-    Screen.view
-        (LinkedText.viewTitle links (Word.definition Glossary.workout) "Workouts")
-        [ SearchField.view { label = "Search workouts and exercises", value = model.search, onInput = SearchTyped }
-        , if String.trim model.search == "" then
+view : Links Route -> { equipment : List Equipment, filter : Maybe Filter, workouts : List Listed, viewFilters : Html msg, toMsg : Msg -> msg } -> Model -> Html msg
+view links { equipment, filter, workouts, viewFilters, toMsg } model =
+    Screen.viewWithSearch
+        { title = LinkedText.viewTitle links (Word.definition Glossary.workout) "Workouts"
+        , search =
+            [ SearchField.view { label = "Search workouts and exercises", value = model.search, onInput = SearchTyped >> toMsg }
+            , viewFilters
+            ]
+        }
+        [ if String.trim model.search == "" then
             RowList.view [ RowList.linkWithArrow { title = "All blocks", detail = "What workouts are made of", href = Route.toHref Route.Blocks } ]
 
           else
             Html.text ""
-        , Html.Lazy.lazy5 viewFound links equipment filter workouts model
+        , Html.Lazy.lazy5 viewFound links equipment filter workouts model |> Html.map toMsg
         ]
 
 

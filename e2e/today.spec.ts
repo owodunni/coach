@@ -69,7 +69,7 @@ test("remembers your equipment and favourites, which come first", async ({
   await page.getByRole("checkbox", { name: "Dumbbells" }).click();
   await page.getByRole("button", { name: "Favourite: Kettlebell" }).click();
   await page.goto("/");
-  await expect(page.getByRole("button", { name: "Filters, 2" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Filters" })).toBeVisible();
   await openFilters(page);
   await unfoldGroup(page, "Free weights");
   for (const name of ["Dumbbells", "Kettlebell"])

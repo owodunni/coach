@@ -1,4 +1,4 @@
-module Workouts.FilterSheet exposing (Effect(..), Model, Msg(..), init, update, viewButton, viewSheet)
+module Workouts.FilterSheet exposing (Effect(..), Model, Msg(..), init, update, viewButton, viewButtonInRow, viewSheet, viewWideButton)
 
 import Distinct
 import Exercises.Equipment as Equipment exposing (Equipment, Group)
@@ -111,20 +111,48 @@ save model =
     ( model, Save { filter = model.filter, favourites = model.favourites } )
 
 
-viewButton : { isOpen : Bool } -> List Equipment -> Model -> Html Msg
-viewButton { isOpen } equipment { filter } =
-    Button.opener
+{-| Shows your time, as that is what changes from day to day.
+-}
+viewButton : { isOpen : Bool } -> Model -> Html Msg
+viewButton { isOpen } { filter } =
+    Button.openerWithText
+        { label = "Filters"
+        , icon = Icon.filter
+        , chosen = filter |> Maybe.andThen .time |> Maybe.map Filter.timeName
+        , isOpen = isOpen
+        , onPress = toggled isOpen
+        }
+
+
+{-| For when changing the filter is all there is to do.
+-}
+viewWideButton : { isOpen : Bool } -> Model -> Html Msg
+viewWideButton { isOpen } model =
+    if isOpen then
+        viewButton { isOpen = isOpen } model
+
+    else
+        Button.primary { label = "Filters", onPress = Opened }
+
+
+viewButtonInRow : { isOpen : Bool } -> List Equipment -> Model -> Html Msg
+viewButtonInRow { isOpen } equipment { filter } =
+    Button.openerInRow
         { label = "Filters"
         , icon = Icon.filter
         , count = filter |> Maybe.map (Filter.choiceCount equipment) |> Maybe.withDefault 0
         , isOpen = isOpen
-        , onPress =
-            if isOpen then
-                Closed
-
-            else
-                Opened
+        , onPress = toggled isOpen
         }
+
+
+toggled : Bool -> Msg
+toggled isOpen =
+    if isOpen then
+        Closed
+
+    else
+        Opened
 
 
 {-| `whenNotSet` is the filter the screen goes by until the athlete sets one. The list of workouts has

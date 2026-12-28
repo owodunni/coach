@@ -1,3 +1,5 @@
+import { scrollerAround } from "./scroller.ts";
+
 /** How far before the end it tells, so that more rows are there before you see that they were not. */
 const margin = "1500px 0px";
 
@@ -13,6 +15,7 @@ class NearEnd extends HTMLElement {
           this.dispatchEvent(new Event("nearend"));
         }
       },
+      // The margin only counts for the root, not for what scrolls inside it.
       { root: scrollerAround(this), rootMargin: margin },
     );
     this.observer.observe(this);
@@ -21,17 +24,6 @@ class NearEnd extends HTMLElement {
   disconnectedCallback(): void {
     this.observer?.disconnect();
   }
-}
-
-/** The margin only counts for the root, not for what scrolls inside it. */
-function scrollerAround(element: Element): Element | null {
-  for (let around = element.parentElement; around;) {
-    if (/auto|scroll/.test(getComputedStyle(around).overflowY)) {
-      return around;
-    }
-    around = around.parentElement;
-  }
-  return null;
 }
 
 export function tellNearEnd(): void {

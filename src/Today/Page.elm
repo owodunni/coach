@@ -52,8 +52,8 @@ recommended { recommendations, changed } { skipped } =
         changed
 
 
-view : Links Route -> Date -> { recommendations : List Workout, changed : Maybe Workout, filter : Filter, history : History, collection : Collection, viewBriefing : Workout -> Html msg, viewStart : Workout -> Html msg, toMsg : Msg -> msg } -> Model -> Html msg
-view links date ({ recommendations, changed, filter, history, collection, viewBriefing, viewStart, toMsg } as today) model =
+view : Links Route -> Date -> { recommendations : List Workout, changed : Maybe Workout, filter : Filter, history : History, collection : Collection, viewBriefing : Workout -> Html msg, viewStart : Workout -> Html msg, viewFilters : { isOnlyAction : Bool } -> Html msg, toMsg : Msg -> msg } -> Model -> Html msg
+view links date ({ recommendations, changed, filter, history, collection, viewBriefing, viewStart, viewFilters, toMsg } as today) model =
     let
         title : Html msg
         title =
@@ -69,10 +69,15 @@ view links date ({ recommendations, changed, filter, history, collection, viewBr
     in
     case recommended today model of
         Nothing ->
-            Screen.view title (Screen.message (LinkedText.view links Filter.nothingFits) :: before)
+            Screen.viewWithActions [ viewFilters { isOnlyAction = True } ] title (Screen.message (LinkedText.view links Filter.nothingFits) :: before)
 
         Just workout ->
-            Screen.viewWithActions [ viewStart workout ]
+            Screen.viewWithActions
+                [ Html.div [ Attr.class "flex gap-2" ]
+                    [ viewFilters { isOnlyAction = False }
+                    , Html.div [ Attr.class "grid flex-1" ] [ viewStart workout ]
+                    ]
+                ]
                 title
                 (viewWorkout links { hasOthers = List.any (\{ id } -> id /= workout.id) recommendations, isDone = isDoneOn date history workout, onAnother = toMsg AnotherPressed, note = WarmedUp.explainTime { filter = filter, isChanged = changed /= Nothing } workout } workout (viewBriefing workout)
                     :: before

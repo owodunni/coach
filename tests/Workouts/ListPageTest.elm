@@ -4,6 +4,7 @@ import Exercises.EquipmentLibrary as Equipment
 import Expect
 import Fuzz
 import Fuzzers
+import Html
 import Html.Attributes
 import Test exposing (Test)
 import Test.Html.Event as Event
@@ -60,5 +61,5 @@ listed =
 
 view : Maybe Filter -> String -> Query.Single Page.Msg
 view filter text =
-    Page.view (Links.fromNames []) Equipment.all filter listed (searching text)
+    Page.view (Links.fromNames []) { equipment = Equipment.all, filter = filter, workouts = listed, viewFilters = Html.text "", toMsg = identity } (searching text)
         |> Query.fromHtml

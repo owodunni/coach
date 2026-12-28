@@ -700,6 +700,73 @@
       }
     }
   }
+
+  /* Scrolls away, and leaves its place to the search. */
+  &:has(+ .screen-search) {
+    position: static;
+    view-timeline: --title-leaves block;
+    /* Or it would count from the padding of what scrolls. */
+    view-timeline-inset: 0;
+
+    &::after {
+      content: none;
+    }
+
+    > * {
+      animation: none;
+    }
+  }
+}
+
+@utility screen-with-search {
+  timeline-scope: --title-leaves;
+  /* Or the browser scrolls on when what is above the list goes as you type. */
+  overflow-anchor: none;
+}
+
+/* Comes to a stop at the top, on the line of the toolbar, and makes room for its icons on the way. Where the
+   browser cannot do that as you scroll, there is always room. */
+@utility screen-search {
+  --toolbar-room: 3.25rem;
+  --left-room: var(--toolbar-room);
+  --right-room: var(--toolbar-room);
+
+  position: sticky;
+  top: -0.75rem;
+  z-index: 5;
+  margin: -1rem -1rem -0.25rem;
+  padding: 1rem var(--right-room) 0.25rem var(--left-room);
+  background: var(--title-fill);
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 0.75rem;
+    background: linear-gradient(var(--title-fill), transparent);
+    pointer-events: none;
+  }
+
+  :has(> .toolbar > .toolbar-group:first-child:empty) & {
+    --left-room: 1rem;
+  }
+
+  :has(> .toolbar > .toolbar-group:last-child:empty) & {
+    --right-room: 1rem;
+  }
+
+  @supports (timeline-scope: --title-leaves) {
+    animation: search-makes-room linear both;
+    animation-timeline: --title-leaves;
+    /* Done before the field is as high as the icons. */
+    animation-range: exit calc(100% - 3rem) exit calc(100% - 2rem);
+  }
+}
+
+@keyframes search-makes-room {
+  from {
+    padding-inline: 1rem;
+  }
 }
 
 @keyframes title-shrinks {

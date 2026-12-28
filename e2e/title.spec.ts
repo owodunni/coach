@@ -9,7 +9,7 @@ async function middleOf(element: Locator): Promise<{ x: number; y: number }> {
   });
 }
 
-for (const screen of ["/workouts", "/blocks", "/wiki"]) {
+for (const screen of ["/timer", "/exercises/toes-to-bar", "/wiki"]) {
   test(`the title and the icons of ${screen} stay at the top`, async ({
     page,
   }) => {

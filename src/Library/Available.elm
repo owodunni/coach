@@ -97,7 +97,31 @@ isGone { own, collection } route =
         Route.Exercise id ->
             isMissing Collection.findExercise id
 
-        _ ->
+        Route.Today ->
+            False
+
+        Route.Workouts ->
+            False
+
+        Route.Blocks ->
+            False
+
+        Route.Library ->
+            False
+
+        Route.Timer ->
+            False
+
+        Route.Wiki ->
+            False
+
+        Route.Article _ ->
+            False
+
+        Route.Clock ->
+            False
+
+        Route.Settings ->
             False
 
 
@@ -132,5 +156,32 @@ deletable collection route =
                 |> Maybe.map (\{ name } -> { name = name, usedBy = Collection.exerciseUsers id collection, remove = Own.removeExercise id, list = Route.Library })
                 |> ifOwn id
 
-        _ ->
+        Route.Today ->
+            Nothing
+
+        Route.Workouts ->
+            Nothing
+
+        Route.WorkoutExercise _ ->
+            Nothing
+
+        Route.Blocks ->
+            Nothing
+
+        Route.Library ->
+            Nothing
+
+        Route.Timer ->
+            Nothing
+
+        Route.Wiki ->
+            Nothing
+
+        Route.Article _ ->
+            Nothing
+
+        Route.Clock ->
+            Nothing
+
+        Route.Settings ->
             Nothing

@@ -60,7 +60,13 @@ isMain { kind } =
         Main _ ->
             True
 
-        _ ->
+        WarmUp ->
+            False
+
+        SkillBlock ->
+            False
+
+        CoolDown ->
             False
 
 

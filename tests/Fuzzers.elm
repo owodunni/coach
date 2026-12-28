@@ -147,7 +147,7 @@ attempt : Fuzzer Attempt
 attempt =
     Fuzz.map2 (\someBlock -> Attempt someBlock [])
         (block exercise)
-        (Fuzz.listOfLengthBetween 0 1 (Fuzz.map (\changed -> ( changed, Scale "lighter" )) exercise))
+        (Fuzz.listOfLengthBetween 0 1 (Fuzz.map (\changed -> ( changed, Lighter )) exercise))
 
 
 prescription : Fuzzer Exercise -> Fuzzer Prescription

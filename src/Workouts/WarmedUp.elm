@@ -105,7 +105,10 @@ explainTime { filter, isChanged } workout =
                 else
                     Nothing
 
-        _ ->
+        Just HourOrMore ->
+            Nothing
+
+        Nothing ->
             Nothing
 
 

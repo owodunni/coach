@@ -879,15 +879,7 @@ mergeTwinOnClosing { next } model =
     let
         isChanging : Bool
         isChanging =
-            case Address.beside (Navigation.address model.navigation) of
-                Just (SheetOfScreen Address.ChangeSheet) ->
-                    True
-
-                Just (SheetOfPage _ Address.ChangeSheet) ->
-                    True
-
-                _ ->
-                    False
+            Address.openedSheet (Navigation.address model.navigation) == Just Address.ChangeSheet
 
         changed : Maybe WorkoutId
         changed =
@@ -898,7 +890,37 @@ mergeTwinOnClosing { next } model =
                 Route.Workout id ->
                     Just id
 
-                _ ->
+                Route.Workouts ->
+                    Nothing
+
+                Route.WorkoutExercise _ ->
+                    Nothing
+
+                Route.Blocks ->
+                    Nothing
+
+                Route.Block _ ->
+                    Nothing
+
+                Route.Library ->
+                    Nothing
+
+                Route.Exercise _ ->
+                    Nothing
+
+                Route.Timer ->
+                    Nothing
+
+                Route.Wiki ->
+                    Nothing
+
+                Route.Article _ ->
+                    Nothing
+
+                Route.Clock ->
+                    Nothing
+
+                Route.Settings ->
                     Nothing
     in
     case ( isChanging && Address.beside next /= Address.beside (Navigation.address model.navigation), changed ) of
@@ -1010,7 +1032,10 @@ viewSheet place model =
         Just (SheetOfPage route sheet) ->
             viewSheetOf sheet route place model
 
-        _ ->
+        Just (Page _) ->
+            Nothing
+
+        Nothing ->
             Nothing
     )
         |> Maybe.withDefault (Html.text "")
@@ -1095,7 +1120,37 @@ isOnHero route =
         Route.Article id ->
             Wiki.Library.find id /= Nothing
 
-        _ ->
+        Route.Today ->
+            False
+
+        Route.Workouts ->
+            False
+
+        Route.Workout _ ->
+            False
+
+        Route.WorkoutExercise _ ->
+            False
+
+        Route.Blocks ->
+            False
+
+        Route.Block _ ->
+            False
+
+        Route.Library ->
+            False
+
+        Route.Exercise _ ->
+            False
+
+        Route.Timer ->
+            False
+
+        Route.Clock ->
+            False
+
+        Route.Settings ->
             False
 
 

@@ -177,51 +177,65 @@ finishedWorkout model =
 
 update : Msg -> Model -> ( Model, Effect )
 update msg model =
-    case ( msg, model.state ) of
-        ( Ticked now, _ ) ->
+    case msg of
+        Ticked now ->
             tick now model
 
-        ( PausePressed, _ ) ->
+        PausePressed ->
             ( pause model, NoEffect )
 
-        ( ResumePressed, Paused ) ->
-            ( { model | state = WaitingForFirstTick }, NoEffect )
+        ResumePressed ->
+            ( resume (\paused -> { paused | state = WaitingForFirstTick }) model, NoEffect )
 
-        ( RoundDone, _ ) ->
+        RoundDone ->
             countRound model
 
-        ( NumberTyped text, Over ) ->
-            ( { model | typed = String.toFloat text |> Maybe.map (max 0) }, NoEffect )
+        NumberTyped text ->
+            if model.state == Over then
+                ( { model | typed = String.toFloat text |> Maybe.map (max 0) }, NoEffect )
 
-        ( NextBlockPressed, _ ) ->
+            else
+                ( model, NoEffect )
+
+        NextBlockPressed ->
             ( nextBlock model |> Maybe.map .start |> Maybe.withDefault model, NoEffect )
 
-        ( PausePressedOnPhone at, _ ) ->
+        PausePressedOnPhone at ->
             tick at model |> Tuple.mapFirst pause
 
-        ( ResumePressedOnPhone at, Paused ) ->
-            ( startAt at model, NoEffect )
+        ResumePressedOnPhone at ->
+            ( resume (startAt at) model, NoEffect )
 
-        ( BackPressed, _ ) ->
+        BackPressed ->
             ( model, GoBack )
 
-        ( StopPressed, _ ) ->
+        StopPressed ->
             ( model, Stop )
 
-        ( VideoMoved _, Over ) ->
-            ( model, NoEffect )
+        VideoMoved moment ->
+            if model.state == Over then
+                ( model, NoEffect )
 
-        ( VideoMoved moment, _ ) ->
-            ( followVideo moment model, NoEffect )
+            else
+                ( followVideo moment model, NoEffect )
 
-        ( VideoFailed, Over ) ->
-            ( model, NoEffect )
+        VideoFailed ->
+            if model.state == Over then
+                ( model, NoEffect )
 
-        ( VideoFailed, _ ) ->
-            ( { model | state = CannotPlay }, NoEffect )
+            else
+                ( { model | state = CannotPlay }, NoEffect )
 
-        _ ->
-            ( model, NoEffect )
+
+{-| Only what is paused can go on.
+-}
+resume : (Model -> Model) -> Model -> Model
+resume start model =
+    if model.state == Paused then
+        start model
+
+    else
+        model
 
 
 tick : Time.Posix -> Model -> ( Model, Effect )
@@ -975,7 +989,16 @@ capText model =
         OwnPace { capSeconds } ->
             [ "Total " ++ Format.clockTime (secondsSinceStart model) ++ " · Cap " ++ Format.clockTime capSeconds ]
 
-        _ ->
+        Amrap _ ->
+            []
+
+        Emom _ ->
+            []
+
+        Intervals _ ->
+            []
+
+        FollowAlong _ ->
             []
 
 

@@ -65,7 +65,7 @@ suite =
                         )
         , Test.test "a scaling is noted beside the exercise" <|
             \() ->
-                Attempt.start (always Nothing) [ ( Exercises.cleanAndJerk, Scale "lighter" ) ] block21
+                Attempt.start (always Nothing) [ ( Exercises.cleanAndJerk, Lighter ) ] block21
                     |> sets
                     |> List.map Set.name
                     |> Expect.equal [ "Clean and jerks, lighter", "Toes-to-bar" ]
@@ -86,7 +86,7 @@ suite =
             \() ->
                 Attempt.start (always Nothing) [] block21
                     |> Attempt.changeableExercises Exercises.all
-                    |> List.filter (\( _, changes ) -> List.member (Scale "lighter") changes)
+                    |> List.filter (\( _, changes ) -> List.member Lighter changes)
                     |> List.map (Tuple.first >> .name)
                     |> Expect.equal [ "Clean and jerks" ]
         , Test.fuzz (Fuzzers.block (Fuzz.oneOfValues Exercises.all)) "is Rx whichever options you pick, and every pick is one that the set offers" <|
@@ -103,7 +103,7 @@ suite =
                     attempt
         , Test.test "picking an option keeps the load, and then you can change it" <|
             \() ->
-                Attempt.start (\_ -> Just Exercises.dumbbellSnatch) [ ( Exercises.dumbbellSnatch, Scale "lighter" ) ] cleanOrSnatch
+                Attempt.start (\_ -> Just Exercises.dumbbellSnatch) [ ( Exercises.dumbbellSnatch, Lighter ) ] cleanOrSnatch
                     |> Expect.all
                         [ Attempt.rating >> Expect.equal Scaled
                         , sets >> List.map (\set -> ( Set.name set, set.load )) >> Expect.equal [ ( "Dumbbell snatches, lighter", Just (Kilograms { men = 61, women = 43 }) ) ]
@@ -113,7 +113,7 @@ suite =
                 let
                     pickedWith : Maybe Exercise -> ( List String, Rating )
                     pickedWith picked =
-                        Attempt.start (always picked) [ ( Exercises.dumbbellSnatch, Scale "lighter" ) ] cleanOrSnatch
+                        Attempt.start (always picked) [ ( Exercises.dumbbellSnatch, Lighter ) ] cleanOrSnatch
                             |> (\attempt -> ( List.map (Tuple.second >> .name) attempt.picks, Attempt.rating attempt ))
                 in
                 [ Nothing, Just Exercises.cleanAndJerk ]
@@ -130,7 +130,7 @@ suite =
                 in
                 Expect.all
                     [ \() -> offeredAfter Nothing |> Expect.equal []
-                    , \() -> offeredAfter (Just Exercises.cleanAndJerk) |> Expect.equal [ ( "Clean and jerks", [ Scale "lighter" ] ) ]
+                    , \() -> offeredAfter (Just Exercises.cleanAndJerk) |> Expect.equal [ ( "Clean and jerks", [ Lighter ] ) ]
                     ]
                     ()
         , Test.test "does not take what the block does not offer" <|

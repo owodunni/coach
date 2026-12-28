@@ -337,7 +337,19 @@ hasRestAfter round format =
         Emom _ ->
             True
 
-        _ ->
+        ForTime _ ->
+            Format.restAfter round format > 0
+
+        Amrap _ ->
+            Format.restAfter round format > 0
+
+        OwnPace _ ->
+            Format.restAfter round format > 0
+
+        Intervals _ ->
+            Format.restAfter round format > 0
+
+        FollowAlong _ ->
             Format.restAfter round format > 0
 
 

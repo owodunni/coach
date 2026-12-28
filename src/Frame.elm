@@ -164,12 +164,7 @@ scrolledFrom { onScroll } navigation pane =
 -}
 hasPrimaryBeside : Navigation -> Bool
 hasPrimaryBeside navigation =
-    case Navigation.pageBeside navigation of
-        Just (Route.Workout _) ->
-            True
-
-        _ ->
-            False
+    Navigation.pageBeside navigation |> Maybe.map Route.isWorkout |> Maybe.withDefault False
 
 
 viewSidePanel : Parts msg -> Navigation -> Html msg
@@ -186,7 +181,10 @@ viewSidePanel parts navigation =
         Just (Page route) ->
             panel [ viewPage parts navigation PanelPane route ]
 
-        Just _ ->
+        Just (SheetOfScreen _) ->
+            panel [ parts.viewSheet Sheet.InSidePanel ]
+
+        Just (SheetOfPage _ _) ->
             panel [ parts.viewSheet Sheet.InSidePanel ]
 
 

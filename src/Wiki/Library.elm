@@ -347,6 +347,9 @@ whatYouDid =
         (oneOf
             (\scale scaleTo substituteWith value ->
                 case value of
+                    Lighter ->
+                        scale
+
                     Scale _ ->
                         scale
 

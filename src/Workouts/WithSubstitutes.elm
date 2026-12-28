@@ -113,24 +113,20 @@ replacementsOfEach equipment replaceable =
 
 
 replaceWith : Index -> Block -> BlocksByPlace -> List Replacement -> Paired
-replaceWith (Index { practice }) block before replacements =
+replaceWith (Index index) block before replacements =
     if List.isEmpty replacements then
         { block = block, pairedPlaces = Dict.keys before }
 
     else
         let
-            practiceFor : BlocksByPlace
-            practiceFor =
+            practice : BlocksByPlace
+            practice =
                 List.map .substitute replacements
                     |> Exercise.withAllSkills
-                    |> List.filterMap (\{ id } -> ById.get id practice)
+                    |> List.filterMap (\{ id } -> ById.get id index.practice)
                     |> List.foldl Dict.union Dict.empty
-
-            stillPaired : BlocksByPlace
-            stillPaired =
-                Dict.union practiceFor (Dict.filter (\_ -> staysPaired block replacements) before)
         in
-        { block = replaceIn block replacements (Dict.values stillPaired), pairedPlaces = Dict.keys stillPaired }
+        replaceIn block replacements { practice = practice, before = before }
 
 
 find : BlockId -> { library | exercises : List Exercise, blocks : List Block } -> Maybe Block
@@ -174,11 +170,12 @@ exercisesIn =
 replaceAmong : List Block -> Block -> List Replacement -> Block
 replaceAmong blocks block replacements =
     let
-        isPaired : Block -> Bool
-        isPaired other =
-            practises (List.map .substitute replacements) other || (Block.arePaired block other && staysPaired block replacements other)
+        among : (Block -> Bool) -> BlocksByPlace
+        among isPaired =
+            List.indexedMap Tuple.pair blocks |> List.filter (Tuple.second >> isPaired) |> Dict.fromList
     in
-    replaceIn block replacements (List.filter isPaired blocks)
+    replaceIn block replacements { practice = among (practises (List.map .substitute replacements)), before = among (Block.arePaired block) }
+        |> .block
 
 
 {-| Practice for an exercise has lost its point when that is replaced.
@@ -189,13 +186,23 @@ staysPaired block replacements other =
         || practises (exercisesIn (Prescription.allSets (replaceInPrescription replacements block.prescription))) other
 
 
-replaceIn : Block -> List Replacement -> List Block -> Block
-replaceIn block replacements pairedWith =
-    { block
-        | id = BlockId.withSubstitutes (List.map toReplaced replacements) block.id
-        , name = block.name ++ " with " ++ String.join " and " (List.map (.substitute >> .name >> String.toLower) replacements)
-        , prescription = replaceInPrescription replacements block.prescription
-        , pairings = List.map .id pairedWith
+{-| It goes well with practice for the substitutes, and with what it went well with before, unless that has lost its point.
+-}
+replaceIn : Block -> List Replacement -> { practice : BlocksByPlace, before : BlocksByPlace } -> Paired
+replaceIn block replacements { practice, before } =
+    let
+        pairedWith : BlocksByPlace
+        pairedWith =
+            Dict.union practice (Dict.filter (\_ -> staysPaired block replacements) before)
+    in
+    { block =
+        { block
+            | id = BlockId.withSubstitutes (List.map toReplaced replacements) block.id
+            , name = block.name ++ " with " ++ String.join " and " (List.map (.substitute >> .name >> String.toLower) replacements)
+            , prescription = replaceInPrescription replacements block.prescription
+            , pairings = Dict.values pairedWith |> List.map .id
+        }
+    , pairedPlaces = Dict.keys pairedWith
     }
 
 

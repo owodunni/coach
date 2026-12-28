@@ -318,7 +318,31 @@ pictureTitle picture =
         OneMuscle _ ->
             "Where it is"
 
-        _ ->
+        Zoom _ ->
+            "For example"
+
+        Blocks _ ->
+            "For example"
+
+        Rounds _ ->
+            "For example"
+
+        PartsOfSet _ ->
+            "For example"
+
+        Pace _ ->
+            "For example"
+
+        Result _ ->
+            "For example"
+
+        WaysToFit _ ->
+            "For example"
+
+        Muscles _ ->
+            "For example"
+
+        Scores _ ->
             "For example"
 
 

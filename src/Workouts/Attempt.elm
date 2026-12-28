@@ -1,4 +1,4 @@
-module Workouts.Attempt exposing (Attempt, Change(..), Choices, Rating(..), changeName, changeableExercises, chosenFor, overview, pickableOptions, prescriptionToDo, rating, ratingName, start, substituteIn)
+module Workouts.Attempt exposing (Attempt, Change(..), Choices, Rating(..), changeName, changeableExercises, chosenFor, lighter, overview, pickableOptions, prescriptionToDo, rating, ratingName, scaling, start, substituteIn)
 
 import Distinct
 import Exercises.Exercise as Exercise exposing (Exercise)
@@ -19,9 +19,26 @@ type alias Attempt =
 {-| The smaller targets are those of the sets with the exercise.
 -}
 type Change
-    = Scale String
+    = Lighter
+    | Scale String
     | ScaleTo (NonEmpty Target)
     | SubstituteWith Float Exercise
+
+
+{-| From the text that an exercise has for it, and that a remix was saved with.
+-}
+scaling : String -> Change
+scaling how =
+    if how == lighter then
+        Lighter
+
+    else
+        Scale how
+
+
+lighter : String
+lighter =
+    "lighter"
 
 
 {-| What an athlete can do with an exercise of a block instead of what is prescribed.
@@ -74,7 +91,13 @@ forSets sets change =
         ScaleTo _ ->
             toSmallerTargets sets
 
-        _ ->
+        Lighter ->
+            Just change
+
+        Scale _ ->
+            Just change
+
+        SubstituteWith _ _ ->
             Just change
 
 
@@ -139,14 +162,22 @@ changeSet { changes } set =
 apply : Change -> Set -> Set
 apply change set =
     case change of
+        Lighter ->
+            addToNote lighter set
+
         Scale how ->
-            { set | note = [ set.note, Just how ] |> List.filterMap identity |> String.join ", " |> Just }
+            addToNote how set
 
         ScaleTo _ ->
             Set.withSmallerTarget set
 
         SubstituteWith timesAsMuch exercise ->
             Set.withSubstitute timesAsMuch exercise set
+
+
+addToNote : String -> Set -> Set
+addToNote how set =
+    { set | note = [ set.note, Just how ] |> List.filterMap identity |> String.join ", " |> Just }
 
 
 changeableExercises : List Exercise -> Attempt -> List ( Exercise, List Change )
@@ -175,12 +206,12 @@ changesFor exercises exercise itsSets block =
     in
     List.concat
         [ if List.any Set.isWeighed itsSets then
-            [ Scale "lighter" ]
+            [ Lighter ]
 
           else
             []
         , toSmallerTargets itsSets |> Maybe.map List.singleton |> Maybe.withDefault []
-        , List.map Scale exercise.scalings
+        , List.map scaling exercise.scalings
         , Exercise.substitutes exercises exercise |> List.filter (Tuple.second >> isOptionBeside exercise block >> not) |> List.map toChange
         ]
 
@@ -195,6 +226,9 @@ isOptionBeside exercise { prescription } { id } =
 substituteIn : Change -> Maybe Exercise
 substituteIn change =
     case change of
+        Lighter ->
+            Nothing
+
         Scale _ ->
             Nothing
 
@@ -208,6 +242,9 @@ substituteIn change =
 changeName : Change -> String
 changeName change =
     case change of
+        Lighter ->
+            Sentence.capitalized lighter
+
         Scale how ->
             Sentence.capitalized how
 

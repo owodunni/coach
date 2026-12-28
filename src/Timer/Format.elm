@@ -41,6 +41,7 @@ type alias Facts =
     , rests : Rests
     , totalSeconds : Int
     , athleteEndsRounds : Bool
+    , isFollowAlong : Bool
     , equipment : List Equipment
     }
 
@@ -49,22 +50,22 @@ facts : Format -> Facts
 facts format =
     case format of
         ForTime { rounds, rests, capSeconds } ->
-            { name = "For time", rounds = Just rounds, rests = rests, totalSeconds = capSeconds, athleteEndsRounds = True, equipment = [] }
+            { name = "For time", rounds = Just rounds, rests = rests, totalSeconds = capSeconds, athleteEndsRounds = True, isFollowAlong = False, equipment = [] }
 
         Amrap { seconds } ->
-            { name = "AMRAP", rounds = Nothing, rests = noRest, totalSeconds = seconds, athleteEndsRounds = True, equipment = [] }
+            { name = "AMRAP", rounds = Nothing, rests = noRest, totalSeconds = seconds, athleteEndsRounds = True, isFollowAlong = False, equipment = [] }
 
         OwnPace { rounds, rests, capSeconds } ->
-            { name = "At your own pace", rounds = Just rounds, rests = rests, totalSeconds = capSeconds, athleteEndsRounds = True, equipment = [] }
+            { name = "At your own pace", rounds = Just rounds, rests = rests, totalSeconds = capSeconds, athleteEndsRounds = True, isFollowAlong = False, equipment = [] }
 
         Emom { rounds, everySeconds } ->
-            { name = "EMOM", rounds = Just rounds, rests = noRest, totalSeconds = rounds * everySeconds, athleteEndsRounds = False, equipment = [] }
+            { name = "EMOM", rounds = Just rounds, rests = noRest, totalSeconds = rounds * everySeconds, athleteEndsRounds = False, isFollowAlong = False, equipment = [] }
 
         Intervals { rounds, workSeconds, restSeconds } ->
-            { name = "Intervals", rounds = Just rounds, rests = ( restSeconds, [] ), totalSeconds = rounds * (workSeconds + restSeconds) - restSeconds, athleteEndsRounds = False, equipment = [] }
+            { name = "Intervals", rounds = Just rounds, rests = ( restSeconds, [] ), totalSeconds = rounds * (workSeconds + restSeconds) - restSeconds, athleteEndsRounds = False, isFollowAlong = False, equipment = [] }
 
         FollowAlong followAlong ->
-            { name = "Follow-along", rounds = Just 1, rests = noRest, totalSeconds = followAlong.seconds, athleteEndsRounds = False, equipment = followAlong.equipment }
+            { name = "Follow-along", rounds = Just 1, rests = noRest, totalSeconds = followAlong.seconds, athleteEndsRounds = False, isFollowAlong = True, equipment = followAlong.equipment }
 
 
 {-| After every round but the last. In an EMOM it depends on the athlete.
@@ -99,13 +100,8 @@ athleteEndsRounds =
 
 
 isFollowAlong : Format -> Bool
-isFollowAlong format =
-    case format of
-        FollowAlong _ ->
-            True
-
-        _ ->
-            False
+isFollowAlong =
+    facts >> .isFollowAlong
 
 
 {-| Only what no exercise names.

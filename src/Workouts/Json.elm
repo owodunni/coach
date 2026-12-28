@@ -14,7 +14,7 @@ import Json.Decode as Decode exposing (Decoder)
 import Json.Encode as Encode exposing (Value)
 import NonEmpty exposing (NonEmpty)
 import Timer.Format as Format exposing (CappedRounds, Format(..))
-import Workouts.Attempt exposing (Change(..))
+import Workouts.Attempt as Attempt exposing (Change(..))
 import Workouts.Block as Block exposing (Block, Company(..), Kind(..), MainKind(..))
 import Workouts.Prescription as Prescription exposing (Prescription)
 import Workouts.Set as Set exposing (Amounts, Load(..), Set, Target(..))
@@ -47,8 +47,11 @@ encodeChange : ( Exercise, Change ) -> List ( String, Value )
 encodeChange ( { id }, change ) =
     ( "exercise", Exercises.Json.encodeId id )
         :: (case change of
+                Lighter ->
+                    encodeScaling Attempt.lighter
+
                 Scale how ->
-                    [ ( "type", Encode.string "scaling" ), ( "how", Encode.string how ) ]
+                    encodeScaling how
 
                 ScaleTo targets ->
                     [ ( "type", Encode.string "smallerTarget" ), ( "targets", Encode.list encodeTarget (NonEmpty.toList targets) ) ]
@@ -56,6 +59,11 @@ encodeChange ( { id }, change ) =
                 SubstituteWith timesAsMuch substitute ->
                     [ ( "type", Encode.string "substitute" ), ( "substitute", Exercises.Json.encodeId substitute.id ), ( "timesAsMuch", Encode.float timesAsMuch ) ]
            )
+
+
+encodeScaling : String -> List ( String, Value )
+encodeScaling how =
+    [ ( "type", Encode.string "scaling" ), ( "how", Encode.string how ) ]
 
 
 encodeBlock : Block -> Value
@@ -308,7 +316,7 @@ remixDecoder exercises blocks =
 changeDecoder : Decoder Exercise -> Decoder Change
 changeDecoder exercise =
     variant "change"
-        [ ( "scaling", Decode.map Scale (Decode.field "how" Decode.string) )
+        [ ( "scaling", Decode.map Attempt.scaling (Decode.field "how" Decode.string) )
         , ( "smallerTarget", Decode.map ScaleTo (Decode.field "targets" (nonEmptyDecoder targetDecoder)) )
         , ( "substitute", Decode.map2 SubstituteWith (Decode.field "timesAsMuch" Decode.float) (Decode.field "substitute" exercise) )
         ]

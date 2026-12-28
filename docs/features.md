@@ -80,8 +80,8 @@ Each feature has:
   Beside their title it says how long the workouts take, such as "8–15 or 23–45 min", or you would not know what a time
   allows. The other choices have no such text: with one beside every title the sheet was cluttered.
   A choice has no check mark when it is chosen: it moved what was beside it, which was disorienting. The colour
-  has to say it alone, so it has a hue of its own: in that of the theme it looked disabled, and the accent is for the main
-  button. What changes from day to day comes first, and
+  has to say it alone. A dark tint of the theme looked disabled, and a hue of its own stood out too much, so it is a neutral grey
+  with text as bright as the rest. The accent is for the main button. What changes from day to day comes first, and
   equipment last. On Today the button is beside
   "Start workout", small and grey, because starting is what you mostly do. It shows your time, or with several the shortest and the longest workout, as we take that to
   change more from day to day than your equipment. When no workout fits, it is the wide button. In the lists it is
@@ -436,7 +436,7 @@ Each feature has:
 - **How**: follow the phone, or choose light or dark, and a theme.
 - **On purpose**: a choice counts at once, and the app opens in it without a flash of another
   colour. Colours that mean something, such as work and rest, are not part of a theme.
-  A theme colours what you tap and what is chosen, and not the surfaces: tinted ones looked worse than the neutral ones of iOS, so
+  A theme colours what you tap, and not the surfaces: tinted ones looked worse than the neutral ones of iOS, so
   Android has those too.
 - **Check**: `tests/Settings/LookTest.elm`, `e2e/settings.spec.ts`, [design.md](design.md)
 

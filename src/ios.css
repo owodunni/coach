@@ -43,8 +43,6 @@
   --actions-corner-fill: transparent;
   --unchecked-border: 1.5px solid var(--color-handle);
   --link-action-line: none;
-  --tab-chosen-fill: var(--color-control);
-  --tab-chosen-ink: var(--color-accent);
   --option-fill: var(--color-control);
   --option-shadow: none;
   --option-chosen-fill: var(--color-accent);

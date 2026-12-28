@@ -208,37 +208,21 @@ export class LibraryRepository {
 
   /** Of each table the rows with one of these ids, or else all of them. */
   #items(idsOf: (collection: Collection) => SQL | undefined): ItemQueries {
-    const isIn = (collection: Collection): SQL | undefined => {
+    const rows = <C extends Collection>(collection: C): Query<Item<C>> => {
+      const table = tables[collection];
       const ids = idsOf(collection);
-      return ids && sql`${tables[collection].id} IN ${ids}`;
+      return this.#db
+        .select()
+        .from(table)
+        .where(ids && sql`${table.id} IN ${ids}`)
+        .orderBy(asc(table.position));
     };
-    const db = this.#db;
     return [
-      db
-        .select()
-        .from(groups)
-        .where(isIn("groups"))
-        .orderBy(asc(groups.position)),
-      db
-        .select()
-        .from(equipment)
-        .where(isIn("equipment"))
-        .orderBy(asc(equipment.position)),
-      db
-        .select()
-        .from(exercises)
-        .where(isIn("exercises"))
-        .orderBy(asc(exercises.position)),
-      db
-        .select()
-        .from(blocks)
-        .where(isIn("blocks"))
-        .orderBy(asc(blocks.position)),
-      db
-        .select()
-        .from(workouts)
-        .where(isIn("workouts"))
-        .orderBy(asc(workouts.position)),
+      rows("groups"),
+      rows("equipment"),
+      rows("exercises"),
+      rows("blocks"),
+      rows("workouts"),
     ];
   }
 

@@ -93,16 +93,16 @@ explainTime { filter, isChanged } workout =
         blocks =
             NonEmpty.toList workout.blocks
     in
-    case Filter.shortestTimeFor filter (List.filter (.kind >> (/=) WarmUp) blocks) of
-        Just time ->
+    case Filter.shortestLimitFor filter (List.filter (.kind >> (/=) WarmUp) blocks) of
+        Just minutes ->
             if not (hasWarmUp workout || isChanged || Workout.hasOtherBlocks workout) then
-                Just ("There is no time for a warm-up in " ++ Filter.timeName time ++ ".")
+                Just ("There is no time for a warm-up in " ++ String.fromInt minutes ++ " min.")
 
-            else if Filter.hasTimeFor { filter | times = [ time ] } blocks || Filter.fillsTime filter blocks then
+            else if Filter.hasTimeFor { filter | times = [ Filter.UpTo minutes ] } blocks || Filter.fillsTime filter blocks then
                 Nothing
 
             else
-                Just ("The warm-up comes on top of your " ++ Filter.timeName time ++ ".")
+                Just ("The warm-up comes on top of your " ++ String.fromInt minutes ++ " min.")
 
         Nothing ->
             Nothing

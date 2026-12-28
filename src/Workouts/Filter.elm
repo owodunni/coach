@@ -1,4 +1,4 @@
-module Workouts.Filter exposing (Filter, Setting(..), Time(..), allTimes, choiceCount, chosenEquipment, describe, evenWhenOff, fillsTime, fits, fitsBesidesEquipment, hasStyle, hasTimeFor, init, lengths, limits, matches, nothingFits, perTime, shortestTimeFor, timeLabel, timeName, timesInShort, toggleStyle, toggleTime, turnOff, whenOn)
+module Workouts.Filter exposing (Filter, Setting(..), Time(..), allTimes, askedTimes, choiceCount, chosenEquipment, describe, evenWhenOff, fillsTime, fits, fitsBesidesEquipment, hasStyle, hasTimeFor, init, lengths, limits, matches, nothingFits, perTime, shortestLimitFor, timeLabel, timesInShort, toggleStyle, toggleTime, turnOff, whenOn)
 
 import Distinct
 import Exercises.Equipment exposing (Equipment)
@@ -22,7 +22,8 @@ type alias Filter =
     }
 
 
-{-| In minutes. With an hour or more, you want what takes longer than the longest limit.
+{-| In minutes. The shortest limit has everything within it, however short. With an hour or more, you want what
+takes longer than the longest limit.
 -}
 type Time
     = UpTo Int
@@ -154,7 +155,8 @@ isLongEnoughFor blocks time =
             True
 
 
-{-| Half is enough: setting up and resting between blocks take time that no clock counts.
+{-| Half is enough: setting up and resting between blocks take time that no clock counts. The shortest limit need not
+be filled, or no time would find what is shorter.
 -}
 fillsTime : Filter -> List Block -> Bool
 fillsTime filter blocks =
@@ -167,7 +169,7 @@ fillsTime filter blocks =
         isFilled time =
             case time of
                 UpTo minutes ->
-                    Workout.totalSeconds blocks * 2 >= minutes * 60
+                    minutes <= shortestLimit || Workout.totalSeconds blocks * 2 >= minutes * 60
 
                 HourOrMore ->
                     Workout.totalSeconds blocks > longestLimit * 60
@@ -175,11 +177,11 @@ fillsTime filter blocks =
     List.isEmpty times || List.any (\time -> isLongEnoughFor blocks time && isFilled time) times
 
 
-{-| Nothing when only an hour or more will do, as that has no end.
+{-| In minutes, and nothing when only an hour or more will do, as that has no end.
 -}
-shortestTimeFor : Filter -> List Block -> Maybe Time
-shortestTimeFor filter blocks =
-    askedTimes filter |> List.filter (\time -> time /= HourOrMore && isLongEnoughFor blocks time) |> List.head
+shortestLimitFor : Filter -> List Block -> Maybe Int
+shortestLimitFor filter blocks =
+    askedTimes filter |> List.filter (isLongEnoughFor blocks) |> List.filterMap (interval >> .to) |> List.head
 
 
 {-| A workout for one of the times is composed as if you had chosen only that one, so that another choice adds
@@ -198,6 +200,11 @@ perTime filter =
 limits : List Int
 limits =
     [ 15, 30, 45 ]
+
+
+shortestLimit : Int
+shortestLimit =
+    List.minimum limits |> Maybe.withDefault 0
 
 
 longestLimit : Int
@@ -246,10 +253,10 @@ describe offered filter =
         |> String.join " · "
 
 
-{-| In minutes, and without an end after an hour or more.
+{-| In minutes, without a start within the shortest limit, and without an end after an hour or more.
 -}
 type alias Interval =
-    { from : Int, to : Maybe Int }
+    { from : Maybe Int, to : Maybe Int }
 
 
 lengths : List Time -> Maybe String
@@ -262,7 +269,8 @@ lengths chosen =
             Just ((times |> List.map interval |> List.foldr join [] |> List.map intervalName |> String.join " or ") ++ " min")
 
 
-{-| Where there is little room: a time by its name, and several from the shortest workout to the longest.
+{-| Where there is little room: a time by its name, and several from the shortest workout to the longest. When
+those have no limit either, it says what is left out between them, and leaves out the unit to fit.
 -}
 timesInShort : List Time -> Maybe String
 timesInShort chosen =
@@ -271,27 +279,45 @@ timesInShort chosen =
             Nothing
 
         [ time ] ->
-            Just (timeName time)
+            Just (timeLabel time ++ " min")
 
         first :: others ->
-            Just (intervalName { from = (interval first).from, to = List.reverse others |> List.head |> Maybe.andThen (interval >> .to) } ++ " min")
+            let
+                span : Interval
+                span =
+                    { from = (interval first).from, to = List.reverse others |> List.head |> Maybe.andThen (interval >> .to) }
+            in
+            Just
+                (if span == { from = Nothing, to = Nothing } then
+                    first :: others |> List.map interval |> List.foldr join [] |> List.map intervalName |> String.join ", "
+
+                 else
+                    intervalName span ++ " min"
+                )
 
 
 interval : Time -> Interval
 interval time =
     case time of
         UpTo minutes ->
-            { from = (minutes + 1) // 2, to = Just minutes }
+            { from =
+                if minutes <= shortestLimit then
+                    Nothing
+
+                else
+                    Just ((minutes + 1) // 2)
+            , to = Just minutes
+            }
 
         HourOrMore ->
-            { from = longestLimit, to = Nothing }
+            { from = Just longestLimit, to = Nothing }
 
 
 join : Interval -> List Interval -> List Interval
 join earlier later =
     case later of
         next :: others ->
-            if earlier.to |> Maybe.map (\end -> end >= next.from) |> Maybe.withDefault True then
+            if earlier.to |> Maybe.map2 (<=) next.from |> Maybe.withDefault True then
                 { earlier | to = next.to } :: others
 
             else
@@ -303,24 +329,29 @@ join earlier later =
 
 intervalName : Interval -> String
 intervalName { from, to } =
-    case to of
-        Just end ->
-            String.fromInt from ++ "–" ++ String.fromInt end
+    case ( from, to ) of
+        ( Just start, Just end ) ->
+            String.fromInt start ++ "–" ++ String.fromInt end
 
-        Nothing ->
-            String.fromInt from ++ "+"
+        ( Just start, Nothing ) ->
+            String.fromInt start ++ "+"
 
+        ( Nothing, Just end ) ->
+            "≤" ++ String.fromInt end
 
-timeName : Time -> String
-timeName time =
-    timeLabel time ++ " min"
+        ( Nothing, Nothing ) ->
+            "Any"
 
 
 timeLabel : Time -> String
 timeLabel time =
     case time of
         UpTo minutes ->
-            String.fromInt minutes
+            if minutes <= shortestLimit then
+                "≤" ++ String.fromInt minutes
+
+            else
+                String.fromInt minutes
 
         HourOrMore ->
             "60+"

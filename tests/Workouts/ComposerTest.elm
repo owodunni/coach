@@ -154,7 +154,7 @@ hasTwice blocks =
 filter : Fuzzer Filter
 filter =
     Fuzz.map4 Filter
-        (Fuzz.oneOfValues [ [], [ UpTo 10 ], [ UpTo 30 ], [ UpTo 45 ], [ HourOrMore ], [ UpTo 10, UpTo 45 ], [ UpTo 15, HourOrMore ] ])
+        (Fuzz.oneOfValues [ [], [ UpTo 10 ], [ UpTo 30 ], [ UpTo 45 ], [ HourOrMore ], [ UpTo 10, UpTo 45 ], [ UpTo 15, HourOrMore ], Filter.allTimes ])
         (Fuzz.oneOfValues [ [], List.map .id Equipment.all ])
         (Fuzz.oneOfValues Block.allCompanies)
         (Fuzz.oneOfValues [ [], [ Style.CrossFit ], [ Style.Tabata, Style.Hiit ] ])

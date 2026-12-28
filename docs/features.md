@@ -70,16 +70,19 @@ Each feature has:
   before, 30 minutes could give you 4, and "45+ min" had no end. Half is enough, because no clock counts
   setting up and resting between blocks. The cost is variety: without equipment fewer workouts are left for
   half an hour.
-  The times are 15, 30, 45 and 60+. Before, there were also 10, 20 and "Any", and it was hard to choose the right one.
+  The times are ≤15, 30, 45 and 60+. Before, there were also 10, 20 and "Any", and it was hard to choose the right one.
   60+ says that you have an hour or more, and gives what takes longer than 45 minutes. Were it only what takes
   over an hour, a workout of 50 minutes would fit none of them, and there would be few: to find a long workout you should
   not have to list them all. A time you chose before becomes the nearest.
+  ≤15 is everything up to 15 minutes, however short, and need not be filled: with "at least half" no time would find
+  what is shorter. So it can give you four minutes, which is why 30 and 45 keep that rule. The sign says it, as the plus does for
+  60+; "-15" looks like a negative number.
   There is no "Any": as with the styles, nothing chosen means any, and a second tap takes a choice off.
   You can choose several times, and a workout has to fit one of them. Another time only adds composed workouts, and
   takes none away, until you have them all: every time, or every style, is the same as none, because neither rules
-  anything out. So it says "Any length" then too, and also finds what is too short for 15 minutes.
+  anything out. So it says "Any length" then too.
   A warm-up does not bring a workout between two times that do not meet.
-  Beside their title it says how long the workouts take, such as "8–15 or 23–45 min", or you would not know what a time
+  Beside their title it says how long the workouts take, such as "≤15 or 23–45 min", or you would not know what a time
   allows. The other choices have no such text: with one beside every title the sheet was cluttered.
   A choice has no check mark when it is chosen: it moved what was beside it, which was disorienting. The colour
   has to say it alone. Of our own colours, a dark tint of the theme looked disabled, a contrasting hue stood out too much, and a neutral grey
@@ -90,7 +93,7 @@ Each feature has:
   beside the search field: inside it, it seemed to work only while you search. It is not in the top left corner,
   where you expect the way back and a thumb hardly reaches, nor a row of chips above the workout, which takes room
   to repeat what you know.
-  The box of a group of equipment checks all of it, or none, as in the library: in a gym you have whole groups, and
+  The checkbox of a group of equipment checks all of it, or none, as in the library: in a gym you have whole groups, and
   one tap for each piece is too much. A tap on the name of a group only unfolds it. With a
   partner you get only workouts for partners. Of a set with options, the equipment for one is
   enough. The groups of equipment come from the server, so that we can change them without a new version of

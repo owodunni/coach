@@ -23,17 +23,18 @@ encode { setting, favourites } =
         ]
 
 
-{-| Older apps read one time, from "minutes" or "minutesOrMore", and cannot do without the first. They get the longest.
+{-| Older apps read one time, from "minutes" or "minutesOrMore", and cannot do without the first. They get the longest, or none
+when you ask for any length.
 -}
 encodeFilter : Filter -> Value
-encodeFilter { times, equipment, company, styles } =
+encodeFilter ({ times, equipment, company, styles } as filter) =
     Encode.object
         ([ ( "times", Encode.list (encodeTime >> Encode.object) times )
          , ( "equipment", Encode.list Exercises.Json.encodeId equipment )
          , ( "company", Encode.string (Workouts.Json.companyId company) )
          , ( "styles", Encode.list (Workouts.Json.styleId >> Encode.string) styles )
          ]
-            ++ (times |> List.reverse |> List.head |> Maybe.map encodeTime |> Maybe.withDefault [ ( "minutes", Encode.null ) ])
+            ++ (Filter.askedTimes filter |> List.reverse |> List.head |> Maybe.map encodeTime |> Maybe.withDefault [ ( "minutes", Encode.null ) ])
         )
 
 

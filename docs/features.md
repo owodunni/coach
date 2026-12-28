@@ -133,7 +133,8 @@ Each feature has:
 - **Goal**: No planning.
 - **Problem**: hardly any workout in the library has a warm-up, so you had to think of one yourself.
 - **How**: the workout of the day gets one by itself: one that is paired with its blocks, or else a
-  general one. A tap on its cross removes it, and the button beside that gives another one.
+  general one. A tap on its cross removes it, and leaves a way to [add one](#adding-and-removing-blocks) in its place. The button beside
+  the cross gives another one.
 - **On purpose**: it is always there, without asking. It counts towards the time in your filter, so
   there is none when the workout leaves no time for it: leaving such workouts out would leave
   almost nothing for ten minutes. Today then says so, as you could not tell why it was missing. Before strength you
@@ -150,9 +151,10 @@ Each feature has:
 - **Problem**: today's workout can miss something you want to do, or have a block too many.
 - **How**: add a block to today's workout on its page, which then takes you to Today. It can be taken
   out there again. Today ends with a way to the list of blocks, which has a search and a choice of kind. The cross on a block in the briefing removes it, and
-  "Undo" in its place brings it back, for five seconds. Either makes a [remix](#remixes).
+  "Undo" in its place brings it back, for two and a half seconds. The blocks below move up. Either makes a [remix](#remixes).
+  Where you removed the warm-up of today's workout, "Add a warm-up" stays, and leads to the warm-ups in the list of blocks.
 - **On purpose**: the cross needs no question first, because of the undo. That fades away by itself, so
-  that it does not stay in the way. The list of blocks only leads to them: a plus on every row was too much, and you see what a block is before you
+  that it does not stay in the way: five seconds was too long. The list of blocks only leads to them: a plus on every row was too much, and you see what a block is before you
   add it. You come back to Today to see it in its place. The list has a search and kinds because the cool-downs came after hundreds of metcons. A block goes where it belongs, so there is nothing to move. Only blocks can be
   added, not a whole workout: in a workout, the name of a block leads to its page, which has the button.
   A button on each block there seemed too much. It stays Rx, because every block is still done as written. The

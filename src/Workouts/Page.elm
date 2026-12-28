@@ -1,4 +1,4 @@
-module Workouts.Page exposing (Effect(..), Model, Msg, Place, TodaysChanges, inBlock, init, movePicks, update, view, viewBriefing, viewSheet, viewStart)
+module Workouts.Page exposing (Effect(..), Model, Msg, Place, Removed, TodaysChanges, inBlock, init, movePicks, update, view, viewBriefing, viewSheet, viewStart)
 
 import Dict exposing (Dict)
 import Distinct
@@ -16,7 +16,7 @@ import Route exposing (Route)
 import UI.Button as Button
 import UI.Choice as Choice
 import UI.Icon as Icon
-import UI.RowList exposing (AmountLink)
+import UI.RowList as RowList exposing (AmountLink)
 import UI.Screen as Screen
 import UI.Sheet as Sheet
 import Wiki.Glossary as Glossary
@@ -24,7 +24,7 @@ import Wiki.LinkedText as LinkedText
 import Wiki.Links exposing (Links)
 import Wiki.Word as Word
 import Workouts.Attempt as Attempt exposing (Attempt, Change, Choices, Rating(..))
-import Workouts.Block as Block exposing (Block)
+import Workouts.Block as Block exposing (Block, Kind(..))
 import Workouts.BlockView as BlockView
 import Workouts.Prescription as Prescription exposing (Row)
 import Workouts.Remix as Remix
@@ -56,7 +56,8 @@ type Msg
     | ChangingDone
     | RemovePressed Workout Int
     | UndoPressed
-    | UndoFadedAway
+    | RemovalEnded
+    | AddWarmUpPressed
     | AnotherWarmUpPressed Workout Workout
     | StartPressed Workout (NonEmpty Attempt)
 
@@ -70,14 +71,20 @@ type Effect
     | RemoveBlock Workout Int
     | UndoRemoval
     | ForgetRemoval
+    | ChooseWarmUp
     | ReplaceWith Workout Workout
     | StartClock Workout (NonEmpty Attempt)
 
 
-{-| What Main knows of the blocks: this workout with another warm-up, and the block you just removed from it.
+{-| What Main knows of the blocks: this workout with another warm-up, whether you changed today's workout and it has
+no warm-up, and the block you just removed from it.
 -}
 type alias TodaysChanges =
-    { withAnotherWarmUp : Maybe Workout, removed : Maybe { number : Int, name : String } }
+    { withAnotherWarmUp : Maybe Workout, missesWarmUp : Bool, removed : Maybe Removed }
+
+
+type alias Removed =
+    { number : Int, block : Block }
 
 
 init : Model
@@ -111,8 +118,11 @@ update msg model =
         UndoPressed ->
             ( model, UndoRemoval )
 
-        UndoFadedAway ->
+        RemovalEnded ->
             ( model, ForgetRemoval )
+
+        AddWarmUpPressed ->
+            ( model, ChooseWarmUp )
 
         AnotherWarmUpPressed workout next ->
             ( model, ReplaceWith workout next )
@@ -216,7 +226,7 @@ view links exercises changes workout model =
 {-| What you need to know and choose before the clock starts. Today has it too.
 -}
 viewBriefing : Links Route -> BlockView.Heading Msg -> List Exercise -> TodaysChanges -> Workout -> Model -> Html Msg
-viewBriefing links heading exercises { withAnotherWarmUp, removed } workout model =
+viewBriefing links heading exercises { withAnotherWarmUp, missesWarmUp, removed } workout model =
     let
         planned : NonEmpty Planned
         planned =
@@ -237,31 +247,108 @@ viewBriefing links heading exercises { withAnotherWarmUp, removed } workout mode
                 (Rounds.view (toRows each) (Attempt.overview each.attempt))
                 each.attempt.block
 
-        withRemoved : List (Html Msg) -> List (Html Msg)
-        withRemoved cards =
+        cards : List ( String, Html Msg )
+        cards =
+            NonEmpty.toList planned |> List.map (\each -> ( String.fromInt each.number, viewPlanned each ))
+
+        addWarmUp : List ( String, Html Msg )
+        addWarmUp =
+            if missesWarmUp then
+                [ ( "add a warm-up", viewAddWarmUp ) ]
+
+            else
+                []
+
+        withRemoved : List ( String, Html Msg )
+        withRemoved =
             case removed of
-                Just { number, name } ->
-                    List.take number cards ++ viewRemoved { left = List.length cards } name :: List.drop number cards
+                Just ({ number, block } as gone) ->
+                    let
+                        viewGone : Html Msg -> ( String, Html Msg )
+                        viewGone undo =
+                            -- Every removal gets one of its own, so that it is there as long as the others.
+                            ( "without " ++ block.name ++ ", " ++ String.fromInt (List.length cards), undo )
+                    in
+                    if missesWarmUp && block.kind == WarmUp then
+                        viewGone (viewRemovedWarmUp links heading workout gone) :: cards
+
+                    else
+                        addWarmUp ++ List.take number cards ++ viewGone (viewRemoved links heading workout gone) :: List.drop number cards
 
                 Nothing ->
-                    cards
+                    addWarmUp ++ cards
     in
-    Html.div [ Attr.class "flex flex-col gap-3" ]
-        (viewRatingRow links exercises workout (NonEmpty.map .attempt planned)
-            :: (NonEmpty.toList planned |> List.map viewPlanned |> withRemoved)
-        )
+    Keyed.node "div"
+        [ Attr.class "flex flex-col gap-3" ]
+        (( "ratings", viewRatingRow links exercises workout (NonEmpty.map .attempt planned) ) :: withRemoved)
 
 
-{-| Every removal gets one of its own, so that it is there as long as the others.
+viewAddWarmUp : Html Msg
+viewAddWarmUp =
+    RowList.addingButton { title = "Add a warm-up", detail = "Before the rest of the workout", onPress = AddWarmUpPressed }
+
+
+viewRemoved : Links Route -> BlockView.Heading Msg -> Workout -> Removed -> Html Msg
+viewRemoved links heading workout removed =
+    Html.div [ Attr.class "waits-for-undo closes-after-undo", onAnimationEnd "closes-after-undo" ]
+        [ Html.div [ Attr.class "makes-way min-h-0 overflow-hidden" ]
+            [ viewLeaving links heading workout removed, viewUndo removed.block.name ]
+        ]
+
+
+{-| The undo gives way to what adds another one, so nothing below moves again.
 -}
-viewRemoved : { left : Int } -> String -> Html Msg
-viewRemoved { left } name =
-    Keyed.node "div" [] [ ( String.fromInt left ++ name, viewUndo name ) ]
+viewRemovedWarmUp : Links Route -> BlockView.Heading Msg -> Workout -> Removed -> Html Msg
+viewRemovedWarmUp links heading workout removed =
+    Html.div [ Attr.class "waits-for-undo makes-way", onAnimationEnd "fades-away" ]
+        [ Html.div [ Attr.class "comes-after-undo grid", inert ] [ viewAddWarmUp ]
+        , viewLeaving links heading workout removed
+        , viewUndo removed.block.name
+        ]
+
+
+{-| The card shrinks away, and what is below moves up with it.
+-}
+viewLeaving : Links Route -> BlockView.Heading Msg -> Workout -> Removed -> Html Msg
+viewLeaving links heading workout { number, block } =
+    let
+        attempt : Attempt
+        attempt =
+            Attempt.start (always Nothing) [] block
+    in
+    Html.div [ Attr.class "leaves min-h-0", inert ]
+        [ BlockView.viewInWorkout links
+            { heading = heading, onAnother = Nothing, onRemove = Nothing }
+            (Rounds.view (toRows { attempt = attempt, workout = workout, number = number }) (Attempt.overview attempt))
+            block
+        ]
+
+
+inert : Html.Attribute msg
+inert =
+    Attr.attribute "inert" ""
+
+
+{-| The animations inside an element end there too.
+-}
+onAnimationEnd : String -> Html.Attribute Msg
+onAnimationEnd animation =
+    Events.on "animationend"
+        (Decode.field "animationName" Decode.string
+            |> Decode.andThen
+                (\ended ->
+                    if ended == animation then
+                        Decode.succeed RemovalEnded
+
+                    else
+                        Decode.fail "Another animation ended."
+                )
+        )
 
 
 viewUndo : String -> Html Msg
 viewUndo name =
-    Html.div [ Events.on "animationend" (Decode.succeed UndoFadedAway), Attr.class "flex fades-away min-h-14 items-center justify-between gap-2 rounded-card bg-accent-soft pr-2 pl-4", Attr.attribute "role" "status" ]
+    Html.div [ Attr.class "flex fades-away self-start min-h-14 items-center justify-between gap-2 rounded-card bg-accent-soft pr-2 pl-4", Attr.attribute "role" "status" ]
         [ Html.span [] [ Html.text (name ++ " is removed") ]
         , Button.quiet { label = "Undo", onPress = UndoPressed }
         ]

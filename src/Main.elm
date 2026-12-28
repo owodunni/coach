@@ -58,7 +58,7 @@ import Wiki.Contents as Contents exposing (Contents)
 import Wiki.Library
 import Wiki.Links exposing (Links)
 import Wiki.Page as Wiki
-import Workouts.Block as Block exposing (Block)
+import Workouts.Block as Block exposing (Block, Kind(..))
 import Workouts.Favourites exposing (Favourites)
 import Workouts.Filter as Filter exposing (Filter)
 import Workouts.FilterSheet as FilterSheet
@@ -120,7 +120,7 @@ type alias Left =
 {-| Until you change something else or leave the screen, you can have it back.
 -}
 type alias RemovedBlock =
-    { number : Int, name : String, ownBefore : Own, undo : Replacing }
+    { number : Int, block : Block, ownBefore : Own, undo : Replacing }
 
 
 type alias PreparedFrom =
@@ -341,7 +341,18 @@ update : Msg -> Model -> ( Model, Cmd Msg )
 update msg model =
     case msg of
         LinkClicked (Browser.Internal url) ->
-            followLink (Route.fromUrl url) model
+            let
+                route : Route
+                route =
+                    Route.fromUrl url
+            in
+            followLink route
+                (if route == Route.Blocks then
+                    { model | blockList = BlockList.showAll model.blockList }
+
+                 else
+                    model
+                )
 
         LinkClicked (Browser.External href) ->
             ( model, Nav.load href )
@@ -935,9 +946,9 @@ removeBlock workout number before =
             ( { model
                 | removedBlock =
                     Maybe.map2
-                        (\own { name } ->
+                        (\own block ->
                             { number = number
-                            , name = name
+                            , block = block
                             , ownBefore = own
                             , undo =
                                 { from = remixed
@@ -1026,6 +1037,9 @@ performBriefing effect model =
 
         Briefing.ForgetRemoval ->
             ( { model | removedBlock = Nothing }, Cmd.none )
+
+        Briefing.ChooseWarmUp ->
+            followLink Route.Blocks { model | blockList = BlockList.showOnly WarmUp }
 
         Briefing.ReplaceWith workout next ->
             let
@@ -1860,12 +1874,13 @@ todaysChanges model workout =
 
         else
             Nothing
+    , missesWarmUp = Maybe.map .id (changedToday model) == Just workout.id && not (WarmedUp.hasWarmUp workout)
     , removed =
         model.removedBlock
             |> Maybe.andThen
-                (\{ number, name, undo } ->
+                (\{ number, block, undo } ->
                     if undo.from == workout.id then
-                        Just { number = number, name = name }
+                        Just { number = number, block = block }
 
                     else
                         Nothing

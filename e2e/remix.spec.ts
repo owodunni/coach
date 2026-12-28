@@ -235,6 +235,48 @@ test("a removed block can be put back, and the warm-up of today swapped, without
   await expect(blocks).toHaveText(swapped);
 });
 
+test("a removed warm-up leaves a way to add one, and what is below moves up only once", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-01-01T12:00:00"));
+  await page.goto("/");
+  const addBlock = page.getByRole("link", { name: "Add a block" });
+  const top = async (): Promise<number> =>
+    (await addBlock.boundingBox())?.y ?? 0;
+  const undo = page.getByRole("button", { name: "Undo" });
+  await expect(addBlock).toBeVisible();
+  const before = await top();
+  await page
+    .getByRole("button", { name: /^Remove / })
+    .first()
+    .click();
+  await expect(undo).toBeVisible();
+  await page.getByRole("status").evaluate(async ({ parentElement }) => {
+    await Promise.all(
+      parentElement?.getAnimations().map(async ({ finished }) => finished) ??
+        [],
+    );
+  });
+  const movedUp = await top();
+  expect(movedUp).toBeLessThan(before);
+  await expect(undo).toBeHidden();
+  expect(await top()).toBe(movedUp);
+
+  await page.getByRole("button", { name: "Add a warm-up" }).click();
+  await expect(page).toHaveURL("/blocks");
+  await expect(
+    page.getByRole("heading", { name: "Warm-up", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Metcon", exact: true }),
+  ).toBeHidden();
+  await page.goBack();
+  await addBlock.click();
+  await expect(
+    page.getByRole("heading", { name: "Metcon", exact: true }),
+  ).toBeVisible();
+});
+
 test("undoing the removal of a block leaves no remix behind", async ({
   page,
 }) => {

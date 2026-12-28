@@ -1,4 +1,4 @@
-module Workouts.WarmedUp exposing (Shelf, add, explainTime, find, idWithout, withAnother, without)
+module Workouts.WarmedUp exposing (Shelf, add, explainTime, find, hasWarmUp, idWithout, withAnother, without)
 
 {-| A workout of today with a warm-up that Coach put in front of it. It is not saved: its id says what it is made of.
 -}

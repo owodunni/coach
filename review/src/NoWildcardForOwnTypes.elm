@@ -12,8 +12,8 @@ import Set exposing (Set)
 
 
 {-| A `_ ->` hides a variant that you add later from the compiler. In the variants of our own types, every one has to be named, also
-inside a `Just`. A name for the rest is fine, as you do something
-with it. With pairs there would be too many.
+inside a variant that holds one thing, such as `Just`. A name for the rest is fine, as you do something
+with it. With two things or a pair there would be too many.
 -}
 rule : Rule
 rule =
@@ -55,60 +55,75 @@ check : Context -> Node Expression -> List (Rule.Error {})
 check context expression =
     case Node.value expression of
         Expression.CaseExpression { cases } ->
-            let
-                patterns : List (Node Pattern)
-                patterns =
-                    List.map Tuple.first cases
-            in
-            if List.any (isOwnVariant context) patterns then
-                List.concatMap wildcards patterns |> List.map toError
-
-            else
-                []
+            List.map Tuple.first cases |> wildcards context |> List.map toError
 
         _ ->
             []
+
+
+{-| Those beside our own variants, here and in what the variants hold.
+-}
+wildcards : Context -> List (Node Pattern) -> List (Node Pattern)
+wildcards context besideEachOther =
+    let
+        patterns : List (Node Pattern)
+        patterns =
+            List.map bare besideEachOther
+
+        here : List (Node Pattern)
+        here =
+            if List.any (isOwnVariant context) patterns then
+                List.filter (Node.value >> (==) Pattern.AllPattern) patterns
+
+            else
+                []
+    in
+    patterns
+        |> List.filterMap held
+        |> List.foldl (\( name, pattern ) -> Dict.update name (Maybe.withDefault [] >> (::) pattern >> Just)) Dict.empty
+        |> Dict.values
+        |> List.concatMap (wildcards context)
+        |> (++) here
 
 
 isOwnVariant : Context -> Node Pattern -> Bool
 isOwnVariant context pattern =
     case Node.value pattern of
-        Pattern.NamedPattern { name } arguments ->
+        Pattern.NamedPattern { name } _ ->
             (ModuleNameLookupTable.moduleNameFor context.lookupTable pattern
                 |> Maybe.andThen (\moduleName -> Dict.get moduleName context.variants)
                 |> Maybe.map (Set.member name)
                 |> Maybe.withDefault False
             )
-                || (name == "Just" && List.any (isOwnVariant context) arguments)
-
-        Pattern.ParenthesizedPattern inner ->
-            isOwnVariant context inner
-
-        Pattern.AsPattern inner _ ->
-            isOwnVariant context inner
+                || (held pattern |> Maybe.map (Tuple.second >> bare >> isOwnVariant context) |> Maybe.withDefault False)
 
         _ ->
             False
 
 
-wildcards : Node Pattern -> List (Node Pattern)
-wildcards pattern =
+{-| The one thing that a variant holds, with the name of the variant.
+-}
+held : Node Pattern -> Maybe ( String, Node Pattern )
+held pattern =
     case Node.value pattern of
-        Pattern.AllPattern ->
-            [ pattern ]
-
         Pattern.NamedPattern { name } [ inner ] ->
-            if name == "Just" then
-                wildcards inner
-
-            else
-                []
-
-        Pattern.ParenthesizedPattern inner ->
-            wildcards inner
+            Just ( name, inner )
 
         _ ->
-            []
+            Nothing
+
+
+bare : Node Pattern -> Node Pattern
+bare pattern =
+    case Node.value pattern of
+        Pattern.ParenthesizedPattern inner ->
+            bare inner
+
+        Pattern.AsPattern inner _ ->
+            bare inner
+
+        _ ->
+            pattern
 
 
 toError : Node Pattern -> Rule.Error {}

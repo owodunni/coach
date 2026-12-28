@@ -7,6 +7,7 @@ on:
       - "!**.md"
       - "!src-tauri/**"
       - "!rust-toolchain.toml"
+      - src-tauri/src/builds/bundle.rs # build-info.test.ts compares it
       - src-tauri/src/builds.rs # vite.config.ts reads NATIVE_API_VERSION from it
   push:
     branches: [main]

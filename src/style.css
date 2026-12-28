@@ -501,7 +501,7 @@
   }
 }
 
-/* What a removed block leaves behind. It waits for someone who gets to its undo with the keyboard. */
+/* For someone who gets to the undo with the keyboard. */
 @utility waits-for-undo {
   &:has(:focus-visible),
   &:has(:focus-visible) * {
@@ -512,6 +512,7 @@
 /* As high as the removed block at first, and then only as the undo that is in the same cell. */
 @utility makes-way {
   display: grid;
+  overflow: hidden;
   grid-template-rows: 0fr;
   animation: makes-way 0.3s ease-out;
 
@@ -520,47 +521,22 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    animation-duration: 1ms;
+    animation: none;
   }
 }
 
-/* Clips the block here, as its cell is smaller than this while it shrinks, and only until then, for the shadows. */
 @keyframes makes-way {
   from {
     grid-template-rows: 1fr;
-    overflow: clip;
-  }
-
-  to {
-    overflow: clip;
   }
 }
 
 @utility leaves {
-  visibility: hidden;
-  animation: leaves 0.3s ease-out;
+  animation: fades-away 0.3s ease-out both;
 }
 
-@keyframes leaves {
-  from {
-    visibility: visible;
-    opacity: 1;
-  }
-
-  to {
-    opacity: 0;
-  }
-}
-
-/* Is gone after 2.5 seconds. */
 @utility fades-away {
-  animation: fades-away 0.5s 2s both;
-}
-
-@keyframes fades-away {
-  to {
-    opacity: 0;
-  }
+  animation: fades-away 0.75s 2s both;
 }
 
 @utility comes-after-undo {
@@ -569,6 +545,15 @@
 
 @keyframes comes-after-undo {
   from {
+    opacity: 0;
+  }
+}
+
+/* Ends later than it looks, so that the undo is there until the gap has closed. */
+@keyframes fades-away {
+  67%,
+  to {
+    visibility: hidden;
     opacity: 0;
   }
 }

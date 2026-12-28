@@ -168,7 +168,7 @@ Each feature has:
 - **How**: add a block to today's workout on its page, which then takes you to Today. It can be taken
   out there again. Today ends with a way to the list of blocks, which has a search and a choice of kind. The cross on a block in the briefing removes it, and
   "Undo" in its place brings it back, for two and a half seconds. The blocks below move up. Either makes a [remix](#remixes).
-  Where you removed the warm-up of today's workout, "Add a warm-up" stays, and leads to the warm-ups in the list of blocks.
+  When you changed today's workout and it has no warm-up, such as when you removed it, "Add a warm-up" is in its place, and leads to the warm-ups in the list of blocks.
 - **On purpose**: the cross needs no question first, because of the undo. That fades away by itself, so
   that it does not stay in the way: five seconds was too long. The list of blocks only leads to them: a plus on every row was too much, and you see what a block is before you
   add it. You come back to Today to see it in its place. The list has a search and kinds because the cool-downs came after hundreds of metcons. A block goes where it belongs, so there is nothing to move. Only blocks can be

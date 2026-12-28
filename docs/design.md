@@ -31,7 +31,7 @@ place, and give iOS its own look. Views say what a thing is, not how it looks.
      the side panel instead, with a cross to close it
    - `CheckList`: a card that unfolds to rows you can check and star. The checkbox in its title
      checks them all. `viewTogether` has several groups in one card, without that checkbox. `single` is a checkbox without a group
-   - `Choice`: `view` for a few, joined together when they fit on a line, and otherwise chips; `viewExplained` is the same with a line
+   - `Choice`: `view` for a few, joined together when they fit on a line, and otherwise chips; `viewExplained` is the same with a few words beside the title
      that says what you get; `viewSeveral` for any number, as chips; `viewChips` for one of many, in a line that scrolls sideways.
      What is chosen has Material's secondary container on Android, and not the accent, which is for the main button. It has no check mark, although Material has one: nothing may move when you choose. They look like the segmented button and the filter chips of
      Material 3 on Android, in the sizes and with the round corners of ours on iOS, which we liked better. `touch-target` makes a
@@ -144,8 +144,10 @@ The settings put `data-appearance` and `data-theme` on `<html>`. A script in `in
 does so before the first paint, from what `Settings/wear.ts` saved. `Settings/Look.elm`
 knows which there are; anything else looks like green, following the phone.
 
-A theme is three values: `--theme-light` and `--theme-dark`, the accent in each mode, and
-`--theme-on-dark`, the text on the latter. The accent roles and the hero are made from
+A theme is five values: `--theme-light` and `--theme-dark`, the accent in each mode,
+`--theme-on-dark`, the text on the latter, and `--theme-secondary-light` and `--theme-secondary-dark`, Material's secondary container in
+each mode, with the other as its text. Take those two from Google's material-color-utilities, tones 90 and 30 of the secondary palette for `--theme-light`:
+mixing the accent into a card gives other colours. The accent roles and the hero are made from
 them, and the surfaces take a slight tint. To add a theme, put its colours in the palette,
 write a `[data-theme="..."]` block, and add it to `Settings/Look.elm` and `e2e/look.ts`, so
 that the tests check its contrast.

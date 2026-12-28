@@ -230,7 +230,7 @@ type alias Interval =
 lengths : List Time -> String
 lengths times =
     if List.isEmpty times then
-        "any length"
+        "Any length"
 
     else
         (times |> List.map interval |> List.foldr join [] |> List.map intervalName |> String.join " or ") ++ " min"

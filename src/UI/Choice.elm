@@ -14,16 +14,14 @@ view { title, options } =
     viewTitled title (viewOptions options)
 
 
-{-| The meaning says what you get for what is chosen. It is always there, on a line of its own, so that nothing moves.
+{-| The meaning says what you get for what is chosen. Keep it short enough to fit beside the title on the narrowest
+phone, so that nothing moves when it changes.
 -}
 viewExplained : { title : Html msg, meaning : String, options : List (Option msg) } -> Html msg
 viewExplained { title, meaning, options } =
-    viewTitled title
-        (Html.div [ Attr.class "-mt-1 flex flex-col gap-3" ]
-            [ Html.p [ Attr.class "text-detail text-ink-soft" ] [ Html.text meaning ]
-            , viewOptions options
-            ]
-        )
+    viewWithLegend [ Attr.class "flex w-full items-baseline justify-between gap-3" ]
+        [ Html.span [] [ title ], Html.span [ Attr.class "text-detail text-ink-soft" ] [ Html.text meaning ] ]
+        (viewOptions options)
 
 
 viewSeveral : { title : Html msg, options : List (Option msg) } -> Html msg
@@ -48,9 +46,14 @@ viewWrapped options =
 
 
 viewTitled : Html msg -> Html msg -> Html msg
-viewTitled title choices =
+viewTitled title =
+    viewWithLegend [] [ title ]
+
+
+viewWithLegend : List (Html.Attribute msg) -> List (Html msg) -> Html msg -> Html msg
+viewWithLegend attributes legend choices =
     Html.fieldset [ Attr.class "min-w-0" ]
-        [ Html.legend [ Attr.class "mb-2 font-label" ] [ title ]
+        [ Html.legend (Attr.class "mb-2 font-label" :: attributes) legend
         , choices
         ]
 

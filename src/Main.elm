@@ -924,6 +924,9 @@ mergeTwinOnClosing { next } model =
 
                 Route.Settings ->
                     Nothing
+
+                Route.Equipment ->
+                    Nothing
     in
     case ( isChanging && Address.beside next /= Address.beside (Navigation.address model.navigation), changed ) of
         ( True, Just id ) ->
@@ -1155,6 +1158,9 @@ isOnHero route =
         Route.Settings ->
             False
 
+        Route.Equipment ->
+            False
+
 
 viewScreen : Model -> Route -> Html Msg
 viewScreen model route =
@@ -1253,8 +1259,13 @@ viewScreen model route =
                 , onOpenPreview = PreviewOpened
                 , onForgetPreview = PreviewForgotten
                 }
+                { equipment = Filter.chosenEquipment model.available.collection.equipment (Filter.evenWhenOff model.filterSheet.setting) }
                 model.look
                 model.running
+
+        Route.Equipment ->
+            Settings.viewEquipment model.available.links
+                (FilterSheet.viewEquipment model.available.links model.available.collection.equipment model.filterSheet |> Html.map FilterMsg)
 
 
 todaysChanges : Model -> Workout -> Briefing.TodaysChanges

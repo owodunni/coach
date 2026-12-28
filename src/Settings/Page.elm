@@ -1,7 +1,8 @@
-module Settings.Page exposing (Actions, view)
+module Settings.Page exposing (Actions, view, viewEquipment)
 
 import Builds.Running as Running exposing (Build, Preview, Running)
 import Date
+import Exercises.Equipment exposing (Equipment)
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Html.Events as Events
@@ -26,13 +27,43 @@ type alias Actions msg =
     }
 
 
-view : Links Route -> Actions msg -> Look -> Maybe Running -> Html msg
-view links actions look running =
+view : Links Route -> Actions msg -> { equipment : List Equipment } -> Look -> Maybe Running -> Html msg
+view links actions { equipment } look running =
     Screen.view (Html.text "Settings")
-        (viewAppearances actions look
+        (viewEquipmentLink equipment
+            :: viewAppearances actions look
             :: viewThemes actions look
             :: viewRunning links actions look running
         )
+
+
+viewEquipmentLink : List Equipment -> Html msg
+viewEquipmentLink equipment =
+    RowList.view
+        [ RowList.linkWithArrow
+            { title = equipmentTitle
+            , detail =
+                if List.isEmpty equipment then
+                    "No equipment"
+
+                else
+                    equipment |> List.map .name |> String.join ", "
+            , href = Route.toHref Route.Equipment
+            }
+        ]
+
+
+viewEquipment : Links Route -> Html msg -> Html msg
+viewEquipment links choices =
+    Screen.view (Html.text equipmentTitle)
+        [ Html.p [] (LinkedText.view links "Check what you have, and the workout of the day goes by it. The filter has the same list.")
+        , choices
+        ]
+
+
+equipmentTitle : String
+equipmentTitle =
+    "Equipment you have"
 
 
 viewAppearances : Actions msg -> Look -> Html msg

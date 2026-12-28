@@ -147,6 +147,9 @@ opensBeside route =
         Route.Settings ->
             True
 
+        Route.Equipment ->
+            True
+
         Route.Today ->
             False
 

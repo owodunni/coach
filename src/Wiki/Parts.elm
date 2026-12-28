@@ -109,7 +109,7 @@ endOneOf (Parts parts) =
     Parts parts
 
 
-{-| For a type without arguments that has a word for every value. The compiler does not check that the list has them all.
+{-| For a type without arguments that has a word for every value. Name the list `all`: `lint:elm-review` then checks that it has them all.
 -}
 anyOf : (option -> Word option) -> List option -> Parts option
 anyOf toWord =

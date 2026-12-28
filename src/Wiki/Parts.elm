@@ -1,4 +1,4 @@
-module Wiki.Parts exposing (Fields, Name(..), Part, Parts, Quantity(..), anyNumber, both, called, endOneOf, endRecord, field, inWords, knownAs, list, madeWith, notShown, numberOf, one, oneOf, oneOrMore, optional, or, record, secondsOf, with)
+module Wiki.Parts exposing (Fields, Name(..), Part, Parts, Quantity(..), anyNumber, anyOf, both, called, endOneOf, endRecord, field, inWords, knownAs, list, madeWith, notShown, numberOf, one, oneOf, oneOrMore, optional, or, record, secondsOf, with)
 
 {-| Says what a type is made of, in such a way that it only compiles while it is true.
 
@@ -107,6 +107,13 @@ or option =
 endOneOf : Parts (whole -> whole) -> Parts whole
 endOneOf (Parts parts) =
     Parts parts
+
+
+{-| For a type without arguments that has a word for every value. The compiler does not check that the list has them all.
+-}
+anyOf : (option -> Word option) -> List option -> Parts option
+anyOf toWord =
+    List.concatMap (toWord >> named Alternative >> list) >> Parts
 
 
 one : Word part -> Parts part

@@ -33,33 +33,49 @@ noRest =
     ( 0, [] )
 
 
-{-| After every round but the last. Nothing in an EMOM, where it depends on the athlete.
+{-| All that differs between formats, but for how we describe them.
+-}
+type alias Facts =
+    { name : String
+    , rounds : Maybe Int
+    , rests : Rests
+    , totalSeconds : Int
+    , athleteEndsRounds : Bool
+    , equipment : List Equipment
+    }
+
+
+facts : Format -> Facts
+facts format =
+    case format of
+        ForTime { rounds, rests, capSeconds } ->
+            { name = "For time", rounds = Just rounds, rests = rests, totalSeconds = capSeconds, athleteEndsRounds = True, equipment = [] }
+
+        Amrap { seconds } ->
+            { name = "AMRAP", rounds = Nothing, rests = noRest, totalSeconds = seconds, athleteEndsRounds = True, equipment = [] }
+
+        OwnPace { rounds, rests, capSeconds } ->
+            { name = "At your own pace", rounds = Just rounds, rests = rests, totalSeconds = capSeconds, athleteEndsRounds = True, equipment = [] }
+
+        Emom { rounds, everySeconds } ->
+            { name = "EMOM", rounds = Just rounds, rests = noRest, totalSeconds = rounds * everySeconds, athleteEndsRounds = False, equipment = [] }
+
+        Intervals { rounds, workSeconds, restSeconds } ->
+            { name = "Intervals", rounds = Just rounds, rests = ( restSeconds, [] ), totalSeconds = rounds * (workSeconds + restSeconds) - restSeconds, athleteEndsRounds = False, equipment = [] }
+
+        FollowAlong followAlong ->
+            { name = "Follow-along", rounds = Just 1, rests = noRest, totalSeconds = followAlong.seconds, athleteEndsRounds = False, equipment = followAlong.equipment }
+
+
+{-| After every round but the last. In an EMOM it depends on the athlete.
 -}
 restsBetweenRounds : Format -> List Int
 restsBetweenRounds format =
     let
-        between : CappedRounds -> List Int
-        between { rounds, rests } =
-            List.range 0 (rounds - 2) |> List.map (\index -> NonEmpty.getCycling index rests)
+        { rounds, rests } =
+            facts format
     in
-    case format of
-        ForTime settings ->
-            between settings
-
-        Amrap _ ->
-            []
-
-        OwnPace settings ->
-            between settings
-
-        Emom _ ->
-            []
-
-        Intervals { rounds, restSeconds } ->
-            List.repeat (rounds - 1) restSeconds
-
-        FollowAlong _ ->
-            []
+    List.range 0 (Maybe.withDefault 1 rounds - 2) |> List.map (\index -> NonEmpty.getCycling index rests)
 
 
 restAfter : Int -> Format -> Int
@@ -78,25 +94,8 @@ tabata =
 
 
 athleteEndsRounds : Format -> Bool
-athleteEndsRounds format =
-    case format of
-        ForTime _ ->
-            True
-
-        Amrap _ ->
-            True
-
-        OwnPace _ ->
-            True
-
-        Emom _ ->
-            False
-
-        Intervals _ ->
-            False
-
-        FollowAlong _ ->
-            False
+athleteEndsRounds =
+    facts >> .athleteEndsRounds
 
 
 isFollowAlong : Format -> Bool
@@ -112,13 +111,8 @@ isFollowAlong format =
 {-| Only what no exercise names.
 -}
 equipment : Format -> List Equipment
-equipment format =
-    case format of
-        FollowAlong followAlong ->
-            followAlong.equipment
-
-        _ ->
-            []
+equipment =
+    facts >> .equipment
 
 
 {-| `Clock.Timeline` lays out every round, so an endless number would hang the phone.
@@ -129,47 +123,13 @@ highestRoundCount =
 
 
 fixedRoundCount : Format -> Maybe Int
-fixedRoundCount format =
-    case format of
-        ForTime { rounds } ->
-            Just rounds
-
-        Amrap _ ->
-            Nothing
-
-        OwnPace { rounds } ->
-            Just rounds
-
-        Emom { rounds } ->
-            Just rounds
-
-        Intervals { rounds } ->
-            Just rounds
-
-        FollowAlong _ ->
-            Just 1
+fixedRoundCount =
+    facts >> .rounds
 
 
 totalSeconds : Format -> Int
-totalSeconds format =
-    case format of
-        ForTime { capSeconds } ->
-            capSeconds
-
-        Amrap { seconds } ->
-            seconds
-
-        OwnPace { capSeconds } ->
-            capSeconds
-
-        Emom { rounds, everySeconds } ->
-            rounds * everySeconds
-
-        Intervals { rounds, workSeconds, restSeconds } ->
-            rounds * (workSeconds + restSeconds) - restSeconds
-
-        FollowAlong { seconds } ->
-            seconds
+totalSeconds =
+    facts >> .totalSeconds
 
 
 {-| In whole minutes, for the seconds of one format or of several together.
@@ -312,25 +272,8 @@ explain format =
 
 
 name : Format -> String
-name format =
-    case format of
-        ForTime _ ->
-            "For time"
-
-        Amrap _ ->
-            "AMRAP"
-
-        OwnPace _ ->
-            "At your own pace"
-
-        Emom _ ->
-            "EMOM"
-
-        Intervals _ ->
-            "Intervals"
-
-        FollowAlong _ ->
-            "Follow-along"
+name =
+    facts >> .name
 
 
 clockTime : Int -> String

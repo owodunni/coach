@@ -6,15 +6,15 @@ import Exercises.Equipment exposing (Equipment)
 import Exercises.EquipmentLibrary as EquipmentLibrary
 import Exercises.Exercise exposing (Exercise, Skill(..), Substitute(..))
 import Exercises.Library as Exercises
-import Exercises.Muscle as Muscle exposing (Muscle(..))
+import Exercises.Muscle as Muscle
 import Exercises.Source exposing (Source)
-import Exercises.Zones as Zones exposing (Zone(..))
+import Exercises.Zones as Zones
 import Timer.Format exposing (CappedRounds, Format(..))
 import Wiki.Article as Article exposing (Article, Section)
 import Wiki.Contents exposing (Contents)
 import Wiki.Examples as Examples
 import Wiki.Glossary as Glossary
-import Wiki.Parts exposing (Parts, anyNumber, both, called, endOneOf, endRecord, field, inWords, knownAs, madeWith, notShown, numberOf, one, oneOf, oneOrMore, optional, or, record, secondsOf, with)
+import Wiki.Parts exposing (Parts, anyNumber, anyOf, both, called, endOneOf, endRecord, field, inWords, knownAs, madeWith, notShown, numberOf, one, oneOf, oneOrMore, optional, or, record, secondsOf, with)
 import Wiki.Picture exposing (Picture(..))
 import Wiki.WordFor as WordFor
 import Workouts.Attempt exposing (Attempt, Change(..), Rating(..))
@@ -324,9 +324,9 @@ theExercise =
 
 theBody : List Article
 theBody =
-    [ Article.about Glossary.zone zone
+    [ Article.about Glossary.zone (anyOf WordFor.zone Zones.all)
         |> Article.withPicture (Muscles Exercises.cleanAndJerk)
-    , Article.about Glossary.muscle muscle
+    , Article.about Glossary.muscle (anyOf WordFor.muscle Muscle.all)
         |> Article.withPicture (Muscles Exercises.thruster)
     ]
         ++ List.map (\given -> Article.about (WordFor.zone given) (madeWith given) |> Article.withPicture (OneZone given)) Zones.all
@@ -618,106 +618,6 @@ strengthMetconOrFlow =
         |> or (one Glossary.strength)
         |> or (one Glossary.metcon)
         |> or (one Glossary.flow)
-        |> endOneOf
-
-
-muscle : Parts Muscle
-muscle =
-    oneOf
-        (\quads glutes hamstrings lowerBack calves shins chest shoulders triceps upperBack traps biceps forearms abs obliques value ->
-            case value of
-                Quads ->
-                    quads
-
-                Glutes ->
-                    glutes
-
-                Hamstrings ->
-                    hamstrings
-
-                LowerBack ->
-                    lowerBack
-
-                Calves ->
-                    calves
-
-                Shins ->
-                    shins
-
-                Chest ->
-                    chest
-
-                Shoulders ->
-                    shoulders
-
-                Triceps ->
-                    triceps
-
-                UpperBack ->
-                    upperBack
-
-                Traps ->
-                    traps
-
-                Biceps ->
-                    biceps
-
-                Forearms ->
-                    forearms
-
-                Abs ->
-                    abs
-
-                Obliques ->
-                    obliques
-        )
-        |> or (one Glossary.quads)
-        |> or (one Glossary.glutes)
-        |> or (one Glossary.hamstrings)
-        |> or (one Glossary.lowerBack)
-        |> or (one Glossary.calves)
-        |> or (one Glossary.shins)
-        |> or (one Glossary.chest)
-        |> or (one Glossary.shoulders)
-        |> or (one Glossary.triceps)
-        |> or (one Glossary.upperBack)
-        |> or (one Glossary.traps)
-        |> or (one Glossary.biceps)
-        |> or (one Glossary.forearms)
-        |> or (one Glossary.abs)
-        |> or (one Glossary.obliques)
-        |> endOneOf
-
-
-zone : Parts Zone
-zone =
-    oneOf
-        (\thighs hips lowerLegs push pull core value ->
-            case value of
-                Thighs ->
-                    thighs
-
-                Hips ->
-                    hips
-
-                LowerLegs ->
-                    lowerLegs
-
-                Push ->
-                    push
-
-                Pull ->
-                    pull
-
-                Core ->
-                    core
-        )
-        |> or (one Glossary.thighs)
-        |> or (one Glossary.hips)
-        |> or (one Glossary.lowerLegs)
-        |> or (one Glossary.push)
-        |> or (one Glossary.pull)
-        |> or (one Glossary.core)
         |> endOneOf
 
 

@@ -7,6 +7,7 @@ import Expect
 import Fuzz exposing (Fuzzer)
 import Fuzzers
 import NonEmpty
+import Samples
 import Test exposing (Test)
 import Timer.Format exposing (Format(..))
 import Workouts.Block as Block exposing (Block, Company(..), Kind(..), MainKind(..))
@@ -73,12 +74,12 @@ suite =
                     |> Expect.equal (List.repeat 3 [ "Annie" ])
         , Test.test "has the practice for the substitute instead" <|
             \() ->
-                composedFrom [ practiceFor Exercises.singleUnder [ "annie" ], practiceFor Exercises.jumpingJack [], annie ] [] 0
+                composedFrom [ practiceFor Exercises.singleUnder [ "Annie" ], practiceFor Exercises.jumpingJack [], annie ] [] 0
                     |> Expect.equal [ [ "Jumping jacks", "Annie with jumping jacks" ] ]
         , Test.test "adds a warm-up paired with the main block, or else a general one, but never one paired only with another block" <|
             \() ->
-                [ [ warmUp "General" 5 [], warmUp "For Annie" 5 [ "annie" ], { annie | kind = Main Strength } ]
-                , [ warmUp "General" 5 [], warmUp "Too long for Annie" 15 [ "annie" ], { annie | kind = Main Strength } ]
+                [ [ warmUp "General" 5 [], warmUp "For Annie" 5 [ "Annie" ], { annie | kind = Main Strength } ]
+                , [ warmUp "General" 5 [], warmUp "Too long for Annie" 15 [ "Annie" ], { annie | kind = Main Strength } ]
                 , [ warmUp "For Fran" 5 [ "fran" ], { annie | kind = Main Strength } ]
                 ]
                     |> List.concatMap
@@ -97,17 +98,7 @@ libraryWith blocks =
 
 annie : Block
 annie =
-    { id = "annie"
-    , name = "Annie"
-    , kind = Main Metcon
-    , style = Style.CrossFit
-    , company = Solo
-    , prescription = { format = Amrap { seconds = 600 }, rounds = ( [ Set.reps 50 Exercises.doubleUnder, Set.reps 50 Exercises.sitUp ], [] ) }
-    , goal = Nothing
-    , pairings = []
-    , video = Nothing
-    , sources = []
-    }
+    Samples.block "Annie" (Main Metcon) (Samples.amrap 600 [ Set.reps 50 Exercises.doubleUnder, Set.reps 50 Exercises.sitUp ])
 
 
 practiceFor : Exercise -> List String -> Block

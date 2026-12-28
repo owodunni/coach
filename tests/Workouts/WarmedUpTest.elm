@@ -6,6 +6,7 @@ import Expect
 import Fuzz
 import Fuzzers
 import NonEmpty
+import Samples exposing (cindy, heavyFives)
 import Test exposing (Test)
 import Workouts.Attempt exposing (Change(..))
 import Workouts.Block exposing (Block, Kind(..), MainKind(..))
@@ -158,13 +159,3 @@ forCindy =
         |> ById.find "jacks-and-squats"
         |> Maybe.map (\block -> { block | id = "for-cindy", pairings = List.map .id (NonEmpty.toList cindy.blocks) })
         |> Maybe.withDefault general
-
-
-heavyFives : Workout
-heavyFives =
-    Library.heavyFives
-
-
-cindy : Workout
-cindy =
-    Library.all |> ById.find "cindy" |> Maybe.withDefault heavyFives

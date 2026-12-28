@@ -132,31 +132,14 @@ attemptDecoder exercises =
 
 scoreDecoder : Decoder Score
 scoreDecoder =
-    Workouts.Json.named "score"
-        (Decode.field "type" Decode.string)
-        (\score ->
-            case score of
-                "time" ->
-                    Just (Decode.map Time (Decode.field "seconds" Decode.int))
-
-                "stoppedByCap" ->
-                    Just (Decode.map StoppedByCap progressDecoder)
-
-                "stoppedEarly" ->
-                    Just (Decode.map2 (\seconds rounds -> StoppedEarly { seconds = seconds, rounds = rounds }) (Decode.field "seconds" Decode.int) (Decode.field "rounds" Decode.int))
-
-                "roundsAndReps" ->
-                    Just (Decode.map RoundsAndReps progressDecoder)
-
-                "heaviestLoad" ->
-                    Just (Decode.map HeaviestLoad (Decode.field "kilograms" Decode.float))
-
-                "completed" ->
-                    Just (Decode.succeed Completed)
-
-                _ ->
-                    Nothing
-        )
+    Workouts.Json.variant "score"
+        [ ( "time", Decode.map Time (Decode.field "seconds" Decode.int) )
+        , ( "stoppedByCap", Decode.map StoppedByCap progressDecoder )
+        , ( "stoppedEarly", Decode.map2 (\seconds rounds -> StoppedEarly { seconds = seconds, rounds = rounds }) (Decode.field "seconds" Decode.int) (Decode.field "rounds" Decode.int) )
+        , ( "roundsAndReps", Decode.map RoundsAndReps progressDecoder )
+        , ( "heaviestLoad", Decode.map HeaviestLoad (Decode.field "kilograms" Decode.float) )
+        , ( "completed", Decode.succeed Completed )
+        ]
 
 
 progressDecoder : Decoder Progress

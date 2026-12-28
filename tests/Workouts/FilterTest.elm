@@ -26,7 +26,7 @@ suite =
                         , \() -> Workout.prescriptions workout |> List.filter (Prescription.canBeDoneWith chosen.equipment >> not) |> Expect.equal []
                         , \() -> List.isEmpty chosen.styles || List.member (Workout.style (NonEmpty.toList workout.blocks)) chosen.styles |> Expect.equal True
                         , \() ->
-                            List.isEmpty chosen.times || chosen.times == Filter.allTimes || List.any (takes (Workout.totalSeconds (NonEmpty.toList workout.blocks))) chosen.times |> Expect.equal True
+                            List.isEmpty chosen.times || List.any (takes (Workout.totalSeconds (NonEmpty.toList workout.blocks))) chosen.times |> Expect.equal True
                         ]
                         ()
 
@@ -34,23 +34,24 @@ suite =
                     Expect.pass
         , Test.test "says how long the workouts take that fit, without a gap where the times meet" <|
             \() ->
-                [ [], [ UpTo 30 ], [ HourOrMore ], [ UpTo 15, UpTo 30 ], [ UpTo 15, UpTo 45 ], [ UpTo 15, UpTo 30, HourOrMore ], Filter.allTimes ]
+                [ [], [ UpTo 15 ], [ UpTo 30 ], [ HourOrMore ], [ UpTo 15, UpTo 30 ], [ UpTo 15, UpTo 45 ], [ UpTo 15, UpTo 30, HourOrMore ], Filter.allTimes ]
                     |> List.map (\times -> ( Filter.lengths times, Filter.timesInShort times ))
                     |> Expect.equal
                         [ ( Nothing, Nothing )
+                        , ( Just "≤15 min", Just "≤15 min" )
                         , ( Just "15–30 min", Just "30 min" )
                         , ( Just "45+ min", Just "60+ min" )
-                        , ( Just "8–30 min", Just "8–30 min" )
-                        , ( Just "8–15 or 23–45 min", Just "8–45 min" )
-                        , ( Just "8–30 or 45+ min", Just "8+ min" )
+                        , ( Just "≤30 min", Just "≤30 min" )
+                        , ( Just "≤15 or 23–45 min", Just "≤45 min" )
+                        , ( Just "≤30 or 45+ min", Just "≤30, 45+" )
                         , ( Nothing, Nothing )
                         ]
         , Test.fuzz2 Fuzzers.filter Fuzzers.workout "choosing every time and style is the same as choosing none" <|
             \chosen workout ->
                 let
-                    outcome : Filter -> ( List Bool, Int, String )
+                    outcome : Filter -> ( ( List Bool, Maybe Int ), Int, String )
                     outcome filter =
-                        ( [ Filter.matches filter workout, Filter.hasTimeFor filter (NonEmpty.toList workout.blocks) ]
+                        ( ( [ Filter.matches filter workout, Filter.hasTimeFor filter (NonEmpty.toList workout.blocks) ], Filter.shortestLimitFor filter (NonEmpty.toList workout.blocks) )
                         , Filter.choiceCount Equipment.all filter
                         , Filter.describe Equipment.all filter
                         )
@@ -78,7 +79,7 @@ takes : Int -> Time -> Bool
 takes seconds time =
     case time of
         UpTo minutes ->
-            seconds <= minutes * 60 && seconds >= minutes * 30
+            seconds <= minutes * 60 && (minutes == 15 || seconds >= minutes * 30)
 
         HourOrMore ->
             seconds > 45 * 60

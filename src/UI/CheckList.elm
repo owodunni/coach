@@ -43,7 +43,7 @@ view =
 viewHeader : Group msg -> Html msg
 viewHeader group =
     Html.div [ Attr.class "flex items-center" ]
-        [ viewCheck [ Attr.attribute "aria-label" ("All " ++ String.toLower group.title), Attr.class "min-h-14 pl-4" ]
+        [ viewCheck [ Attr.attribute "aria-label" ("All " ++ String.toLower group.title), Attr.class "min-h-14 min-w-11 pl-4" ]
             { check = checkOf group.rows, onCheck = group.onCheckAll }
             []
         , viewTitle group

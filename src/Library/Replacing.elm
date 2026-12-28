@@ -4,6 +4,7 @@ module Library.Replacing exposing (Outcome(..), Replacing, inRoute, mergeTwin, o
 other now.
 -}
 
+import Id exposing (WorkoutId)
 import Library.Collection as Collection exposing (Collection)
 import Library.Own as Own exposing (Own)
 import Route exposing (Route)
@@ -15,15 +16,15 @@ import Workouts.Workout exposing (Workout)
 {-| A block has another number in the other workout, or none when it is gone.
 -}
 type alias Replacing =
-    { from : String, to : String, renumber : Int -> Maybe Int }
+    { from : WorkoutId, to : WorkoutId, renumber : Int -> Maybe Int }
 
 
 type Outcome
     = Unchanged
-    | Replaced { own : Own, changes : List Replacing, to : String }
+    | Replaced { own : Own, changes : List Replacing, to : WorkoutId }
 
 
-only : { from : String, to : String } -> List Replacing
+only : { from : WorkoutId, to : WorkoutId } -> List Replacing
 only { from, to } =
     [ { from = from, to = to, renumber = Just } ]
 
@@ -31,7 +32,7 @@ only { from, to } =
 save : { recommendations : List Workout, collection : Collection } -> Own -> Remix.Edit -> Workout -> Outcome
 save { recommendations, collection } own edit workout =
     let
-        replaceWith : String -> Own -> Outcome
+        replaceWith : WorkoutId -> Own -> Outcome
         replaceWith id after =
             Replaced { own = after, changes = replacements workout edit id, to = id }
     in
@@ -52,10 +53,10 @@ save { recommendations, collection } own edit workout =
 {-| Changing your remix with a warm-up that Coach put in front of it changes that remix too, where each block is one
 place earlier.
 -}
-replacements : Workout -> Remix.Edit -> String -> List Replacing
+replacements : Workout -> Remix.Edit -> WorkoutId -> List Replacing
 replacements workout { renumber } to =
     let
-        withoutWarmUp : String
+        withoutWarmUp : WorkoutId
         withoutWarmUp =
             WarmedUp.idWithout workout.id
     in
@@ -66,7 +67,7 @@ replacements workout { renumber } to =
         [ { from = workout.id, to = to, renumber = renumber } ]
 
 
-mergeTwin : Collection -> Own -> String -> Outcome
+mergeTwin : Collection -> Own -> WorkoutId -> Outcome
 mergeTwin collection own id =
     case Collection.findWorkout id collection |> Maybe.andThen (Remix.twin collection.workouts) of
         Just twin ->

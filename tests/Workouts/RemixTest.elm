@@ -5,6 +5,7 @@ import Exercises.Exercise exposing (Exercise)
 import Exercises.Library as Exercises
 import Expect
 import Fuzz exposing (Fuzzer)
+import Id
 import NonEmpty
 import Samples exposing (cindy)
 import Test exposing (Test)
@@ -26,7 +27,7 @@ suite =
                     remix =
                         List.foldl change cindy (steps ++ [ ( Exercises.pushUp, Just (Scale "on your knees") ) ])
                 in
-                Remix.apply { newId = "own-2", findWorkout = always (Just cindy) } (Remix.changeExercises [] remix) remix
+                Remix.apply { newId = Id.fromString "own-2", findWorkout = always (Just cindy) } (Remix.changeExercises [] remix) remix
                     |> Expect.equal (BackTo { original = cindy.id })
         , Test.test "a remix is named after its changes" <|
             \() ->
@@ -49,7 +50,7 @@ suite =
 
                     outcomeOf : Workout -> Maybe Remix.Edit -> Maybe Outcome
                     outcomeOf workout =
-                        Maybe.map (\edit -> Remix.apply { newId = "own-2", findWorkout = always (Just cindy) } edit workout)
+                        Maybe.map (\edit -> Remix.apply { newId = Id.fromString "own-2", findWorkout = always (Just cindy) } edit workout)
                 in
                 case Remix.addBlock block remix |> outcomeOf remix of
                     Just (Saved added) ->
@@ -68,10 +69,10 @@ suite =
                         Expect.fail "Adding a block should save a remix."
         , Test.test "a remix is named after its blocks too" <|
             \() ->
-                [ ById.find "jacks-and-squats" Workouts.Library.blocks |> Maybe.andThen (\block -> Remix.addBlock block cindy) |> Maybe.map (\edit -> ( edit, cindy ))
+                [ ById.find (Id.fromString "jacks-and-squats") Workouts.Library.blocks |> Maybe.andThen (\block -> Remix.addBlock block cindy) |> Maybe.map (\edit -> ( edit, cindy ))
                 , Remix.removeBlock 0 Workouts.Library.heavyFives |> Maybe.map (\edit -> ( edit, Workouts.Library.heavyFives ))
                 ]
-                    |> List.map (Maybe.map (\( edit, workout ) -> Remix.apply { newId = "own-1", findWorkout = always Nothing } edit workout |> nameOf))
+                    |> List.map (Maybe.map (\( edit, workout ) -> Remix.apply { newId = Id.fromString "own-1", findWorkout = always Nothing } edit workout |> nameOf))
                     |> Expect.equal [ Just "Cindy + Jacks and squats", Just "Heavy fives without Jacks and squats" ]
         , Test.test "a composed workout without a main block loses its name, and many added blocks are counted" <|
             \() ->
@@ -80,7 +81,7 @@ suite =
                     addAll blocks workout =
                         List.foldl
                             (\block before ->
-                                case Remix.addBlock block before |> Maybe.map (\edit -> Remix.apply { newId = "own-1", findWorkout = always Nothing } edit before) of
+                                case Remix.addBlock block before |> Maybe.map (\edit -> Remix.apply { newId = Id.fromString "own-1", findWorkout = always Nothing } edit before) of
                                     Just (Saved added) ->
                                         added
 
@@ -90,8 +91,8 @@ suite =
                             workout
                             blocks
                 in
-                [ Composer.find "_heavy-deadlifts_burpee-engine" { exercises = Exercises.all, blocks = Workouts.Library.blocks }
-                    |> Maybe.andThen (\composed -> Remix.removeBlock 1 composed |> Maybe.map (\edit -> Remix.apply { newId = "own-1", findWorkout = always Nothing } edit composed |> nameOf))
+                [ Composer.find (Id.fromString "_heavy-deadlifts_burpee-engine") { exercises = Exercises.all, blocks = Workouts.Library.blocks }
+                    |> Maybe.andThen (\composed -> Remix.removeBlock 1 composed |> Maybe.map (\edit -> Remix.apply { newId = Id.fromString "own-1", findWorkout = always Nothing } edit composed |> nameOf))
                 , Just (addAll (List.take 3 Workouts.Library.blocks) cindy).name
                 ]
                     |> Expect.equal [ Just "Heavy deadlifts", Just "Cindy + 3 blocks" ]
@@ -123,7 +124,7 @@ someChange =
 
 change : ( Exercise, Maybe Change ) -> Workout -> Workout
 change ( exercise, chosen ) workout =
-    case Remix.apply { newId = "own-1", findWorkout = always (Just cindy) } (Remix.changeExercises (Remix.set 0 exercise chosen (Workout.changes workout)) workout) workout of
+    case Remix.apply { newId = Id.fromString "own-1", findWorkout = always (Just cindy) } (Remix.changeExercises (Remix.set 0 exercise chosen (Workout.changes workout)) workout) workout of
         Saved remix ->
             remix
 

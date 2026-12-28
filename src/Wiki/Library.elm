@@ -9,6 +9,7 @@ import Exercises.Library as Exercises
 import Exercises.Muscle as Muscle
 import Exercises.Source exposing (Source)
 import Exercises.Zones as Zones
+import Id exposing (ArticleId, EquipmentId, ExerciseId)
 import Timer.Format exposing (CappedRounds, Format(..))
 import Wiki.Article as Article exposing (Article, Section)
 import Wiki.Contents exposing (Contents)
@@ -43,7 +44,7 @@ contents =
     }
 
 
-find : String -> Maybe Article
+find : ArticleId -> Maybe Article
 find id =
     ById.find id all
 
@@ -92,7 +93,7 @@ thePlan =
         inWords
         |> Article.withPicture (Blocks Examples.introduction.withEveryKind)
     , Article.about Glossary.pairing
-        inWords
+        notShown
     , Article.about Glossary.source
         (record Source
             |> field .title (called "Title")
@@ -621,13 +622,13 @@ strengthMetconOrFlow =
         |> endOneOf
 
 
-exerciseById : Parts String
+exerciseById : Parts ExerciseId
 exerciseById =
     called "Exercise" |> knownAs Glossary.exercise
 
 
 {-| A filter and your favourites only know its id, but an athlete sees the equipment itself.
 -}
-equipmentById : Parts String
+equipmentById : Parts EquipmentId
 equipmentById =
     called "Equipment" |> knownAs Glossary.equipment

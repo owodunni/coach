@@ -3,6 +3,7 @@ module Workouts.FilterSheetTest exposing (suite)
 import Exercises.EquipmentLibrary as Equipment
 import Expect
 import Fuzz
+import Id
 import Json.Encode as Encode
 import Test exposing (Test)
 import Test.Html.Event as Event
@@ -95,6 +96,6 @@ after =
 
 {-| Whether you have it, and whether it is a favourite.
 -}
-stateOf : String -> FilterSheet.Model -> ( Bool, Bool )
+stateOf : Id.EquipmentId -> FilterSheet.Model -> ( Bool, Bool )
 stateOf id { setting, favourites } =
     ( (Filter.evenWhenOff setting).equipment |> List.member id, Favourites.has id favourites )

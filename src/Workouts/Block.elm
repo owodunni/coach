@@ -5,6 +5,7 @@ import Exercises.Equipment exposing (Equipment)
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Source exposing (Source)
 import Exercises.Video exposing (Video)
+import Id exposing (BlockId, ExerciseId)
 import NonEmpty
 import Timer.Format as Format
 import Workouts.Prescription as Prescription exposing (Prescription)
@@ -15,14 +16,14 @@ import Workouts.Style as Style exposing (Style)
 {-| The pairings are the ids of other blocks. Only the style of a main block counts.
 -}
 type alias Block =
-    { id : String
+    { id : BlockId
     , name : String
     , kind : Kind
     , style : Style
     , company : Company
     , prescription : Prescription
     , goal : Maybe String
-    , pairings : List String
+    , pairings : List BlockId
     , video : Maybe Video
     , sources : List Source
     }
@@ -50,7 +51,7 @@ type Company
 -}
 unnamed : Kind -> Prescription -> Block
 unnamed kind prescription =
-    { id = "", name = kindName kind, kind = kind, style = Style.CrossFit, company = Solo, prescription = prescription, goal = Nothing, pairings = [], video = Nothing, sources = [] }
+    { id = Id.fromString "", name = kindName kind, kind = kind, style = Style.CrossFit, company = Solo, prescription = prescription, goal = Nothing, pairings = [], video = Nothing, sources = [] }
 
 
 isMain : Block -> Bool
@@ -100,7 +101,7 @@ equipmentNames prescriptions =
            )
 
 
-uses : String -> Block -> Bool
+uses : ExerciseId -> Block -> Bool
 uses exerciseId { prescription } =
     Prescription.allSets prescription |> List.any (Set.hasOption exerciseId)
 

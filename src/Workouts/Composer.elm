@@ -7,11 +7,13 @@ import Array exposing (Array)
 import ById
 import Distinct
 import Exercises.Exercise exposing (Exercise)
+import Id exposing (WorkoutId)
 import NonEmpty
 import Workouts.Block as Block exposing (Block, Kind(..), MainKind(..))
 import Workouts.Filter as Filter exposing (Filter)
 import Workouts.WithSubstitutes as WithSubstitutes exposing (Paired)
 import Workouts.Workout as Workout exposing (Workout)
+import Workouts.WorkoutId as WorkoutId exposing (Made(..))
 
 
 type Prepared
@@ -156,8 +158,7 @@ pick number items =
     items |> List.drop (modBy (max 1 (List.length items)) number) |> List.head
 
 
-{-| Its id is what `find` puts it together from again. It starts with the separator, so that a workout of
-a single block does not have the id of one in the library.
+{-| Its id is what `find` puts it together from again.
 -}
 fromBlocks : List Block -> Maybe Workout
 fromBlocks blocks =
@@ -165,7 +166,7 @@ fromBlocks blocks =
         |> Result.toMaybe
         |> Maybe.map
             (\arranged ->
-                { id = String.join separator ("" :: List.map .id blocks)
+                { id = WorkoutId.composed (NonEmpty.map .id arranged)
                 , name = List.filter Block.isMain blocks |> List.map .name |> String.join " and "
                 , blocks = arranged
                 , video = Nothing
@@ -175,16 +176,17 @@ fromBlocks blocks =
             )
 
 
-find : String -> { library | exercises : List Exercise, blocks : List Block } -> Maybe Workout
+find : WorkoutId -> { library | exercises : List Exercise, blocks : List Block } -> Maybe Workout
 find id library =
-    String.split separator id
-        |> List.filterMap (\blockId -> WithSubstitutes.find blockId library)
-        |> fromBlocks
-        |> Maybe.andThen (List.singleton >> ById.find id)
+    case WorkoutId.read id of
+        Composed blocks ->
+            NonEmpty.toList blocks
+                |> List.filterMap (\block -> WithSubstitutes.find block library)
+                |> fromBlocks
+                |> Maybe.andThen (List.singleton >> ById.find id)
 
+        WarmedUp _ ->
+            Nothing
 
-{-| The server allows it in no id, and leaves it as it is in an address, unlike a plus.
--}
-separator : String
-separator =
-    "_"
+        AsSaved ->
+            Nothing

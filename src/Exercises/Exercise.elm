@@ -5,12 +5,13 @@ import Exercises.Equipment exposing (Equipment)
 import Exercises.Source exposing (Source)
 import Exercises.Video exposing (Video)
 import Exercises.Zones exposing (Zones)
+import Id exposing (ExerciseId)
 
 
 {-| One from before there were zones does not say which it has.
 -}
 type alias Exercise =
-    { id : String
+    { id : ExerciseId
     , name : String
     , equipment : List Equipment
     , summary : String
@@ -31,7 +32,7 @@ type Skill
 {-| By its id, so that two exercises can be substitutes for each other.
 -}
 type Substitute
-    = Substitute Float String
+    = Substitute Float ExerciseId
 
 
 skills : Exercise -> List Exercise
@@ -44,7 +45,7 @@ substitutes exercises =
     substitutesBy (\id -> ById.find id exercises)
 
 
-substitutesBy : (String -> Maybe Exercise) -> Exercise -> List ( Float, Exercise )
+substitutesBy : (ExerciseId -> Maybe Exercise) -> Exercise -> List ( Float, Exercise )
 substitutesBy find exercise =
     exercise.substitutes
         |> List.filterMap
@@ -62,7 +63,7 @@ substituteName ( timesAsMuch, { name } ) =
 
 {-| Whether it is that exercise, or leads to it through its skills.
 -}
-needs : String -> Exercise -> Bool
+needs : ExerciseId -> Exercise -> Bool
 needs id exercise =
     withAllSkills [ exercise ] |> List.any (\needed -> needed.id == id)
 

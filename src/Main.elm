@@ -24,6 +24,7 @@ import Exercises.Page as Exercises
 import Frame
 import Html exposing (Html)
 import Html.Attributes as Attr
+import Id exposing (WorkoutId)
 import Json.Encode exposing (Value)
 import Library.Available as Available exposing (Available)
 import Library.Collection as Collection exposing (Collection)
@@ -646,7 +647,7 @@ comeToToday navigation =
 removeBlock : Workout -> Int -> Model -> ( Model, Cmd Msg )
 removeBlock workout number before =
     let
-        remember : String -> Model -> ( Model, Cmd Msg )
+        remember : WorkoutId -> Model -> ( Model, Cmd Msg )
         remember remixed model =
             ( { model
                 | removedBlock =
@@ -687,7 +688,7 @@ putBlockBack model =
             ( model, Cmd.none )
 
 
-saveBlocks : (String -> Model -> ( Model, Cmd Msg )) -> Workout -> Maybe Remix.Edit -> Model -> ( Model, Cmd Msg )
+saveBlocks : (WorkoutId -> Model -> ( Model, Cmd Msg )) -> Workout -> Maybe Remix.Edit -> Model -> ( Model, Cmd Msg )
 saveBlocks next workout edit model =
     case edit of
         Just edited ->
@@ -779,7 +780,7 @@ unlessClosing model changed =
 
 {-| After a restart, nothing says where you came from.
 -}
-leaveExercise : String -> Model -> ( Model, Cmd Msg )
+leaveExercise : WorkoutId -> Model -> ( Model, Cmd Msg )
 leaveExercise workout model =
     let
         briefing : Route
@@ -797,7 +798,7 @@ leaveExercise workout model =
         model
 
 
-saveChanges : Workout -> Remix.Edit -> Model -> ( String, ( Model, Cmd Msg ) )
+saveChanges : Workout -> Remix.Edit -> Model -> ( WorkoutId, ( Model, Cmd Msg ) )
 saveChanges workout edit model =
     case model.available.own of
         Just own ->
@@ -808,7 +809,7 @@ saveChanges workout edit model =
             ( workout.id, ( { model | saveProblem = Just OwnCannotBeRead }, Cmd.none ) )
 
 
-mergeTwin : ( String, ( Model, Cmd Msg ) ) -> ( String, ( Model, Cmd Msg ) )
+mergeTwin : ( WorkoutId, ( Model, Cmd Msg ) ) -> ( WorkoutId, ( Model, Cmd Msg ) )
 mergeTwin ( id, ( model, cmd ) ) =
     case model.available.own of
         Just own ->
@@ -820,7 +821,7 @@ mergeTwin ( id, ( model, cmd ) ) =
             ( id, ( model, cmd ) )
 
 
-performReplacing : String -> Model -> Replacing.Outcome -> ( String, ( Model, Cmd Msg ) )
+performReplacing : WorkoutId -> Model -> Replacing.Outcome -> ( WorkoutId, ( Model, Cmd Msg ) )
 performReplacing id model outcome =
     case outcome of
         Replacing.Unchanged ->
@@ -860,7 +861,7 @@ recommendedToday model =
     Today.recommended { recommendations = WorkoutOfTheDay.recommended model.recommendations, changed = changedToday model } model.today
 
 
-isTodays : String -> Model -> Bool
+isTodays : WorkoutId -> Model -> Bool
 isTodays workout model =
     Maybe.map .id (recommendedToday model) == Just workout
 
@@ -888,7 +889,7 @@ mergeTwinOnClosing { next } model =
                 _ ->
                     False
 
-        changed : Maybe String
+        changed : Maybe WorkoutId
         changed =
             case Address.front (Navigation.address model.navigation) of
                 Route.Today ->

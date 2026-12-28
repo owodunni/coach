@@ -2,11 +2,12 @@ module Exercises.Filter exposing (Filter, equipmentCount, init, matches)
 
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Zones as Zones exposing (Zone)
+import Id exposing (EquipmentId)
 
 
 type alias Filter =
     { zone : Maybe Zone
-    , equipment : List String
+    , equipment : List EquipmentId
     , noEquipment : Bool
     }
 

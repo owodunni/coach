@@ -3,6 +3,7 @@ module AddressTest exposing (suite)
 import Address exposing (Address, Move(..), Sheet(..))
 import Expect
 import Fuzz exposing (Fuzzer)
+import Id
 import NonEmpty exposing (NonEmpty)
 import Route exposing (Route(..))
 import Test exposing (Test)
@@ -24,16 +25,16 @@ suite =
                     |> Expect.equal (Address.only current.screen)
         , Test.fuzz2 Fuzz.bool history "a link always brings its page to the front" <|
             \isWide visited ->
-                visit (Address.follow { isWide = isWide } (Exercise "burpee")) visited
+                visit (Address.follow { isWide = isWide } (Exercise (Id.fromString "burpee"))) visited
                     |> Tuple.first
                     |> Address.front
-                    |> Expect.equal (Exercise "burpee")
+                    |> Expect.equal (Exercise (Id.fromString "burpee"))
         , Test.test "a sheet beside the screen gives way to the page of a link in it" <|
             \() ->
                 ( Address.only Today, [] )
-                    |> visit (Address.follow { isWide = True } (Exercise "burpee"))
+                    |> visit (Address.follow { isWide = True } (Exercise (Id.fromString "burpee")))
                     |> visit (Address.openSheet FilterSheet Today)
-                    |> visit (Address.follow { isWide = True } (Article "filter"))
+                    |> visit (Address.follow { isWide = True } (Article (Id.fromString "filter")))
                     |> NonEmpty.toList
                     |> List.map Address.toHref
                     |> Expect.equal [ "/#2+/wiki/filter", "/#1+/exercises/burpee", "/" ]
@@ -63,7 +64,7 @@ tap =
     Fuzz.oneOf
         [ Fuzz.map2 (\isWide route -> Address.follow { isWide = isWide } route)
             Fuzz.bool
-            (Fuzz.oneOfValues [ Today, Workouts, Workout "fran", Workout "cindy", Exercise "burpee", Article "rx", Settings, Clock ])
+            (Fuzz.oneOfValues [ Today, Workouts, Workout (Id.fromString "fran"), Workout (Id.fromString "cindy"), Exercise (Id.fromString "burpee"), Article (Id.fromString "rx"), Settings, Clock ])
         , Fuzz.constant Address.close
         , sheet |> Fuzz.map (\opened address -> Address.openSheet opened address.screen address)
         , sheet |> Fuzz.map (\opened address -> Address.openSheet opened (Address.front address) address)

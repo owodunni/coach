@@ -1,17 +1,18 @@
 module Exercises.Equipment exposing (Equipment, Group, byGroup, choose)
 
 import Distinct
+import Id exposing (EquipmentId, GroupId)
 
 
 type alias Equipment =
-    { id : String
+    { id : EquipmentId
     , name : String
     , group : Group
     }
 
 
 type alias Group =
-    { id : String
+    { id : GroupId
     , name : String
     , position : Int
     }
@@ -26,14 +27,14 @@ byGroup equipment =
         |> List.map (\group -> ( group, List.filter (\item -> item.group.id == group.id) equipment ))
 
 
-choose : List Equipment -> Bool -> { filter | equipment : List String } -> { filter | equipment : List String }
+choose : List Equipment -> Bool -> { filter | equipment : List EquipmentId } -> { filter | equipment : List EquipmentId }
 choose items isChosen filter =
     let
-        ids : List String
+        ids : List EquipmentId
         ids =
             List.map .id items
 
-        others : List String
+        others : List EquipmentId
         others =
             List.filter (\id -> not (List.member id ids)) filter.equipment
     in

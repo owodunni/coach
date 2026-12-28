@@ -3,6 +3,7 @@ module Workouts.PageTest exposing (suite)
 import Exercises.Library as Exercises
 import Expect
 import Fuzzers
+import Id
 import NonEmpty
 import Pressing
 import Samples exposing (cindy, heavyFives)
@@ -32,7 +33,7 @@ suite =
                 let
                     remix : Workout
                     remix =
-                        { cindy | id = "own-1", remix = Just { original = Workout.original cindy, changes = pushUpsOnYourKnees } }
+                        { cindy | id = Id.fromString "own-1", remix = Just { original = Workout.original cindy, changes = pushUpsOnYourKnees } }
                 in
                 Expect.all
                     [ \_ -> Page.init |> view remix |> Query.has [ Selector.text " with your changes" ]
@@ -50,8 +51,8 @@ suite =
                 Page.init
                     |> pressInSheet runOrRope (labelled "Double-unders")
                     |> Tuple.first
-                    |> Page.movePicks { from = runOrRope.id, to = "own-1", renumber = \number -> Just (number + 1) }
-                    |> view { runOrRope | id = "own-1", blocks = ( NonEmpty.last heavyFives.blocks, NonEmpty.toList runOrRope.blocks ) }
+                    |> Page.movePicks { from = runOrRope.id, to = Id.fromString "own-1", renumber = \number -> Just (number + 1) }
+                    |> view { runOrRope | id = Id.fromString "own-1", blocks = ( NonEmpty.last heavyFives.blocks, NonEmpty.toList runOrRope.blocks ) }
                     |> Query.hasNot [ Selector.exactText "Run" ]
         , Test.test "an option that you pick is what you do, and still Rx" <|
             \() ->

@@ -5,10 +5,11 @@ port module Library.Check exposing (main)
 -}
 
 import Exercises.Exercise exposing (Exercise, Substitute(..))
+import Id
 import Json.Decode as Decode
 import Json.Encode as Encode exposing (Value)
 import Library.Collection as Collection
-import Library.Download as Download exposing (Problem)
+import Library.Download as Download exposing (Kind(..), Place(..), Problem)
 import NonEmpty
 import Timer.Format as Format
 import Workouts.Block exposing (Block)
@@ -42,14 +43,14 @@ check library =
             found.problems ++ List.concatMap (checkExercise exercises) exercises ++ List.concatMap (checkBlock blocks) blocks
 
         Err error ->
-            [ { collection = "", id = "", detail = Decode.errorToString error } ]
+            [ { place = WholeLibrary, detail = Decode.errorToString error } ]
 
 
 checkExercise : List Exercise -> Exercise -> List Problem
 checkExercise exercises { id, substitutes } =
     substitutes
         |> List.filter (\(Substitute _ substitute) -> substitute == id || not (List.any (\exercise -> exercise.id == substitute) exercises))
-        |> List.map (\(Substitute _ substitute) -> Problem "exercises" id ("There is no other exercise “" ++ substitute ++ "” to do instead."))
+        |> List.map (\(Substitute _ substitute) -> Problem (Item Exercises (Id.toString id)) ("There is no other exercise “" ++ Id.toString substitute ++ "” to do instead."))
 
 
 checkBlock : List Block -> Block -> List Problem
@@ -67,9 +68,9 @@ checkBlock blocks { id, prescription, pairings } =
             []
         , pairings
             |> List.filter (\pairing -> not (List.any (\block -> block.id == pairing) blocks))
-            |> List.map (\missing -> "There is no block “" ++ missing ++ "” to go well with.")
+            |> List.map (\missing -> "There is no block “" ++ Id.toString missing ++ "” to go well with.")
         ]
-        |> List.map (Problem "blocks" id)
+        |> List.map (Problem (Item Blocks (Id.toString id)))
 
 
 hasLargerSmallerTarget : Set -> Bool
@@ -85,9 +86,39 @@ hasRoundsBeyondFormat { format, rounds } =
 
 
 encodeProblem : Problem -> Value
-encodeProblem { collection, id, detail } =
+encodeProblem { place, detail } =
+    let
+        ( collection, id ) =
+            case place of
+                WholeLibrary ->
+                    ( "", "" )
+
+                Item kind found ->
+                    ( collectionName kind, found )
+    in
     Encode.object
         [ ( "collection", Encode.string collection )
         , ( "id", Encode.string id )
         , ( "detail", Encode.string detail )
         ]
+
+
+{-| As `server/schema.ts` calls them.
+-}
+collectionName : Kind -> String
+collectionName kind =
+    case kind of
+        Groups ->
+            "groups"
+
+        Equipment ->
+            "equipment"
+
+        Exercises ->
+            "exercises"
+
+        Blocks ->
+            "blocks"
+
+        Workouts ->
+            "workouts"

@@ -3,11 +3,13 @@ module Workouts.WarmedUp exposing (Shelf, add, explainTime, find, hasWarmUp, idW
 {-| A workout of today with a warm-up that Coach put in front of it. It is not saved: its id says what it is made of.
 -}
 
+import Id exposing (BlockId, WorkoutId)
 import NonEmpty exposing (NonEmpty)
 import Timer.Format as Format
 import Workouts.Block as Block exposing (Block, Kind(..), MainKind(..))
 import Workouts.Filter as Filter exposing (Filter, Time(..))
 import Workouts.Workout as Workout exposing (Original, Workout)
+import Workouts.WorkoutId as WorkoutId exposing (Made(..))
 
 
 type alias Shelf =
@@ -56,7 +58,7 @@ byPreference { filter, warmUps } blocks =
 
 {-| The next that fits, in the place of the one that Coach put in it. One that you added yourself is yours to change.
 -}
-withAnother : (String -> Maybe Workout) -> Shelf -> Workout -> Maybe Workout
+withAnother : (WorkoutId -> Maybe Workout) -> Shelf -> Workout -> Maybe Workout
 withAnother findWorkout shelf workout =
     chosenByCoach (NonEmpty.toList workout.blocks) workout.id
         |> Maybe.andThen
@@ -115,9 +117,9 @@ hasWarmUp { blocks } =
 startWith : Block -> Workout -> Workout
 startWith warmUp workout =
     let
-        toId : String -> String
-        toId id =
-            warmUp.id ++ separator ++ id
+        toId : WorkoutId -> WorkoutId
+        toId =
+            WorkoutId.withWarmUp warmUp.id
 
         ( first, others ) =
             workout.blocks
@@ -136,13 +138,16 @@ startWith warmUp workout =
     }
 
 
-find : { findWorkout : String -> Maybe Workout, findBlock : String -> Maybe Block } -> String -> Maybe Workout
+find : { findWorkout : WorkoutId -> Maybe Workout, findBlock : BlockId -> Maybe Block } -> WorkoutId -> Maybe Workout
 find { findWorkout, findBlock } id =
-    case parts id of
-        Just { warmUp, workout } ->
+    case WorkoutId.read id of
+        WarmedUp { warmUp, workout } ->
             Maybe.map2 startWith (findBlock warmUp) (findWorkout workout)
 
-        Nothing ->
+        Composed _ ->
+            findWorkout id
+
+        AsSaved ->
             findWorkout id
 
 
@@ -164,10 +169,10 @@ without { before, after } original =
 
 {-| A composed workout can have one too, and is found by the blocks that are left.
 -}
-chosenByCoach : List Block -> String -> Maybe { warmUp : String, cold : String }
+chosenByCoach : List Block -> WorkoutId -> Maybe { warmUp : BlockId, cold : WorkoutId }
 chosenByCoach blocks id =
     let
-        ifWarmUp : String -> String -> Maybe { warmUp : String, cold : String }
+        ifWarmUp : BlockId -> WorkoutId -> Maybe { warmUp : BlockId, cold : WorkoutId }
         ifWarmUp warmUp cold =
             if List.any (\block -> block.id == warmUp && block.kind == WarmUp) blocks then
                 Just { warmUp = warmUp, cold = cold }
@@ -175,39 +180,25 @@ chosenByCoach blocks id =
             else
                 Nothing
     in
-    case String.split separator id of
-        "" :: warmUp :: first :: others ->
-            ifWarmUp warmUp (String.join separator ("" :: first :: others))
+    case WorkoutId.read id of
+        WarmedUp { warmUp, workout } ->
+            ifWarmUp warmUp workout
 
-        warmUp :: first :: others ->
-            ifWarmUp warmUp (String.join separator (first :: others))
+        Composed ( first, others ) ->
+            NonEmpty.fromList others |> Maybe.andThen (WorkoutId.composed >> ifWarmUp first)
 
-        _ ->
+        AsSaved ->
             Nothing
 
 
-idWithout : String -> String
+idWithout : WorkoutId -> WorkoutId
 idWithout id =
-    parts id |> Maybe.map .workout |> Maybe.withDefault id
+    case WorkoutId.read id of
+        WarmedUp { workout } ->
+            workout
 
+        Composed _ ->
+            id
 
-{-| The id of a composed workout starts with the separator, and no other id has it.
--}
-parts : String -> Maybe { warmUp : String, workout : String }
-parts id =
-    case String.split separator id of
-        "" :: _ ->
-            Nothing
-
-        warmUp :: first :: others ->
-            Just { warmUp = warmUp, workout = String.join separator (first :: others) }
-
-        _ ->
-            Nothing
-
-
-{-| The server allows it in no id.
--}
-separator : String
-separator =
-    "_"
+        AsSaved ->
+            id

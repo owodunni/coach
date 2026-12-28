@@ -3,6 +3,7 @@ module NavigationTest exposing (suite)
 import Address exposing (Address, Sheet(..))
 import Expect
 import Fuzz exposing (Fuzzer)
+import Id
 import Navigation exposing (Going, Navigation, Pane(..), Step(..))
 import NonEmpty exposing (NonEmpty)
 import Route exposing (Route(..))
@@ -28,7 +29,7 @@ suite =
                         { closed | navigation = Navigation.scroll ScreenPane y closed.navigation }
                 in
                 scrolled
-                    |> tap (Navigation.follow (Article "scrolled"))
+                    |> tap (Navigation.follow (Article (Id.fromString "scrolled")))
                     |> tap goBackOnce
                     |> .navigation
                     |> Expect.equal scrolled.navigation
@@ -43,10 +44,10 @@ suite =
             \visited ->
                 visited
                     |> tap (Navigation.openSheet FilterSheet (Navigation.address visited.navigation).screen)
-                    |> tap (Navigation.replaceScreen (Block "new"))
+                    |> tap (Navigation.replaceScreen (Block (Id.fromString "new")))
                     |> .navigation
                     |> Navigation.address
-                    |> Expect.equal (Address.only (Block "new"))
+                    |> Expect.equal (Address.only (Block (Id.fromString "new")))
         , Test.fuzz visits "never stays on a page that is gone" <|
             \visited ->
                 visited
@@ -62,7 +63,7 @@ suite =
 
 gone : Route
 gone =
-    Workout "own-1"
+    Workout (Id.fromString "own-1")
 
 
 type alias Visited =
@@ -92,7 +93,7 @@ opened width =
 someTap : Fuzzer (Navigation -> Going)
 someTap =
     Fuzz.oneOf
-        [ Fuzz.oneOfValues [ Today, Workouts, Workout "fran", Exercise "burpee", Article "rx", Settings ] |> Fuzz.map Navigation.follow
+        [ Fuzz.oneOfValues [ Today, Workouts, Workout (Id.fromString "fran"), Exercise (Id.fromString "burpee"), Article (Id.fromString "rx"), Settings ] |> Fuzz.map Navigation.follow
         , Fuzz.oneOfValues [ FilterSheet, ChangeSheet ] |> Fuzz.map (\sheet navigation -> Navigation.openSheet sheet (Navigation.address navigation).screen navigation)
         , Fuzz.constant (unless ((==) Clock) Navigation.openClock)
         , Fuzz.constant Navigation.closeWhatIsOpen

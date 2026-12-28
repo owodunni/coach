@@ -1,5 +1,6 @@
 module Distinct exposing (by, byId, toggle)
 
+import Id exposing (Id)
 import Set exposing (Set)
 
 
@@ -10,7 +11,7 @@ by toKey =
 
 {-| Faster than `by` for a long list.
 -}
-byId : List { a | id : String } -> List { a | id : String }
+byId : List { a | id : Id what } -> List { a | id : Id what }
 byId items =
     List.foldl addNew ( Set.empty, [] ) items
         |> Tuple.second
@@ -26,10 +27,15 @@ toggle item items =
         items ++ [ item ]
 
 
-addNew : { a | id : String } -> ( Set String, List { a | id : String } ) -> ( Set String, List { a | id : String } )
+addNew : { a | id : Id what } -> ( Set String, List { a | id : Id what } ) -> ( Set String, List { a | id : Id what } )
 addNew item ( ids, found ) =
-    if Set.member item.id ids then
+    let
+        id : String
+        id =
+            Id.toString item.id
+    in
+    if Set.member id ids then
         ( ids, found )
 
     else
-        ( Set.insert item.id ids, item :: found )
+        ( Set.insert id ids, item :: found )

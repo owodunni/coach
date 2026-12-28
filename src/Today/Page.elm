@@ -4,6 +4,7 @@ import Date exposing (Date)
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Html.Lazy
+import Id exposing (WorkoutId)
 import Library.Collection as Collection exposing (Collection)
 import Route exposing (Route)
 import Today.History as History exposing (Day, History)
@@ -108,7 +109,7 @@ dayName today date =
         Date.format "EEEE d MMMM y" date
 
 
-viewEntry : Collection -> String -> String -> Bool -> Html msg
+viewEntry : Collection -> WorkoutId -> String -> Bool -> Html msg
 viewEntry collection id name isDone =
     RowList.card
         (case Collection.findWorkout id collection of

@@ -8,10 +8,11 @@ import Exercises.Library
 import Expect
 import Fuzz
 import Fuzzers
+import Id
 import Json.Decode as Decode
 import Json.Encode as Encode exposing (Value)
 import Library.Collection as Collection exposing (Collection, Items)
-import Library.Download as Download exposing (Read)
+import Library.Download as Download exposing (Place(..), Problem, Read)
 import NonEmpty
 import Test exposing (Test)
 import Workouts.Json
@@ -39,7 +40,7 @@ suite =
                     [ item "plank" False (exercise "plank" []), item "odd" False [ ( "name", Encode.string "Odd" ) ] ]
                     [ item "rows" False [] ]
                     |> read
-                    |> Result.map (\{ collection, problems } -> ( List.map .id collection.exercises, List.map .id problems ))
+                    |> Result.map (\{ collection, problems } -> ( List.map (.id >> Id.toString) collection.exercises, List.map itemOf problems ))
                     |> Expect.equal (Ok ( [ "plank" ], [ "odd", "rows" ] ))
         , Test.test "finds a skill further down the list" <|
             \() ->
@@ -56,13 +57,13 @@ suite =
                     ]
                     []
                     |> read
-                    |> Result.map (\{ collection, problems } -> ( List.map .id collection.exercises, List.map .id problems ))
+                    |> Result.map (\{ collection, problems } -> ( List.map (.id >> Id.toString) collection.exercises, List.map itemOf problems ))
                     |> Expect.equal (Ok ( [], [ "one", "other", "third" ] ))
         , Test.test "finds a retired exercise, but does not list it" <|
             \() ->
                 library [ item "plank" True (exercise "plank" []) ] []
                     |> read
-                    |> Result.map (.collection >> (\collection -> ( collection.exercises, Collection.findExercise "plank" collection |> Maybe.map .id )))
+                    |> Result.map (.collection >> (\collection -> ( collection.exercises, Collection.findExercise (Id.fromString "plank") collection |> Maybe.map (.id >> Id.toString) )))
                     |> Expect.equal (Ok ( [], Just "plank" ))
         , Test.test "reads exercises from before the library had equipment" <|
             \() ->
@@ -89,7 +90,7 @@ suite =
                     , ( "workouts", Encode.list identity [] )
                     ]
                     |> read
-                    |> Result.map (\{ collection, problems } -> ( List.map .id collection.equipment, List.map .id collection.exercises, List.map .id problems ))
+                    |> Result.map (\{ collection, problems } -> ( List.map (.id >> Id.toString) collection.equipment, List.map (.id >> Id.toString) collection.exercises, List.map itemOf problems ))
                     |> Expect.equal (Ok ( [ "yoke" ], [ "yoke-carry" ], [ "odd", "odd-carry" ] ))
         , Test.test "shows equipment in the groups of the server, in their order" <|
             \() ->
@@ -110,7 +111,7 @@ suite =
                     , ( "workouts", Encode.list identity [] )
                     ]
                     |> read
-                    |> Result.map (.collection >> .equipment >> Exercises.Equipment.byGroup >> List.map (Tuple.mapBoth .name (List.map .id)))
+                    |> Result.map (.collection >> .equipment >> Exercises.Equipment.byGroup >> List.map (Tuple.mapBoth .name (List.map (.id >> Id.toString))))
                     |> Expect.equal (Ok [ ( "Weights", [ "barbell" ] ), ( "For recovery", [ "roller" ] ) ])
         , Test.test "refuses a number that would keep the clock busy forever" <|
             \() ->
@@ -139,9 +140,19 @@ suite =
         , Test.test "reads an option once, however often it is there" <|
             \() ->
                 readAfter "\"exercise\":\"run\"" "\"exercise\":\"run\",\"otherOptions\":[\"burpee\",\"run\",\"burpee\"]"
-                    |> Result.map (.collection >> .blocks >> List.concatMap (.prescription >> Prescription.allSets) >> List.map (.options >> NonEmpty.map .id) >> List.filter (Tuple.first >> (==) "run") >> List.all ((==) ( "run", [ "burpee" ] )))
+                    |> Result.map (.collection >> .blocks >> List.concatMap (.prescription >> Prescription.allSets) >> List.map (.options >> NonEmpty.map (.id >> Id.toString)) >> List.filter (Tuple.first >> (==) "run") >> List.all ((==) ( "run", [ "burpee" ] )))
                     |> Expect.equal (Ok True)
         ]
+
+
+itemOf : Problem -> String
+itemOf { place } =
+    case place of
+        WholeLibrary ->
+            ""
+
+        Item _ id ->
+            id
 
 
 canReadFranAt : String -> Bool
@@ -152,7 +163,7 @@ canReadFranAt kilograms =
 canReadAfter : String -> String -> String -> Bool
 canReadAfter before after id =
     readAfter before after
-        |> Result.map (.problems >> List.map .id >> List.member id >> not)
+        |> Result.map (.problems >> List.map itemOf >> List.member id >> not)
         |> Result.withDefault False
 
 

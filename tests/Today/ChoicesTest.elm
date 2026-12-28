@@ -4,6 +4,7 @@ import Date
 import Expect
 import Fuzz
 import Fuzzers
+import Id
 import Json.Decode as Decode
 import Library.Collection exposing (Collection)
 import Test exposing (Test)
@@ -17,9 +18,9 @@ suite =
         [ Test.fuzz3 (Fuzz.intRange 1 800000) Fuzzers.workouts Fuzzers.workout "a workout that comes later does not change today's" <|
             \day workouts new ->
                 Choices.forDay (Date.fromRataDie day) (libraryWith workouts)
-                    |> Choices.among (libraryWith ({ new | id = "new" } :: workouts))
+                    |> Choices.among (libraryWith ({ new | id = Id.fromString "new" } :: workouts))
                     |> Expect.equal (libraryWith workouts)
-        , Test.fuzz3 (Fuzz.intRange 1 800000) Fuzzers.workouts (Fuzz.oneOfValues [ identity, Choices.showChanged { workout = "own-1" } ]) "they are the same after a restart, until the day is over" <|
+        , Test.fuzz3 (Fuzz.intRange 1 800000) Fuzzers.workouts (Fuzz.oneOfValues [ identity, Choices.showChanged { workout = Id.fromString "own-1" } ]) "they are the same after a restart, until the day is over" <|
             \day workouts change ->
                 Choices.forDay (Date.fromRataDie day) (libraryWith workouts)
                     |> change
@@ -37,7 +38,7 @@ libraryWith : List Workout -> Collection
 libraryWith workouts =
     { equipment = []
     , exercises = []
-    , blocks = List.map (\{ id, blocks } -> blocks |> Tuple.first |> (\block -> { block | id = id })) workouts
+    , blocks = List.map (\{ id, blocks } -> blocks |> Tuple.first |> (\block -> { block | id = Id.fromString (Id.toString id) })) workouts
     , workouts = workouts
     , retired = { equipment = [], exercises = [], blocks = [], workouts = [] }
     }

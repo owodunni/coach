@@ -1,6 +1,5 @@
 module Workouts.Page exposing (Effect(..), Model, Msg, Place, TodaysChanges, inBlock, init, movePicks, update, view, viewBriefing, viewSheet, viewStart)
 
-import Dict exposing (Dict)
 import Distinct
 import Exercises.Exercise exposing (Exercise)
 import Exercises.SourcesView as SourcesView
@@ -10,6 +9,7 @@ import Html exposing (Html)
 import Html.Attributes as Attr
 import Html.Events as Events
 import Html.Keyed as Keyed
+import Id exposing (ExerciseId, WorkoutId)
 import Json.Decode as Decode
 import NonEmpty exposing (NonEmpty)
 import Route exposing (Route)
@@ -35,13 +35,13 @@ import Workouts.WorkoutView as WorkoutView
 
 
 type alias Model =
-    { picks : Dict Place Exercise }
+    { picks : List ( Place, Exercise ) }
 
 
-{-| The workout, the number of the block, and the ids of the options you pick from.
+{-| The number is that of the block, and the options are those you pick from.
 -}
 type alias Place =
-    ( String, Int, String )
+    { workout : WorkoutId, number : Int, options : NonEmpty ExerciseId }
 
 
 type alias Planned =
@@ -85,14 +85,14 @@ type alias TodaysChanges =
 
 init : Model
 init =
-    { picks = Dict.empty }
+    { picks = [] }
 
 
 update : Msg -> Model -> ( Model, Effect )
 update msg model =
     case msg of
         OptionPicked workout number options option ->
-            ( { model | picks = Dict.update (toPlace workout number options) (\_ -> option) model.picks }
+            ( { model | picks = pick (toPlace workout number options) option model.picks }
             , SaveChanges workout (Remix.withoutChangesToOtherOptions number options option (Workout.changes workout))
             )
 
@@ -129,22 +129,29 @@ update msg model =
 
 toPlace : Workout -> Int -> NonEmpty Exercise -> Place
 toPlace workout number options =
-    ( workout.id, number, NonEmpty.toList options |> List.map .id |> String.join " " )
+    { workout = workout.id, number = number, options = NonEmpty.map .id options }
+
+
+pick : Place -> Maybe Exercise -> List ( Place, Exercise ) -> List ( Place, Exercise )
+pick place picked picks =
+    List.filterMap identity [ Maybe.map (Tuple.pair place) picked ] ++ List.filter (Tuple.first >> (/=) place) picks
 
 
 {-| A remix keeps what you picked in its original, and the other way round.
 -}
-movePicks : { from : String, to : String, renumber : Int -> Maybe Int } -> Model -> Model
+movePicks : { from : WorkoutId, to : WorkoutId, renumber : Int -> Maybe Int } -> Model -> Model
 movePicks { from, to, renumber } model =
     let
         ( moving, others ) =
-            Dict.partition (\( workout, _, _ ) _ -> workout == from) model.picks
+            List.partition (\( { workout }, _ ) -> workout == from) model.picks
     in
     { model
         | picks =
-            Dict.foldl
-                (\( _, number, options ) picked ->
-                    renumber number |> Maybe.map (\place -> Dict.insert ( to, place, options ) picked) |> Maybe.withDefault identity
+            List.foldl
+                (\( place, picked ) picks ->
+                    renumber place.number
+                        |> Maybe.map (\number -> pick { place | workout = to, number = number } (Just picked) picks)
+                        |> Maybe.withDefault picks
                 )
                 (if from == to then
                     others
@@ -161,7 +168,7 @@ planBlocks workout { picks } =
     let
         plan : Int -> Block -> Planned
         plan number block =
-            { attempt = Attempt.start (\options -> Dict.get (toPlace workout number options) picks) (Workout.changesIn number workout) block
+            { attempt = Attempt.start (\options -> Attempt.chosenFor (toPlace workout number options) picks) (Workout.changesIn number workout) block
             , workout = workout
             , number = number
             }

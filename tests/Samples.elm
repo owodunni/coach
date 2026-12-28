@@ -1,6 +1,7 @@
 module Samples exposing (amrap, attempt, block, cindy, heavyFives, workout)
 
 import ById
+import Id
 import NonEmpty exposing (NonEmpty)
 import Timer.Format exposing (Format(..))
 import Workouts.Attempt exposing (Attempt)
@@ -13,7 +14,7 @@ import Workouts.Workout exposing (Workout)
 
 workout : String -> NonEmpty Block -> Workout
 workout name blocks =
-    { id = name, name = name, blocks = blocks, video = Nothing, sources = [], remix = Nothing }
+    { id = Id.fromString name, name = name, blocks = blocks, video = Nothing, sources = [], remix = Nothing }
 
 
 block : String -> Kind -> Prescription -> Block
@@ -23,7 +24,7 @@ block name kind prescription =
         unnamed =
             Block.unnamed kind prescription
     in
-    { unnamed | id = name, name = name }
+    { unnamed | id = Id.fromString name, name = name }
 
 
 amrap : Int -> List Set -> Prescription
@@ -38,7 +39,7 @@ attempt prescribed =
 
 cindy : Workout
 cindy =
-    all |> ById.find "cindy" |> Maybe.withDefault heavyFives
+    all |> ById.find (Id.fromString "cindy") |> Maybe.withDefault heavyFives
 
 
 heavyFives : Workout

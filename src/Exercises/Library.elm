@@ -5,6 +5,7 @@ import Exercises.Exercise exposing (Exercise, Skill(..), Substitute(..))
 import Exercises.Muscle exposing (Muscle(..))
 import Exercises.Video as Video
 import Exercises.Zones as Zones exposing (Zone(..))
+import Id
 
 
 all : List Exercise
@@ -39,7 +40,7 @@ all =
 
 airSquat : Exercise
 airSquat =
-    { id = "air-squat"
+    { id = Id.fromString "air-squat"
     , name = "Air squats"
     , equipment = []
     , summary = "Sit down between your hips and stand up tall."
@@ -59,7 +60,7 @@ airSquat =
 
 pushUp : Exercise
 pushUp =
-    { id = "push-up"
+    { id = Id.fromString "push-up"
     , name = "Push-ups"
     , equipment = []
     , summary = "Chest to the floor and back up in one straight line."
@@ -79,7 +80,7 @@ pushUp =
 
 burpee : Exercise
 burpee =
-    { id = "burpee"
+    { id = Id.fromString "burpee"
     , name = "Burpees"
     , equipment = []
     , summary = "Down to the floor, back up, and jump."
@@ -99,7 +100,7 @@ burpee =
 
 sitUp : Exercise
 sitUp =
-    { id = "sit-up"
+    { id = Id.fromString "sit-up"
     , name = "Sit-ups"
     , equipment = []
     , summary = "From flat on your back to sitting tall."
@@ -119,7 +120,7 @@ sitUp =
 
 lunge : Exercise
 lunge =
-    { id = "lunge"
+    { id = Id.fromString "lunge"
     , name = "Walking lunges"
     , equipment = []
     , summary = "Long steps, with the back knee touching the floor."
@@ -139,7 +140,7 @@ lunge =
 
 mountainClimber : Exercise
 mountainClimber =
-    { id = "mountain-climber"
+    { id = Id.fromString "mountain-climber"
     , name = "Mountain climbers"
     , equipment = []
     , summary = "Run in place in a plank."
@@ -159,7 +160,7 @@ mountainClimber =
 
 plank : Exercise
 plank =
-    { id = "plank"
+    { id = Id.fromString "plank"
     , name = "Plank"
     , equipment = []
     , summary = "Hold one straight line from head to heels."
@@ -179,7 +180,7 @@ plank =
 
 jumpingJack : Exercise
 jumpingJack =
-    { id = "jumping-jack"
+    { id = Id.fromString "jumping-jack"
     , name = "Jumping jacks"
     , equipment = []
     , summary = "Jump your feet out and your hands overhead."
@@ -199,7 +200,7 @@ jumpingJack =
 
 run : Exercise
 run =
-    { id = "run"
+    { id = Id.fromString "run"
     , name = "Run"
     , equipment = []
     , summary = "Move forward at a steady stride, landing light on your feet."
@@ -219,7 +220,7 @@ run =
 
 pullUp : Exercise
 pullUp =
-    { id = "pull-up"
+    { id = Id.fromString "pull-up"
     , name = "Pull-ups"
     , equipment = [ Equipment.pullUpBar ]
     , summary = "From a dead hang to your chin over the bar."
@@ -239,7 +240,7 @@ pullUp =
 
 toesToBar : Exercise
 toesToBar =
-    { id = "toes-to-bar"
+    { id = Id.fromString "toes-to-bar"
     , name = "Toes-to-bar"
     , equipment = [ Equipment.pullUpBar ]
     , summary = "Hang from the bar and bring your toes up to it."
@@ -259,7 +260,7 @@ toesToBar =
 
 doubleUnder : Exercise
 doubleUnder =
-    { id = "double-under"
+    { id = Id.fromString "double-under"
     , name = "Double-unders"
     , equipment = [ Equipment.jumpRope ]
     , summary = "The rope passes twice under each jump."
@@ -279,7 +280,7 @@ doubleUnder =
 
 boxJump : Exercise
 boxJump =
-    { id = "box-jump"
+    { id = Id.fromString "box-jump"
     , name = "Box jumps"
     , equipment = [ Equipment.plyoBox ]
     , summary = "Jump onto the plyo box and stand up."
@@ -299,7 +300,7 @@ boxJump =
 
 kettlebellSwing : Exercise
 kettlebellSwing =
-    { id = "kettlebell-swing"
+    { id = Id.fromString "kettlebell-swing"
     , name = "Kettlebell swings"
     , equipment = [ Equipment.kettlebell ]
     , summary = "A powerful hip snap that floats the bell."
@@ -319,7 +320,7 @@ kettlebellSwing =
 
 gobletSquat : Exercise
 gobletSquat =
-    { id = "goblet-squat"
+    { id = Id.fromString "goblet-squat"
     , name = "Goblet squats"
     , equipment = [ Equipment.kettlebell ]
     , summary = "A squat with the bell held at your chest."
@@ -339,7 +340,7 @@ gobletSquat =
 
 dumbbellSnatch : Exercise
 dumbbellSnatch =
-    { id = "dumbbell-snatch"
+    { id = Id.fromString "dumbbell-snatch"
     , name = "Dumbbell snatches"
     , equipment = [ Equipment.dumbbells ]
     , summary = "One dumbbell from the floor to overhead in one move."
@@ -359,7 +360,7 @@ dumbbellSnatch =
 
 devilsPress : Exercise
 devilsPress =
-    { id = "devils-press"
+    { id = Id.fromString "devils-press"
     , name = "Devil's presses"
     , equipment = [ Equipment.dumbbells ]
     , summary = "A burpee over dumbbells, then swing them overhead."
@@ -379,7 +380,7 @@ devilsPress =
 
 deadlift : Exercise
 deadlift =
-    { id = "deadlift"
+    { id = Id.fromString "deadlift"
     , name = "Deadlifts"
     , equipment = [ Equipment.barbell ]
     , summary = "Pick the bar up from the floor and stand tall."
@@ -399,7 +400,7 @@ deadlift =
 
 thruster : Exercise
 thruster =
-    { id = "thruster"
+    { id = Id.fromString "thruster"
     , name = "Thrusters"
     , equipment = [ Equipment.barbell ]
     , summary = "A front squat straight into an overhead press."
@@ -419,7 +420,7 @@ thruster =
 
 cleanAndJerk : Exercise
 cleanAndJerk =
-    { id = "clean-and-jerk"
+    { id = Id.fromString "clean-and-jerk"
     , name = "Clean and jerks"
     , equipment = [ Equipment.barbell ]
     , summary = "From the floor to your shoulders to overhead."
@@ -439,7 +440,7 @@ cleanAndJerk =
 
 hipHinge : Exercise
 hipHinge =
-    { id = "hip-hinge"
+    { id = Id.fromString "hip-hinge"
     , name = "Hip hinges"
     , equipment = []
     , summary = "Fold at the hips with a flat back."
@@ -459,7 +460,7 @@ hipHinge =
 
 scapPullUp : Exercise
 scapPullUp =
-    { id = "scap-pull-up"
+    { id = Id.fromString "scap-pull-up"
     , name = "Scap pull-ups"
     , equipment = [ Equipment.pullUpBar ]
     , summary = "The first bit of a pull-up, with straight arms."
@@ -479,7 +480,7 @@ scapPullUp =
 
 hangingKneeRaise : Exercise
 hangingKneeRaise =
-    { id = "hanging-knee-raise"
+    { id = Id.fromString "hanging-knee-raise"
     , name = "Hanging knee raises"
     , equipment = [ Equipment.pullUpBar ]
     , summary = "Hang from the bar and lift your knees to your chest."
@@ -499,7 +500,7 @@ hangingKneeRaise =
 
 singleUnder : Exercise
 singleUnder =
-    { id = "single-under"
+    { id = Id.fromString "single-under"
     , name = "Single-unders"
     , equipment = [ Equipment.jumpRope ]
     , summary = "The rope passes once under each jump."
@@ -519,7 +520,7 @@ singleUnder =
 
 boxStepUp : Exercise
 boxStepUp =
-    { id = "box-step-up"
+    { id = Id.fromString "box-step-up"
     , name = "Box step-ups"
     , equipment = [ Equipment.plyoBox ]
     , summary = "Step onto the plyo box, one foot at a time."

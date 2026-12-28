@@ -2,6 +2,7 @@ module Wiki.Examples exposing (amrap, asPrescribed, chipper, emom, forTime, heav
 
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Library as Exercises
+import Id
 import NonEmpty
 import Timer.Format as Format exposing (Format(..))
 import Wiki.Glossary as Glossary
@@ -92,7 +93,7 @@ scores =
 
 strengthInTwentyMinutes : Workout
 strengthInTwentyMinutes =
-    { id = "strength-in-twenty-minutes"
+    { id = Id.fromString "strength-in-twenty-minutes"
     , name = "Strength in 20 minutes"
     , blocks =
         ( Block.unnamed WarmUp { format = Amrap { seconds = 5 * 60 }, rounds = ( [ Set.reps 10 Exercises.airSquat ], [] ) }

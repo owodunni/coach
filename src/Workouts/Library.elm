@@ -5,6 +5,7 @@ to add to that.
 -}
 
 import Exercises.Library as Exercises
+import Id
 import NonEmpty exposing (NonEmpty)
 import Timer.Format as Format exposing (Format(..))
 import Workouts.Block exposing (Block, Company(..), Kind(..), MainKind(..))
@@ -65,7 +66,7 @@ metcons =
 
 alone : Block -> Workout
 alone only =
-    workout only.id only.name ( only, [] )
+    workout (Id.toString only.id) only.name ( only, [] )
 
 
 heavyFives : Workout
@@ -80,12 +81,12 @@ barAndRope =
 
 workout : String -> String -> NonEmpty Block -> Workout
 workout id name arranged =
-    { id = id, name = name, blocks = arranged, video = Nothing, sources = [], remix = Nothing }
+    { id = Id.fromString id, name = name, blocks = arranged, video = Nothing, sources = [], remix = Nothing }
 
 
 block : String -> String -> Kind -> Format -> NonEmpty Round -> Block
 block id name kind format rounds =
-    { id = id, name = name, kind = kind, style = Style.CrossFit, company = Solo, prescription = { format = format, rounds = rounds }, goal = Nothing, pairings = [], video = Nothing, sources = [] }
+    { id = Id.fromString id, name = name, kind = kind, style = Style.CrossFit, company = Solo, prescription = { format = format, rounds = rounds }, goal = Nothing, pairings = [], video = Nothing, sources = [] }
 
 
 inStyle : Style -> Block -> Block
@@ -98,9 +99,9 @@ forPartners given =
     { given | company = WithPartner }
 
 
-pairedWith : List String -> Block -> Block
-pairedWith ids given =
-    { given | pairings = ids }
+pairedWith : List Block -> Block -> Block
+pairedWith others given =
+    { given | pairings = List.map .id others }
 
 
 everyRound : NonEmpty Set -> NonEmpty Round
@@ -145,7 +146,7 @@ hingePractice =
         SkillBlock
         (Emom { rounds = 4, everySeconds = 60 })
         (everyRound ( Set.reps 10 Exercises.hipHinge, [] ))
-        |> pairedWith [ "heavy-deadlifts" ]
+        |> pairedWith [ heavyDeadlifts ]
 
 
 scapPractice : Block
@@ -155,7 +156,7 @@ scapPractice =
         SkillBlock
         (Emom { rounds = 3, everySeconds = 60 })
         (everyRound ( Set.reps 8 Exercises.scapPullUp, [] ))
-        |> pairedWith [ "slow-pull-ups" ]
+        |> pairedWith [ slowPullUps ]
 
 
 singleUnderPractice : Block
@@ -165,7 +166,7 @@ singleUnderPractice =
         SkillBlock
         (Emom { rounds = 3, everySeconds = 60 })
         (everyRound ( Set.reps 40 Exercises.singleUnder, [] ))
-        |> pairedWith [ "rope-finisher" ]
+        |> pairedWith [ ropeFinisher ]
 
 
 heavyDeadlifts : Block
@@ -175,7 +176,7 @@ heavyDeadlifts =
         (Main Strength)
         (Emom { rounds = 5, everySeconds = 2 * 60 })
         (everyRound ( Set.reps 5 Exercises.deadlift |> Set.lifting Heavy, [] ))
-        |> pairedWith [ "burpee-engine" ]
+        |> pairedWith [ burpeeEngine ]
 
 
 slowPullUps : Block
@@ -185,7 +186,7 @@ slowPullUps =
         (Main Strength)
         (OwnPace { rounds = 4, rests = ( 90, [] ), capSeconds = 8 * 60 })
         (everyRound ( Set.reps 5 Exercises.pullUp |> Set.withNote "slow", [] ))
-        |> pairedWith [ "rope-finisher" ]
+        |> pairedWith [ ropeFinisher ]
 
 
 slowPushUps : Block
@@ -249,7 +250,7 @@ cindy =
               ]
             )
         )
-        |> pairedWith [ "scap-practice" ]
+        |> pairedWith [ scapPractice ]
 
 
 livingRoom : Block
@@ -266,7 +267,7 @@ livingRoom =
               ]
             )
         )
-        |> pairedWith [ "heavy-deadlifts" ]
+        |> pairedWith [ heavyDeadlifts ]
 
 
 fran : Block
@@ -276,7 +277,7 @@ fran =
         (Main Metcon)
         (ForTime { rounds = 3, rests = Format.noRest, capSeconds = 10 * 60 })
         (NonEmpty.map (\reps -> [ Set.reps reps Exercises.thruster |> Set.lifting (Kilograms { men = 43, women = 30 }), Set.reps reps Exercises.pullUp ]) ( 21, [ 15, 9 ] ))
-        |> pairedWith [ "scap-practice" ]
+        |> pairedWith [ scapPractice ]
 
 
 squatTabata : Block
@@ -287,7 +288,7 @@ squatTabata =
         Format.tabata
         (everyRound ( Set.doing AsManyAsYouCan Exercises.airSquat, [] ))
         |> inStyle Style.Tabata
-        |> pairedWith [ "slow-pull-ups", "slow-push-ups" ]
+        |> pairedWith [ slowPullUps, slowPushUps ]
 
 
 helen : Block
@@ -303,7 +304,7 @@ helen =
               ]
             )
         )
-        |> pairedWith [ "scap-practice" ]
+        |> pairedWith [ scapPractice ]
 
 
 outAndBack : Block
@@ -319,7 +320,7 @@ outAndBack =
               ]
             )
         )
-        |> pairedWith [ "slow-push-ups", "goblet-strength" ]
+        |> pairedWith [ slowPushUps, gobletStrength ]
 
 
 annie : Block
@@ -329,7 +330,7 @@ annie =
         (Main Metcon)
         (ForTime { rounds = 5, rests = Format.noRest, capSeconds = 12 * 60 })
         (NonEmpty.map (\reps -> [ Set.reps reps Exercises.doubleUnder, Set.reps reps Exercises.sitUp ]) ( 50, [ 40, 30, 20, 10 ] ))
-        |> pairedWith [ "single-under-practice" ]
+        |> pairedWith [ singleUnderPractice ]
 
 
 onTheMinute : Block
@@ -339,7 +340,7 @@ onTheMinute =
         (Main Metcon)
         (Emom { rounds = 10, everySeconds = 60 })
         (everyRound ( Set.reps 6 Exercises.burpee, [ Set.reps 10 Exercises.airSquat ] ))
-        |> pairedWith [ "goblet-strength" ]
+        |> pairedWith [ gobletStrength ]
 
 
 angie : Block
@@ -356,7 +357,7 @@ angie =
               ]
             )
         )
-        |> pairedWith [ "scap-practice" ]
+        |> pairedWith [ scapPractice ]
 
 
 bellRinger : Block
@@ -387,7 +388,7 @@ chelsea =
               ]
             )
         )
-        |> pairedWith [ "scap-practice" ]
+        |> pairedWith [ scapPractice ]
 
 
 coreForty : Block
@@ -398,7 +399,7 @@ coreForty =
         (Intervals { rounds = 10, workSeconds = 40, restSeconds = 20 })
         ( [ Set.doing (Seconds 40) Exercises.plank ], [ [ Set.doing (Seconds 40) Exercises.mountainClimber ] ] )
         |> inStyle Style.Hiit
-        |> pairedWith [ "heavy-deadlifts", "slow-push-ups" ]
+        |> pairedWith [ heavyDeadlifts, slowPushUps ]
 
 
 grace : Block
@@ -423,7 +424,7 @@ boxOffice =
               ]
             )
         )
-        |> pairedWith [ "heavy-deadlifts", "goblet-strength" ]
+        |> pairedWith [ heavyDeadlifts, gobletStrength ]
 
 
 dumbbellDevil : Block
@@ -448,7 +449,7 @@ heavyAir =
         (Main Metcon)
         (Emom { rounds = 12, everySeconds = 60 })
         (everyRound ( Set.reps 5 Exercises.deadlift |> Set.lifting (Kilograms { men = 100, women = 70 }), [ Set.reps 5 Exercises.toesToBar ] ))
-        |> pairedWith [ "hinge-practice" ]
+        |> pairedWith [ hingePractice ]
 
 
 hotelHallway : Block
@@ -464,7 +465,7 @@ hotelHallway =
               ]
             )
         )
-        |> pairedWith [ "slow-push-ups", "slow-pull-ups" ]
+        |> pairedWith [ slowPushUps, slowPullUps ]
 
 
 youGoIGo : Block

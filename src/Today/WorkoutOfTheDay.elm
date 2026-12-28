@@ -1,9 +1,10 @@
 module Today.WorkoutOfTheDay exposing (From, Recommendations, choose, inOrder, inTurn, notYet, recommended, refresh, spread, warmUpsFor)
 
+import ById exposing (ById)
 import Date exposing (Date)
-import Dict exposing (Dict)
 import Distinct
 import Exercises.Exercise exposing (Exercise)
+import Id exposing (WorkoutId)
 import Library.Collection as Collection exposing (Collection)
 import NonEmpty
 import Remembered exposing (Remembered)
@@ -147,7 +148,7 @@ warmUpsFor filter blocks =
 
 besidesWarmUp : Workout -> List String
 besidesWarmUp =
-    .blocks >> NonEmpty.toList >> List.filter (.kind >> (/=) WarmUp) >> List.map .id
+    .blocks >> NonEmpty.toList >> List.filter (.kind >> (/=) WarmUp) >> List.map (.id >> Id.toString)
 
 
 {-| So that the remixes of a workout do not come on days in a row.
@@ -155,15 +156,15 @@ besidesWarmUp =
 spread : List Workout -> List Workout
 spread workouts =
     let
-        originalId : Workout -> String
+        originalId : Workout -> WorkoutId
         originalId =
             Workout.original >> .id >> WarmedUp.idWithout
 
-        versions : Dict String (List Workout)
+        versions : ById Id.Workout (List Workout)
         versions =
-            List.foldr (\workout -> Dict.update (originalId workout) (Maybe.withDefault [] >> (::) workout >> Just)) Dict.empty workouts
+            ById.group (originalId >> List.singleton) workouts
 
-        originals : List { id : String }
+        originals : List { id : WorkoutId }
         originals =
             List.map (\workout -> { id = originalId workout }) workouts |> Distinct.byId
 
@@ -171,12 +172,12 @@ spread workouts =
         count =
             toFloat (List.length originals)
 
-        places : Int -> { id : String } -> List ( Float, Workout )
+        places : Int -> { id : WorkoutId } -> List ( Float, Workout )
         places number { id } =
             let
                 ofOriginal : List Workout
                 ofOriginal =
-                    Dict.get id versions |> Maybe.withDefault []
+                    ById.get id versions |> Maybe.withDefault []
             in
             List.indexedMap
                 (\turn workout ->

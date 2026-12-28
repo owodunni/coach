@@ -6,6 +6,7 @@ this version of the app cannot read is still there for the next.
 
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Json
+import Id exposing (BlockId, ExerciseId, Id, WorkoutId)
 import Json.Decode as Decode exposing (Decoder)
 import Json.Encode as Encode exposing (Value)
 import Library.Collection exposing (Items)
@@ -22,14 +23,14 @@ type Own
 
 type alias Contents =
     { lastId : Int
-    , exercises : List Saved
-    , blocks : List Saved
-    , workouts : List Saved
+    , exercises : List (Saved Id.Exercise)
+    , blocks : List (Saved Id.Block)
+    , workouts : List (Saved Id.Workout)
     }
 
 
-type alias Saved =
-    ( String, Value )
+type alias Saved what =
+    ( Id what, Value )
 
 
 none : Own
@@ -44,19 +45,19 @@ prefix =
 
 {-| The server refuses this prefix, so that nothing in the library ever has the id of your own.
 -}
-isOwn : String -> Bool
+isOwn : Id what -> Bool
 isOwn =
-    String.startsWith prefix
+    Id.toString >> String.startsWith prefix
 
 
-newId : Own -> String
+newId : Own -> WorkoutId
 newId (Own { lastId }) =
-    prefix ++ String.fromInt (lastId + 1)
+    Id.fromString (prefix ++ String.fromInt (lastId + 1))
 
 
-numberIn : String -> Int
+numberIn : WorkoutId -> Int
 numberIn =
-    String.dropLeft (String.length prefix) >> String.toInt >> Maybe.withDefault 0
+    Id.toString >> String.dropLeft (String.length prefix) >> String.toInt >> Maybe.withDefault 0
 
 
 saveWorkout : Workout -> Own -> Own
@@ -64,27 +65,27 @@ saveWorkout workout (Own own) =
     Own { own | lastId = max own.lastId (numberIn workout.id), workouts = put workout.id (Workouts.Json.encode workout) own.workouts }
 
 
-put : String -> Value -> List Saved -> List Saved
+put : Id what -> Value -> List (Saved what) -> List (Saved what)
 put id value saved =
     ( id, value ) :: remove id saved
 
 
-removeExercise : String -> Own -> Own
+removeExercise : ExerciseId -> Own -> Own
 removeExercise id (Own own) =
     Own { own | exercises = remove id own.exercises }
 
 
-removeBlock : String -> Own -> Own
+removeBlock : BlockId -> Own -> Own
 removeBlock id (Own own) =
     Own { own | blocks = remove id own.blocks }
 
 
-removeWorkout : String -> Own -> Own
+removeWorkout : WorkoutId -> Own -> Own
 removeWorkout id (Own own) =
     Own { own | workouts = remove id own.workouts }
 
 
-remove : String -> List Saved -> List Saved
+remove : Id what -> List (Saved what) -> List (Saved what)
 remove id =
     List.filter (Tuple.first >> (/=) id)
 
@@ -100,7 +101,7 @@ read library (Own own) =
 
         blocks : List Block
         blocks =
-            readable (Workouts.Json.blockDecoder (Exercises.Json.oneOf "equipment" .id library.equipment) (exercises ++ library.exercises)) own.blocks
+            readable (Workouts.Json.blockDecoder (Exercises.Json.known "equipment" library.equipment) (exercises ++ library.exercises)) own.blocks
     in
     { equipment = []
     , exercises = exercises
@@ -109,7 +110,7 @@ read library (Own own) =
     }
 
 
-readable : Decoder a -> List Saved -> List a
+readable : Decoder a -> List (Saved what) -> List a
 readable itemDecoder =
     List.filterMap (Tuple.second >> Decode.decodeValue itemDecoder >> Result.toMaybe)
 
@@ -134,14 +135,14 @@ decoder =
         |> Decode.map Own
 
 
-savedDecoder : Decoder Saved
+savedDecoder : Decoder (Saved what)
 savedDecoder =
-    Decode.map2 Tuple.pair (Decode.field "id" Decode.string) Decode.value
+    Decode.map2 Tuple.pair (Decode.field "id" Exercises.Json.idDecoder) Decode.value
 
 
 {-| For a list that also has what everyone gets.
 -}
-sayWhenOwn : { a | id : String } -> String -> String
+sayWhenOwn : { a | id : Id what } -> String -> String
 sayWhenOwn { id } detail =
     if isOwn id then
         "Your own · " ++ detail

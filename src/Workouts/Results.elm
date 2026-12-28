@@ -9,6 +9,7 @@ import Dict
 import Exercises.Equipment exposing (Equipment)
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Json
+import Id
 import Json.Decode as Decode exposing (Decoder)
 import Json.Encode as Encode exposing (Value)
 import NonEmpty exposing (NonEmpty)
@@ -107,14 +108,14 @@ resultDecoder exercises =
 
 goneExercise : ( String, String ) -> Exercise
 goneExercise ( id, name ) =
-    { id = id, name = name, equipment = [], summary = "", steps = [], skills = [], scalings = [], substitutes = [], video = Nothing, sources = [], zones = Nothing }
+    { id = Id.fromString id, name = name, equipment = [], summary = "", steps = [], skills = [], scalings = [], substitutes = [], video = Nothing, sources = [], zones = Nothing }
 
 
 {-| Nothing shows what you needed for a result, so its id is enough.
 -}
 goneEquipment : Decoder Equipment
 goneEquipment =
-    Decode.map (\id -> { id = id, name = id, group = { id = "", name = "", position = 0 } }) Decode.string
+    Decode.map (\id -> { id = Id.fromString id, name = id, group = { id = Id.fromString "", name = "", position = 0 } }) Decode.string
 
 
 attemptDecoder : List Exercise -> Decoder Attempt
@@ -122,7 +123,7 @@ attemptDecoder exercises =
     let
         exercise : Decoder Exercise
         exercise =
-            Exercises.Json.oneOf "exercise" .id exercises
+            Exercises.Json.known "exercise" exercises
     in
     Decode.map3 Attempt
         (Decode.field "block" (Workouts.Json.blockDecoder goneEquipment exercises))
@@ -158,9 +159,9 @@ encodeDone date { startedAt, workout, result, splits } =
     Encode.object
         [ ( "startedAt", Encode.int (Time.posixToMillis startedAt) )
         , ( "date", DateJson.encode date )
-        , ( "workout", Encode.object [ ( "id", Encode.string workout.id ), ( "name", Encode.string workout.name ) ] )
+        , ( "workout", Encode.object [ ( "id", Exercises.Json.encodeId workout.id ), ( "name", Encode.string workout.name ) ] )
         , ( "block", Workouts.Json.encodeBlock block )
-        , ( "exerciseNames", exercisesIn result.attempt |> List.map (\{ id, name } -> ( id, name )) |> Dict.fromList |> Encode.dict identity Encode.string )
+        , ( "exerciseNames", exercisesIn result.attempt |> List.map (\{ id, name } -> ( Id.toString id, name )) |> Dict.fromList |> Encode.dict identity Encode.string )
         , ( "picks", Encode.list encodePick picks )
         , ( "changes", Encode.list (Workouts.Json.encodeChange >> Encode.object) changes )
         , ( "score", encodeScore result.score )
@@ -177,8 +178,8 @@ exercisesIn { block, changes } =
 encodePick : ( NonEmpty Exercise, Exercise ) -> Value
 encodePick ( options, picked ) =
     Encode.object
-        [ ( "options", Encode.list (.id >> Encode.string) (NonEmpty.toList options) )
-        , ( "picked", Encode.string picked.id )
+        [ ( "options", Encode.list (.id >> Exercises.Json.encodeId) (NonEmpty.toList options) )
+        , ( "picked", Exercises.Json.encodeId picked.id )
         ]
 
 

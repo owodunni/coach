@@ -152,6 +152,9 @@ e2e/                what only a browser can show, one spec per feature;
   of block.
 - Call a list of every value of a type `all`, or start its name with it: `lint:elm-review` then
   reports a value that is missing.
+- An id has the type of what it belongs to, such as `BlockId` (`Id.elm`), and `ById` looks things up by it. Turn text into an id only
+  where it comes in: an address, what was saved, or the library the app comes with. Never put an id together or take it apart
+  yourself: `Workouts.BlockId` and `Workouts.WorkoutId` do, and say in a type what it is made of.
 - Make impossible states impossible: a custom type instead of several flags,
   and an opaque type with a `from...` function for a value that has rules
   (like `Clock.Timeline`).

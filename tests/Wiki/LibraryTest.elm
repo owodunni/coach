@@ -3,6 +3,7 @@ module Wiki.LibraryTest exposing (suite)
 import Exercises.EquipmentLibrary
 import Exercises.Library
 import Expect
+import Id exposing (ArticleId)
 import Test exposing (Test)
 import Wiki.Article as Article exposing (Article)
 import Wiki.Examples as Examples
@@ -69,17 +70,17 @@ suite =
         ]
 
 
-linked : List ( String, String )
+linked : List ( ArticleId, ArticleId )
 linked =
     Library.all
         |> List.concatMap (\article -> linksFrom article |> List.map (Tuple.pair article.id))
         |> List.filter (\( from, to ) -> from /= to)
 
 
-linksFrom : Article -> List String
+linksFrom : Article -> List ArticleId
 linksFrom { definition } =
     let
-        links : Links String
+        links : Links ArticleId
         links =
             Library.all |> List.map (\article -> ( article.definition.title, article.id )) |> Links.fromNames
     in

@@ -1,20 +1,21 @@
 module Route exposing (Route(..), fromUrl, toHref)
 
+import Id exposing (ArticleId, BlockId, ExerciseId, WorkoutId)
 import Url exposing (Url)
 
 
 type Route
     = Today
     | Workouts
-    | Workout String
-    | WorkoutExercise { workout : String, blockNumber : Int, exercise : String }
+    | Workout WorkoutId
+    | WorkoutExercise { workout : WorkoutId, blockNumber : Int, exercise : ExerciseId }
     | Blocks
-    | Block String
+    | Block BlockId
     | Library
-    | Exercise String
+    | Exercise ExerciseId
     | Timer
     | Wiki
-    | Article String
+    | Article ArticleId
     | Clock
     | Settings
 
@@ -29,22 +30,22 @@ toHref route =
             "/workouts"
 
         Workout id ->
-            "/workouts/" ++ id
+            "/workouts/" ++ Id.toString id
 
         WorkoutExercise { workout, blockNumber, exercise } ->
-            String.join "/" [ "/workouts", workout, String.fromInt blockNumber, exercise ]
+            String.join "/" [ "/workouts", Id.toString workout, String.fromInt blockNumber, Id.toString exercise ]
 
         Blocks ->
             "/blocks"
 
         Block id ->
-            "/blocks/" ++ id
+            "/blocks/" ++ Id.toString id
 
         Library ->
             "/library"
 
         Exercise id ->
-            "/exercises/" ++ id
+            "/exercises/" ++ Id.toString id
 
         Timer ->
             "/timer"
@@ -53,7 +54,7 @@ toHref route =
             "/wiki"
 
         Article id ->
-            "/wiki/" ++ id
+            "/wiki/" ++ Id.toString id
 
         Clock ->
             "/clock"
@@ -69,18 +70,18 @@ fromUrl url =
             Workouts
 
         [ "", "workouts", id ] ->
-            Workout id
+            Workout (Id.fromString id)
 
         [ "", "workouts", workout, blockNumber, exercise ] ->
             String.toInt blockNumber
-                |> Maybe.map (\number -> WorkoutExercise { workout = workout, blockNumber = number, exercise = exercise })
-                |> Maybe.withDefault (Workout workout)
+                |> Maybe.map (\number -> WorkoutExercise { workout = Id.fromString workout, blockNumber = number, exercise = Id.fromString exercise })
+                |> Maybe.withDefault (Workout (Id.fromString workout))
 
         [ "", "blocks" ] ->
             Blocks
 
         [ "", "blocks", id ] ->
-            Block id
+            Block (Id.fromString id)
 
         [ "", "library" ] ->
             Library
@@ -89,7 +90,7 @@ fromUrl url =
             Library
 
         [ "", "exercises", id ] ->
-            Exercise id
+            Exercise (Id.fromString id)
 
         [ "", "timer" ] ->
             Timer
@@ -98,7 +99,7 @@ fromUrl url =
             Wiki
 
         [ "", "wiki", id ] ->
-            Article id
+            Article (Id.fromString id)
 
         [ "", "clock" ] ->
             Clock

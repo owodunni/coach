@@ -5,6 +5,7 @@ import Exercises.Library as Exercises
 import Expect
 import Fuzz
 import Fuzzers
+import Id
 import NonEmpty
 import Samples
 import Test exposing (Test)
@@ -45,7 +46,7 @@ suite =
         , Test.fuzz Fuzzers.workout "uses the exercises of all its blocks, and no others" <|
             \found ->
                 let
-                    ids : List String
+                    ids : List Id.ExerciseId
                     ids =
                         NonEmpty.toList found.blocks |> List.concatMap (.prescription >> Prescription.allSets) |> List.map (.options >> Tuple.first >> .id)
                 in

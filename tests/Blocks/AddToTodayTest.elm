@@ -16,9 +16,9 @@ suite : Test
 suite =
     Test.test "a block that has a substitute today can be removed, and not added once more" <|
         \() ->
-            AddToToday.viewButton (Samples.workout "Today" ( metcon "annie~sit-up=air-squat", [ metcon "fran" ] )) (metcon "annie")
+            AddToToday.viewButton (Samples.workout "Today" ( metcon "annie~sit-up--air-squat", [ metcon "fran" ] )) (metcon "annie")
                 |> Maybe.map (List.singleton >> Html.div [] >> Query.fromHtml >> Pressing.press [])
-                |> Expect.equal (Just (Ok (AddToToday.RemoveBlock (Samples.workout "Today" ( metcon "annie~sit-up=air-squat", [ metcon "fran" ] )) 0)))
+                |> Expect.equal (Just (Ok (AddToToday.RemoveBlock (Samples.workout "Today" ( metcon "annie~sit-up--air-squat", [ metcon "fran" ] )) 0)))
 
 
 metcon : String -> Block

@@ -3,6 +3,7 @@ module Library.Collection exposing (Collection, Items, blockUsers, exerciseUsers
 import ById
 import Exercises.Equipment exposing (Equipment)
 import Exercises.Exercise as Exercise exposing (Exercise)
+import Id exposing (BlockId, ExerciseId, WorkoutId)
 import NonEmpty
 import Workouts.Block as Block exposing (Block)
 import Workouts.Composer as Composer
@@ -51,17 +52,17 @@ known { equipment, exercises, blocks, workouts, retired } =
     }
 
 
-findExercise : String -> Collection -> Maybe Exercise
+findExercise : ExerciseId -> Collection -> Maybe Exercise
 findExercise id =
     known >> .exercises >> ById.find id
 
 
-findBlock : String -> Collection -> Maybe Block
+findBlock : BlockId -> Collection -> Maybe Block
 findBlock id =
     known >> WithSubstitutes.find id
 
 
-findWorkout : String -> Collection -> Maybe Workout
+findWorkout : WorkoutId -> Collection -> Maybe Workout
 findWorkout id collection =
     WarmedUp.find
         { findWorkout = \workoutId -> findWithoutWarmUp workoutId collection
@@ -70,7 +71,7 @@ findWorkout id collection =
         id
 
 
-findWithoutWarmUp : String -> Collection -> Maybe Workout
+findWithoutWarmUp : WorkoutId -> Collection -> Maybe Workout
 findWithoutWarmUp id collection =
     case ById.find id (known collection).workouts of
         Just workout ->
@@ -82,7 +83,7 @@ findWithoutWarmUp id collection =
 
 {-| The names of what would be incomplete without the exercise. What has it as a substitute can do without.
 -}
-exerciseUsers : String -> Collection -> List String
+exerciseUsers : ExerciseId -> Collection -> List String
 exerciseUsers id { exercises, blocks, workouts } =
     let
         isIt : Exercise -> Bool
@@ -96,7 +97,7 @@ exerciseUsers id { exercises, blocks, workouts } =
 
 {-| The workouts that would be incomplete without the block.
 -}
-blockUsers : String -> Collection -> List Workout
+blockUsers : BlockId -> Collection -> List Workout
 blockUsers id { workouts } =
     workouts
         |> List.filter (.blocks >> NonEmpty.toList >> List.any (WithSubstitutes.isOf id))

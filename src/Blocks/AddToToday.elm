@@ -5,6 +5,7 @@ import NonEmpty
 import UI.Button as Button
 import Workouts.Block exposing (Block)
 import Workouts.Remix as Remix
+import Workouts.WithSubstitutes as WithSubstitutes
 import Workouts.Workout exposing (Workout)
 
 
@@ -31,7 +32,7 @@ viewButton today block =
 -}
 addOrRemove : Workout -> Block -> Maybe Msg
 addOrRemove today block =
-    case NonEmpty.toList today.blocks |> List.indexedMap Tuple.pair |> List.filter (\( _, { id } ) -> id == block.id) of
+    case NonEmpty.toList today.blocks |> List.indexedMap Tuple.pair |> List.filter (Tuple.second >> WithSubstitutes.isOf block.id) of
         ( number, _ ) :: _ ->
             Remix.removeBlock number today |> Maybe.map (\_ -> RemoveBlock today number)
 

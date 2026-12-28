@@ -174,11 +174,12 @@ Each feature has:
   add it. You come back to Today to see it in its place. The list has a search and kinds because the cool-downs came after hundreds of metcons. A block goes where it belongs, so there is nothing to move. Only blocks can be
   added, not a whole workout: in a workout, the name of a block leads to its page, which has the button.
   A button on each block there seemed too much. It stays Rx, because every block is still done as written. The
-  last main block cannot be removed. Added blocks come after a plus in the name, and more than two are only counted: written like
+  last main block cannot be removed. A block that Coach gave a substitute today is still that block: its page offers to
+  remove it, not to add it once more. Added blocks come after a plus in the name, and more than two are only counted: written like
   a changed exercise, they were easy to mistake for one, and filled the screen. A card always has the name of its block, also
   when the workout has the same one: for most workouts it is the only way to that page. Adding the warm-up again that Coach recommended
   today leads back to that workout, because then nothing is changed.
-- **Check**: `tests/Workouts/RemixTest.elm`, `e2e/remix.spec.ts`, `src/Blocks/ListPage.elm`
+- **Check**: `tests/Workouts/RemixTest.elm`, `tests/Blocks/AddToTodayTest.elm`, `e2e/remix.spec.ts`, `src/Blocks/ListPage.elm`
 
 ### Composed workouts
 

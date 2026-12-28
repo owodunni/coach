@@ -1,7 +1,7 @@
 ------------------------------ MODULE Results ------------------------------
 (***************************************************************************)
 (* How the results of your blocks are saved while you train. The results   *)
-(* are those of src/Workouts/Results.elm, Clock.Page says when there is    *)
+(* are those of src/Workouts/Results.elm, Clock.Clock says when there is   *)
 (* more to save, Main asks for it, and src/Library/storage.ts writes one   *)
 (* file after the other.                                                   *)
 (*                                                                         *)

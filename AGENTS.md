@@ -130,7 +130,7 @@ e2e/                what only a browser can show, one spec per feature;
 - A page's `update` returns its own `Effect`, not a `Cmd`; `Main` turns it into
   one. This lets tests see what a page asked for. A page without effects returns
   only its model, and one without state is only a view.
-- `Clock.Page` runs every clock. Start one from a `Timer.Format`; do not build a
+- `Clock.Clock` has the rules of every clock, and `Clock.Page` shows it and says what was pressed. Start one from a `Timer.Format`; do not build a
   second timer.
 - The words nest as the types do: `Workout`, `Block`, `Prescription`, `Set`, each a
   module in `Workouts/`. Many workouts can have the same block. `Workout.arrange` says
@@ -223,5 +223,5 @@ e2e/                what only a browser can show, one spec per feature;
   change `src/Builds/Updates.tla` together with `builds.rs` and `updates.ts`,
   `src/Builds/offline/Offline.tla` with `worker.ts`, `src/Library/Sync.tla` with `changes.ts`,
   `storage.ts` and the triggers in `server/migrations/`, and `src/Workouts/Results.tla` with
-  `Results.elm`, `Clock/Page.elm` and `storage.ts`.
+  `Results.elm`, `Clock/Clock.elm` and `storage.ts`.
 - The e2e tests run in a browser, without the Android shell.

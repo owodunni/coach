@@ -1,0 +1,693 @@
+module Clock.Clock exposing (Clock, State(..), Subject(..), VideoMoment, VideoState(..), blocksLeft, canCountRound, capText, countRound, currentOrNextRound, currentSegment, doneBlock, fillIn, finishedWorkout, followVideo, formatOf, hasMoreToSave, isLastRound, millisSinceStart, nameOf, needsTicks, nextBlock, notification, overTitle, pause, phaseName, resultsSoFar, resume, resumeAt, roundText, roundsDone, roundsOutOfTotal, runBlocks, runTimer, secondsShown, secondsSinceStart, setsText, stopWithoutVideo, stoppedByCap, tick, twoRoundsToDo)
+
+{-| The rules of a clock that runs: of a workout, or set by hand.
+-}
+
+import Clock.Notification as Notification exposing (Notification, Reading)
+import Clock.Timeline as Timeline exposing (Cue(..), Phase(..), Segment, Timeline)
+import NonEmpty exposing (NonEmpty)
+import Time
+import Timer.Format as Format exposing (Format(..))
+import Workouts.Attempt as Attempt exposing (Attempt)
+import Workouts.Block as Block
+import Workouts.BlockResult exposing (BlockResult)
+import Workouts.Prescription as Prescription
+import Workouts.Results exposing (DoneBlock)
+import Workouts.Score as Score exposing (Measure(..), Score(..))
+import Workouts.Workout exposing (Workout)
+
+
+type alias Clock =
+    { subject : Subject
+    , timeline : Timeline
+    , startedAt : Maybe Time.Posix
+    , elapsedMillis : Int
+    , furthestInVideoMillis : Int
+    , state : State
+    , splits : List Int
+    , typed : Maybe Float
+    }
+
+
+type Subject
+    = SetByHand Format
+    | Blocks { workout : Workout, current : Attempt, later : List Attempt, results : List BlockResult }
+
+
+type State
+    = WaitingForFirstTick
+    | Running { lastTick : Time.Posix }
+    | Paused
+    | CannotPlay
+    | Over
+
+
+type alias VideoMoment =
+    { at : Time.Posix, seconds : Float, state : VideoState }
+
+
+type VideoState
+    = VideoPlaying
+    | VideoPaused
+    | VideoEnded
+
+
+runTimer : Format -> Clock
+runTimer format =
+    init (Timeline.fromFormat format) (SetByHand format)
+
+
+runBlocks : Workout -> NonEmpty Attempt -> Clock
+runBlocks workout ( first, later ) =
+    runBlock workout first later []
+
+
+{-| A follow-along waits for its video.
+-}
+runBlock : Workout -> Attempt -> List Attempt -> List BlockResult -> Clock
+runBlock workout current later results =
+    let
+        clock : Clock
+        clock =
+            init (Timeline.fromPrescription current.block.prescription) (Blocks { workout = workout, current = current, later = later, results = results })
+    in
+    if Format.isFollowAlong (formatOf clock) then
+        { clock | state = Paused }
+
+    else
+        clock
+
+
+init : Timeline -> Subject -> Clock
+init timeline subject =
+    { subject = subject
+    , timeline = timeline
+    , startedAt = Nothing
+    , elapsedMillis = 0
+    , furthestInVideoMillis = 0
+    , state = WaitingForFirstTick
+    , splits = []
+    , typed = Nothing
+    }
+
+
+formatOf : Clock -> Format
+formatOf clock =
+    case clock.subject of
+        SetByHand format ->
+            format
+
+        Blocks { current } ->
+            current.block.prescription.format
+
+
+needsTicks : Clock -> Bool
+needsTicks clock =
+    isTicking clock && not (Format.isFollowAlong (formatOf clock))
+
+
+isTicking : Clock -> Bool
+isTicking clock =
+    case clock.state of
+        WaitingForFirstTick ->
+            True
+
+        Running _ ->
+            True
+
+        Paused ->
+            False
+
+        CannotPlay ->
+            False
+
+        Over ->
+            False
+
+
+finishedWorkout : Clock -> Maybe Workout
+finishedWorkout clock =
+    case ( clock.state, clock.subject ) of
+        ( Over, Blocks { workout, later } ) ->
+            if List.isEmpty later then
+                Just workout
+
+            else
+                Nothing
+
+        _ ->
+            Nothing
+
+
+resume : Clock -> Clock
+resume =
+    ifPaused (\clock -> { clock | state = WaitingForFirstTick })
+
+
+resumeAt : Time.Posix -> Clock -> Clock
+resumeAt now =
+    ifPaused (startAt now)
+
+
+ifPaused : (Clock -> Clock) -> Clock -> Clock
+ifPaused goOn clock =
+    if clock.state == Paused then
+        goOn clock
+
+    else
+        clock
+
+
+{-| The part of the score that only the athlete knows.
+-}
+fillIn : Maybe Float -> Clock -> Clock
+fillIn number clock =
+    if clock.state == Over then
+        { clock | typed = Maybe.map (max 0) number }
+
+    else
+        clock
+
+
+stopWithoutVideo : Clock -> Clock
+stopWithoutVideo clock =
+    if clock.state == Over then
+        clock
+
+    else
+        { clock | state = CannotPlay }
+
+
+tick : Time.Posix -> Clock -> ( Clock, Maybe Cue )
+tick now clock =
+    case clock.state of
+        WaitingForFirstTick ->
+            ( startAt now clock, Nothing )
+
+        Running { lastTick } ->
+            advance (max 0 (Time.posixToMillis now - Time.posixToMillis lastTick))
+                { clock | state = Running { lastTick = now } }
+
+        Paused ->
+            ( clock, Nothing )
+
+        CannotPlay ->
+            ( clock, Nothing )
+
+        Over ->
+            ( clock, Nothing )
+
+
+{-| You can also move the video yourself, back or ahead. Going back takes nothing from your result.
+-}
+followVideo : VideoMoment -> Clock -> Clock
+followVideo moment clock =
+    if clock.state == Over then
+        clock
+
+    else
+        moveTo moment clock
+
+
+moveTo : VideoMoment -> Clock -> Clock
+moveTo { at, seconds, state } clock =
+    let
+        end : Int
+        end =
+            Timeline.durationMillis clock.timeline
+
+        elapsed : Int
+        elapsed =
+            if state == VideoEnded then
+                end
+
+            else
+                clamp 0 end (round (seconds * 1000))
+
+        moved : Clock
+        moved =
+            startAt at { clock | elapsedMillis = elapsed, furthestInVideoMillis = max elapsed clock.furthestInVideoMillis }
+    in
+    if elapsed == end then
+        { moved | state = Over }
+
+    else if state == VideoPaused then
+        { moved | state = Paused }
+
+    else
+        moved
+
+
+startAt : Time.Posix -> Clock -> Clock
+startAt now clock =
+    { clock | state = Running { lastTick = now }, startedAt = Just (Maybe.withDefault now clock.startedAt) }
+
+
+pause : Clock -> Clock
+pause clock =
+    if isTicking clock then
+        { clock | state = Paused }
+
+    else
+        clock
+
+
+{-| Not while the clock runs, so that a stray tap cannot end a block.
+-}
+nextBlock : Clock -> Maybe { name : String, start : Clock }
+nextBlock clock =
+    case ( isTicking clock, clock.subject ) of
+        ( False, Blocks { workout, later } ) ->
+            case later of
+                next :: others ->
+                    Just { name = Block.kindName next.block.kind, start = runBlock workout next others (resultsSoFar clock) }
+
+                [] ->
+                    Nothing
+
+        _ ->
+            Nothing
+
+
+resultsSoFar : Clock -> List BlockResult
+resultsSoFar clock =
+    case clock.subject of
+        SetByHand _ ->
+            []
+
+        Blocks { current, results } ->
+            results ++ (currentResult current clock |> Maybe.map List.singleton |> Maybe.withDefault [])
+
+
+{-| None before the work begins.
+-}
+currentResult : Attempt -> Clock -> Maybe BlockResult
+currentResult attempt clock =
+    if clock.state == Over then
+        Just { attempt = attempt, score = score clock (Score.measure attempt.block) }
+
+    else
+        let
+            furthest : Clock
+            furthest =
+                { clock | elapsedMillis = max clock.elapsedMillis clock.furthestInVideoMillis }
+        in
+        if furthest.elapsedMillis > Timeline.workStartsAt clock.timeline then
+            Just { attempt = attempt, score = StoppedEarly { seconds = secondsSinceStart furthest, rounds = roundsDone clock } }
+
+        else
+            Nothing
+
+
+doneBlock : Clock -> Maybe DoneBlock
+doneBlock clock =
+    case ( clock.subject, clock.startedAt ) of
+        ( Blocks { workout, current }, Just startedAt ) ->
+            currentResult current clock
+                |> Maybe.map (\result -> { startedAt = startedAt, workout = workout, result = result, splits = clock.splits })
+
+        _ ->
+            Nothing
+
+
+{-| From the start of the work, which gives the result its date. Not at every tick, but often enough that little is lost when the app is closed. `Results.tla`
+models this.
+-}
+hasMoreToSave : { before : Clock } -> Clock -> Bool
+hasMoreToSave { before } clock =
+    let
+        minutes : Clock -> Int
+        minutes =
+            secondsSinceStart >> (\seconds -> seconds // 60)
+    in
+    (doneBlock before == Nothing && doneBlock clock /= Nothing)
+        || (isTicking before /= isTicking clock)
+        || (roundsDone before /= roundsDone clock)
+        || (minutes before /= minutes clock)
+        || (before.typed /= clock.typed)
+
+
+score : Clock -> Measure -> Score
+score clock measure =
+    let
+        extraReps : Int
+        extraReps =
+            clock.typed |> Maybe.map floor |> Maybe.withDefault 0
+    in
+    case measure of
+        ByTime ->
+            if stoppedByCap clock then
+                StoppedByCap { rounds = roundsDone clock, extraReps = extraReps }
+
+            else
+                Time (secondsSinceStart clock)
+
+        ByRounds ->
+            RoundsAndReps { rounds = roundsDone clock, extraReps = extraReps }
+
+        ByFinishing ->
+            if stoppedByCap clock then
+                StoppedByCap { rounds = roundsDone clock, extraReps = extraReps }
+
+            else
+                Completed
+
+        ByLoad { withoutLoad } ->
+            case clock.typed of
+                Just load ->
+                    HeaviestLoad load
+
+                Nothing ->
+                    score clock withoutLoad
+
+        ByCompletion ->
+            Completed
+
+
+stoppedByCap : Clock -> Bool
+stoppedByCap clock =
+    case Format.fixedRoundCount (formatOf clock) of
+        Just rounds ->
+            roundsDone clock < rounds
+
+        Nothing ->
+            False
+
+
+advance : Int -> Clock -> ( Clock, Maybe Cue )
+advance passedMillis clock =
+    let
+        end : Int
+        end =
+            Timeline.durationMillis clock.timeline
+
+        elapsed : Int
+        elapsed =
+            min end (clock.elapsedMillis + passedMillis)
+    in
+    ( if elapsed == end then
+        { clock | elapsedMillis = elapsed, state = Over }
+
+      else
+        { clock | elapsedMillis = elapsed }
+    , Timeline.latestCueBetween clock.elapsedMillis elapsed clock.timeline
+    )
+
+
+countRound : Clock -> ( Clock, Maybe Cue )
+countRound clock =
+    case ( canCountRound clock, currentSegment clock ) of
+        ( True, Just segment ) ->
+            let
+                counted : Clock
+                counted =
+                    { clock | splits = clock.splits ++ [ (clock.elapsedMillis - segment.startMillis) // 1000 ] }
+            in
+            if isLastRound clock then
+                ( { counted | state = Over, timeline = Timeline.finish clock.elapsedMillis clock.timeline }, Just Finished )
+
+            else
+                case Format.restAfter (roundsDone counted) (formatOf clock) of
+                    0 ->
+                        ( startNextRound 0 counted, Nothing )
+
+                    restSeconds ->
+                        ( startNextRound restSeconds counted, Just RestNow )
+
+        _ ->
+            ( clock, Nothing )
+
+
+startNextRound : Int -> Clock -> Clock
+startNextRound restSeconds clock =
+    { clock | timeline = Timeline.endRound { atMillis = clock.elapsedMillis, restSeconds = restSeconds } clock.timeline }
+
+
+canCountRound : Clock -> Bool
+canCountRound clock =
+    isTicking clock
+        && (currentSegment clock |> Maybe.map .phase |> (==) (Just Work))
+        && Format.athleteEndsRounds (formatOf clock)
+
+
+currentSegment : Clock -> Maybe Segment
+currentSegment clock =
+    Timeline.segmentAt clock.elapsedMillis clock.timeline
+
+
+isLastRound : Clock -> Bool
+isLastRound clock =
+    Format.fixedRoundCount (formatOf clock) == Just (roundsDone clock + 1)
+
+
+roundsDone : Clock -> Int
+roundsDone clock =
+    if Format.athleteEndsRounds (formatOf clock) then
+        List.length clock.splits
+
+    else
+        case currentSegment clock of
+            Just segment ->
+                if segment.phase == Rest then
+                    segment.round
+
+                else
+                    segment.round - 1
+
+            Nothing ->
+                Format.fixedRoundCount (formatOf clock) |> Maybe.withDefault 0
+
+
+{-| None for a video, which only plays inside Coach.
+-}
+notification : Maybe Notification -> Clock -> Maybe Notification
+notification before clock =
+    if Format.isFollowAlong (formatOf clock) then
+        Nothing
+
+    else
+        clockNotification before clock
+
+
+{-| Until the first tick nobody knows when the timeline began, so it stays what it was.
+-}
+clockNotification : Maybe Notification -> Clock -> Maybe Notification
+clockNotification before clock =
+    case clock.state of
+        WaitingForFirstTick ->
+            before
+
+        Running { lastTick } ->
+            let
+                moment : Int -> Time.Posix
+                moment millis =
+                    Time.millisToPosix (Time.posixToMillis lastTick - clock.elapsedMillis + millis)
+            in
+            Just
+                (Notification.Ticking
+                    { readings = Timeline.segments clock.timeline |> List.map (\segment -> reading moment segment { clock | elapsedMillis = segment.startMillis })
+                    , cues = Timeline.cues clock.timeline |> List.map (Tuple.mapFirst moment)
+                    , endsAt = moment (Timeline.durationMillis clock.timeline)
+                    }
+                )
+
+        Paused ->
+            currentSegment clock
+                |> Maybe.map (\segment -> reading Time.millisToPosix segment clock)
+                |> Maybe.map (\standing -> Notification.Paused { standing | title = "Paused · " ++ standing.title })
+
+        CannotPlay ->
+            Nothing
+
+        Over ->
+            Nothing
+
+
+reading : (Int -> Time.Posix) -> Segment -> Clock -> Reading
+reading moment segment clock =
+    let
+        { zero, countsDown } =
+            count segment clock
+    in
+    { from = moment clock.elapsedMillis
+    , phase = segment.phase
+    , title = phaseName segment.phase
+    , detail = setsText segment clock ++ roundText segment clock |> String.join " · "
+    , zero = moment zero
+    , countsDown = countsDown
+    }
+
+
+{-| None on a clock without a workout.
+-}
+setsText : Segment -> Clock -> List String
+setsText segment clock =
+    case currentOrNextRound clock of
+        [] ->
+            []
+
+        rows ->
+            [ if segment.phase == Rest then
+                "Next: " ++ Prescription.describeRound rows
+
+              else
+                Prescription.describeRound rows
+            ]
+
+
+currentOrNextRound : Clock -> List Prescription.Row
+currentOrNextRound =
+    twoRoundsToDo >> List.head >> Maybe.withDefault []
+
+
+twoRoundsToDo : Clock -> List (List Prescription.Row)
+twoRoundsToDo clock =
+    case clock.subject of
+        SetByHand _ ->
+            []
+
+        Blocks { current } ->
+            List.range (roundsDone clock + 1) (Format.fixedRoundCount (formatOf clock) |> Maybe.withDefault (roundsDone clock + 2))
+                |> List.take 2
+                |> List.map (\number -> Prescription.roundRows number (Attempt.prescriptionToDo current))
+
+
+phaseName : Phase -> String
+phaseName phase =
+    case phase of
+        GetReady ->
+            "Get ready"
+
+        Work ->
+            "Work"
+
+        Rest ->
+            "Rest"
+
+
+blocksLeft : Clock -> Int
+blocksLeft clock =
+    case clock.subject of
+        SetByHand _ ->
+            0
+
+        Blocks { later } ->
+            List.length later
+
+
+nameOf : Clock -> String
+nameOf clock =
+    case clock.subject of
+        SetByHand _ ->
+            "Timer"
+
+        Blocks { workout } ->
+            workout.name
+
+
+roundText : Segment -> Clock -> List String
+roundText segment clock =
+    let
+        round : String
+        round =
+            "Round " ++ String.fromInt (roundsDone clock + 1)
+    in
+    case ( Format.fixedRoundCount (formatOf clock), segment.phase ) of
+        ( Just 1, _ ) ->
+            []
+
+        ( Just rounds, Rest ) ->
+            if roundsDone clock == rounds then
+                []
+
+            else
+                [ round ++ " of " ++ String.fromInt rounds ++ " is next" ]
+
+        ( Just rounds, _ ) ->
+            [ round ++ " of " ++ String.fromInt rounds ]
+
+        ( Nothing, _ ) ->
+            [ round ]
+
+
+capText : Clock -> List String
+capText clock =
+    case formatOf clock of
+        ForTime { capSeconds } ->
+            [ "Cap " ++ Format.clockTime capSeconds ]
+
+        OwnPace { capSeconds } ->
+            [ "Total " ++ Format.clockTime (secondsSinceStart clock) ++ " · Cap " ++ Format.clockTime capSeconds ]
+
+        Amrap _ ->
+            []
+
+        Emom _ ->
+            []
+
+        Intervals _ ->
+            []
+
+        FollowAlong _ ->
+            []
+
+
+secondsShown : Segment -> Clock -> Int
+secondsShown segment clock =
+    let
+        { zero, countsDown } =
+            count segment clock
+    in
+    if countsDown then
+        (zero - clock.elapsedMillis + 999) // 1000
+
+    else
+        (clock.elapsedMillis - zero) // 1000
+
+
+count : Segment -> Clock -> { zero : Int, countsDown : Bool }
+count segment clock =
+    case ( formatOf clock, segment.phase ) of
+        ( ForTime _, Work ) ->
+            { zero = Timeline.workStartsAt clock.timeline, countsDown = False }
+
+        ( OwnPace _, Work ) ->
+            { zero = segment.startMillis, countsDown = False }
+
+        _ ->
+            { zero = segment.endMillis, countsDown = True }
+
+
+secondsSinceStart : Clock -> Int
+secondsSinceStart clock =
+    millisSinceStart clock // 1000
+
+
+millisSinceStart : Clock -> Int
+millisSinceStart clock =
+    max 0 (clock.elapsedMillis - Timeline.workStartsAt clock.timeline)
+
+
+overTitle : Clock -> String
+overTitle clock =
+    if stoppedByCap clock then
+        "Time cap"
+
+    else
+        "Well done!"
+
+
+roundsOutOfTotal : Clock -> List String
+roundsOutOfTotal clock =
+    case ( Format.fixedRoundCount (formatOf clock), roundsDone clock ) of
+        ( Just 1, _ ) ->
+            []
+
+        ( Just rounds, done ) ->
+            [ String.fromInt done ++ " of " ++ String.fromInt rounds ++ " rounds" ]
+
+        ( Nothing, 1 ) ->
+            [ "1 round done" ]
+
+        ( Nothing, done ) ->
+            [ String.fromInt done ++ " rounds done" ]

@@ -83,7 +83,6 @@ scores =
     [ ( "Warm-up", Block.unnamed WarmUp chipper )
     , ( "Skill block", Block.unnamed SkillBlock chipper )
     , ( "Cool-down", Block.unnamed CoolDown chipper )
-    , ( "Cool-down", Block.unnamed CoolDown chipper )
     , ( "Strength with a load", Block.unnamed (Main Strength) takingTurns )
     ]
         ++ List.map

@@ -75,7 +75,7 @@ Each feature has:
   over an hour, a workout of 50 minutes would fit none of them, and there would be few: to find a long workout you should
   not have to list them all. A time you chose before becomes the nearest.
   ≤15 is everything up to 15 minutes, however short, and need not be filled: with "at least half" no time would find
-  what is shorter. So it can give you four minutes, which is why 30 and 45 keep that rule. The sign says it, as the plus does for
+  what is shorter. It can give you four minutes; 30 and 45 keep the rule, because that is too little when you have half an hour. The sign says it, as the plus does for
   60+; "-15" looks like a negative number.
   There is no "Any": as with the styles, nothing chosen means any, and a second tap takes a choice off.
   You can choose several times, and a workout has to fit one of them. Another time only adds composed workouts, and
@@ -88,7 +88,7 @@ Each feature has:
   has to say it alone. Of our own colours, a dark tint of the theme looked disabled, a contrasting hue stood out too much, and a neutral grey
   looked bad, so it is the one of Google's default scheme. The accent is for the main button. What changes from day to day comes first, and
   equipment last. On Today the button is beside
-  "Start workout", small and grey, because starting is what you mostly do. It shows your time, or with several the shortest and the longest workout, as we take that to
+  "Start workout", small and grey, because starting is what you mostly do. It shows your time, or with several the shortest and the longest workout (with both ≤15 and 60+ there is neither, so it says what is between them: "≤30, 45+"), as we take that to
   change more from day to day than your equipment. When no workout fits, it is the wide button. In the lists it is
   beside the search field: inside it, it seemed to work only while you search. It is not in the top left corner,
   where you expect the way back and a thumb hardly reaches, nor a row of chips above the workout, which takes room

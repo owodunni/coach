@@ -25,13 +25,19 @@ suite =
                         [ \() -> Workout.company workout |> Expect.equal chosen.company
                         , \() -> Workout.prescriptions workout |> List.filter (Prescription.canBeDoneWith chosen.equipment >> not) |> Expect.equal []
                         , \() -> List.isEmpty chosen.styles || List.member (Workout.style (NonEmpty.toList workout.blocks)) chosen.styles |> Expect.equal True
-                        , \() ->
-                            List.isEmpty chosen.times || List.any (takes (Workout.totalSeconds (NonEmpty.toList workout.blocks))) chosen.times |> Expect.equal True
                         ]
                         ()
 
                 else
                     Expect.pass
+        , Test.fuzz2 Fuzzers.filter Fuzzers.workout "a workout has to fit one of the times, and ≤15 has everything that is shorter" <|
+            \chosen workout ->
+                Filter.fillsTime chosen (NonEmpty.toList workout.blocks)
+                    |> Expect.equal
+                        (List.isEmpty chosen.times
+                            || (chosen.times == Filter.allTimes)
+                            || List.any (takes (Workout.totalSeconds (NonEmpty.toList workout.blocks))) chosen.times
+                        )
         , Test.test "says how long the workouts take that fit, without a gap where the times meet" <|
             \() ->
                 [ [], [ UpTo 15 ], [ UpTo 30 ], [ HourOrMore ], [ UpTo 15, UpTo 30 ], [ UpTo 15, UpTo 45 ], [ UpTo 15, UpTo 30, HourOrMore ], Filter.allTimes ]

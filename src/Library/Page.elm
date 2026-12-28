@@ -254,21 +254,23 @@ equipmentOf { topic } =
 
 viewGroup : Filter -> Model -> ( Group, List Equipment ) -> Html Msg
 viewGroup filter { unfolded } ( group, items ) =
-    CheckList.view { onCheckAll = EquipmentChosen items }
-        { title = group.name
-        , isUnfolded = List.member group unfolded
-        , onToggle = GroupToggled group
-        , rows =
-            List.map
-                (\item ->
-                    { name = item.name
-                    , isChecked = List.member item.id filter.equipment
-                    , onCheck = EquipmentChosen [ item ]
-                    , star = Nothing
-                    }
-                )
-                items
-        }
+    CheckList.view
+        [ { title = group.name
+          , isUnfolded = List.member group unfolded
+          , onToggle = GroupToggled group
+          , onCheckAll = EquipmentChosen items
+          , rows =
+                List.map
+                    (\item ->
+                        { name = item.name
+                        , isChecked = List.member item.id filter.equipment
+                        , onCheck = EquipmentChosen [ item ]
+                        , star = Nothing
+                        }
+                    )
+                    items
+          }
+        ]
 
 
 countName : Shown -> Int -> String

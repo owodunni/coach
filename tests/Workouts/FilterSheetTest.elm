@@ -3,11 +3,13 @@ module Workouts.FilterSheetTest exposing (suite)
 import Exercises.EquipmentLibrary as Equipment
 import Expect
 import Fuzz
+import Html.Attributes
 import Id
 import Json.Encode as Encode
 import Test exposing (Test)
 import Test.Html.Event as Event
 import Test.Html.Query as Query
+import Test.Html.Selector as Selector
 import UI.Sheet as Sheet
 import Wiki.Links as Links
 import Workouts.Block exposing (Company(..))
@@ -22,7 +24,7 @@ suite =
     Test.describe "Workouts.FilterSheet"
         [ Test.fuzz2 (Fuzz.oneOfValues Filter.allTimes) (Fuzz.oneOfValues Equipment.all) "what you choose ends up in the filter" <|
             \time item ->
-                after [ TimeToggled time, EquipmentChosen item True, CompanyChosen WithPartner, StyleToggled Style.Flow, StyleToggled Style.Hiit, StyleToggled Style.Flow ]
+                after [ TimeToggled time, EquipmentChosen [ item ] True, CompanyChosen WithPartner, StyleToggled Style.Flow, StyleToggled Style.Hiit, StyleToggled Style.Flow ]
                     |> .setting
                     |> Expect.equal (On { times = [ time ], equipment = [ item.id ], company = WithPartner, styles = [ Style.Hiit ] })
         , Test.fuzz (Fuzz.shuffledList Filter.allTimes) "it does not matter in which order you choose the times" <|
@@ -37,7 +39,7 @@ suite =
                 let
                     chosen : List Msg
                     chosen =
-                        [ TimeToggled (UpTo 15), CompanyChosen WithPartner, StyleToggled Style.Flow, EquipmentChosen item True, Cleared ]
+                        [ TimeToggled (UpTo 15), CompanyChosen WithPartner, StyleToggled Style.Flow, EquipmentChosen [ item ] True, Cleared ]
                 in
                 Expect.all
                     [ \() -> (after chosen).setting |> Expect.equal (Off { equipment = [ item.id ] })
@@ -54,14 +56,22 @@ suite =
             \item ->
                 Expect.all
                     [ \() -> after [ FavouriteToggled item ] |> stateOf item.id |> Expect.equal ( True, True )
-                    , \() -> after [ FavouriteToggled item, EquipmentChosen item False ] |> stateOf item.id |> Expect.equal ( False, True )
+                    , \() -> after [ FavouriteToggled item, EquipmentChosen [ item ] False ] |> stateOf item.id |> Expect.equal ( False, True )
                     , \() -> after [ FavouriteToggled item, FavouriteToggled item ] |> stateOf item.id |> Expect.equal ( True, False )
                     , \() -> after [ FavouriteToggled item, Cleared ] |> stateOf item.id |> Expect.equal ( True, True )
                     ]
                     ()
+        , Test.test "the box of a group checks all of it, and then none" <|
+            \() ->
+                [ pressBoxOfGroup (after []), pressBoxOfGroup (after []) |> Result.andThen pressBoxOfGroup ]
+                    |> List.map (Result.map (.setting >> Filter.evenWhenOff >> .equipment))
+                    |> Expect.equal
+                        [ Ok (Equipment.all |> List.filter (.group >> (==) Equipment.barbell.group) |> List.map .id)
+                        , Ok []
+                        ]
         , Test.test "every choice is saved, but not what is unfolded" <|
             \() ->
-                [ TimeToggled HourOrMore, EquipmentChosen Equipment.barbell True, FavouriteToggled Equipment.barbell, Cleared, GroupToggled Equipment.machines ]
+                [ TimeToggled HourOrMore, EquipmentChosen [ Equipment.barbell ] True, FavouriteToggled Equipment.barbell, Cleared, GroupToggled Equipment.machines ]
                     |> List.map (\msg -> FilterSheet.update msg (FilterSheet.init Nothing) |> Tuple.second |> (/=) NoEffect)
                     |> Expect.equal [ True, True, True, True, False ]
         ]
@@ -71,9 +81,7 @@ suite =
 -}
 scrollTo : Int -> Result String Msg
 scrollTo scrolled =
-    FilterSheet.init Nothing
-        |> FilterSheet.viewSheet Sheet.OverScreen (Links.fromNames []) { goesBy = Filter.whenOn, equipment = [], found = 3, show = String.fromInt }
-        |> Query.fromHtml
+    view (FilterSheet.init Nothing)
         |> Query.children []
         |> Query.first
         |> Event.simulate
@@ -90,6 +98,21 @@ scrollTo scrolled =
                 )
             )
         |> Event.toResult
+
+
+view : FilterSheet.Model -> Query.Single Msg
+view =
+    FilterSheet.viewSheet Sheet.OverScreen (Links.fromNames []) { goesBy = Filter.whenOn, equipment = Equipment.all, found = 3, show = String.fromInt }
+        >> Query.fromHtml
+
+
+pressBoxOfGroup : FilterSheet.Model -> Result String FilterSheet.Model
+pressBoxOfGroup model =
+    view model
+        |> Query.find [ Selector.attribute (Html.Attributes.attribute "aria-label" "All free weights") ]
+        |> Event.simulate Event.click
+        |> Event.toResult
+        |> Result.map (\msg -> FilterSheet.update msg model |> Tuple.first)
 
 
 after : List Msg -> FilterSheet.Model

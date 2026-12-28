@@ -15,6 +15,10 @@ reasons from your conversation; it says how. Do not guess a reason.
 must know before you build. When the use case is vague or unclear, or conflicts with a goal, push back and help to
 refine it: ask before you write code.
 
+**Never take away something the athlete can do without asking about that by itself**, also in a redesign or a
+clean-up. Before you commit, look in your diff for what went: a deleted or moved test, a message, a control.
+"Taking something away" in `docs/product.md` says how.
+
 ## Language
 
 We share one language for training: the same words in conversation, code, docs,

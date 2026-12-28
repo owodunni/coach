@@ -8,9 +8,10 @@ import Fuzz
 import Fuzzers
 import NonEmpty
 import Test exposing (Test)
-import Workouts.Filter as Filter exposing (Time(..))
+import Workouts.Filter as Filter exposing (Filter, Time(..))
 import Workouts.Prescription as Prescription
 import Workouts.Set as Set
+import Workouts.Style as Style
 import Workouts.Workout as Workout
 
 
@@ -25,7 +26,7 @@ suite =
                         , \() -> Workout.prescriptions workout |> List.filter (Prescription.canBeDoneWith chosen.equipment >> not) |> Expect.equal []
                         , \() -> List.isEmpty chosen.styles || List.member (Workout.style (NonEmpty.toList workout.blocks)) chosen.styles |> Expect.equal True
                         , \() ->
-                            List.isEmpty chosen.times || List.any (takes (Workout.totalSeconds (NonEmpty.toList workout.blocks))) chosen.times |> Expect.equal True
+                            List.isEmpty chosen.times || chosen.times == Filter.allTimes || List.any (takes (Workout.totalSeconds (NonEmpty.toList workout.blocks))) chosen.times |> Expect.equal True
                         ]
                         ()
 
@@ -42,8 +43,20 @@ suite =
                         , ( Just "8–30 min", Just "8–30 min" )
                         , ( Just "8–15 or 23–45 min", Just "8–45 min" )
                         , ( Just "8–30 or 45+ min", Just "8+ min" )
-                        , ( Just "8+ min", Just "8+ min" )
+                        , ( Nothing, Nothing )
                         ]
+        , Test.fuzz2 Fuzzers.filter Fuzzers.workout "choosing every time and style is the same as choosing none" <|
+            \chosen workout ->
+                let
+                    outcome : Filter -> ( List Bool, Int, String )
+                    outcome filter =
+                        ( [ Filter.matches filter workout, Filter.hasTimeFor filter (NonEmpty.toList workout.blocks) ]
+                        , Filter.choiceCount Equipment.all filter
+                        , Filter.describe Equipment.all filter
+                        )
+                in
+                outcome { chosen | times = Filter.allTimes, styles = Style.all }
+                    |> Expect.equal (outcome { chosen | times = [], styles = [] })
         , Test.test "one of the options is enough" <|
             \() ->
                 [ [], [ Equipment.pullUpBar.id ], [ Equipment.kettlebell.id ], [ Equipment.barbell.id ] ]

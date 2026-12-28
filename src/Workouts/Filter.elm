@@ -11,7 +11,8 @@ import Workouts.Workout as Workout exposing (Workout)
 
 
 {-| The equipment is what you have, by its id, so that you still have it when its name changes.
-Without styles, any will do, and without times, any length. The times are in the order in which they are offered.
+Without styles, any will do, and without times, any length. All of them come to the same
+as none (`asked`). The times are in the order in which they are offered.
 -}
 type alias Filter =
     { times : List Time
@@ -77,6 +78,27 @@ toggleTime time filter =
     { filter | times = List.filter (\offered -> List.member offered filter.times /= (offered == time)) allTimes }
 
 
+{-| Who chooses everything rules out nothing, just as who chooses nothing.
+-}
+asked : List a -> List a -> List a
+asked offered chosen =
+    if List.all (\option -> List.member option chosen) offered then
+        []
+
+    else
+        chosen
+
+
+askedTimes : Filter -> List Time
+askedTimes { times } =
+    asked allTimes times
+
+
+askedStyles : Filter -> List Style
+askedStyles { styles } =
+    asked Style.all styles
+
+
 matches : Filter -> Workout -> Bool
 matches filter workout =
     fillsTime filter (NonEmpty.toList workout.blocks)
@@ -101,14 +123,24 @@ fitsBesidesEquipment filter block =
 {-| For the blocks of one workout together.
 -}
 hasStyle : Filter -> List Block -> Bool
-hasStyle { styles } blocks =
+hasStyle filter blocks =
+    let
+        styles : List Style
+        styles =
+            askedStyles filter
+    in
     List.isEmpty styles || List.member (Workout.style blocks) styles
 
 
 {-| In the longest of the times, while there may still come more blocks.
 -}
 hasTimeFor : Filter -> List Block -> Bool
-hasTimeFor { times } blocks =
+hasTimeFor filter blocks =
+    let
+        times : List Time
+        times =
+            askedTimes filter
+    in
     List.isEmpty times || List.any (isLongEnoughFor blocks) times
 
 
@@ -125,8 +157,12 @@ isLongEnoughFor blocks time =
 {-| Half is enough: setting up and resting between blocks take time that no clock counts.
 -}
 fillsTime : Filter -> List Block -> Bool
-fillsTime { times } blocks =
+fillsTime filter blocks =
     let
+        times : List Time
+        times =
+            askedTimes filter
+
         isFilled : Time -> Bool
         isFilled time =
             case time of
@@ -142,20 +178,21 @@ fillsTime { times } blocks =
 {-| Nothing when only an hour or more will do, as that has no end.
 -}
 shortestTimeFor : Filter -> List Block -> Maybe Time
-shortestTimeFor { times } blocks =
-    times |> List.filter (\time -> time /= HourOrMore && isLongEnoughFor blocks time) |> List.head
+shortestTimeFor filter blocks =
+    askedTimes filter |> List.filter (\time -> time /= HourOrMore && isLongEnoughFor blocks time) |> List.head
 
 
 {-| A workout for one of the times is composed as if you had chosen only that one, so that another choice adds
-workouts and takes none away.
+workouts and takes none away, until you have them all.
 -}
 perTime : Filter -> List Filter
 perTime filter =
-    if List.isEmpty filter.times then
-        [ filter ]
+    case askedTimes filter of
+        [] ->
+            [ filter ]
 
-    else
-        List.map (\time -> { filter | times = [ time ] }) filter.times
+        times ->
+            List.map (\time -> { filter | times = [ time ] }) times
 
 
 limits : List Int
@@ -177,9 +214,9 @@ allTimes =
 cannot see any other.
 -}
 choiceCount : List Equipment -> Filter -> Int
-choiceCount offered ({ times, company, styles } as filter) =
+choiceCount offered filter =
     List.length (chosenEquipment offered filter)
-        + List.length (List.filter identity [ times /= init.times, company /= init.company, styles /= init.styles ])
+        + List.length (List.filter identity [ askedTimes filter /= init.times, filter.company /= init.company, askedStyles filter /= init.styles ])
 
 
 chosenEquipment : List Equipment -> Filter -> List Equipment
@@ -205,7 +242,7 @@ describe offered filter =
     , Just (Block.companyName filter.company)
     ]
         |> List.filterMap identity
-        |> List.append (Style.all |> List.filter (\style -> List.member style filter.styles) |> List.map Style.name)
+        |> List.append (Style.all |> List.filter (\style -> List.member style (askedStyles filter)) |> List.map Style.name)
         |> String.join " · "
 
 
@@ -216,19 +253,20 @@ type alias Interval =
 
 
 lengths : List Time -> Maybe String
-lengths times =
-    if List.isEmpty times then
-        Nothing
+lengths chosen =
+    case asked allTimes chosen of
+        [] ->
+            Nothing
 
-    else
-        Just ((times |> List.map interval |> List.foldr join [] |> List.map intervalName |> String.join " or ") ++ " min")
+        times ->
+            Just ((times |> List.map interval |> List.foldr join [] |> List.map intervalName |> String.join " or ") ++ " min")
 
 
 {-| Where there is little room: a time by its name, and several from the shortest workout to the longest.
 -}
 timesInShort : List Time -> Maybe String
-timesInShort times =
-    case times of
+timesInShort chosen =
+    case asked allTimes chosen of
         [] ->
             Nothing
 

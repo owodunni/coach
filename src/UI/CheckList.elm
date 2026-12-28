@@ -1,4 +1,4 @@
-module UI.CheckList exposing (Group, Row, single, view, viewTogether)
+module UI.CheckList exposing (Group, Row, single, view)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -31,30 +31,23 @@ type Check
 
 
 type alias Group msg =
-    { title : String, isUnfolded : Bool, onToggle : msg, rows : List (Row msg) }
+    { title : String, isUnfolded : Bool, onToggle : msg, onCheckAll : Bool -> msg, rows : List (Row msg) }
 
 
-view : { onCheckAll : Bool -> msg } -> Group msg -> Html msg
-view { onCheckAll } group =
-    viewCard
-        (Html.div [ Attr.class "flex items-center" ]
-            [ viewCheck [ Attr.attribute "aria-label" ("All " ++ String.toLower group.title), Attr.class "min-h-14 pl-4" ]
-                { check = checkOf group.rows, onCheck = onCheckAll }
-                []
-            , viewTitle group
-            ]
-            :: viewUnfolded group
-        )
+view : List (Group msg) -> Html msg
+view =
+    List.concatMap (\group -> viewHeader group :: viewUnfolded group)
+        >> Html.div [ Attr.class "flex flex-col separated-rows material-outline rounded-card" ]
 
 
-viewTogether : List (Group msg) -> Html msg
-viewTogether =
-    List.concatMap (\group -> viewTitle group :: viewUnfolded group) >> viewCard
-
-
-viewCard : List (Html msg) -> Html msg
-viewCard =
-    Html.div [ Attr.class "flex flex-col separated-rows material-outline rounded-card" ]
+viewHeader : Group msg -> Html msg
+viewHeader group =
+    Html.div [ Attr.class "flex items-center" ]
+        [ viewCheck [ Attr.attribute "aria-label" ("All " ++ String.toLower group.title), Attr.class "min-h-14 pl-4" ]
+            { check = checkOf group.rows, onCheck = group.onCheckAll }
+            []
+        , viewTitle group
+        ]
 
 
 viewTitle : Group msg -> Html msg

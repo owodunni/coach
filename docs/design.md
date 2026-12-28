@@ -29,8 +29,8 @@ place, and give iOS its own look. Views say what a thing is, not how it looks.
      button, and a swipe on it closes the sheet once it is at its top. `Main` opens it with
      an address of its own, so that Android's back button closes it. On a wide screen it lies in
      the side panel instead, with a cross to close it
-   - `CheckList`: a card that unfolds to rows you can check and star. The checkbox in its title
-     checks them all. `viewTogether` has several groups in one card, without that checkbox. `single` is a checkbox without a group
+   - `CheckList`: a card with groups that unfold to rows you can check and star. The checkbox in the title of a group
+     checks them all. `single` is a checkbox without a group
    - `Choice`: `view` for a few, joined together when they fit on a line, and otherwise chips; `viewExplained` also says beside
      the title what you get; `viewChips` for one of many, in a line that scrolls sideways. What is chosen has no check mark,
      although Material has one: nothing may move when you choose. They look like the segmented button and the filter chips of

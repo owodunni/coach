@@ -96,6 +96,6 @@ viewKind links kind =
 viewGoal : Links Route -> String -> Html msg
 viewGoal links goal =
     Html.p [ Attr.class "text-detail" ]
-        (Html.span [ Attr.class "font-strong" ] [ LinkedText.viewTitle links (Word.definition Glossary.goal) "Goal" ]
+        (Html.span [ Attr.class "font-strong" ] [ LinkedText.viewTitleOf links (Word.definition Glossary.goal) ]
             :: LinkedText.view links (": " ++ goal)
         )

@@ -89,7 +89,7 @@ test("fits the clock on a phone lying on its side", async ({ page }) => {
 
 for (const { phase, milliseconds } of [
   { phase: "Work", milliseconds: 11_000 },
-  { phase: "Rest", milliseconds: 31_000 },
+  { phase: "Rest", milliseconds: 30_000 },
 ]) {
   testAccessibility(`the clock during ${phase}`, async (page) => {
     await page.clock.install();

@@ -247,7 +247,7 @@ viewFromLibraryToResult links =
                 |> List.map
                     (\definition ->
                         Html.div []
-                            [ Html.h3 [ Attr.class "text-subsection" ] [ LinkedText.viewTitle links definition definition.title ]
+                            [ Html.h3 [ Attr.class "text-subsection" ] [ LinkedText.viewTitleOf links definition ]
                             , paragraph (Links.without (Article.route definition) links) definition.summary
                             ]
                     )

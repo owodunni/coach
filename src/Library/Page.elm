@@ -111,7 +111,7 @@ filterOf { shown } =
 view : Links Route -> { entries : List Entry, isFilterOpen : Bool } -> Model -> Html Msg
 view links { entries, isFilterOpen } model =
     Screen.viewWithSearch
-        { title = LinkedText.viewTitle links (Word.definition Glossary.library) "Library"
+        { title = LinkedText.viewTitleOf links (Word.definition Glossary.library)
         , search =
             [ SearchField.view { label = "Search exercises and words", value = model.search, onInput = SearchTyped }
             , viewFilterButton { isOpen = isFilterOpen } model
@@ -227,7 +227,7 @@ viewFilterSheet place links entries model =
                     Button.primary { label = "Show " ++ countName model.shown count, onPress = FilterClosed }
         , onClose = FilterClosed
         }
-        [ Choice.viewTitled (LinkedText.viewTitle links (Word.definition Glossary.equipment) "Equipment")
+        [ Choice.viewTitled (LinkedText.viewTitleOf links (Word.definition Glossary.equipment))
             (Html.div [ Attr.class "flex flex-col gap-2" ]
                 (Html.p [ Attr.class "text-detail text-ink-soft" ] [ Html.text "Shows the exercises that use any of what you choose." ]
                     :: CheckList.single { name = "No equipment", isChecked = filter.noEquipment, onCheck = NoEquipmentChosen }

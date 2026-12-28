@@ -74,7 +74,7 @@ view links date ({ recommendations, changed, filter, history, collection, viewBr
     let
         title : Html msg
         title =
-            LinkedText.viewTitle links (Word.definition Glossary.workoutOfTheDay) "Workout of the day"
+            LinkedText.viewTitleOf links (Word.definition Glossary.workoutOfTheDay)
 
         before : List (Html msg)
         before =

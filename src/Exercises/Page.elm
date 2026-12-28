@@ -73,7 +73,7 @@ view links inWorkout { exercises, workouts } exercise =
 viewEquipment : Links Route -> Exercise -> Html msg
 viewEquipment links { equipment } =
     RowList.fact
-        { name = LinkedText.viewTitle links (Word.definition Glossary.equipment) "Equipment"
+        { name = LinkedText.viewTitleOf links (Word.definition Glossary.equipment)
         , value =
             Html.text
                 (case equipment of

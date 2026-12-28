@@ -40,7 +40,7 @@ the second which words to avoid and what we left out.
 - Every word, exercise and piece of equipment that a wiki text mentions becomes a
   link by itself (`Wiki/Links.elm`).
 - The other pages link our words to the wiki too, with `Wiki/LinkedText.elm`: `view`
-  for a sentence, `viewWord` for a word in a line, `viewTitle` for a title or the label of a field. Do the same for new text. Leave out what is inside a link or a button, the steps of an exercise
+  for a sentence, `viewWord` for a word in a line, `viewTitle` for a title or the label of a field, and `viewTitleOf` when that is the word itself. Do the same for new text. Leave out what is inside a link or a button, the steps of an exercise
   ("rest on your forearms"), and a running clock, where a stray tap would take you away from it.
 
 ## Working here
@@ -181,7 +181,7 @@ e2e/                what only a browser can show, one spec per feature;
   `pnpm exec elm-review --fix` writes it.
 - Call Rust and Kotlin with `call` from `src/native.ts`. `src/commands.d.ts` has what each command takes and returns:
   `native/write-commands.ts` reads it from `src-tauri`, `pnpm run format` writes it, and `lint:commands` compares them.
-  No check reads what Kotlin sends back through a `Channel`: try that in the app.
+  A command in Kotlin may not return anything. No check reads what it sends back through a `Channel`: try that in the app.
 - Split a module when it holds a second concept, not when it gets long.
 
 ## Styling

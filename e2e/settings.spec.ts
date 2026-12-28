@@ -74,7 +74,7 @@ test("remembers the theme you chose", async ({ page }) => {
   await page.goto("/timer");
   await expect(page.getByRole("button", { name: "Start the clock" })).toHaveCSS(
     "background-color",
-    "rgb(43, 47, 45)",
+    "rgb(43, 44, 44)",
   );
 });
 

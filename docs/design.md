@@ -33,7 +33,7 @@ place, and give iOS its own look. Views say what a thing is, not how it looks.
      checks them all. `viewTogether` has several groups in one card, without that checkbox. `single` is a checkbox without a group
    - `Choice`: `view` for a few, joined together when they fit on a line, and otherwise chips; `viewExplained` is the same with a few words beside the title
      that says what you get; `viewSeveral` for any number, as chips; `viewChips` for one of many, in a line that scrolls sideways.
-     What is chosen has a neutral grey on Android, in the role of Material's secondary container, and not the accent, which is for the main button. It has no check mark, although Material has one: nothing may move when you choose. They look like the segmented button and the filter chips of
+     What is chosen has Material's secondary container on Android, a second colour in every theme, and not the accent, which is for the main button. It has no check mark, although Material has one: nothing may move when you choose. They look like the segmented button and the filter chips of
      Material 3 on Android, in the sizes and with the round corners of ours on iOS, which we liked better. `touch-target` makes a
      chip of 32 pixels 44 to a finger. Google has since replaced the segmented button by
      a connected button group; we keep the segmented one, because the gaps of the other looked cluttered
@@ -144,16 +144,46 @@ The settings put `data-appearance` and `data-theme` on `<html>`. A script in `in
 does so before the first paint, from what `Settings/wear.ts` saved. `Settings/Look.elm`
 knows which there are; anything else looks like green, following the phone.
 
-A theme is three values: `--theme-light` and `--theme-dark`, the accent in each mode, and
-`--theme-on-dark`, the text on the latter. What is chosen on Android is the same grey in every theme: keep it well apart from a card, or it looks disabled. The accent roles and the hero are made from
-the accent. The surfaces are the same neutral greys in every theme and on iOS. To add a theme, put its colours in the palette,
-write a `[data-theme="..."]` block, and add it to `Settings/Look.elm` and `e2e/look.ts`, so
-that the tests check its contrast.
+`src/themes.css` has the themes, with the names of Material's colour roles. The tones come from the library behind
+[Material Theme Builder](https://material-foundation.github.io/material-theme-builder/), `material-color-utilities`. These are the core
+colours, for its fields Primary, Secondary, Neutral and Neutral variant:
+
+| Theme  | Primary   | Secondary | Neutral   | Neutral variant |
+| ------ | --------- | --------- | --------- | --------------- |
+| Green  | `#378653` | `#477f87` | `#747873` | `#707a70`       |
+| Blue   | `#0076e2` | `#776eb3` | `#76777c` | `#737781`       |
+| Violet | `#855fdf` | `#99678d` | `#79767b` | `#7a7580`       |
+| Orange | `#c45700` | `#a86372` | `#807570` | `#86736a`       |
+| Teal   | `#368289` | `#527aa5` | `#737878` | `#6e797a`       |
+| Gold   | `#977100` | `#ab6542` | `#7c766d` | `#807665`       |
+| Mono   | `#777777` | `#777777` | `#777777` | `#777777`       |
+
+Each role is a tone of one of these colours, from 0 for black to 100 for white:
+
+| Role in `themes.css`                                        | Colour          | Light       | Dark       |
+| ----------------------------------------------------------- | --------------- | ----------- | ---------- |
+| `light`, `dark` and `on-dark`: the accent, and text on it   | primary         | 40          | 80, 20     |
+| `primary-container`                                         | primary         | 90          | 30         |
+| `hero`                                                      | primary         | 40          | 30         |
+| `secondary-container`, `on-secondary-container`             | secondary       | 90, 10      | 30, 90     |
+| `surface`, `surface-container`, `surface-container-highest` | neutral         | 96, 100, 90 | 6, 12, 22  |
+| `on-surface`                                                | neutral         | 10          | 90         |
+| `on-surface-variant`, `outline`, `outline-variant`          | neutral variant | 30, 50, 80  | 80, 60, 30 |
+
+Mono has no hue to tell things apart, so its tones are further apart: 18 and 90 for the accent, 85 and 40 for what is
+chosen.
+
+- **The secondary colour is a neighbour of the primary one**, such as berry beside orange, and as colourful
+  as a container can be without shouting. The one that the builder derives is nearly grey, and looks disabled. A plain grey looked bad too, and a hue from the other side of the wheel stood out too much.
+- iOS takes the accents, and has neutral surfaces of its own.
+
+To add a theme, make it with the builder, write a `[data-theme="..."]` block, and add it to `Settings/Look.elm` and
+`e2e/look.ts`, so that the tests check its contrast.
 
 - What says something with its colour is the same in every theme: `work`, `rest`, `warm-up`
   and `set`. Do not make those from the theme.
 - Those are drawn on the wiki's hero. Look at `/wiki` in a new theme: where they do not
-  stand out, the theme needs a darker `--color-hero`, as orange and blue have.
+  stand out, the theme needs a darker `--theme-hero`: orange and blue have tone 20.
 - `sample-light`, `sample-dark` and `sample-theme` show in the settings what you can choose,
   and `chosen-ring` marks what you chose.
 

@@ -1,0 +1,123 @@
+/* The themes, with the names of Material's colour roles. The values come from Material Theme Builder:
+   docs/design.md has the core colours to give it. A swatch in the settings wears the theme it
+   offers, as the whole app does. */
+
+:root,
+[data-theme="green"] {
+  --theme-light: #186c3c;
+  --theme-dark: #88d89d;
+  --theme-on-dark: #00391b;
+  --theme-primary-container: light-dark(#a3f5b7, #005229);
+  --theme-hero: light-dark(#186c3c, #005229);
+  --theme-secondary-container: light-dark(#b3ecf5, #0c4e56);
+  --theme-on-secondary-container: light-dark(#001f23, #b3ecf5);
+  --theme-surface: light-dark(#f1f5ee, #101411);
+  --theme-surface-container: light-dark(#ffffff, #1c211d);
+  --theme-surface-container-highest: light-dark(#e0e3dd, #323632);
+  --theme-on-surface: light-dark(#181d19, #e0e3dd);
+  --theme-on-surface-variant: light-dark(#404940, #bfc9be);
+  --theme-outline: light-dark(#707a70, #899389);
+  --theme-outline-variant: light-dark(#bfc9be, #404940);
+}
+
+[data-theme="blue"] {
+  --theme-light: #005db5;
+  --theme-dark: #a8c8ff;
+  --theme-on-dark: #003062;
+  --theme-primary-container: light-dark(#d6e3ff, #00468b);
+  --theme-hero: light-dark(#005db5, #003062);
+  --theme-secondary-container: light-dark(#e5deff, #463e7f);
+  --theme-on-secondary-container: light-dark(#1a0e51, #e5deff);
+  --theme-surface: light-dark(#f3f3f9, #121317);
+  --theme-surface-container: light-dark(#ffffff, #1e2024);
+  --theme-surface-container-highest: light-dark(#e2e2e7, #333539);
+  --theme-on-surface: light-dark(#1a1c20, #e2e2e7);
+  --theme-on-surface-variant: light-dark(#434750, #c3c6d1);
+  --theme-outline: light-dark(#737781, #8d919b);
+  --theme-outline-variant: light-dark(#c3c6d1, #434750);
+}
+
+[data-theme="violet"] {
+  --theme-light: #6b44c4;
+  --theme-dark: #d0bcff;
+  --theme-on-dark: #3b0091;
+  --theme-primary-container: light-dark(#e9ddff, #5327aa);
+  --theme-hero: light-dark(#6b44c4, #5327aa);
+  --theme-secondary-container: light-dark(#ffd7f2, #64385b);
+  --theme-on-secondary-container: light-dark(#320c2d, #ffd7f2);
+  --theme-surface: light-dark(#f7f2f8, #141317);
+  --theme-surface-container: light-dark(#ffffff, #201f23);
+  --theme-surface-container-highest: light-dark(#e6e1e6, #363438);
+  --theme-on-surface: light-dark(#1c1b1f, #e6e1e6);
+  --theme-on-surface-variant: light-dark(#49454f, #cbc4d0);
+  --theme-outline: light-dark(#7a7580, #948e9a);
+  --theme-outline-variant: light-dark(#cbc4d0, #49454f);
+}
+
+[data-theme="orange"] {
+  --theme-light: #9c4400;
+  --theme-dark: #ffb68f;
+  --theme-on-dark: #542100;
+  --theme-primary-container: light-dark(#ffdbca, #773200);
+  --theme-hero: #542100;
+  --theme-secondary-container: light-dark(#ffd9df, #6f3442);
+  --theme-on-secondary-container: light-dark(#390918, #ffd9df);
+  --theme-surface: light-dark(#fff1eb, #19120f);
+  --theme-surface-container: light-dark(#ffffff, #251e1a);
+  --theme-surface-container-highest: light-dark(#eee0d9, #3b332f);
+  --theme-on-surface: light-dark(#211a17, #eee0d9);
+  --theme-on-surface-variant: light-dark(#53433c, #d9c2b7);
+  --theme-outline: light-dark(#86736a, #a18d83);
+  --theme-outline-variant: light-dark(#d9c2b7, #53433c);
+}
+
+[data-theme="teal"] {
+  --theme-light: #12686f;
+  --theme-dark: #89d2da;
+  --theme-on-dark: #00363b;
+  --theme-primary-container: light-dark(#a5eff6, #004f55);
+  --theme-hero: light-dark(#12686f, #004f55);
+  --theme-secondary-container: light-dark(#d0e4ff, #1d4971);
+  --theme-on-secondary-container: light-dark(#001d35, #d0e4ff);
+  --theme-surface: light-dark(#f0f4f4, #0f1414);
+  --theme-surface-container: light-dark(#ffffff, #1b2021);
+  --theme-surface-container-highest: light-dark(#dfe3e3, #313636);
+  --theme-on-surface: light-dark(#171c1d, #dfe3e3);
+  --theme-on-surface-variant: light-dark(#3e494a, #bdc9ca);
+  --theme-outline: light-dark(#6e797a, #889394);
+  --theme-outline-variant: light-dark(#bdc9ca, #3e494a);
+}
+
+[data-theme="gold"] {
+  --theme-light: #785900;
+  --theme-dark: #efc054;
+  --theme-on-dark: #3f2e00;
+  --theme-primary-container: light-dark(#ffdf9d, #5b4300);
+  --theme-hero: light-dark(#785900, #5b4300);
+  --theme-secondary-container: light-dark(#ffdbcc, #713717);
+  --theme-on-secondary-container: light-dark(#351000, #ffdbcc);
+  --theme-surface: light-dark(#fbf2e7, #16130d);
+  --theme-surface-container: light-dark(#ffffff, #231f18);
+  --theme-surface-container-highest: light-dark(#eae1d6, #38342d);
+  --theme-on-surface: light-dark(#1f1b15, #eae1d6);
+  --theme-on-surface-variant: light-dark(#4e4637, #d1c5b1);
+  --theme-outline: light-dark(#807665, #9a8f7d);
+  --theme-outline-variant: light-dark(#d1c5b1, #4e4637);
+}
+
+[data-theme="mono"] {
+  --theme-light: #2b2c2c;
+  --theme-dark: #e3e2e2;
+  --theme-on-dark: #1b1c1c;
+  --theme-primary-container: light-dark(#e3e2e2, #464747);
+  --theme-hero: light-dark(#2b2c2c, #464747);
+  --theme-secondary-container: light-dark(#d5d4d4, #5e5e5e);
+  --theme-on-secondary-container: light-dark(#1b1c1c, #ffffff);
+  --theme-surface: light-dark(#f5f3f3, #121414);
+  --theme-surface-container: light-dark(#ffffff, #1f2020);
+  --theme-surface-container-highest: light-dark(#e3e2e2, #343535);
+  --theme-on-surface: light-dark(#1b1c1c, #e3e2e2);
+  --theme-on-surface-variant: light-dark(#464747, #c7c6c6);
+  --theme-outline: light-dark(#777777, #919090);
+  --theme-outline-variant: light-dark(#c7c6c6, #464747);
+}

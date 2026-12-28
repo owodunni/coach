@@ -1,10 +1,11 @@
-import { invoke, isTauri } from "@tauri-apps/api/core";
+import { isTauri } from "@tauri-apps/api/core";
 import { hc } from "hono/client";
 import type { Api } from "../../server/api.ts";
 import type { Changes } from "../../server/library/repository.ts";
 import { serverAddress } from "../Builds/updates.ts";
 import type { Ports, Saved } from "../Main.elm";
 import { onComeBack } from "../comeBack.ts";
+import { call } from "../native.ts";
 import { catchUp, type Known } from "./changes.ts";
 
 /** The library as it was downloaded, and where from: a preview has its own. */
@@ -109,14 +110,14 @@ async function loadOr(name: string, nothing: unknown): Promise<unknown> {
 
 async function load(name: string): Promise<unknown> {
   const text = isTauri()
-    ? await invoke<string | null>("load_saved", { name })
+    ? await call("load_saved", { name })
     : localStorage.getItem(browserKey(name));
   return text === null ? null : (JSON.parse(text) as unknown);
 }
 
 async function save(name: string, text: string): Promise<void> {
   if (isTauri()) {
-    await invoke("save", { name, text });
+    await call("save", { name, text });
   } else {
     localStorage.setItem(browserKey(name), text);
   }

@@ -1,15 +1,20 @@
 const youTube = "https://www.youtube-nocookie.com";
 
-/** What the player calls them. In any other state, such as an advertisement, it does not say where the video is. */
+/** In any other state, such as an advertisement, the player does not say where the video is. */
 const states: Readonly<Record<number, string>> = {
   0: "ended",
   1: "playing",
   2: "paused",
 };
 
+interface VideoInfo {
+  readonly playerState?: number;
+  readonly currentTime?: number;
+}
+
 interface PlayerMessage {
   readonly event?: string;
-  readonly info?: unknown;
+  readonly info?: VideoInfo;
 }
 
 /**
@@ -73,19 +78,13 @@ class FollowAlong extends HTMLElement {
     const { event, info } = JSON.parse(data) as PlayerMessage;
     if (event === "onError") {
       this.#fail();
-    } else if (event === "infoDelivery") {
-      this.#follow(info as { playerState?: number; currentTime?: number });
+    } else if (event === "infoDelivery" && info) {
+      this.#follow(info);
     }
   };
 
   /** The player only sends what changed. */
-  #follow({
-    playerState,
-    currentTime,
-  }: {
-    playerState?: number;
-    currentTime?: number;
-  }): void {
+  #follow({ playerState, currentTime }: VideoInfo): void {
     if (playerState !== undefined) {
       this.#state = states[playerState];
     }

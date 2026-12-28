@@ -8,8 +8,8 @@ import Fuzz
 import Fuzzers
 import NonEmpty
 import Test exposing (Test)
-import Timer.Format as Format
 import Workouts.Filter as Filter exposing (TimeLimit(..))
+import Workouts.Prescription as Prescription
 import Workouts.Set as Set
 import Workouts.Workout as Workout
 
@@ -22,8 +22,7 @@ suite =
                 if Filter.matches chosen workout then
                     Expect.all
                         [ \() -> Workout.company workout |> Expect.equal chosen.company
-                        , \() -> Workout.sets workout |> List.filter (Set.canBeDoneWith chosen.equipment >> not) |> Expect.equal []
-                        , \() -> Workout.prescriptions workout |> List.concatMap (.format >> Format.equipment) |> List.filter (\{ id } -> not (List.member id chosen.equipment)) |> Expect.equal []
+                        , \() -> Workout.prescriptions workout |> List.filter (Prescription.canBeDoneWith chosen.equipment >> not) |> Expect.equal []
                         , \() -> List.isEmpty chosen.styles || List.member (Workout.style (NonEmpty.toList workout.blocks)) chosen.styles |> Expect.equal True
                         , \() ->
                             case chosen.time of

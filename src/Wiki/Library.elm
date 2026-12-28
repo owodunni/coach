@@ -163,7 +163,7 @@ thePlan =
             |> or (one Glossary.hyrox)
             |> or (one Glossary.tabata)
             |> or (one Glossary.hiit)
-            |> or (one Glossary.hiit |> knownAs Glossary.flow)
+            |> or (called "Flow" |> knownAs Glossary.flow)
             |> endOneOf
         )
     , Article.about Glossary.crossFit

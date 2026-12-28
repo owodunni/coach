@@ -84,7 +84,7 @@ update msg model =
             ( changeFilter (\filter -> { filter | equipment = [], noEquipment = False }) model, NoEffect )
 
         GroupToggled group ->
-            ( { model | unfolded = Equipment.toggleGroup group model.unfolded }, NoEffect )
+            ( { model | unfolded = Distinct.toggle group model.unfolded }, NoEffect )
 
 
 changeFilter : (Filter -> Filter) -> Model -> Model

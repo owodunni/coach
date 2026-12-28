@@ -1,5 +1,6 @@
 module Workouts.Filter exposing (Filter, TimeLimit(..), choiceCount, describe, fillsTime, fits, fitsBesidesEquipment, hasStyle, hasTimeFor, init, matches, nothingFits, timeName, toggleStyle, toggleTime)
 
+import Distinct
 import Exercises.Equipment exposing (Equipment)
 import NonEmpty
 import Timer.Format as Format
@@ -44,14 +45,7 @@ toggleTime time filter =
 
 toggleStyle : Style -> Filter -> Filter
 toggleStyle style filter =
-    { filter
-        | styles =
-            if List.member style filter.styles then
-                List.filter ((/=) style) filter.styles
-
-            else
-                style :: filter.styles
-    }
+    { filter | styles = Distinct.toggle style filter.styles }
 
 
 matches : Filter -> Workout -> Bool

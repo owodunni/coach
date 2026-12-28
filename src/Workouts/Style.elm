@@ -1,8 +1,5 @@
 module Workouts.Style exposing (Style(..), all, name)
 
-{-| The tradition a workout comes from, to choose by.
--}
-
 
 type Style
     = CrossFit

@@ -250,8 +250,8 @@ Each feature has:
 - **How**: a block can be a video that leads. It fills the screen in place of the clock, and its end ends the block.
 - **On purpose**: no clock, no beeps, and no list of rounds or exercises, to keep it simple for now. Turning the
   phone is up to you. The buttons are in a bar above the video, because YouTube allows nothing on top of its
-  player. The block always says which equipment it needs, so that the filter works. It has no notification: a
-  video only plays inside Coach. We do not load YouTube's own script, because in the Android app that could use every
+  player. Going back in the video takes nothing from your result: it keeps the furthest you came. It has no
+  notification: a video only plays inside Coach. We do not load YouTube's own script, because in the Android app that could use every
   native command.
 - **Check**: `tests/Clock/PageTest.elm`, `e2e/followAlong.spec.ts`, `src/Clock/followAlong.ts`
 

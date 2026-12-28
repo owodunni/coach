@@ -1,5 +1,6 @@
 module Workouts.Favourites exposing (Favourites, fromIds, has, ids, moreOften, none, toggle)
 
+import Distinct
 import Workouts.Workout as Workout exposing (Workout)
 
 
@@ -29,11 +30,7 @@ has id (Favourites favourites) =
 
 toggle : String -> Favourites -> Favourites
 toggle id (Favourites favourites) =
-    if List.member id favourites then
-        Favourites (List.filter ((/=) id) favourites)
-
-    else
-        Favourites (favourites ++ [ id ])
+    Favourites (Distinct.toggle id favourites)
 
 
 {-| For going round and round: what needs a favourite is there twice, and the others once. No workout

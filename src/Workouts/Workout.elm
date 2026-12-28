@@ -1,4 +1,4 @@
-module Workouts.Workout exposing (Changes, Named, Original, Remix, Workout, allSources, arrange, blocksToDo, changes, changesIn, company, countName, describeWithNeeds, equipment, exercises, hasOtherBlocks, insert, named, numberOfFirst, original, placeFor, prescriptions, sets, style, timeNeeded, totalSeconds, uses)
+module Workouts.Workout exposing (Changes, Named, Original, Remix, Workout, allSources, arrange, blocksToDo, changes, changesIn, company, countName, describeWithNeeds, equipment, exercises, hasOtherBlocks, insert, named, numberOfFirst, original, placeFor, prescriptions, style, timeNeeded, totalSeconds, uses)
 
 import Distinct
 import Exercises.Equipment exposing (Equipment)
@@ -10,7 +10,6 @@ import Timer.Format as Format
 import Workouts.Attempt as Attempt exposing (Change)
 import Workouts.Block as Block exposing (Block, Company(..), Kind(..))
 import Workouts.Prescription as Prescription exposing (Prescription)
-import Workouts.Set exposing (Set)
 import Workouts.Style as Style exposing (Style)
 
 
@@ -155,12 +154,7 @@ totalSeconds { blocks } =
 
 exercises : Workout -> List Exercise
 exercises =
-    sets >> List.concatMap (.options >> NonEmpty.toList)
-
-
-sets : Workout -> List Set
-sets =
-    prescriptions >> List.concatMap Prescription.allSets
+    prescriptions >> List.concatMap Prescription.exercises
 
 
 prescriptions : Workout -> List Prescription

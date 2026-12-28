@@ -1,5 +1,6 @@
 module Workouts.FilterSheet exposing (Effect(..), Model, Msg(..), init, update, viewButton, viewSheet)
 
+import Distinct
 import Exercises.Equipment as Equipment exposing (Equipment, Group)
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -91,7 +92,7 @@ update msg model =
                 save changed
 
         GroupToggled group ->
-            ( { model | unfolded = Equipment.toggleGroup group model.unfolded }, NoEffect )
+            ( { model | unfolded = Distinct.toggle group model.unfolded }, NoEffect )
 
         CompanyChosen company ->
             choose (\filter -> { filter | company = company }) model

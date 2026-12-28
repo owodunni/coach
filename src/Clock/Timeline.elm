@@ -35,8 +35,6 @@ getReadySeconds =
     10
 
 
-{-| Before it, you get ready.
--}
 workStartsAt : Timeline -> Int
 workStartsAt =
     segments >> List.filter (.phase >> (/=) GetReady) >> List.head >> Maybe.map .startMillis >> Maybe.withDefault 0
@@ -44,12 +42,11 @@ workStartsAt =
 
 fromFormat : Format -> Timeline
 fromFormat format =
-    (case format of
-        FollowAlong _ ->
-            work format
+    (if Format.isFollowAlong format then
+        work format
 
-        _ ->
-            ( GetReady, 1, getReadySeconds ) :: work format
+     else
+        ( GetReady, 1, getReadySeconds ) :: work format
     )
         |> List.foldl append []
         |> List.reverse

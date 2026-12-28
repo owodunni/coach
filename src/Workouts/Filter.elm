@@ -1,4 +1,4 @@
-module Workouts.Filter exposing (Filter, Setting(..), choiceCount, chosenEquipment, describe, evenWhenOff, fillsTime, fits, fitsBesidesEquipment, hasStyle, hasTimeFor, init, matches, nothingFits, timeName, toggleStyle, turnOff, whenOn, workoutLengths)
+module Workouts.Filter exposing (Filter, Setting(..), choiceCount, chosenEquipment, describe, evenWhenOff, fillsTime, fits, fitsBesidesEquipment, hasStyle, hasTimeFor, init, matches, nothingFits, timeName, times, toggleStyle, turnOff, whenOn)
 
 import Distinct
 import Exercises.Equipment exposing (Equipment)
@@ -116,14 +116,11 @@ fillsTime filter workout =
             True
 
 
-workoutLengths : Maybe Int -> String
-workoutLengths time =
-    case time of
-        Just minutes ->
-            "Workouts of " ++ String.fromInt ((minutes + 1) // 2) ++ "–" ++ timeName minutes
-
-        Nothing ->
-            "Any length"
+{-| Each is twice the one before, so that a workout fits only one of them.
+-}
+times : List Int
+times =
+    [ 15, 30, 60 ]
 
 
 {-| How many choices differ from what a filter starts out with. Only equipment that is offered counts: you

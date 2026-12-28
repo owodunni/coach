@@ -148,7 +148,6 @@ viewPreview { onLeavePreview, onChooseLook } look preview =
         , Link.external { label = "Pull request", href = Running.pullRequestUrl preview }
         , Choice.view
             { title = Html.text "Look of"
-            , meaning = ""
             , options =
                 List.map
                     (\platform -> { label = Look.platformName platform, chosen = platform == look.platform, onPress = onChooseLook { look | platform = platform } })

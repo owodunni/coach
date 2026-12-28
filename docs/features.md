@@ -70,8 +70,11 @@ Each feature has:
   before, 30 minutes could give you 4, and "45+ min" had no end. Half is enough, because no clock counts
   setting up and resting between blocks. The cost is variety: without equipment fewer workouts are left for
   half an hour, and what takes over an hour only comes up with "Any".
-  One of a few is joined together, and several are chips with a plus: they looked the same, so nothing said
-  that you could choose more styles. What changes from day to day comes first, and
+  There are three times, 15, 30 and 60 minutes. Five made it hard to choose the right one, as a workout fitted
+  several. There is no "60+", because only a few long hero workouts take more. Each is now twice the one before, so it fits only one. A time you chose before becomes the nearest.
+  One of a few is joined together, and several are chips: they looked the same, so nothing said
+  that you could choose more styles. The sheet says nothing more about what you chose: with a text beside every
+  title it was cluttered. What changes from day to day comes first, and
   equipment last. On Today the button is beside
   "Start workout", small and grey, because starting is what you mostly do. It shows your time, as we take that to
   change more from day to day than your equipment. When no workout fits, it is the wide button. In the lists it is

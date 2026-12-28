@@ -54,6 +54,13 @@ export async function luminanceOf(
 
 export async function contrastOf(element: Locator): Promise<number> {
   const text = await luminanceOf(element, "color");
-  const fill = await luminanceOf(element, "background-color");
+  const painted = element.locator("xpath=ancestor-or-self::*");
+  const fills = await painted.evaluateAll((nodes) =>
+    nodes.map((node) => getComputedStyle(node).backgroundColor),
+  );
+  const fill = await luminanceOf(
+    painted.nth(fills.findLastIndex((color) => color !== "rgba(0, 0, 0, 0)")),
+    "background-color",
+  );
   return (Math.max(text, fill) + 0.05) / (Math.min(text, fill) + 0.05);
 }

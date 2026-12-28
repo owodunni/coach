@@ -10,8 +10,6 @@
   --radius-sheet: 2.25rem;
   --radius-field: 1.375rem;
   --radius-choice: calc(infinity * 1px);
-  --radius-segment: calc(infinity * 1px);
-  --radius-addable: calc(infinity * 1px);
   --radius-badge: 0.625rem;
   --radius-check: calc(infinity * 1px);
   --radius-floating: 2rem;
@@ -53,6 +51,11 @@
   --unchecked-border: 1.5px solid var(--color-handle);
   --link-action-line: none;
   --tab-chosen-fill: var(--color-control);
+  --option-fill: var(--color-control);
+  --option-shadow: none;
+  --option-chosen-fill: var(--color-accent);
+  --option-chosen-ink: var(--color-on-accent);
+  --segments-border: none;
 
   body {
     font-size: 1.0625rem;
@@ -140,19 +143,23 @@
   }
 
   .segments {
-    --control-fill: transparent;
-    --chosen-fill: light-dark(var(--palette-white), var(--palette-cool-700));
-    --chosen-ink: var(--color-ink);
-    --chosen-shadow: 0 1px 4px rgb(0 0 0 / 14%);
+    --option-fill: transparent;
+    --option-chosen-fill: light-dark(
+      var(--palette-white),
+      var(--palette-cool-700)
+    );
+    --option-chosen-ink: var(--color-ink);
+    --option-chosen-shadow: 0 1px 4px rgb(0 0 0 / 14%);
 
-    gap: 0;
     padding: 0.125rem;
-    border-radius: var(--radius-choice);
     background: var(--color-control);
 
     > button {
-      font-size: var(--text-detail);
-      white-space: nowrap;
+      border-radius: inherit;
+    }
+
+    [data-icon="check"] {
+      display: none;
     }
   }
 

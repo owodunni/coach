@@ -211,9 +211,8 @@ viewChoices links equipment filter model =
     in
     [ Choice.view
         { title = LinkedText.viewTitle links (Word.definition Glossary.filter) "Minutes you have"
-        , meaning = Filter.workoutLengths time
         , options =
-            (Nothing :: List.map Just [ 10, 20, 30, 45, 60 ])
+            (Nothing :: List.map Just Filter.times)
                 |> List.map
                     (\minutes ->
                         { label = minutes |> Maybe.map String.fromInt |> Maybe.withDefault "Any"
@@ -224,37 +223,24 @@ viewChoices links equipment filter model =
         }
     , Choice.view
         { title = LinkedText.viewTitle links (Word.definition Glossary.company) "Who is training"
-        , meaning = ""
         , options =
             [ Solo, WithPartner ]
                 |> List.map (\company -> { label = Block.companyName company, chosen = Maybe.map .company filter == Just company, onPress = CompanyChosen company })
         }
     , Choice.viewSeveral
         { title = LinkedText.viewTitle links (Word.definition Glossary.style) "Style"
-        , meaning = chosenName "Any style" (List.length styles)
         , options =
             Style.all
                 |> List.map (\style -> { label = Style.name style, chosen = List.member style styles, onPress = StyleToggled style })
         }
     , Choice.viewTitled
-        { title = LinkedText.viewTitle links (Word.definition Glossary.equipment) "Equipment you have"
-        , meaning = chosenName "No equipment" (List.length owned)
-        }
+        (LinkedText.viewTitle links (Word.definition Glossary.equipment) "Equipment you have")
         (Html.div [ Attr.class "flex flex-col gap-2" ]
             [ CheckList.viewTogether (List.map (viewGroup owned model) (Equipment.byGroup equipment))
             , Html.p [ Attr.class "text-detail text-ink-soft" ] (LinkedText.view links "Star your favourites, and they come up more often.")
             ]
         )
     ]
-
-
-chosenName : String -> Int -> String
-chosenName none count =
-    if count == 0 then
-        none
-
-    else
-        String.fromInt count ++ " chosen"
 
 
 viewGroup : List Equipment -> Model -> ( Group, List Equipment ) -> CheckList.Group Msg

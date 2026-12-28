@@ -62,12 +62,16 @@ viewTitle { title, isUnfolded, onToggle, rows } =
     Html.button
         [ Attr.type_ "button"
         , Attr.attribute "aria-expanded" (boolean isUnfolded)
-        , Attr.class "flex min-h-14 min-w-0 flex-1 cursor-pointer items-center gap-2 px-4 py-2 text-left"
+        , Attr.class "flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-2 px-4 py-2 text-left"
         , Events.onClick onToggle
         ]
         [ Html.span [ Attr.class "flex min-w-0 flex-1 flex-col" ]
             [ Html.span [ Attr.class "font-strong" ] [ Html.text title ]
-            , Html.span [ Attr.class "truncate text-detail text-ink-soft" ] [ Html.text (summary rows) ]
+            , if List.any .isChecked rows then
+                Html.span [ Attr.class "truncate text-detail text-ink-soft" ] [ Html.text (summary rows) ]
+
+              else
+                Html.text ""
             ]
         , Html.span [ Attr.class "text-ink-soft" ]
             [ if isUnfolded then
@@ -102,15 +106,11 @@ checkOf rows =
 
 summary : List (Row msg) -> String
 summary rows =
-    case checkOf rows of
-        Unchecked ->
-            "None yet"
+    if checkOf rows == Checked then
+        "All"
 
-        PartlyChecked ->
-            rows |> List.filter .isChecked |> List.map .name |> String.join ", "
-
-        Checked ->
-            "All"
+    else
+        rows |> List.filter .isChecked |> List.map .name |> String.join ", "
 
 
 viewRow : Row msg -> Html msg

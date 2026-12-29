@@ -84,15 +84,15 @@ inRoute changes route =
 
 withWorkout : Replacing -> Route -> Route
 withWorkout { from, to, renumber } route =
-    case route of
-        Route.Workout id ->
+    case Route.item route of
+        Just (Route.AWorkout id) ->
             if id == from then
                 Route.Workout to
 
             else
                 route
 
-        Route.WorkoutExercise place ->
+        Just (Route.AnExerciseIn place) ->
             if place.workout == from then
                 renumber place.blockNumber
                     |> Maybe.map (\number -> Route.WorkoutExercise { place | workout = to, blockNumber = number })
@@ -101,38 +101,11 @@ withWorkout { from, to, renumber } route =
             else
                 route
 
-        Route.Today ->
+        Just (Route.ABlock _) ->
             route
 
-        Route.Workouts ->
+        Just (Route.AnExercise _) ->
             route
 
-        Route.Blocks ->
-            route
-
-        Route.Block _ ->
-            route
-
-        Route.Library ->
-            route
-
-        Route.Exercise _ ->
-            route
-
-        Route.Timer ->
-            route
-
-        Route.Wiki ->
-            route
-
-        Route.Article _ ->
-            route
-
-        Route.Clock ->
-            route
-
-        Route.Settings ->
-            route
-
-        Route.Equipment ->
+        Nothing ->
             route

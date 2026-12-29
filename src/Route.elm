@@ -1,4 +1,4 @@
-module Route exposing (Route(..), fromUrl, isWorkout, toHref)
+module Route exposing (Item(..), Route(..), fromUrl, isWorkout, item, toHref, workoutId)
 
 import Id exposing (ArticleId, BlockId, ExerciseId, WorkoutId)
 import Url exposing (Url)
@@ -120,45 +120,78 @@ fromUrl url =
 
 isWorkout : Route -> Bool
 isWorkout route =
+    workoutId route /= Nothing
+
+
+workoutId : Route -> Maybe WorkoutId
+workoutId route =
+    case item route of
+        Just (AWorkout id) ->
+            Just id
+
+        Just (AnExerciseIn _) ->
+            Nothing
+
+        Just (ABlock _) ->
+            Nothing
+
+        Just (AnExercise _) ->
+            Nothing
+
+        Nothing ->
+            Nothing
+
+
+{-| What a screen is about, when that is one thing of the library.
+-}
+type Item
+    = AWorkout WorkoutId
+    | AnExerciseIn { workout : WorkoutId, blockNumber : Int, exercise : ExerciseId }
+    | ABlock BlockId
+    | AnExercise ExerciseId
+
+
+item : Route -> Maybe Item
+item route =
     case route of
+        Workout id ->
+            Just (AWorkout id)
+
+        WorkoutExercise place ->
+            Just (AnExerciseIn place)
+
+        Block id ->
+            Just (ABlock id)
+
+        Exercise id ->
+            Just (AnExercise id)
+
         Today ->
-            False
+            Nothing
 
         Workouts ->
-            False
-
-        Workout _ ->
-            True
-
-        WorkoutExercise _ ->
-            False
+            Nothing
 
         Blocks ->
-            False
-
-        Block _ ->
-            False
+            Nothing
 
         Library ->
-            False
-
-        Exercise _ ->
-            False
+            Nothing
 
         Timer ->
-            False
+            Nothing
 
         Wiki ->
-            False
+            Nothing
 
         Article _ ->
-            False
+            Nothing
 
         Clock ->
-            False
+            Nothing
 
         Settings ->
-            False
+            Nothing
 
         Equipment ->
-            False
+            Nothing

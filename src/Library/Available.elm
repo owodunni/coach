@@ -84,47 +84,20 @@ isGone { own, collection } route =
         isMissing find id =
             own /= Nothing && Own.isOwn id && find id collection == Nothing
     in
-    case route of
-        Route.Workout id ->
+    case Route.item route of
+        Just (Route.AWorkout id) ->
             isMissing Collection.findWorkout id
 
-        Route.WorkoutExercise { workout, exercise } ->
+        Just (Route.AnExerciseIn { workout, exercise }) ->
             isMissing Collection.findWorkout workout || isMissing Collection.findExercise exercise
 
-        Route.Block id ->
+        Just (Route.ABlock id) ->
             isMissing Collection.findBlock id
 
-        Route.Exercise id ->
+        Just (Route.AnExercise id) ->
             isMissing Collection.findExercise id
 
-        Route.Today ->
-            False
-
-        Route.Workouts ->
-            False
-
-        Route.Blocks ->
-            False
-
-        Route.Library ->
-            False
-
-        Route.Timer ->
-            False
-
-        Route.Wiki ->
-            False
-
-        Route.Article _ ->
-            False
-
-        Route.Clock ->
-            False
-
-        Route.Settings ->
-            False
-
-        Route.Equipment ->
+        Nothing ->
             False
 
 
@@ -143,51 +116,24 @@ deletable collection route =
             else
                 Nothing
     in
-    case route of
-        Route.Workout id ->
+    case Route.item route of
+        Just (Route.AWorkout id) ->
             Collection.findWorkout id collection
                 |> Maybe.map (\{ name } -> { name = name, usedBy = [], remove = Own.removeWorkout (WarmedUp.idWithout id), list = Route.Workouts })
                 |> ifOwn (WarmedUp.idWithout id)
 
-        Route.Block id ->
+        Just (Route.ABlock id) ->
             Collection.findBlock id collection
                 |> Maybe.map (\{ name } -> { name = name, usedBy = Collection.blockUsers id collection |> List.map .name, remove = Own.removeBlock id, list = Route.Blocks })
                 |> ifOwn id
 
-        Route.Exercise id ->
+        Just (Route.AnExercise id) ->
             Collection.findExercise id collection
                 |> Maybe.map (\{ name } -> { name = name, usedBy = Collection.exerciseUsers id collection, remove = Own.removeExercise id, list = Route.Library })
                 |> ifOwn id
 
-        Route.Today ->
+        Just (Route.AnExerciseIn _) ->
             Nothing
 
-        Route.Workouts ->
-            Nothing
-
-        Route.WorkoutExercise _ ->
-            Nothing
-
-        Route.Blocks ->
-            Nothing
-
-        Route.Library ->
-            Nothing
-
-        Route.Timer ->
-            Nothing
-
-        Route.Wiki ->
-            Nothing
-
-        Route.Article _ ->
-            Nothing
-
-        Route.Clock ->
-            Nothing
-
-        Route.Settings ->
-            Nothing
-
-        Route.Equipment ->
+        Nothing ->
             Nothing

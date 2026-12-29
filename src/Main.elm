@@ -284,11 +284,7 @@ update msg model =
             updateFilter filterMsg model
 
         WorkoutListMsg listMsg ->
-            let
-                ( workoutList, effect ) =
-                    WorkoutList.update listMsg model.workoutList
-            in
-            performWorkoutList effect { model | workoutList = workoutList }
+            WorkoutList.update listMsg model.workoutList |> performWith performWorkoutList (\workoutList -> { model | workoutList = workoutList })
 
         WorkoutPicked workout ->
             go (Navigation.follow (Route.Workout workout.id)) model
@@ -300,11 +296,7 @@ update msg model =
             changeToday addMsg model
 
         BriefingMsg briefingMsg ->
-            let
-                ( briefing, effect ) =
-                    Briefing.update briefingMsg model.briefing
-            in
-            performBriefing effect { model | briefing = briefing }
+            Briefing.update briefingMsg model.briefing |> performWith performBriefing (\briefing -> { model | briefing = briefing })
 
         TodayMsg todayMsg ->
             ( { model | today = Today.update todayMsg model.today }, Cmd.none )
@@ -312,18 +304,10 @@ update msg model =
                 |> recordToday
 
         TimerMsg timerMsg ->
-            let
-                ( timer, effect ) =
-                    Timer.update timerMsg model.timer
-            in
-            performTimer effect { model | timer = timer }
+            Timer.update timerMsg model.timer |> performWith performTimer (\timer -> { model | timer = timer })
 
         LibraryMsg libraryMsg ->
-            let
-                ( library, effect ) =
-                    Library.update libraryMsg model.library
-            in
-            performLibrary effect { model | library = library }
+            Library.update libraryMsg model.library |> performWith performLibrary (\library -> { model | library = library })
 
         ClockMsg clockMsg ->
             case model.clock |> Maybe.map (\before -> ( before, ClockPage.update clockMsg before )) of
@@ -401,6 +385,11 @@ update msg model =
 
         DeleteConfirmed route ->
             deleteOwn route model
+
+
+performWith : (effect -> Model -> ( Model, Cmd Msg )) -> (page -> Model) -> ( page, effect ) -> ( Model, Cmd Msg )
+performWith performEffect toModel ( page, effect ) =
+    performEffect effect (toModel page)
 
 
 tellPhone : ( Model, Cmd Msg ) -> ( Model, Cmd Msg )
@@ -883,50 +872,17 @@ mergeTwinOnClosing { next } model =
         isChanging =
             Address.openedSheet (Navigation.address model.navigation) == Just Address.ChangeSheet
 
+        front : Route
+        front =
+            Address.front (Navigation.address model.navigation)
+
         changed : Maybe WorkoutId
         changed =
-            case Address.front (Navigation.address model.navigation) of
-                Route.Today ->
-                    recommendedToday model |> Maybe.map .id
+            if front == Route.Today then
+                recommendedToday model |> Maybe.map .id
 
-                Route.Workout id ->
-                    Just id
-
-                Route.Workouts ->
-                    Nothing
-
-                Route.WorkoutExercise _ ->
-                    Nothing
-
-                Route.Blocks ->
-                    Nothing
-
-                Route.Block _ ->
-                    Nothing
-
-                Route.Library ->
-                    Nothing
-
-                Route.Exercise _ ->
-                    Nothing
-
-                Route.Timer ->
-                    Nothing
-
-                Route.Wiki ->
-                    Nothing
-
-                Route.Article _ ->
-                    Nothing
-
-                Route.Clock ->
-                    Nothing
-
-                Route.Settings ->
-                    Nothing
-
-                Route.Equipment ->
-                    Nothing
+            else
+                Route.workoutId front
     in
     case ( isChanging && Address.beside next /= Address.beside (Navigation.address model.navigation), changed ) of
         ( True, Just id ) ->
@@ -1118,48 +1074,7 @@ viewScreenAction { available } route =
 
 isOnHero : Route -> Bool
 isOnHero route =
-    case route of
-        Route.Wiki ->
-            True
-
-        Route.Article id ->
-            Wiki.Library.find id /= Nothing
-
-        Route.Today ->
-            False
-
-        Route.Workouts ->
-            False
-
-        Route.Workout _ ->
-            False
-
-        Route.WorkoutExercise _ ->
-            False
-
-        Route.Blocks ->
-            False
-
-        Route.Block _ ->
-            False
-
-        Route.Library ->
-            False
-
-        Route.Exercise _ ->
-            False
-
-        Route.Timer ->
-            False
-
-        Route.Clock ->
-            False
-
-        Route.Settings ->
-            False
-
-        Route.Equipment ->
-            False
+    route == Route.Wiki || List.any (\{ id } -> route == Route.Article id) Wiki.Library.all
 
 
 viewScreen : Model -> Route -> Html Msg

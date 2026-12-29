@@ -157,6 +157,7 @@
   --spacing-icon: 1.5rem;
   --container-page: 28rem;
   --container-clock-controls: 20rem;
+  --container-wheel: 24rem;
 
   /* Roles: text. */
   --font-sans: "Inter", system-ui, sans-serif;
@@ -424,6 +425,29 @@
 @keyframes makes-way {
   from {
     grid-template-rows: 1fr;
+  }
+}
+
+/* It ends as it is drawn, so that what it lands on is at the top. */
+@utility wheel-spins {
+  animation: wheel-spins 2.4s cubic-bezier(0.15, 0.7, 0.2, 1);
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes wheel-spins {
+  from {
+    rotate: -2turn;
+  }
+}
+
+@utility comes-after-spin {
+  animation: comes-after-undo 0.3s 2.1s both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
   }
 }
 

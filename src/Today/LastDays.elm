@@ -73,7 +73,7 @@ countsAsDone { attempt, score } =
 {-| Those without a main block of the last days come first, and then the others, the longest ago first. At the very end are
 those that have nothing but the blocks of yesterday.
 -}
-byTurn : List Day -> List Workout -> List (List Workout)
+byTurn : List Day -> List Workout -> List { lastSeen : Maybe Int, workouts : List Workout }
 byTurn days workouts =
     let
         blocksByDay : List ( Int, List BlockId )
@@ -95,9 +95,9 @@ byTurn days workouts =
             List.partition (isYesterdays days) workouts
     in
     ((Nothing :: (blocksByDay |> List.map Tuple.first |> List.sort |> List.reverse |> List.map Just))
-        |> List.map (\seen -> withLastSeen |> List.filter (Tuple.first >> (==) seen) |> List.map Tuple.second)
+        |> List.map (\seen -> { lastSeen = seen, workouts = withLastSeen |> List.filter (Tuple.first >> (==) seen) |> List.map Tuple.second })
     )
-        ++ [ yesterdays ]
+        ++ [ { lastSeen = Just 1, workouts = yesterdays } ]
 
 
 isYesterdays : List Day -> Workout -> Bool

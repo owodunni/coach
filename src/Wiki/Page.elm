@@ -1,10 +1,12 @@
-module Wiki.Page exposing (viewArticle, viewIntroduction)
+module Wiki.Page exposing (Model, Msg, init, update, viewArticle, viewIntroduction)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
+import Id exposing (WorkoutId)
 import NonEmpty
 import Route exposing (Route)
 import Timer.Format as Format exposing (Format)
+import UI.Button as Button
 import UI.Icon as Icon
 import UI.Link as Link
 import UI.Optional as Optional
@@ -19,9 +21,65 @@ import Wiki.LinkedText as LinkedText
 import Wiki.Links as Links exposing (Links)
 import Wiki.Parts exposing (Name(..), Part, Quantity(..))
 import Wiki.Picture exposing (Picture(..))
+import Wiki.Wheel as Wheel exposing (Wheel)
+import Wiki.WheelDrawing as WheelDrawing
 import Wiki.Word as Word exposing (Definition)
 import Workouts.Score as Score exposing (Measure(..))
 import Workouts.Workout exposing (Workout)
+
+
+{-| The wheel is made when you ask for it, because it composes the workouts of a whole week.
+-}
+type alias Model =
+    { wheel : Maybe Wheel, tapped : Maybe WorkoutId }
+
+
+type Msg
+    = WheelAskedFor
+    | StepChosen Wheel.Step
+    | StarPressed
+    | AnotherPressed
+    | NextDayPressed
+    | PlaceTapped WorkoutId
+
+
+init : Model
+init =
+    { wheel = Nothing, tapped = Nothing }
+
+
+update : Msg -> Model -> Model
+update msg model =
+    let
+        turned : (Wheel -> Wheel) -> Model
+        turned change =
+            { wheel = Maybe.map change model.wheel, tapped = Nothing }
+    in
+    case msg of
+        WheelAskedFor ->
+            { wheel = Just (Wheel.start ()), tapped = Nothing }
+
+        StepChosen step ->
+            turned (Wheel.goTo step)
+
+        StarPressed ->
+            turned Wheel.toggleStar
+
+        AnotherPressed ->
+            turned Wheel.anotherWorkout
+
+        NextDayPressed ->
+            turned Wheel.nextDay
+
+        PlaceTapped id ->
+            { model
+                | tapped =
+                    if model.tapped == Just id then
+                        Nothing
+
+                    else
+                        Just id
+            }
 
 
 viewIntroduction : Contents -> Html msg
@@ -273,8 +331,8 @@ viewEveryWord sections =
         )
 
 
-viewArticle : Contents -> Article -> Html msg
-viewArticle contents { definition, parts, picture } =
+viewArticle : Contents -> Model -> Article -> Html Msg
+viewArticle contents model { definition, parts, picture } =
     let
         ( alternatives, others ) =
             List.partition (\{ quantity } -> quantity == Alternative) parts
@@ -288,7 +346,8 @@ viewArticle contents { definition, parts, picture } =
         , viewHero [ Html.p [ Attr.class "text-lead" ] (LinkedText.view links definition.summary) ]
         , Html.div [ Attr.class "mx-auto flex max-w-page flex-col gap-4 px-4 py-5" ]
             (List.map (paragraph links) definition.details
-                ++ [ viewWhereToGo contents.introduction definition
+                ++ [ Optional.when (definition == Word.definition Glossary.workoutOfTheDay) (viewPicking links model)
+                   , viewWhereToGo contents.introduction definition
                    , picture |> Optional.view (viewPicture links contents)
                    , Screen.sectionUnlessEmpty (Html.text "What it has") (viewParts links) others
                    , Screen.sectionUnlessEmpty (Html.text "One of these") (viewParts links) alternatives
@@ -303,6 +362,24 @@ viewArticle contents { definition, parts, picture } =
                    ]
             )
         ]
+
+
+viewPicking : Links Route -> Model -> Html Msg
+viewPicking links { wheel, tapped } =
+    Screen.section (Html.text "See how it is picked")
+        (case wheel of
+            Just started ->
+                WheelDrawing.view links
+                    { onStep = StepChosen, onStar = StarPressed, onAnother = AnotherPressed, onNextDay = NextDayPressed, onTap = PlaceTapped }
+                    { tapped = tapped }
+                    started
+
+            Nothing ->
+                Html.div [ Attr.class "flex flex-col gap-3" ]
+                    [ paragraph links "Go through the steps on a wheel, with an example."
+                    , Button.primary { label = "Try the wheel", onPress = WheelAskedFor }
+                    ]
+        )
 
 
 viewPicture : Links Route -> Contents -> Picture -> Html msg

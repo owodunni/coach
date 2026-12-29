@@ -1,4 +1,4 @@
-module Today.WorkoutOfTheDay exposing (Candidate, From, Recommendations, choose, inOrder, notYet, recommended, refresh, warmUpsFor, weight)
+module Today.WorkoutOfTheDay exposing (Candidate, From, Prepared, Recommendations, Turn, Wait(..), candidate, choose, fittingWithComposed, inOrder, inOrderOfTurn, inTurns, notYet, prepare, recommended, refresh, warmUpsFor, weight)
 
 import Date exposing (Date)
 import Exercises.Exercise exposing (Exercise)
@@ -91,16 +91,63 @@ recommend prepared { date, lastDays, filter, favourites } =
         |> Maybe.withDefault []
 
 
-{-| First what is not like yesterday's, of that what you did not have in the last days, and of that what trains something else.
+{-| Workouts that wait equally long. Those that wait for nothing come first.
 -}
+type alias Turn =
+    { waits : Maybe Wait, workouts : List Workout }
+
+
+type Wait
+    = LikeYesterday
+    | InTheLastDays { daysAgo : Int }
+    | LikeTheDaysBefore
+
+
 inOrder : Date -> List Day -> Favourites -> List Workout -> List Workout
 inOrder date lastDays favourites =
-    List.partition (\workout -> not (LastDays.isFromYesterday lastDays workout || Steering.isLikeYesterday lastDays workout))
-        >> (\( others, likeYesterday ) -> [ others, likeYesterday ])
-        >> List.concatMap (LastDays.byTurn lastDays)
-        >> List.map (Steering.betterHalf (Steering.trainedBefore lastDays))
-        >> List.concatMap (\( better, others ) -> [ better, others ])
-        >> List.concatMap (byChance date favourites >> withoutTwins)
+    inTurns lastDays >> List.concatMap (.workouts >> inOrderOfTurn date favourites)
+
+
+{-| First what is not like yesterday's, of that what you did not have in the last days, and of that what trains something else.
+-}
+inTurns : List Day -> List Workout -> List Turn
+inTurns lastDays workouts =
+    let
+        ( likeYesterday, others ) =
+            List.partition (\workout -> LastDays.isFromYesterday lastDays workout || Steering.isLikeYesterday lastDays workout) workouts
+
+        turns : Maybe Wait -> List Workout -> List Turn
+        turns wait =
+            LastDays.byTurn lastDays
+                >> List.concatMap
+                    (\group ->
+                        turnsOfHalves (waitFor wait group.lastSeen) group.workouts
+                    )
+
+        turnsOfHalves : Maybe Wait -> List Workout -> List Turn
+        turnsOfHalves wait group =
+            let
+                ( better, lesser ) =
+                    Steering.betterHalf (Steering.trainedBefore lastDays) group
+            in
+            [ { waits = wait, workouts = better }
+            , { waits = Just (Maybe.withDefault LikeTheDaysBefore wait), workouts = lesser }
+            ]
+
+        waitFor : Maybe Wait -> Maybe Int -> Maybe Wait
+        waitFor wait lastSeen =
+            if wait == Nothing then
+                Maybe.map (\daysAgo -> InTheLastDays { daysAgo = daysAgo }) lastSeen
+
+            else
+                wait
+    in
+    turns Nothing others ++ turns (Just LikeYesterday) likeYesterday
+
+
+inOrderOfTurn : Date -> Favourites -> List Workout -> List Workout
+inOrderOfTurn date favourites =
+    byChance date favourites >> withoutTwins
 
 
 type Prepared

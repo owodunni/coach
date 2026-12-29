@@ -1,6 +1,6 @@
-port module Clock.Phone exposing (pauses, resumes, show)
+port module Clock.Phone exposing (pauses, resumes, roundsDone, show)
 
-import Clock.Notification exposing (Notification(..), Reading)
+import Clock.Notification exposing (Notification(..), Reading, RoundToEnd)
 import Clock.Sound as Sound exposing (Tone)
 import Clock.Timeline exposing (Phase(..))
 import Time
@@ -14,7 +14,7 @@ type alias ShownClock =
 
 
 type alias ShownReading =
-    { from : Int, phase : String, title : String, detail : String, zero : Int, countsDown : Bool }
+    { from : Int, phase : String, title : String, detail : String, zero : Int, countsDown : Bool, roundToEnd : Maybe RoundToEnd }
 
 
 port showOnPhone : Maybe ShownClock -> Cmd msg
@@ -24,6 +24,9 @@ port pausesOnPhone : (Int -> msg) -> Sub msg
 
 
 port resumesOnPhone : (Int -> msg) -> Sub msg
+
+
+port roundsDoneOnPhone : ({ at : Int, round : Int } -> msg) -> Sub msg
 
 
 show : Maybe Notification -> Cmd msg
@@ -41,6 +44,11 @@ resumes toMsg =
     resumesOnPhone (Time.millisToPosix >> toMsg)
 
 
+roundsDone : ({ at : Time.Posix, round : Int } -> msg) -> Sub msg
+roundsDone toMsg =
+    roundsDoneOnPhone (\{ at, round } -> toMsg { at = Time.millisToPosix at, round = round })
+
+
 toShownClock : Notification -> ShownClock
 toShownClock notification =
     case notification of
@@ -55,7 +63,7 @@ toShownClock notification =
 
 
 toShownReading : Reading -> ShownReading
-toShownReading { from, phase, title, detail, zero, countsDown } =
+toShownReading { from, phase, title, detail, zero, countsDown, roundToEnd } =
     { from = Time.posixToMillis from
     , phase =
         case phase of
@@ -71,4 +79,5 @@ toShownReading { from, phase, title, detail, zero, countsDown } =
     , detail = detail
     , zero = Time.posixToMillis zero
     , countsDown = countsDown
+    , roundToEnd = roundToEnd
     }

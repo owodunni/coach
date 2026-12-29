@@ -29,6 +29,13 @@ class Reading {
   var detail = ""
   var zero = 0L
   var countsDown = false
+  var roundToEnd: RoundToEnd? = null
+}
+
+@InvokeArg
+class RoundToEnd {
+  var number = 0
+  var label = ""
 }
 
 @InvokeArg

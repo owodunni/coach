@@ -317,11 +317,15 @@ Each feature has:
 - **Goal**: It works from across the room.
 - **Problem**: you look something up, change the music or the phone locks, and lose the clock.
 - **How**: it goes on in a bar above the tabs until you stop it, and the screen stays on while
-  it runs. In the Android app, a notification shows it outside Coach, beeps and can pause it.
+  it runs. In the Android app, a notification shows it outside Coach and on
+  the lock screen, beeps, can pause it, and has the "Round done" of the clock, or "Finish" in the last round.
 - **On purpose**: only the web app decides, and Android follows: a press on the notification
   goes to the web app first. Android gets everything still to come at once, because Android
   slows the web app down in the background. Music gets quieter for a beep and pauses with the
-  clock, in any player and without asking for a permission. In a browser the clock is silent in
+  clock, in any player and without asking for a permission. You read the time and end a
+  round without unlocking the phone, so the notification is not one of Android's silent ones, which it keeps off the
+  lock screen; it still makes no sound of its own. A press ends only the round that the button
+  was shown for, so that pressing twice does not count two. In a browser the clock is silent in
   the background, and shows the right time when you come back.
 - **Check**: `src/Clock/Phone.tla`, `tests/Clock/PageTest.elm`, `e2e/phone.spec.ts`,
   `e2e/browser.spec.ts`

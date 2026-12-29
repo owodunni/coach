@@ -82,6 +82,7 @@ function fromKotlin(type: string): string {
     case "false":
       return "boolean";
     case "Long":
+    case "0":
     case "0L":
     case "Double":
     case "0.0":

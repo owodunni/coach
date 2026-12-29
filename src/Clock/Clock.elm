@@ -1,9 +1,9 @@
-module Clock.Clock exposing (Clock, State(..), Subject(..), VideoMoment, VideoState(..), blocksLeft, canCountRound, capText, countRound, currentOrNextRound, currentSegment, doneBlock, fillIn, finishedWorkout, followVideo, formatOf, hasMoreToSave, isLastRound, millisSinceStart, nameOf, needsTicks, nextBlock, notification, overTitle, pause, phaseName, resultsSoFar, resume, resumeAt, roundText, roundsDone, roundsOutOfTotal, runBlocks, runTimer, secondsShown, secondsSinceStart, setsText, stopWithoutVideo, stoppedByCap, tick, twoRoundsToDo)
+module Clock.Clock exposing (Clock, State(..), Subject(..), VideoMoment, VideoState(..), blocksLeft, capText, catchUp, countRound, currentOrNextRound, currentSegment, doneBlock, fillIn, finishedWorkout, followVideo, formatOf, hasMoreToSave, millisSinceStart, nameOf, needsTicks, nextBlock, notification, overTitle, pause, phaseName, resultsSoFar, resume, resumeAt, roundText, roundToEnd, roundsDone, roundsOutOfTotal, runBlocks, runTimer, secondsShown, secondsSinceStart, setsText, stopWithoutVideo, stoppedByCap, tick, twoRoundsToDo)
 
 {-| The rules of a clock that runs: of a workout, or set by hand.
 -}
 
-import Clock.Notification as Notification exposing (Notification, Reading)
+import Clock.Notification as Notification exposing (Notification, Reading, RoundToEnd)
 import Clock.Timeline as Timeline exposing (Cue(..), Phase(..), Segment, Timeline)
 import NonEmpty exposing (NonEmpty)
 import Time
@@ -418,6 +418,38 @@ countRound clock =
             ( clock, Nothing )
 
 
+{-| To a press, which can come after a later tick.
+-}
+catchUp : Time.Posix -> Clock -> ( Clock, Maybe Cue )
+catchUp at clock =
+    if isBeforeLastTick at clock then
+        ( clock, Nothing )
+
+    else
+        tick at clock
+
+
+{-| Ticking back to it would give the clock that time twice.
+-}
+isBeforeLastTick : Time.Posix -> Clock -> Bool
+isBeforeLastTick at clock =
+    case clock.state of
+        Running { lastTick } ->
+            Time.posixToMillis at < Time.posixToMillis lastTick
+
+        WaitingForFirstTick ->
+            False
+
+        Paused ->
+            False
+
+        CannotPlay ->
+            False
+
+        Over ->
+            False
+
+
 startNextRound : Int -> Clock -> Clock
 startNextRound restSeconds clock =
     { clock | timeline = Timeline.endRound { atMillis = clock.elapsedMillis, restSeconds = restSeconds } clock.timeline }
@@ -433,6 +465,23 @@ canCountRound clock =
 currentSegment : Clock -> Maybe Segment
 currentSegment clock =
     Timeline.segmentAt clock.elapsedMillis clock.timeline
+
+
+roundToEnd : Clock -> Maybe RoundToEnd
+roundToEnd clock =
+    if canCountRound clock then
+        Just
+            { number = roundsDone clock + 1
+            , label =
+                if isLastRound clock then
+                    "Finish"
+
+                else
+                    "Round done"
+            }
+
+    else
+        Nothing
 
 
 isLastRound : Clock -> Bool
@@ -515,6 +564,7 @@ reading moment segment clock =
     , detail = setsText segment clock ++ roundText segment clock |> String.join " · "
     , zero = moment zero
     , countsDown = countsDown
+    , roundToEnd = roundToEnd clock
     }
 
 

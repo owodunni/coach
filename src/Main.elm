@@ -249,6 +249,7 @@ subscriptions model =
         , Storage.failures SaveFailed
         , Phone.pauses (ClockPage.PausePressedOnPhone >> ClockMsg)
         , Phone.resumes (ClockPage.ResumePressedOnPhone >> ClockMsg)
+        , Phone.roundsDone (ClockPage.RoundDonePressedOnPhone >> ClockMsg)
         , if model.clock |> Maybe.map Clock.needsTicks |> Maybe.withDefault False then
             Time.every 100 (ClockPage.Ticked >> ClockMsg)
 

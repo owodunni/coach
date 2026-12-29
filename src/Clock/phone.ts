@@ -4,6 +4,15 @@ import { call } from "../native.ts";
 
 export const isOnPhone = isTauri() && navigator.userAgent.includes("Android");
 
+/** What `ClockService.kt` sends. */
+type Press =
+  | { readonly press: "pause" | "resume"; readonly at: number }
+  | {
+      readonly press: "roundDone";
+      readonly at: number;
+      readonly round: number;
+    };
+
 /** `Phone.tla` models the order of these calls: change it with this. */
 export function connectPhone(ports: Ports): void {
   let lastCall: Promise<unknown> = Promise.resolve();
@@ -12,18 +21,25 @@ export function connectPhone(ports: Ports): void {
     // The clock goes on without the phone.
     lastCall = lastCall.then(next).catch(() => null);
   };
-  const presses = { pause: ports.pausesOnPhone, resume: ports.resumesOnPhone };
+  const receive = (press: Press): void => {
+    switch (press.press) {
+      case "pause":
+        ports.pausesOnPhone.send(press.at);
+        break;
+      case "resume":
+        ports.resumesOnPhone.send(press.at);
+        break;
+      case "roundDone":
+        ports.roundsDoneOnPhone.send({ at: press.at, round: press.round });
+        break;
+    }
+  };
 
   // The page before this one may have left its clock.
   inTurn(() => call("plugin:clock|stop"));
   inTurn(() =>
     call("plugin:clock|listen", {
-      presses: new Channel<{
-        readonly press: keyof typeof presses;
-        readonly at: number;
-      }>(({ press, at }) => {
-        presses[press].send(at);
-      }),
+      presses: new Channel<Press>(receive),
     }),
   );
   ports.showOnPhone.subscribe((clock) => {

@@ -10,7 +10,10 @@ type ShownClock = Parameters<
 interface Phone {
   readonly shown: () => Promise<ShownClock>;
   readonly tones: () => Promise<unknown[]>;
-  readonly press: (press: "pause" | "resume") => Promise<void>;
+  readonly press: (
+    press: "pause" | "resume" | "roundDone",
+    round?: number,
+  ) => Promise<void>;
 }
 
 /** Stands in for `ClockPlugin.kt`, which only a phone can run. */
@@ -25,9 +28,9 @@ async function openOnPhone(page: Page, address: string): Promise<Phone> {
     Object.assign(window, {
       isTauri: true,
       phone,
-      press: (press: string) => {
+      press: (press: string, round?: number) => {
         onPress?.({
-          message: { press, at: Date.now() },
+          message: { press, at: Date.now(), round },
           index: presses++,
         });
       },
@@ -56,7 +59,8 @@ async function openOnPhone(page: Page, address: string): Promise<Phone> {
   return {
     shown: () => page.evaluate<ShownClock>("phone.shown"),
     tones: () => page.evaluate<unknown[]>("phone.tones"),
-    press: (press) => page.evaluate(`press("${press}")`),
+    press: (press, round) =>
+      page.evaluate(`press(${JSON.stringify([press, round]).slice(1, -1)})`),
   };
 }
 
@@ -91,6 +95,11 @@ test("follows a press on the notification", async ({ page }) => {
   await phone.press("resume");
   await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
   await expect.poll(phone.shown).toMatchObject({ endsAt: expect.any(Number) });
+  await phone.press("roundDone", 1);
+  await expect(page.getByText("Round 2", { exact: true })).toBeVisible();
+  await expect
+    .poll(async () => (await phone.shown())?.readings.at(-1)?.roundToEnd)
+    .toEqual({ number: 2, label: "Round done" });
 });
 
 test("asks the phone for the cue of a round that the athlete ends", async ({

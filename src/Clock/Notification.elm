@@ -1,4 +1,4 @@
-module Clock.Notification exposing (Notification(..), Reading)
+module Clock.Notification exposing (Notification(..), Reading, RoundToEnd)
 
 import Clock.Timeline exposing (Cue, Phase)
 import Time
@@ -20,4 +20,11 @@ type alias Reading =
     , detail : String
     , zero : Time.Posix
     , countsDown : Bool
+    , roundToEnd : Maybe RoundToEnd
     }
+
+
+{-| The round that the athlete can end, and what its button says.
+-}
+type alias RoundToEnd =
+    { number : Int, label : String }

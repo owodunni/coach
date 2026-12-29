@@ -397,8 +397,8 @@ Each feature has:
 - **Goal**: It coaches.
 - **Problem**: the language of CrossFit shuts out whoever is new to it.
 - **How**: every word has an article, and is a link wherever the app mentions it. The zones and muscles
-  are words too, with a drawing of where they are. It also explains how the workout of the day is picked, and how
-  favourites and composed workouts change its chances. On a wheel you go through the steps of an example, star a piece of equipment,
+  are words too, with a drawing of where they are. The workout of the day starts with what it is and what the filter does. Composed workouts,
+  and how one is picked, have articles of their own. In the last, on a wheel, you go through the steps of an example, star a piece of equipment,
   ask for another workout and go on to the next day.
 - **On purpose**: it is also the glossary of the code, so an article that disagrees with the
   types does not compile. A text links only the first mention of a word, and never push or pull,

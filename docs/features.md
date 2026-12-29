@@ -142,9 +142,9 @@ What we have decided but not built is at the end, under [Planned](#planned).
 
 - **Goal**: It works towards your goals.
 - **Problem**: you want to see what you did, and what the days before had for you.
-- **How**: below today's workout, each day before with its workout of the day, and those you
-  did highlighted.
-- **On purpose**: the filter changes only today. A workout is done when the clock ends its last
+- **How**: below today's workout, what you did today, and then each day before with its workout of the day.
+  Those you did are highlighted, and so is today's workout itself once you did it.
+- **On purpose**: today is there only once you did a workout, whether that is the workout of the day or another. The filter changes only today. A workout is done when the clock ends its last
   block, not when you start it or stop early. A day keeps the last workout you got and all you
   did, and asking for another does not replace one you did. A day on which you did not open the
   app is not there. It saves names too, so that a workout that is gone can still be shown, and

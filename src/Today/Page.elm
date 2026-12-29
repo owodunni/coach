@@ -76,17 +76,17 @@ view links date ({ recommendations, changed, filter, history, collection, viewBr
         title =
             LinkedText.viewTitleOf links (Word.definition Glossary.workoutOfTheDay)
 
-        before : List (Html msg)
-        before =
-            if List.isEmpty (History.before date history) then
+        days : List (Html msg)
+        days =
+            if List.isEmpty (daysToShow date history) then
                 []
 
             else
-                [ Html.Lazy.lazy3 viewDaysBefore date collection history ]
+                [ Html.Lazy.lazy3 viewDays date collection history ]
     in
     case recommended today model of
         Nothing ->
-            Screen.viewWithActions [ viewFilters { isOnlyAction = True } ] title (Screen.message (LinkedText.view links Filter.nothingFits) :: before)
+            Screen.viewWithActions [ viewFilters { isOnlyAction = True } ] title (Screen.message (LinkedText.view links Filter.nothingFits) :: days)
 
         Just workout ->
             Screen.viewWithActions
@@ -100,18 +100,26 @@ view links date ({ recommendations, changed, filter, history, collection, viewBr
                     }
                     workout
                     (viewBriefing workout)
-                    :: before
+                    :: days
                 )
 
 
-viewDaysBefore : Date -> Collection -> History -> Html msg
-viewDaysBefore date collection history =
-    Html.div [ Attr.class "flex flex-col gap-4" ] (History.before date history |> List.map (viewDay date collection))
+viewDays : Date -> Collection -> History -> Html msg
+viewDays date collection history =
+    Html.div [ Attr.class "flex flex-col gap-4" ] (daysToShow date history |> List.map (viewDay date collection))
+
+
+{-| What you did not do today is no history yet.
+-}
+daysToShow : Date -> History -> List Day
+daysToShow today history =
+    ({ date = today, workouts = History.doneOn today history } :: History.before today history)
+        |> List.filter (.workouts >> List.isEmpty >> not)
 
 
 isDoneOn : Date -> History -> Workout -> Bool
 isDoneOn date history { id } =
-    History.on date history |> List.any (\entry -> entry.isDone && entry.id == id)
+    History.doneOn date history |> List.any (\entry -> entry.id == id)
 
 
 viewDay : Date -> Collection -> Day -> Html msg
@@ -122,7 +130,10 @@ viewDay today collection { date, workouts } =
 
 dayName : Date -> Date -> String
 dayName today date =
-    if Date.diff Date.Days date today == 1 then
+    if date == today then
+        "Today"
+
+    else if Date.diff Date.Days date today == 1 then
         "Yesterday"
 
     else if Date.year date == Date.year today then
@@ -146,13 +157,22 @@ viewEntry collection id name isDone =
 
 viewWorkout : Links Route -> { hasOthers : Bool, isDone : Bool, onAnother : msg, note : Maybe String } -> Workout -> Html msg -> Html msg
 viewWorkout links { hasOthers, isDone, onAnother, note } workout briefing =
+    let
+        look : Html.Attribute msg
+        look =
+            if isDone then
+                Attr.class "rounded-card bg-accent-soft p-4"
+
+            else
+                Attr.class ""
+    in
     Html.div [ Attr.class "flex flex-col gap-3" ]
-        [ Html.div [ Attr.class "flex items-start justify-between gap-2" ]
+        [ Html.div [ Attr.class "flex items-start justify-between gap-2", look ]
             [ Html.div [ Attr.class "flex min-w-0 flex-col" ]
                 [ Html.h2 [ Attr.class "-my-2.5 text-heading" ] [ Link.name { name = workout.name, href = Route.toHref (Route.Workout workout.id) } ]
                 , WorkoutView.viewSummary links [ Attr.class "text-ink-soft" ] workout
                 , Optional.when isDone
-                    RowList.doneTag
+                    (Html.div [ Attr.class "-ml-1" ] [ RowList.doneTag ])
                 ]
             , Optional.when hasOthers
                 (Button.secondaryIcon { label = "Another workout", icon = Icon.another, onPress = onAnother })

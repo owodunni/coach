@@ -6,26 +6,14 @@ the app's wiki explains the words used here. Remove a task when it is done.
 
 ## Make it yours
 
-What we focus on now, in the order to build it: each uses what comes before. What is still open needs a
-[product decision](product.md#product-decisions) before you build it.
+What we focus on now, in the order to build it: each uses what comes before. The [feature map](features.md#planned) has
+what we decided and what is still open. Answer that before you build one.
 
-- **Favourite exercises, and exercises to avoid.** A favourite comes up more often and hides nothing, as with
-  [equipment](features.md#favourite-equipment). One you avoid is not in the workout of the day: a substitute takes its place,
-  or another workout does. You can still find a workout with it in the list, and start it.
-- **Filter on zones**, for a workout that trains one part of the body, such as push or core. We have six zones, and only
-  a fifth of the exercises say their muscles, so a filter on muscles would miss most. Your choice goes before
-  [steering](features.md#steering) away from what you trained yesterday. Make a prototype first, and build on the drawings
-  of the body in the wiki. Open: how much of a workout has to train the zone? Try it in the prototype.
-- **Injuries.** Say where you are injured, and what loads it is replaced by a substitute, or the workout is left out. Use what
-  avoiding an exercise does. Open, until we have seen how other apps do it: which areas can you choose? A shoulder, a knee or
-  a wrist is not a zone, so the exercises need to say what they load. And what does Today show when nothing is left?
-- **A profile.** It shows your body with what you trained lately (`Exercises/Body.elm` draws it, from
-  the results), your equipment, your favourite exercises, those you avoid, and your injuries. Every screen that has the gear now
-  leads to the profile instead, and only the profile leads to the settings. Those keep light and dark, the themes and the
-  builds. Open: how many days is lately?
-- **Help to set it up on first launch.** It asks how much time you have, your equipment, your injuries, which styles you
-  like, and which exercises you prefer or avoid. Open: can you skip it? The way to the first workout has to stay
-  short.
+- **[Favourite exercises, and exercises to avoid](features.md#favourite-exercises-and-exercises-to-avoid).**
+- **[Filter on zones](features.md#filter-on-zones).** Make a prototype first.
+- **[Injuries](features.md#injuries).** Look at how other apps do it first.
+- **[Profile](features.md#profile).** `Exercises/Body.elm` can draw the body.
+- **[Help to set it up on first launch](features.md#first-launch).**
 
 ## Make it usable for a real workout
 

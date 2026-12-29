@@ -87,6 +87,7 @@ type alias Model =
     , briefing : Briefing.Model
     , removedBlock : Maybe RemovedBlock
     , timer : Timer.Model
+    , wiki : Wiki.Model
     , library : Library.Model
     , clock : Maybe Clock
     , stoppedClock : Maybe Clock
@@ -137,6 +138,7 @@ type Msg
     | BriefingMsg Briefing.Msg
     | TodayMsg Today.Msg
     | TimerMsg Timer.Msg
+    | WikiMsg Wiki.Msg
     | LibraryMsg Library.Msg
     | ClockMsg ClockPage.Msg
     | NoticeReceived Notice
@@ -217,6 +219,7 @@ init flags url key =
       , removedBlock = Nothing
       , briefing = Briefing.init
       , timer = Timer.init
+      , wiki = Wiki.init
       , library = Library.init
       , clock = Nothing
       , stoppedClock = Nothing
@@ -311,6 +314,9 @@ update msg model =
             ( { model | today = Today.update todayMsg model.today }, Cmd.none )
                 |> changeChoices Choices.forgetChanged
                 |> recordToday
+
+        WikiMsg wikiMsg ->
+            ( { model | wiki = Wiki.update wikiMsg model.wiki }, Cmd.none )
 
         TimerMsg timerMsg ->
             Timer.update timerMsg model.timer |> performWith performTimer (\timer -> { model | timer = timer })
@@ -1230,7 +1236,7 @@ viewScreen model route =
 
         Route.Article id ->
             Wiki.Library.find id
-                |> Maybe.map (Wiki.viewArticle model.available.wiki)
+                |> Maybe.map (Wiki.viewArticle model.available.wiki model.wiki >> Html.map WikiMsg)
                 |> Maybe.withDefault viewNotFound
 
         Route.Clock ->

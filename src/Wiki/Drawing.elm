@@ -8,6 +8,7 @@ import NonEmpty
 import Route exposing (Route)
 import Sentence
 import Timer.Format as Format exposing (CappedRounds, Format(..))
+import Today.WorkoutOfTheDay as WorkoutOfTheDay
 import UI.Optional as Optional
 import Wiki.Glossary as Glossary
 import Wiki.LinkedText as LinkedText
@@ -65,6 +66,9 @@ view links exercises picture =
 
         Scores blocks ->
             viewScores links blocks
+
+        Chances candidates ->
+            onHero (viewChances links candidates)
 
 
 onHero : Html msg -> Html msg
@@ -480,6 +484,40 @@ viewScores links blocks =
                     ]
             )
             blocks
+        )
+
+
+viewChances : Links Route -> List ( String, WorkoutOfTheDay.Candidate ) -> Html msg
+viewChances links candidates =
+    let
+        weights : List Float
+        weights =
+            List.map (Tuple.second >> WorkoutOfTheDay.weight) candidates
+
+        highest : Float
+        highest =
+            List.foldl max 0 weights
+
+        viewPart : List (Html.Attribute msg) -> Float -> Html msg
+        viewPart attributes size =
+            Html.div (Attr.class "basis-0" :: Attr.style "flex-grow" (String.fromFloat size) :: attributes) []
+    in
+    Html.dl [ Attr.class "flex flex-col gap-3" ]
+        (List.map2
+            (\( title, _ ) weight ->
+                Html.div [ Attr.class "flex flex-col gap-1" ]
+                    [ Html.dt [] (LinkedText.view links title)
+                    , Html.dd [ Attr.class "flex items-center gap-2" ]
+                        [ Html.div [ Attr.class "flex h-4 flex-1" ]
+                            [ viewPart [ Attr.class "rounded-drawing", fillOf Bright ] weight
+                            , viewPart [] (highest - weight)
+                            ]
+                        , Html.strong [ Attr.class "w-10 text-right tabular-nums" ] [ Html.text (String.fromFloat weight ++ "×") ]
+                        ]
+                    ]
+            )
+            candidates
+            weights
         )
 
 

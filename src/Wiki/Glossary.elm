@@ -602,7 +602,7 @@ favourite =
     Word.define
         { title = "Favourite"
         , summary = "Equipment that you like to use."
-        , details = [ "Star it in the filter, and it counts as equipment you have. A workout that needs it for more than the warm-up has six times the chance to be the workout of the day. The star stays when you do not have the equipment with you." ]
+        , details = [ "Star it in the filter or the settings, and it counts as equipment you have. The star stays when you do not have the equipment with you.", "A workout that needs it has six times the chance to be the workout of the day. The warm-up does not count, because nearly every workout gets one. It is still by chance, so you also get workouts without your favourite, and it never brings back one like yesterday’s while there is another.", "A composed workout normally has half the chance of one from the library. Say you star the dumbbell, and a composed workout has a dumbbell exercise as a substitute. Then it has three times the chance of the workout from the library without it.", "Two favourites in a workout count as one." ]
         }
 
 
@@ -1052,7 +1052,7 @@ composedWorkout =
     Word.define
         { title = "Composed workout"
         , summary = "A new workout that the app puts together from blocks."
-        , details = [ "Every block fits your filter. It starts from a main block, and adds a warm-up, the pairings and a cool-down, for as long as there is time.", "For variety, or when you lack the equipment, a metcon can come with a substitute, as in “Annie with single-unders”. The substitute is then part of the prescription: do it as written, and it is Rx. A skill block for the exercise it replaces makes way for one that practises the substitute, if there is one.", "The workout of the day can be one. Change an exercise of it, and it is saved as your remix." ]
+        , details = [ "Every block fits your filter. It starts from a main block, and adds a warm-up, the pairings and a cool-down, for as long as there is time.", "For variety, or when you lack the equipment, a metcon can come with a substitute, as in “Annie with single-unders”. The substitute is then part of the prescription: do it as written, and it is Rx. A skill block for the exercise it replaces makes way for one that practises the substitute, if there is one.", "The workout of the day can be one. It has half the chance of one from the library, or of your own, unless it needs a favourite and the other does not. A substitute can bring in that favourite. Change an exercise of it, and it is saved as your remix." ]
         }
 
 
@@ -1070,7 +1070,7 @@ workoutOfTheDay =
     Word.define
         { title = "Workout of the day"
         , summary = "The one workout the app picks for today."
-        , details = [ "It comes from the library, is an own workout or is a composed workout, and it fits your filter. It is picked by chance: one from the library, or your own, is twice as likely as a composed one, and a favourite makes it more likely. It is not like the one of yesterday, also when you skipped that, and has no main block that you did or were shown in the last seven days, unless nothing else fits. Of the others, it goes for other zones than you trained in the three days before, and for another duration. When it has no warm-up, it gets one that fits, if there is time. Before strength it always gets one, on top of your time when it has to be. The same filter and favourites give the same workout all day, also after you did it. Ask for another, and you get the next that fits. The history has those of the days before." ]
+        , details = [ "It comes from the library, is an own workout or is a composed workout, and it fits your filter. The app picks it in four steps.", "First, it is not like yesterday’s: it has another main block, and fewer than half of its main zones are the same. That goes for the workout of the day you got yesterday, also when you skipped it, and for what you did instead.", "Second, it has no main block that you did or were shown in the last seven days.", "Third, it goes for other zones than you trained in the three days before, and a little for another load and duration. The half that differs most stays.", "Fourth, it is picked by chance from what is left. The drawing compares the chances: one from the library, or your own, has twice that of a composed one, and a favourite makes it six times as much.", "There is always one for today. When too few workouts fit your filter, the steps give way: first the seven days, and the very one you got yesterday comes back last of all. Ask for another workout, and you get the next in the same order.", "The same filter and favourites give the same workout all day, also after you did it. Another workout that you do today counts from tomorrow. The history has those of the days before.", "When it has no warm-up, it gets one that fits, if there is time. Before strength it always gets one, on top of your time when it has to be." ]
         }
 
 

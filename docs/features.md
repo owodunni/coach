@@ -13,6 +13,8 @@ Each feature has:
 - **On purpose**: choices that can look like a mistake or a gap. Do not "fix" them.
 - **Check**: the tests and code to read first. Where a rule here has no test, look in the code.
 
+What we have decided but not built is at the end, under [Planned](#planned).
+
 ## Keeping it up to date
 
 - **Before you change a feature**, read its entry. Any change to what the athlete notices needs
@@ -505,3 +507,85 @@ Each feature has:
 - **On purpose**: a sheet has an address of its own, for Android's back button. After deleting
   something of your own, you never go back to a page that is gone.
 - **Check**: `e2e/coach.spec.ts`, `e2e/remix.spec.ts`, `tests/NavigationTest.elm`, `tests/RouteTest.elm`
+
+## Planned
+
+None of this is in the app yet. When you build one, move its entry to where it belongs, in the form of the others.
+Only **Decided** is a [product decision](product.md#product-decisions). **Problem** and **Proposed** are
+drafts to agree on, and **Open** has no answer yet.
+
+### How they fit together
+
+- **Decided**: the order to build them is that of the entries below. The choice of a zone goes before steering.
+- **Proposed**: the profile keeps what is true of you, and the filter what you want today. Equipment is in both, as it is now.
+- **Proposed**: what you say has this order, and the first one wins:
+  1. Injuries, exercises to avoid and the filter rule workouts out.
+  2. Steering prefers what is not like the last days.
+  3. Favourites make what is left more likely.
+- **Proposed**: an injury wins over a favourite. The star stays, for when you are well again.
+- **Open**: is a substitute that Coach puts in for you Rx, as in a [composed workout](#composed-workouts), or scaled, as when
+  you choose it yourself? This holds for avoiding, for injuries, and for equipment you lack.
+- **Open**: we do not know which exercises are in a [follow-along](#follow-along), so we cannot see that one has what you avoid
+  or what hurts. Proposed: with an injury it is never the workout of the day.
+
+### Favourite exercises, and exercises to avoid
+
+- **Goal**: It works towards your goals.
+- **Problem**: some exercises you look forward to, and others you never want to do. Now you have to change them each time.
+- **Decided**: a favourite comes up more often and hides nothing. One you avoid is not in the workout of the day: a substitute
+  takes its place, or another workout does. You can still find a workout with it in the list, and start it.
+- **Proposed**: you choose on the page of the exercise, one or neither. A favourite weighs as much as
+  [equipment](#favourite-equipment), and does not count in a warm-up. Avoiding counts in every block. A strength block gets no substitute,
+  because that has no load.
+- **Cost**: every exercise you avoid leaves less to choose from, most of all without equipment.
+- **Open**: what does Today show when nothing is left? Now there is always a workout. Proposed: it says why, and leads to
+  what you can change.
+- **Try**: avoid burpees, and go through "Another workout": none has them.
+
+### Filter on zones
+
+- **Goal**: It fits your situation.
+- **Problem**: some days you want to train one part of the body, and have to look through the list for it.
+- **Decided**: you choose zones, not muscles, as most exercises only say their zones. It goes before steering, because you
+  asked for it. A prototype comes first, built on the drawings of the body in the wiki.
+- **Proposed**: a zone is for today only, while the rest of the filter stays. Otherwise you would train the same every day, which
+  steering is there to prevent. It looks at the main blocks, as steering does.
+- **Cost**: one more choice in a sheet that we have kept from getting cluttered.
+- **Open**: how much of a workout has to train the zone? Can you choose several, and does a workout then need one or all of them?
+- **Try**: choose pull the day after pull-ups, and get a workout for pull.
+
+### Injuries
+
+- **Goal**: It fits your situation.
+- **Problem**: with a sore shoulder you have to know yourself which exercises to leave out, and change each workout.
+- **Decided**: you say where, and what loads it is replaced by a substitute, or the workout is left out.
+- **Proposed**: it lasts until you take it away. In the list, a workout that loads the injury says so, and you can still
+  start it. Coach does not treat an injury: it leaves out what we know loads it, and says that it can miss something.
+- **Cost**: every exercise needs to say what it loads, also your own. One that does not say cannot be trusted.
+- **Open**, until we have seen how other apps do it: which areas can you choose, and does it matter how bad it is? A shoulder,
+  a knee or a wrist is not a zone.
+- **Try**: say that your shoulder hurts, and no workout of the day has a press or a pull-up.
+
+### Profile
+
+- **Goal**: It works towards your goals.
+- **Problem**: what Coach knows about you is spread out, and you cannot see what you trained lately.
+- **Decided**: it shows your body with what you trained lately, your equipment, your favourite exercises, those you avoid,
+  and your injuries. Every screen with the gear leads to the profile instead, and the profile leads to the settings.
+  Those keep light and dark, the themes and the builds.
+- **Proposed**: lately is seven days. It goes by your [results](#results), not by what Today showed you.
+- **Cost**: the settings are one tap further away.
+- **Open**: does it also show what is due? That needs the [goals](product.md#open-questions) you can choose from.
+- **Try**: do a workout of squats, and see your thighs coloured in the profile.
+
+### First launch
+
+- **Goal**: It fits your situation.
+- **Problem**: a new athlete gets workouts without equipment, until they find the filter.
+- **Decided**: it asks how much time you have, your equipment, your injuries, which styles you like, and which exercises you
+  prefer or avoid.
+- **Proposed**: you can skip each question, or all at once. The time and the styles become your first filter, and the rest goes to the
+  profile, where you can change it. The exercises are a short list of those people feel most about, as nobody goes through all of them.
+  Who already has something saved does not get the questions after an update.
+- **Cost**: it goes against "No planning", where a workout is two taps away, but only once.
+- **Try**: on a new install, say that you have dumbbells and 30 minutes, and the first workout fits that.

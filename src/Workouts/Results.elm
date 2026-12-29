@@ -159,7 +159,7 @@ encodeDone date { startedAt, workout, result, splits } =
     Encode.object
         [ ( "startedAt", Encode.int (Time.posixToMillis startedAt) )
         , ( "date", DateJson.encode date )
-        , ( "workout", Encode.object [ ( "id", Exercises.Json.encodeId workout.id ), ( "name", Encode.string workout.name ) ] )
+        , ( "workout", Exercises.Json.encodeNamed workout )
         , ( "block", Workouts.Json.encodeBlock block )
         , ( "exerciseNames", exercisesIn result.attempt |> List.map (\{ id, name } -> ( Id.toString id, name )) |> Dict.fromList |> Encode.dict identity Encode.string )
         , ( "picks", Encode.list encodePick picks )

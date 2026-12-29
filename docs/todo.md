@@ -53,6 +53,8 @@ Each needs a [product decision](product.md#open-questions) first.
 - **More flows, HIIT and Hyrox.** Look through the YouTube channels for flows with a kettlebell, a macebell and
   a clubbell. The Hyrox workouts train running, the sandbag and burpee broad jumps, but none has a sled, a SkiErg,
   a rower or wall balls.
+- **Say what object jump-overs need.** They need something tall and sturdy, such as a plyo box, but name no equipment, so Over
+  the log comes up for whoever has nothing to jump over. An odd object is not it: nobody jumps over a backpack.
 - **Say which exercises are in a flow**, and its rounds. Now a follow-along trains every zone as far as steering knows,
   and you cannot look up its exercises in the briefing.
 - **More workouts.** With no equipment and little time, the same ones soon come

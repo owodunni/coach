@@ -104,6 +104,8 @@ Each feature has:
   partner you get only workouts for partners. Of a set with options, the equipment for one is
   enough. The groups of equipment come from the server, so that we can change them without a new version of
   the app: a macebell among the odd objects was hard to find. A group without equipment is not shown.
+  An odd object, such as a rock or a packed bag, is equipment too. It was not, as you can find one anywhere, but then
+  Rock and fold came up for someone who had neither dumbbells nor anything else with some weight.
   You can choose several styles, and none means any. A workout whose main blocks differ in style is
   CrossFit: deadlifts and then a Tabata is what a box does. Tabata is HIIT, but the filter keeps them
   apart, because staying on an exercise or two is another workout than eight different ones.

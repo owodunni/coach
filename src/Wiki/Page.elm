@@ -447,6 +447,7 @@ viewWhereToGo { fromLibrary } definition =
     , ( Word.definition Glossary.history, "See your history", Route.Today )
     , ( Word.definition Glossary.filter, "Choose your filter", Route.Today )
     , ( Word.definition Glossary.workout, "See all workouts", Route.Workouts )
+    , ( Word.definition Glossary.benchmark, "See all workouts", Route.Workouts )
     , ( Word.definition Glossary.block, "See all blocks", Route.Blocks )
     , ( Word.definition Glossary.pairing, "See all blocks", Route.Blocks )
     , ( Word.definition Glossary.library, "See all workouts", Route.Workouts )

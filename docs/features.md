@@ -219,7 +219,8 @@ Each feature has:
   pairings at all can do without one. Its id says what it is made of, so that it need not be
   saved to be found again. A metcon has a substitute on some days, for variety, and always when
   you lack the equipment. That substitute is part of the prescription, so it is Rx. Strength
-  never gets one, because a substitute has no load.
+  never gets one, because a substitute has no load. Today and the page of the workout say that it is composed, with a link to
+  the wiki, or you could not tell.
 - **Check**: `tests/Workouts/ComposerTest.elm`
 
 ## Doing it

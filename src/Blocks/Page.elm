@@ -48,7 +48,7 @@ viewBlock links { today, paired, workouts } block =
                 |> String.join " · "
                 |> LinkedText.view links
             )
-        , BlockView.view links (Rounds.view (Rounds.toRows (.id >> Route.Exercise)) (Prescription.overview block.prescription)) block
+        , BlockView.view links (Rounds.view links (Rounds.toRows (.id >> Route.Exercise)) (Prescription.overview block.prescription)) block
         , ZonesView.view links (Prescription.exercises block.prescription)
         , VideoView.view block
         , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.pairing) "Goes well with") viewPaired paired

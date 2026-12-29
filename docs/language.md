@@ -51,7 +51,7 @@ The wiki links a word wherever it is mentioned, so use each word in one meaning 
 | Link, match, between blocks       | Pairing            | A link leads to another page         |
 | Copy, version, of a workout       | Remix              | It says what it was made from        |
 | Generated, random                 | Composed           | It follows the pairings              |
-| WOD                               | Workout of the day | Spell it out                         |
+| WOD                               | Workout of the day | Only the wiki gives the short form   |
 | Box, for the equipment            | Plyo box           | A box is a gym                       |
 | Skill, for the whole exercise     | Exercise           | A skill prepares for a bigger one    |
 | Drill, progression                | Skill, skill block | They are what you practise first     |

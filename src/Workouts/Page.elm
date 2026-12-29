@@ -247,7 +247,7 @@ viewBriefing links heading exercises { withAnotherWarmUp, missesWarmUp, removed 
                         Nothing
                 , onRemove = Remix.removeBlock each.number workout |> Maybe.map (\_ -> RemovePressed workout each.number)
                 }
-                (Rounds.view (toRows each) (Attempt.overview each.attempt))
+                (Rounds.view links (toRows each) (Attempt.overview each.attempt))
                 each.attempt.block
 
         cards : List ( String, Html Msg )

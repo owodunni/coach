@@ -7,16 +7,20 @@ import Route exposing (Route)
 import Timer.Format as Format
 import UI.Optional as Optional
 import UI.RowList as RowList exposing (AmountLink)
+import Wiki.Glossary as Glossary
+import Wiki.LinkedText as LinkedText
+import Wiki.Links exposing (Links)
+import Wiki.Word as Word
 import Workouts.Prescription as Prescription exposing (Overview(..), Row, SameRounds)
 
 
-view : (Row -> List (AmountLink msg)) -> Overview -> Html msg
-view rowLinks overview =
+view : Links Route -> (Row -> List (AmountLink msg)) -> Overview -> Html msg
+view links rowLinks overview =
     let
         viewRows : List Row -> Html msg
         viewRows rows =
             if List.isEmpty rows then
-                Html.text "Rest"
+                Html.p [] (LinkedText.view links "Rest")
 
             else
                 List.concatMap rowLinks rows |> RowList.amountLinks
@@ -29,14 +33,15 @@ view rowLinks overview =
             viewRows rows
 
         RoundByRound rounds ->
-            Html.div [ Attr.class "flex flex-col gap-3" ] (List.map (\same -> viewSameRounds same (viewRows same.rows)) rounds)
+            Html.div [ Attr.class "flex flex-col gap-3" ] (List.map (\same -> viewSameRounds links same (viewRows same.rows)) rounds)
 
 
-viewSameRounds : SameRounds -> Html msg -> Html msg
-viewSameRounds { first, last, restSeconds } rows =
+viewSameRounds : Links Route -> SameRounds -> Html msg -> Html msg
+viewSameRounds links { first, last, restSeconds } rows =
     Html.div [ Attr.class "flex flex-col gap-1" ]
         [ Html.h3 [ Attr.class "font-label" ]
-            [ Html.text
+            [ LinkedText.viewTitle links
+                (Word.definition Glossary.round)
                 (if first == last then
                     "Round " ++ String.fromInt first
 
@@ -46,7 +51,7 @@ viewSameRounds { first, last, restSeconds } rows =
             ]
         , rows
         , Optional.unless (restSeconds == 0)
-            (Html.p [ Attr.class "text-ink-soft" ] [ Html.text ("Then rest " ++ Format.clockTime restSeconds) ])
+            (Html.p [ Attr.class "text-ink-soft" ] (LinkedText.view links ("Then rest " ++ Format.clockTime restSeconds)))
         ]
 
 

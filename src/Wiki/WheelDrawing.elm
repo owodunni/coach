@@ -114,7 +114,7 @@ explain places wheel =
                 ++ ". Every workout that fits the filter has a place. One from the library has twice the width of a composed one, and a favourite makes it six times as wide."
 
         NotLikeYesterday ->
-            "Yesterday it was " ++ Maybe.withDefault "another workout" (Wheel.yesterdays wheel) ++ ". What has the same main block, or at least half of the same main zones, waits."
+            "Yesterday it was " ++ Maybe.withDefault "another workout" (Wheel.yesterdays wheel) ++ ". What has the same main block, or shares at least half of the main zones of the two together, waits."
 
         NotInSevenDays ->
             "What has a main block of the last seven days waits too."

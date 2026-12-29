@@ -360,4 +360,4 @@ timeLabel time =
 
 nothingFits : String
 nothingFits =
-    "No workout fits. Change the time or the style, or add equipment."
+    "No workout fits. Choose another time or style, or add equipment."

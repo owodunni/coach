@@ -50,7 +50,7 @@ Each feature has:
 - **Goal**: It works towards your goals.
 - **Problem**: you want variety, and the workout of the day could be yesterday's again, or train the same.
 - **How**: you never get a workout similar to yesterday's while there are others to choose from. After that, you do not get one with a main
-  block of the last seven days while there are others. Similar means that it has the same main block, or that at least half of the main zones are the same.
+  block of the last seven days while there are others. Similar means that it has the same main block, or that at least half of the main zones of the two together are in both.
 - **On purpose**: yesterday's workout of the day counts also when you did not do it, and so does what you did instead. Of the workouts you skipped with "Another workout", only the last one you got counts.
   "Not similar to yesterday's" goes before the seven days: when few workouts fit your filter, one of four days ago is better than one like yesterday's.
   A block with substitutes is still the same block. When nothing else fits your filter, the one from longest ago comes back, and yesterday's itself at last,
@@ -214,8 +214,8 @@ Each feature has:
 - **Goal**: It fits your situation.
 - **Problem**: the library runs out, most of all when you have little time or equipment.
 - **How**: Coach puts workouts together from blocks that fit your filter, for Today. It starts
-  from a main block, then adds a warm-up, another main block and skills while there is time.
-- **On purpose**: it follows the pairings and is not random; only a warm-up that has no
+  from a main block, then adds a warm-up, another main block, skills and a cool-down while there is time.
+- **On purpose**: it follows the pairings and is not random; only a warm-up or a cool-down that has no
   pairings at all can do without one. Its id says what it is made of, so that it need not be
   saved to be found again. A metcon has a substitute on some days, for variety, and always when
   you lack the equipment. That substitute is part of the prescription, so it is Rx. Strength
@@ -242,8 +242,8 @@ Each feature has:
 
 - **Goal**: It fits your situation.
 - **Problem**: a prescription is the same for everyone, but your level and equipment are not.
-- **How**: in the briefing, or on the page of an exercise opened from it, pick an option, or
-  choose a scaling or a substitute. On that page the whole row chooses, and takes you back to
+- **How**: in the briefing, pick an option, or choose a scaling or a substitute. You can choose those two also on the page of an
+  exercise opened from it. On that page the whole row chooses, and takes you back to
   where you opened it: Today or the workout. The book beside it leads to the page of the
   substitute. A set can offer a smaller target, meant for that block. One tap changes it back.
   A change makes a [remix](#remixes).
@@ -330,7 +330,8 @@ Each feature has:
 - **How**: when a block ends, the clock shows its score, its rating, and splits if you ended
   the rounds yourself.
 - **On purpose**: it asks only for what the clock cannot know, such as extra reps or the
-  heaviest load. A warm-up or a skill block has only been completed.
+  heaviest load. A warm-up or a skill block has only been completed. A block that you stop halfway has no rating, because nobody can say yet
+  whether it would have been Rx.
 - **Check**: `tests/Clock/PageTest.elm`, `src/Workouts/Score.elm`
 
 ### Results
@@ -351,7 +352,7 @@ Each feature has:
 
 - **Goal**: It works from across the room.
 - **Problem**: you want to time something that is not a workout in the app.
-- **How**: the same clock, set by hand to any format.
+- **How**: the same clock, set by hand to any format but a follow-along.
 - **On purpose**: it has no score and does not end up in the history. It is not a second kind
   of clock.
 - **Check**: `tests/Timer/PageTest.elm`, `e2e/timer.spec.ts`
@@ -398,7 +399,7 @@ Each feature has:
 - **Problem**: the language of CrossFit shuts out whoever is new to it.
 - **How**: every word has an article, and is a link wherever the app mentions it. The zones and muscles
   are words too, with a drawing of where they are. The workout of the day starts with what it is and what the filter does. Composed workouts,
-  and how one is picked, have articles of their own. In the last, on a wheel, you go through the steps of an example, star a piece of equipment,
+  and how one is picked, have articles of their own. The language of CrossFit begins with the workout of the day, because CrossFit turns around it. In the last, on a wheel, you go through the steps of an example, star a piece of equipment,
   ask for another workout and go on to the next day.
 - **On purpose**: it is also the glossary of the code, so an article that disagrees with the
   types does not compile. A text links only the first mention of a word, and never push or pull,

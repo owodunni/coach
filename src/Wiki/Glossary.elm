@@ -26,7 +26,7 @@ workout =
     Word.define
         { title = "Workout"
         , summary = "All the training you do in one go, as one or more blocks."
-        , details = [ "It can start with a warm-up and end with a cool-down, and there is always a main block between them. All of it counts towards the time you have." ]
+        , details = [ "It can start with a warm-up and end with a cool-down, and there is always a main block between them. All of it counts towards the time you have. Only a warm-up that the app puts before strength can come on top." ]
         }
 
 
@@ -71,7 +71,7 @@ warmUp =
     Word.define
         { title = "Warm-up"
         , summary = "Easy work that raises your heart rate and loosens you up."
-        , details = [ "It comes first. A workout can have more than one, such as an easy one and then one that prepares you for the main block.", "A general one fits any workout. A good one works your whole body: a stretch, a squat, something for your core, a push and a pull, each through its full range of motion.", "A specific one prepares you for what comes next, such as squats. Its pairings say which blocks those are.", "Neither should tire you out, which makes a warm-up a good place for practice.", "The app puts one in front of the workout of the day when that has none and you have the time for it. You can remove it." ]
+        , details = [ "It comes first. A workout can have more than one, such as an easy one and then one that prepares you for the main block.", "A general one fits any workout. A good one works your whole body: a stretch, a squat, something for your core, a push and a pull, each through its full range of motion.", "A specific one prepares you for what comes next, such as squats. Its pairings say which blocks those are.", "Neither should tire you out, which makes a warm-up a good place for practice.", "The app puts one in front of the workout of the day when that has none and there is time. Before strength there always is one, on top of your time if need be. Remove it or get another one in the briefing. Neither makes a remix. A remix with other blocks than its original gets none, because you chose those." ]
         }
 
 
@@ -152,7 +152,7 @@ crossFit =
     Word.define
         { title = "CrossFit"
         , summary = "Strength, a metcon, or both, and different every day."
-        , details = [ "What most boxes do on most days. Its variance is what builds your fitness." ]
+        , details = [ "What a box does on most days, as its workout of the day. Its variance is what builds your fitness." ]
         }
 
 
@@ -314,7 +314,7 @@ company =
     Word.define
         { title = "Company"
         , summary = "Who you train with: nobody, or a partner."
-        , details = [ "Partners share the work of a block. One such block, and the workout needs a partner." ]
+        , details = [ "Partners share the work of a block. One such block, and the workout needs a partner. Say in the filter that you have one, and you get only workouts for partners. Alone, you get none of those." ]
         }
 
 
@@ -323,7 +323,7 @@ exercise =
     Word.define
         { title = "Exercise"
         , summary = "Something you can learn to do, such as a thruster."
-        , details = [ "Its page shows how to do it, with a video if there is one, the skills that prepare for it, its scalings, substitutes and sources, and the workouts with it.", "It can be made of two, such as a burpee pull-up, when you count them as one repetition." ]
+        , details = [ "Its page shows how to do it, with a video if there is one, the equipment it needs, the muscles or zones it works, the skills that prepare for it, its scalings, substitutes and sources, and the workouts with it.", "It can be made of two, such as a burpee pull-up, when you count them as one repetition." ]
         }
 
 
@@ -602,7 +602,7 @@ favourite =
     Word.define
         { title = "Favourite"
         , summary = "Equipment that you like to use."
-        , details = [ "Star it in the filter or the settings, and it counts as equipment you have. The star stays when you do not have the equipment with you.", "A workout that needs it has six times the chance to be the workout of the day. The warm-up does not count, because nearly every workout gets one. It is still by chance, so you also get workouts without your favourite, and it never brings back one like yesterday’s while there is another.", "A composed workout normally has half the chance of one from the library. Say you star the dumbbell, and a composed workout has a dumbbell exercise as a substitute. Then it has three times the chance of the workout from the library without it.", "Two favourites in a workout count as one." ]
+        , details = [ "Star it in the filter or the settings, and it counts as equipment you have. The star stays when you do not have the equipment with you.", "A workout that needs it has six times the chance to be the workout of the day. The warm-up does not count, because nearly every workout gets one. It is still by chance, so you also get workouts without your favourite, and it never brings back one like yesterday’s while there is another. The other steps are explained in picking a workout.", "A composed workout normally has half the chance of one from the library. Say you star the dumbbell, and a composed workout has a dumbbell exercise as a substitute. Then it has three times the chance of the workout from the library without it.", "Two favourites in a workout count as one." ]
         }
 
 
@@ -620,7 +620,7 @@ scaling =
     Word.define
         { title = "Scaling"
         , summary = "An easier way to do an exercise."
-        , details = [ "Push-ups on your knees, a lighter load or fewer repetitions. It fits your level and keeps the stimulus, and is still the same exercise. To do another one, choose a substitute.", "Some fit the exercise wherever you do it. A set can also have a smaller target, which is meant for that block: 45 instead of 60." ]
+        , details = [ "Push-ups on your knees, a lighter load or fewer repetitions. It fits your level and keeps the stimulus, and is still the same exercise. To do another one, choose a substitute.", "Choose it in the briefing. It is a change, so the block is scaled then.", "Some fit the exercise wherever you do it. A set can also have a smaller target, which is meant for that block: 45 instead of 60." ]
         }
 
 
@@ -629,7 +629,7 @@ substitute =
     Word.define
         { title = "Substitute"
         , summary = "Another exercise that can take the place of this one."
-        , details = [ "It does a similar job, at best with the same zones. Choose it when you lack the equipment, when the exercise is too hard, or to do something else for once.", "You may have to do more or less of it. “Single-unders (2×)” means two for each double-under, so 30 become 60. A time stays the same." ]
+        , details = [ "It does a similar job, at best with the same zones. Choose it when you lack the equipment, when the exercise is too hard, or to do something else for once.", "You may have to do more or less of it. “Single-unders (2×)” means two for each double-under, so 30 become 60. A time stays the same. The load is gone, because that of one exercise says nothing about another.", "Choose it in the briefing. It is a change, so the block is scaled then. Only in a composed workout can one be part of the prescription." ]
         }
 
 
@@ -646,7 +646,7 @@ strict : Word Never
 strict =
     Word.define
         { title = "Strict"
-        , summary = "With strength alone, without a swing or a push from your legs."
+        , summary = "By your muscles alone, without a swing or a push from your legs."
         , details = [ "A prescription that says strict means it: with kipping, you have not done it Rx. Get strong this way first, because a swing puts much more than your own weight on your shoulders." ]
         }
 
@@ -728,7 +728,7 @@ change =
     Word.define
         { title = "Change"
         , summary = "A scaling or a substitute that you chose."
-        , details = [ "You choose your changes in the briefing, or on the page of an exercise that you open from a workout, one block at a time. Choosing one on that page takes you back to where you came from. Your first change to a workout makes a remix of it. The briefing shows what each exercise is done instead of, and takes you back to it." ]
+        , details = [ "You choose your changes in the briefing, or on the page of an exercise that you open from a workout, one block at a time. Choosing one on that page takes you back to where you came from. Your first change to a workout makes a remix of it, and so does adding or removing a block. The briefing shows what each exercise is done instead of, and takes you back to it." ]
         }
 
 
@@ -755,7 +755,7 @@ rating =
     Word.define
         { title = "Rating"
         , summary = "Whether an attempt is Rx or scaled."
-        , details = [ "Any change makes it scaled. The app goes by the changes you chose in the briefing." ]
+        , details = [ "Any change makes it scaled. The app goes by the changes you chose in the briefing. A block that you stop halfway has none, because nobody can say yet what it would have been." ]
         }
 
 
@@ -782,7 +782,7 @@ result =
     Word.define
         { title = "Result"
         , summary = "An attempt and its score."
-        , details = [ "Its rating says whether it was Rx or scaled. Stop a block halfway, and the result says how far you were. A block that you skip has none. Your results are saved on your phone." ]
+        , details = [ "Its rating says whether it was Rx or scaled. Stop a block halfway, and the result says how far you were. A block that you skip has none. Your results are saved on your phone. You cannot look them up yet, but the app goes by them in picking a workout." ]
         }
 
 
@@ -917,7 +917,7 @@ clock =
     Word.define
         { title = "Clock"
         , summary = "What takes you through a block."
-        , details = [ "It follows a timeline, with cues to follow by ear. After a block it offers the next. A clock without a workout is a timer.", "It goes on while you look at something else, until you stop it. In the Android app, your music pauses with it." ]
+        , details = [ "It follows a timeline, with cues to follow by ear. After a block it offers the next. A clock without a workout is a timer.", "It goes on while you look at something else, until you stop it. In the Android app, your music pauses with it. In a browser it makes no sound while you are in another app, but it shows the right time when you come back." ]
         }
 
 
@@ -952,7 +952,7 @@ cue : Word Cue
 cue =
     Word.define
         { title = "Cue"
-        , summary = "A sound that says a phase is about to end, or that another has begun."
+        , summary = "A sound that says a phase is about to end, that another has begun, or that the block is over."
         , details = [ "You can follow the clock without looking at it. In the Android app, your music gets quieter for it." ]
         }
 
@@ -962,7 +962,7 @@ programming =
     Word.define
         { title = "Programming"
         , summary = "Deciding what to train, day after day."
-        , details = [ "A coach begins with what a workout is for: its duration, functions, load and volume, whether it is a couplet, a triplet or a chipper, and whether it has task priority or time priority or is a heavy day. Then come the rounds and the rep scheme, a check that they fit it, and the scalings.", "Good programming has variance and intensity, and together they build fitness. In this app you do not start from nothing: you take a workout that exists, and adapt it to you." ]
+        , details = [ "A coach begins with what a workout is for: its duration, functions, load and volume, whether it is a couplet, a triplet or a chipper, and whether it has task priority or time priority or is a heavy day. Then come the rounds and the rep scheme, a check that they fit it, and the scalings.", "Good programming has variance and intensity, and together they build fitness. In this app you need not do it yourself: it gives you a workout of the day with variance in mind, and you adapt it to you." ]
         }
 
 
@@ -980,7 +980,7 @@ variance =
     Word.define
         { title = "Variance"
         , summary = "Training something else than on the days before."
-        , details = [ "Vary the load, the volume, the duration, the zones and the modality. After a day with running, deadlifts and push-ups, you could squat or pull, lift heavy, or do something very short or very long. It is chosen with care, not random." ]
+        , details = [ "Vary the load, the volume, the duration, the zones and the modality. After a day with running, deadlifts and push-ups, you could squat or pull, lift heavy, or do something very short or very long. It is chosen with care, not random. What the app does for it is explained in picking a workout." ]
         }
 
 
@@ -1016,7 +1016,7 @@ box =
     Word.define
         { title = "Box"
         , summary = "A CrossFit gym."
-        , details = [ "It does its own programming, and writes its workouts on the board, a whiteboard that everyone can see." ]
+        , details = [ "It does its own programming, and writes its workouts on the board, a whiteboard that everyone can see. Its workout of the day is the same for everyone who comes." ]
         }
 
 
@@ -1034,7 +1034,7 @@ ownWorkout =
     Word.define
         { title = "Own workout"
         , summary = "A workout that is only yours. It stays on your phone."
-        , details = [ "Change an exercise of any workout, and you have one: a remix. You can delete it on its page." ]
+        , details = [ "Change an exercise of any workout, or add or remove a block, and you have one: a remix. You can delete it on its page." ]
         }
 
 
@@ -1043,7 +1043,7 @@ remix =
     Word.define
         { title = "Remix"
         , summary = "A workout with your changes, saved as one of your own."
-        , details = [ "Change one exercise of Cindy, or add a block to it, and you have a remix of Cindy, named after what you changed. It leads back to its original, which stays as it was. A workout can have several, and any of them can be the workout of the day.", "You add a block to the workout of the day from the list of blocks or on the page of a block, and remove one in the briefing.", "What you change in a remix is saved in it. Change everything back, and the remix is gone. Picking an option makes none, because the workout offers it." ]
+        , details = [ "Change one exercise of Cindy, or add a block to it, and you have a remix of Cindy, named after what you changed. It leads back to its original, which stays as it was. A workout can have several, and any of them can be the workout of the day.", "Open a block from the list of blocks to add it to the workout of the day. Remove one there, or in the briefing. The last main block has to stay.", "What you change in a remix is saved in it. Change everything back, and the remix is gone. Picking an option makes none, because the workout offers it." ]
         }
 
 
@@ -1052,7 +1052,7 @@ composedWorkout =
     Word.define
         { title = "Composed workout"
         , summary = "A new workout that the app puts together from blocks."
-        , details = [ "Every block fits your filter. It starts from a main block, and adds a warm-up, the pairings and a cool-down, for as long as there is time.", "For variety, or when you lack the equipment, a metcon can come with a substitute, as in “Annie with single-unders”. The substitute is then part of the prescription: do it as written, and it is Rx. A skill block for the exercise it replaces makes way for one that practises the substitute, if there is one.", "The workout of the day can be one. It has half the chance of one from the library, or of your own, unless it needs a favourite and the other does not. A substitute can bring in that favourite. There is more about that in picking a workout. Change an exercise of it, and it is saved as your remix." ]
+        , details = [ "Every block fits your filter. It starts from a main block, and adds a warm-up, the pairings and a cool-down, for as long as there is time.", "For variety, or when you lack the equipment, a metcon can come with a substitute, as in “Annie with single-unders”. The substitute is then part of the prescription: do it as written, and it is Rx. A skill block for the exercise it replaces makes way for one that practises the substitute, if there is one.", "The workout of the day can be one. It has half the chance of one from the library, or of your own, unless it needs a favourite and the other does not. A substitute can bring in that favourite. There is more about that in picking a workout. You do not find it in the list of workouts, only as the workout of the day and in your history. Change an exercise of it, and it is saved as your remix." ]
         }
 
 
@@ -1061,7 +1061,7 @@ filter =
     Word.define
         { title = "Filter"
         , summary = "What a workout must fit to suit you."
-        , details = [ "The time you have, your equipment, your company and the styles you want. The workout of the day, the workouts composed for you and the list of workouts share one filter. It stays until you change it. The filters of the library are its own.", "A workout takes no longer than the minutes you have, but the workout of the day can have a warm-up on top. It takes at least half of them, so that you do not get four minutes of work when you have half an hour. With ≤15, it can be as short as it likes, and with an hour or more, it takes longer than 45 minutes. Choose several times, and a workout has to fit only one of them. Choose them all, and any length will do, as when you choose none.", "Clear it, and the list shows every workout. Your equipment stays, and the workout of the day still goes by it." ]
+        , details = [ "The time you have, your equipment, your company and the styles you want. With a partner, only workouts for partners fit, and alone, none of those. The workout of the day, the workouts composed for you and the list of workouts share one filter. It stays until you choose something else. The filters of the library are its own.", "A workout takes no longer than the minutes you have, but the workout of the day can have a warm-up on top. It takes at least half of them, so that you do not get four minutes of work when you have half an hour. With ≤15, it can be as short as it likes, and with an hour or more, it takes longer than 45 minutes. Choose several times, and a workout has to fit only one of them. Choose them all, and any length will do, as when you choose none.", "Clear it, and the list shows every workout. Your equipment stays, and the workout of the day still goes by it.", "Usually many workouts fit. Which of them you get is explained in picking a workout." ]
         }
 
 
@@ -1070,7 +1070,7 @@ pickingAWorkout =
     Word.define
         { title = "Picking a workout"
         , summary = "How the app chooses the workout of the day from all that fit your filter."
-        , details = [ "It takes four steps. You can go through them on the wheel below.", "First, it is not like yesterday’s: it has another main block, and fewer than half of its main zones are the same. That goes for the workout of the day you got yesterday, also when you skipped it, and for what you did instead.", "Second, it has no main block that you did or were shown in the last seven days.", "Third, it goes for other zones than you trained in the three days before, and a little for another load and duration. The half that differs most stays.", "Fourth, it is picked by chance from what is left. One from the library, or your own, has twice the chance of a composed workout, and a favourite makes it six times as much.", "As long as a workout fits your filter, there is one for today. When too few do, the steps give way: first the seven days, and the very one you got yesterday comes back last of all. Ask for another workout, and you get the next in the same order.", "The same filter and favourites give the same workout all day. Another workout that you do today counts from tomorrow." ]
+        , details = [ "It takes four steps. You can go through them on the wheel below.", "First, it is not like yesterday’s: it has another main block, and of the main zones of the two together, fewer than half are in both. That goes for the workout of the day you got yesterday, also when you skipped it, and for what you did instead.", "Second, it has no main block that you did or were shown in the last seven days.", "Third, it goes for other zones than you trained in the three days before, and a little for another load and duration. The half that differs most stays.", "Fourth, it is picked by chance from what is left. One from the library, or your own, has twice the chance of a composed workout, and a favourite makes it six times as much.", "As long as a workout fits your filter, there is one for today. When they are all from the last seven days, the one from longest ago comes back, and the very one you got yesterday only when nothing else fits.", "Ask for another workout, and you get the others in turn: what else is left after the four steps, then the other half, then what is from the last seven days, and at last what is like yesterday’s.", "The same filter and favourites give the same workout all day. Another workout that you do today counts from tomorrow." ]
         }
 
 
@@ -1078,8 +1078,8 @@ workoutOfTheDay : Word Never
 workoutOfTheDay =
     Word.define
         { title = "Workout of the day"
-        , summary = "The one workout the app picks for today."
-        , details = [ "Open the app, and there is a workout for you, so that you need not plan one. Every day has a new one, and it stays all day, also after you did it. If you want something else, ask for another workout. The history has those of the days before.", "It always fits your filter, which says what suits you today:", "Time: how long you have. With 30 minutes, the workout takes no longer than that, and at least 15. Choose several times, and it fits one of them. Choose none, and any length will do.", "Style: what you feel like: CrossFit, Hyrox, Tabata, HIIT or flow. Choose none, and you can get any of them.", "Equipment: what you have. You never need anything else, and where a set has options, one that you can do is enough. Star a favourite to get it more often. Until you say what you have, you get workouts without equipment.", "Company: whether you train alone or with a partner.", "What fits is from the library, an own workout, or a composed workout that the app puts together for you. Which of them you get is explained in picking a workout.", "When it has no warm-up, it gets one that fits, if there is time. Before strength it always gets one, on top of your time when it has to be." ]
+        , summary = "The one workout for today, also called the WOD."
+        , details = [ "It is at the heart of CrossFit: a box writes a new one on the board every day, the same for everyone. In this app, it is picked for you. Open the app, and there it is, so that you need not plan anything. It stays all day, also after you did it, unless you choose another filter or favourite. If you want something else, ask for another workout. The history has those of the days before.", "It always fits your filter, which says what suits you today:", "Time: how long you have. With 30 minutes, the workout takes no longer than that, and at least 15. Choose several times, and it fits one of them. Choose none, and any length will do.", "Style: what you feel like: CrossFit, Hyrox, Tabata, HIIT or flow. Choose none, and you can get any of them.", "Equipment: what you have. You never need anything else, and where a set has options, one that you can do is enough. Star a favourite to get it more often. Until you say what you have, you get workouts without equipment.", "Company: whether you train alone or with a partner. With one, you get only workouts for partners.", "What fits is from the library, an own workout, or a composed workout that the app puts together for you. Which of them you get is explained in picking a workout.", "When it has no warm-up, it gets one that fits, if there is time. Before strength it always gets one, on top of your time when it has to be." ]
         }
 
 
@@ -1088,7 +1088,7 @@ history =
     Word.define
         { title = "History"
         , summary = "The workout of the day on each day before, and the workouts you did."
-        , details = [ "It is below the workout of the day. Those you did stand out: a workout is done when the clock ends its last block. If you asked for another workout, the history has the last one you got. Changing your filter changes only today. The next workouts of the day go by it, so that you get something else." ]
+        , details = [ "It is below the workout of the day. Those you did stand out: a workout is done when the clock ends its last block. If you asked for another workout, the history has the last one you got. Another filter counts only for today. A day on which you did not open the app is not there. The history shows what you did, but not your results. The next workouts of the day go by it, so that you get something else: that is explained in picking a workout." ]
         }
 
 
@@ -1097,7 +1097,7 @@ briefing =
     Word.define
         { title = "Briefing"
         , summary = "What explains a workout before the clock starts."
-        , details = [ "It shows every block and what its format means, says whether you do it Rx, and lets you pick options and choose your changes. Today has that of the workout of the day, and every other workout has it on its own page." ]
+        , details = [ "It shows every block and what its format means, says whether you do it Rx, and lets you pick options and choose your changes. You can remove a block there, and get another warm-up when the app put one in. Today has that of the workout of the day, and every other workout has it on its own page." ]
         }
 
 

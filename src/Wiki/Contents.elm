@@ -29,6 +29,6 @@ links contents =
         [ articles contents |> List.map (\{ definition } -> ( definition.title, Article.route definition ))
         , contents.exercises |> List.map (\{ id, name } -> ( name, Route.Exercise id ))
         , contents.equipment |> List.map (\{ name } -> ( name, Article.route (Word.definition Glossary.equipment) ))
-        , [ ( contents.introduction.withEveryKind.name, Route.Workout contents.introduction.withEveryKind.id ) ]
+        , [ ( contents.introduction.fromLibrary.name, Route.Workout contents.introduction.fromLibrary.id ) ]
         ]
         |> Links.fromNames

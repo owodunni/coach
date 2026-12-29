@@ -15,8 +15,10 @@ import UI.Link as Link
 import UI.Optional as Optional
 import UI.RowList as RowList
 import UI.Screen as Screen
+import Wiki.Glossary as Glossary
 import Wiki.LinkedText as LinkedText
 import Wiki.Links exposing (Links)
+import Wiki.Word as Word
 import Workouts.Workout exposing (Workout)
 
 
@@ -64,7 +66,7 @@ viewEquipmentLink equipment =
 
 viewEquipment : Links Route -> Html msg -> Html msg
 viewEquipment links choices =
-    Screen.view (Html.text equipmentTitle)
+    Screen.view (LinkedText.viewTitle links (Word.definition Glossary.equipment) equipmentTitle)
         [ Html.p [] (LinkedText.view links "Check what you have, and the workout of the day goes by it. The filter has the same list.")
         , choices
         ]

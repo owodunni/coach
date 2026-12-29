@@ -36,6 +36,7 @@ introduction =
           ]
         ]
     , withEveryKind = withGoalAndCoolDown Workouts.Library.heavyFives
+    , fromLibrary = Workouts.Library.heavyFives
     , asPrescribed = asPrescribed
     , scaled = scaled
     , takingTurns = takingTurns
@@ -58,7 +59,8 @@ introduction =
 withGoalAndCoolDown : Workout -> Workout
 withGoalAndCoolDown workout =
     { workout
-        | blocks =
+        | name = workout.name ++ " with a cool-down"
+        , blocks =
             workout.blocks
                 |> NonEmpty.map
                     (\block ->

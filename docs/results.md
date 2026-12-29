@@ -113,8 +113,8 @@ would be wrong too often.
 - Among the workouts that fit your filter, it picks from the half with the least overlap. Always the least gave only 13 different workouts in 90 days, and the better half 40 or more of 58.
 - From that half it picks **by chance**, with a number worked out from the date and the workout. A workout from the library or your
   own weighs 2, a composed one 1, and a favourite makes that six times as much.
-- None is hidden: "Another workout" goes through the better half first, then through the others, and at last through those of the last
-  seven days.
+- None is hidden: "Another workout" goes through the better half first, then through the others, then through those of the last
+  seven days, and at last through those like yesterday's.
 - It stays the same all day, also after you did it, so it goes by the days before today only.
   It can still change when a download corrects the zones of an exercise, or when you finish a block after midnight.
 - When you did nothing in three days, and did not open the app yesterday, no zones steer it.

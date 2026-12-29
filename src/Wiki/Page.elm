@@ -113,7 +113,10 @@ viewIntroduction contents =
 viewZoomedIn : Links Route -> Workout -> Html msg
 viewZoomedIn links workout =
     viewHero
-        [ paragraph links "These are the words this app is built on. Each one here is a closer look at the one before."
+        [ paragraph links "CrossFit is strength, a metcon, or both, and different every day. That variance, done with intensity, builds your fitness."
+        , paragraph links "It turns around the workout of the day, also called the WOD. A box writes a new one on the board every day, the same for everyone. Here the app picks one for you, or puts one together: a composed workout. It fits your filter: your time, your equipment and the style you like."
+        , Html.h2 [ Attr.class "text-section" ] [ Html.text "What a workout is made of" ]
+        , paragraph links "These are the words this app is built on. Each one here is a closer look at the one before."
         , Drawing.viewZoom links workout
         , Html.p [ Attr.class "text-detail" ]
             (LinkedText.view links "A round takes time. A set has no length: you do your repetitions and stop. Only a set with a time as its target has one. So the widths of the sets are only a sketch.")
@@ -202,7 +205,7 @@ viewListOfBlocks links workout =
                 ++ "."
             )
         , Drawing.viewBlocks links workout
-        , viewFact links "The warm-up and the cool-down are blocks too" "Any warm-ups come first, and any cool-downs last. All of them count towards your time."
+        , viewFact links "The warm-up and the cool-down are blocks too" "Any warm-ups come first, and any cool-downs last. All of them count towards your time, except a warm-up that the app has to put before strength when there is no time left."
         , viewFact links "A skill block leads up to a main block" "Strength, metcon and flow are the main blocks, and a workout has at least one. A skill is an exercise, and a skill block is where you practise it. A pairing says which blocks go well together. Boards often leave out the warm-up and the skills."
         , viewFact links "A block can have a goal" "Such as 5–7 rounds, or less than 10 minutes. It says how the whole block should go. A target is only for one set."
         , viewFact links "Blocks don’t hold blocks" "The clock takes you through one block at a time."
@@ -215,7 +218,7 @@ viewRx links { asPrescribed, scaled } =
         "Rx means you did exactly what was prescribed"
         [ paragraph
             links
-            "The prescription is what the block asks for, as written on the board. It is the plan, and stays the same whoever trains. What you did goes in the result."
+            "The prescription is what the block asks for, as a box writes it on the board. It is the plan, and stays the same whoever trains. What you did goes in the result."
         , Html.h3 [ Attr.class "text-subsection" ] [ Html.text "One athlete’s result" ]
         , Drawing.viewResult links asPrescribed
         , Html.h3 [ Attr.class "text-subsection" ] [ Html.text "Another athlete’s result" ]
@@ -256,6 +259,10 @@ viewFormats links formats =
         [ Drawing.viewPaceLegend links
         , viewFormatGroup links "You end it, by finishing the sets" endedByAthlete
         , viewFormatGroup links "The clock ends it" endedByClock
+        , Html.div [ Attr.class "flex flex-col gap-2" ]
+            [ Html.h3 [ Attr.class "text-section" ] [ Html.text "A video ends it" ]
+            , viewScored links "In a follow-along, a video leads instead of the clock." ByCompletion
+            ]
         , Html.div [ Attr.class "flex flex-col gap-2" ]
             [ Html.h3 [ Attr.class "text-section" ] [ Html.text "Whatever the format" ]
             , viewScored links "In strength with a load, the weight is what counts." (ByLoad { withoutLoad = ByCompletion })
@@ -428,12 +435,15 @@ pictureTitle picture =
 
 
 viewWhereToGo : Introduction -> Definition -> Html msg
-viewWhereToGo { withEveryKind } definition =
+viewWhereToGo { fromLibrary } definition =
     [ ( Word.definition Glossary.workoutOfTheDay, "See today’s workout", Route.Today )
     , ( Word.definition Glossary.workoutOfTheDay, "Read about composed workouts", Article.route (Word.definition Glossary.composedWorkout) )
     , ( Word.definition Glossary.workoutOfTheDay, "Read about picking a workout", Article.route (Word.definition Glossary.pickingAWorkout) )
     , ( Word.definition Glossary.composedWorkout, "Read about picking a workout", Article.route (Word.definition Glossary.pickingAWorkout) )
     , ( Word.definition Glossary.pickingAWorkout, "See today’s workout", Route.Today )
+    , ( Word.definition Glossary.favourite, "Choose your equipment", Route.Equipment )
+    , ( Word.definition Glossary.favourite, "Read about picking a workout", Article.route (Word.definition Glossary.pickingAWorkout) )
+    , ( Word.definition Glossary.equipment, "Choose your equipment", Route.Equipment )
     , ( Word.definition Glossary.history, "See your history", Route.Today )
     , ( Word.definition Glossary.filter, "Choose your filter", Route.Today )
     , ( Word.definition Glossary.workout, "See all workouts", Route.Workouts )
@@ -441,7 +451,7 @@ viewWhereToGo { withEveryKind } definition =
     , ( Word.definition Glossary.pairing, "See all blocks", Route.Blocks )
     , ( Word.definition Glossary.library, "See all workouts", Route.Workouts )
     , ( Word.definition Glossary.ownWorkout, "See all workouts", Route.Workouts )
-    , ( Word.definition Glossary.briefing, "Open the briefing of " ++ withEveryKind.name, Route.Workout withEveryKind.id )
+    , ( Word.definition Glossary.briefing, "Open the briefing of " ++ fromLibrary.name, Route.Workout fromLibrary.id )
     , ( Word.definition Glossary.exercise, "See all exercises and words", Route.Library )
     , ( Word.definition Glossary.library, "See all exercises and words", Route.Library )
     , ( Word.definition Glossary.wiki, "See all exercises and words", Route.Library )

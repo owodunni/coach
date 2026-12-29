@@ -65,7 +65,7 @@ view links today blocks model =
         { title = LinkedText.viewTitle links (Word.definition Glossary.block) "Blocks"
         , search = [ SearchField.view { label = "Search blocks and exercises", value = model.search, onInput = SearchTyped } ]
         }
-        [ today |> Optional.view viewToday
+        [ today |> Optional.view (viewToday links)
         , viewChips model
         , Html.Lazy.lazy3 viewKinds links blocks model
         ]
@@ -101,10 +101,10 @@ found blocks { search, kind } =
             List.filter isFound blocks
 
 
-viewToday : Workout -> Html msg
-viewToday { name } =
+viewToday : Links Route -> Workout -> Html msg
+viewToday links { name } =
     Html.p [ Attr.class "text-ink-soft" ]
-        [ Html.text "Open a block to add it to today's workout: "
+        [ Html.span [] (LinkedText.view links "Open a block to add it to the workout of the day: ")
         , Html.a [ Attr.href (Route.toHref Route.Today), Attr.class "py-3.5 link-word" ] [ Html.text name ]
         ]
 

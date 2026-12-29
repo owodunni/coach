@@ -12,6 +12,7 @@ type alias Introduction =
     { zoomedIn : Workout
     , paths : List (List Definition)
     , withEveryKind : Workout
+    , fromLibrary : Workout
     , asPrescribed : BlockResult
     , scaled : BlockResult
     , takingTurns : Prescription

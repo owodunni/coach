@@ -230,7 +230,7 @@ viewFilterSheet place links entries model =
         }
         [ Choice.viewTitled (LinkedText.viewTitleOf links (Word.definition Glossary.equipment))
             (Html.div [ Attr.class "flex flex-col gap-2" ]
-                (Html.p [ Attr.class "text-detail text-ink-soft" ] [ Html.text "Shows the exercises that use any of what you choose." ]
+                (Html.p [ Attr.class "text-detail text-ink-soft" ] (LinkedText.view links "Shows the exercises that use any of what you choose.")
                     :: CheckList.single { name = "No equipment", isChecked = filter.noEquipment, onCheck = NoEquipmentChosen }
                     :: viewEquipment filter entries model
                 )

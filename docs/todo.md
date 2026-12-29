@@ -6,24 +6,26 @@ the app's wiki explains the words used here. Remove a task when it is done.
 
 ## Make it yours
 
-What we focus on now, in the order to build it: each uses what comes before. The questions with each need a
+What we focus on now, in the order to build it: each uses what comes before. What is still open needs a
 [product decision](product.md#product-decisions) before you build it.
 
 - **Favourite exercises, and exercises to avoid.** A favourite comes up more often and hides nothing, as with
   [equipment](features.md#favourite-equipment). One you avoid is not in the workout of the day: a substitute takes its place,
-  or another workout does. Decide: may you still find and start a workout with it in the list?
+  or another workout does. You can still find a workout with it in the list, and start it.
 - **Filter on zones**, for a workout that trains one part of the body, such as push or core. We have six zones, and only
-  a fifth of the exercises say their muscles, so a filter on muscles would miss most. Decide: how much of a workout has
-  to train the zone, and does your choice go before [steering](features.md#steering) away from what you trained yesterday?
+  a fifth of the exercises say their muscles, so a filter on muscles would miss most. Your choice goes before
+  [steering](features.md#steering) away from what you trained yesterday. Make a prototype first, and build on the drawings
+  of the body in the wiki. Open: how much of a workout has to train the zone? Try it in the prototype.
 - **Injuries.** Say where you are injured, and what loads it is replaced by a substitute, or the workout is left out. Use what
-  avoiding an exercise does. Decide: which areas can you choose? A shoulder, a knee or a wrist is not a zone,
-  so the exercises need to say what they load. And what does Today show when nothing is left?
-- **A profile in place of the settings.** It shows your body with what you trained lately (`Exercises/Body.elm` draws it, from
-  the results), your equipment, your favourite exercises, those you avoid, and your injuries. Decide: how many days is
-  lately, and where do light and dark, the themes and the builds go? They have to stay within reach.
-- **Help to set it up on first launch**: equipment, favourites, what to avoid, and injuries. Decide: which
-  questions are worth asking before the first workout? The way to it has to stay short, so you can skip them all, and find them
-  again in the profile.
+  avoiding an exercise does. Open, until we have seen how other apps do it: which areas can you choose? A shoulder, a knee or
+  a wrist is not a zone, so the exercises need to say what they load. And what does Today show when nothing is left?
+- **A profile.** It shows your body with what you trained lately (`Exercises/Body.elm` draws it, from
+  the results), your equipment, your favourite exercises, those you avoid, and your injuries. Every screen that has the gear now
+  leads to the profile instead, and only the profile leads to the settings. Those keep light and dark, the themes and the
+  builds. Open: how many days is lately?
+- **Help to set it up on first launch.** It asks how much time you have, your equipment, your injuries, which styles you
+  like, and which exercises you prefer or avoid. Open: can you skip it? The way to the first workout has to stay
+  short.
 
 ## Make it usable for a real workout
 

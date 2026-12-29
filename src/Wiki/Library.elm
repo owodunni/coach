@@ -593,6 +593,7 @@ aroundTheWorkout =
             |> endRecord
         )
     , Article.idea Glossary.workoutOfTheDay
+    , Article.idea Glossary.pickingAWorkout
     , Article.idea Glossary.history
     , Article.about Glossary.remix
         (record Remix

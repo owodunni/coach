@@ -346,7 +346,7 @@ viewArticle contents model { definition, parts, picture } =
         , viewHero [ Html.p [ Attr.class "text-lead" ] (LinkedText.view links definition.summary) ]
         , Html.div [ Attr.class "mx-auto flex max-w-page flex-col gap-4 px-4 py-5" ]
             (List.map (paragraph links) definition.details
-                ++ [ Optional.when (definition == Word.definition Glossary.workoutOfTheDay) (viewPicking links model)
+                ++ [ Optional.when (definition == Word.definition Glossary.pickingAWorkout) (viewPicking links model)
                    , viewWhereToGo contents.introduction definition
                    , picture |> Optional.view (viewPicture links contents)
                    , Screen.sectionUnlessEmpty (Html.text "What it has") (viewParts links) others
@@ -430,6 +430,10 @@ pictureTitle picture =
 viewWhereToGo : Introduction -> Definition -> Html msg
 viewWhereToGo { withEveryKind } definition =
     [ ( Word.definition Glossary.workoutOfTheDay, "See today’s workout", Route.Today )
+    , ( Word.definition Glossary.workoutOfTheDay, "Read about composed workouts", Article.route (Word.definition Glossary.composedWorkout) )
+    , ( Word.definition Glossary.workoutOfTheDay, "Read about picking a workout", Article.route (Word.definition Glossary.pickingAWorkout) )
+    , ( Word.definition Glossary.composedWorkout, "Read about picking a workout", Article.route (Word.definition Glossary.pickingAWorkout) )
+    , ( Word.definition Glossary.pickingAWorkout, "See today’s workout", Route.Today )
     , ( Word.definition Glossary.history, "See your history", Route.Today )
     , ( Word.definition Glossary.filter, "Choose your filter", Route.Today )
     , ( Word.definition Glossary.workout, "See all workouts", Route.Workouts )

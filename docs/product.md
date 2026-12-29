@@ -124,6 +124,6 @@ code.
 - **What does the profile count?** Exercises have zones, and a block is heavy or not. Steering
   needs [no more](results.md#what-an-exercise-needs), but a profile of strength, stamina or
   agility might. Agility cannot be seen in a prescription.
-- **How does Coach know what you like?** Do you tell it, or does it learn from what you do and
-  skip? Now you can only star equipment.
+- **Does Coach also learn what you like** from what you do and skip? You tell it: now you can only star equipment,
+  and favourite exercises and those to avoid come [next](todo.md#make-it-yours).
 - Should import understand photos of a whiteboard?

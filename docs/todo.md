@@ -4,6 +4,27 @@ Tasks for coming sessions, most valuable first within each section. Each should 
 in one session. [product.md](product.md) has the goals, and
 the app's wiki explains the words used here. Remove a task when it is done.
 
+## Make it yours
+
+What we focus on now, in the order to build it: each uses what comes before. The questions with each need a
+[product decision](product.md#product-decisions) before you build it.
+
+- **Favourite exercises, and exercises to avoid.** A favourite comes up more often and hides nothing, as with
+  [equipment](features.md#favourite-equipment). One you avoid is not in the workout of the day: a substitute takes its place,
+  or another workout does. Decide: may you still find and start a workout with it in the list?
+- **Filter on zones**, for a workout that trains one part of the body, such as push or core. We have six zones, and only
+  a fifth of the exercises say their muscles, so a filter on muscles would miss most. Decide: how much of a workout has
+  to train the zone, and does your choice go before [steering](features.md#steering) away from what you trained yesterday?
+- **Injuries.** Say where you are injured, and what loads it is replaced by a substitute, or the workout is left out. Use what
+  avoiding an exercise does. Decide: which areas can you choose? A shoulder, a knee or a wrist is not a zone,
+  so the exercises need to say what they load. And what does Today show when nothing is left?
+- **A profile in place of the settings.** It shows your body with what you trained lately (`Exercises/Body.elm` draws it, from
+  the results), your equipment, your favourite exercises, those you avoid, and your injuries. Decide: how many days is
+  lately, and where do light and dark, the themes and the builds go? They have to stay within reach.
+- **Help to set it up on first launch**: equipment, favourites, what to avoid, and injuries. Decide: which
+  questions are worth asking before the first workout? The way to it has to stay short, so you can skip them all, and find them
+  again in the profile.
+
 ## Make it usable for a real workout
 
 - **Try the clock with the phone locked for ten minutes**, with "Round done" on the lock screen, and with YouTube Music: it works
@@ -20,26 +41,17 @@ the app's wiki explains the words used here. Remove a task when it is done.
   phone's own light or dark mode, so they are hard to see when Coach is set to the
   other one. Needs a native command that `Settings/wear.ts` calls.
 
-## Work towards your goals
-
-Each needs a [product decision](product.md#open-questions) first.
-
-- **Pick today's workout from your goals**, and more of what you like. It already steers away from
-  what you trained in the last days.
-- **A profile** that shows what you have trained, and what is due for your goals. `Exercises/Body.elm` can draw what your
-  last workouts should make you feel.
-
 ## Coach more
 
 - **Speak**: "ten seconds", "rest", "last round", and the next exercise.
 - **Rest between the sets of a round.** The clock can only rest between rounds.
 - **Let filters use substitutes** for equipment you lack, instead of leaving the
-  workout out. The briefing should then start with those substitutes chosen.
+  workout out. The briefing should then start with those substitutes chosen. Exercises to avoid need the same.
 
 ## Library
 
-- **Keep a library many times as large on the phone.** A browser's local storage holds about 5 MB, seven
-  times what the library takes now: IndexedDB holds far more. And `Library/Download.elm` looks for each item in a
+- **Keep a library many times as large on the phone.** A browser's local storage holds about 5 MB, and
+  the library already takes about 1 MB: IndexedDB holds far more. And `Library/Download.elm` looks for each item in a
   list, which gets slow: use a `Dict`.
 - **Take away `GET /v1/library`** when nobody has an app from before `/v1/changes`. It
   sends everything, and is over the 10 ms of the free plan.
@@ -50,18 +62,16 @@ Each needs a [product decision](product.md#open-questions) first.
   metcons are not paired with anything.
 - **More substitutes.** The more of them, the more a composed metcon can vary. Strength
   blocks stay as they are, as a substitute has no load.
-- **More flows, HIIT and Hyrox.** Look through the YouTube channels for flows with a kettlebell, a macebell and
-  a clubbell. The Hyrox workouts train running, the sandbag and burpee broad jumps, but none has a sled, a SkiErg,
-  a rower or wall balls.
+- **More flows, HIIT and Hyrox.** Look through the YouTube channels for flows: there is only one, with a macebell, and none
+  with a kettlebell or a clubbell. The Hyrox workouts train running, the sandbag and burpee broad jumps, but none has
+  a sled, a SkiErg, a rower or wall balls.
 - **Say what object jump-overs need.** They need something tall and sturdy, such as a plyo box, but name no equipment, so Over
   the log comes up for whoever has nothing to jump over. An odd object is not it: nobody jumps over a backpack.
 - **Say which exercises are in a flow**, and its rounds. Now a follow-along trains every zone as far as steering knows,
   and you cannot look up its exercises in the briefing.
-- **More workouts.** With no equipment and little time, the same ones soon come
-  back, partner workouts most of all.
-- **Exercises for the equipment that has none**: rower and bike (which can count calories),
-  rings, wall ball, sandbag, sled and more. Only six pieces of equipment are used now. Running
-  should perhaps need "Space to run", but then it is gone until you say that you have it.
+- **More workouts without equipment**, and for partners. With little time, the same ones soon come back.
+- **Workouts for the equipment that has none**: the sled, SkiErg, bike, suspension trainer, clubbell, battle rope, trap bar and
+  more. Every piece has exercises, but 15 of the 36 are in no workout.
 - **A video for the exercises that have none.**
 - **Muscles for the exercises that have only zones.** Look for more sources.
 - **Keep a video playing when you turn a small tablet** while it fills the screen. The page moves to the
@@ -118,8 +128,10 @@ There is no screen for it yet.
 - **Look at the iOS look on an iPhone and an iPad.** It was made in Chromium: check the glass, the large
   titles, the sheet coming up, and the room around the home indicator.
 
-## Look back
+## Look back and ahead
 
+- **Pick today's workout from your goals.** It already steers away from what you trained in the last days. Answer
+  the [open question](product.md#open-questions) about goals first. The profile can then show what is due.
 - **Save your repetitions in an EMOM.** When you do as many as you can in each round, the score is
   now only that you completed it.
 - **Show your changes in the result.** It now says "Scaled", but not what you

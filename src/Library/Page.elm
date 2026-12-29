@@ -2,6 +2,7 @@ module Library.Page exposing (Effect(..), Model, Msg, init, update, view, viewFi
 
 import Distinct
 import Exercises.Equipment as Equipment exposing (Equipment, Group)
+import Exercises.EquipmentView as EquipmentView
 import Exercises.Filter as Filter exposing (Filter)
 import Exercises.Zones as Zones exposing (Zone(..))
 import Html exposing (Html)
@@ -231,10 +232,26 @@ viewFilterSheet place links entries model =
             (Html.div [ Attr.class "flex flex-col gap-2" ]
                 (Html.p [ Attr.class "text-detail text-ink-soft" ] [ Html.text "Shows the exercises that use any of what you choose." ]
                     :: CheckList.single { name = "No equipment", isChecked = filter.noEquipment, onCheck = NoEquipmentChosen }
-                    :: List.map (viewGroup filter model) (entries |> List.concatMap equipmentOf |> Distinct.byId |> List.sortBy .name |> Equipment.byGroup)
+                    :: viewEquipment filter entries model
                 )
             )
         ]
+
+
+viewEquipment : Filter -> List Entry -> Model -> List (Html Msg)
+viewEquipment filter entries { unfolded } =
+    entries
+        |> List.concatMap equipmentOf
+        |> Distinct.byId
+        |> List.sortBy .name
+        |> EquipmentView.checkListGroups
+            { unfolded = unfolded
+            , isChecked = \item -> List.member item.id filter.equipment
+            , star = always Nothing
+            , onToggle = GroupToggled
+            , onCheck = EquipmentChosen
+            }
+        |> List.map (List.singleton >> CheckList.view)
 
 
 equipmentOf : Entry -> List Equipment
@@ -245,27 +262,6 @@ equipmentOf { topic } =
 
         Word ->
             []
-
-
-viewGroup : Filter -> Model -> ( Group, List Equipment ) -> Html Msg
-viewGroup filter { unfolded } ( group, items ) =
-    CheckList.view
-        [ { title = group.name
-          , isUnfolded = List.member group unfolded
-          , onToggle = GroupToggled group
-          , onCheckAll = EquipmentChosen items
-          , rows =
-                List.map
-                    (\item ->
-                        { name = item.name
-                        , isChecked = List.member item.id filter.equipment
-                        , onCheck = EquipmentChosen [ item ]
-                        , star = Nothing
-                        }
-                    )
-                    items
-          }
-        ]
 
 
 countName : Shown -> Int -> String

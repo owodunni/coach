@@ -1,11 +1,12 @@
-module Workouts.Workout exposing (Changes, Named, Original, Remix, Workout, allSources, arrange, blocksToDo, changes, changesIn, company, countName, describeWithNeeds, equipment, exercises, hasOtherBlocks, insert, named, numberOfFirst, original, placeFor, prescriptions, style, timeNeeded, totalSeconds, uses)
+module Workouts.Workout exposing (Changes, Original, Remix, Workout, allSources, arrange, blocksToDo, changes, changesIn, company, countName, describeWithNeeds, equipment, exercises, hasOtherBlocks, insert, numberOfFirst, original, placeFor, prescriptions, style, timeNeeded, totalSeconds, uses)
 
 import Distinct
 import Exercises.Equipment exposing (Equipment)
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Source as Source exposing (Source)
 import Exercises.Video exposing (Video)
-import Id exposing (BlockId, WorkoutId)
+import Id exposing (WorkoutId)
+import Named exposing (Named)
 import NonEmpty exposing (NonEmpty)
 import Timer.Format as Format
 import Workouts.Attempt as Attempt exposing (Change)
@@ -37,11 +38,7 @@ type alias Remix =
 {-| It keeps its name for when it is gone, and its blocks to tell which ones were added and removed.
 -}
 type alias Original =
-    { id : WorkoutId, name : String, blocks : List Named }
-
-
-type alias Named =
-    { id : BlockId, name : String }
+    { id : WorkoutId, name : String, blocks : List (Named Id.Block) }
 
 
 type alias Changes =
@@ -52,12 +49,7 @@ original : Workout -> Original
 original { id, name, blocks, remix } =
     remix
         |> Maybe.map .original
-        |> Maybe.withDefault { id = id, name = name, blocks = NonEmpty.toList blocks |> List.map named }
-
-
-named : Block -> Named
-named { id, name } =
-    { id = id, name = name }
+        |> Maybe.withDefault { id = id, name = name, blocks = NonEmpty.toList blocks |> List.map Named.from }
 
 
 hasOtherBlocks : Workout -> Bool

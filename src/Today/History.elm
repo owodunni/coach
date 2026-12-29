@@ -8,6 +8,7 @@ import Exercises.Json
 import Id exposing (WorkoutId)
 import Json.Decode as Decode exposing (Decoder)
 import Json.Encode as Encode exposing (Value)
+import Named exposing (Named)
 import Today.DateJson as DateJson
 import Workouts.Workout exposing (Workout)
 
@@ -20,13 +21,9 @@ type History
 
 type alias SavedDay =
     { date : Date
-    , recommended : Maybe Named
-    , done : List Named
+    , recommended : Maybe (Named Id.Workout)
+    , done : List (Named Id.Workout)
     }
-
-
-type alias Named =
-    { id : WorkoutId, name : String }
 
 
 type alias Day =
@@ -50,7 +47,7 @@ recommend date workout =
                 day
 
             else
-                { day | recommended = Just (named workout) }
+                { day | recommended = Just (Named.from workout) }
         )
 
 
@@ -62,16 +59,11 @@ finish date workout =
                 day
 
             else
-                { day | done = day.done ++ [ named workout ] }
+                { day | done = day.done ++ [ Named.from workout ] }
         )
 
 
-named : Workout -> Named
-named { id, name } =
-    { id = id, name = name }
-
-
-isIn : List Named -> { workout | id : WorkoutId } -> Bool
+isIn : List (Named Id.Workout) -> { workout | id : WorkoutId } -> Bool
 isIn workouts { id } =
     List.any (\workout -> workout.id == id) workouts
 
@@ -109,11 +101,11 @@ before date (History days) =
 entries : SavedDay -> List Entry
 entries { recommended, done } =
     let
-        toEntry : Bool -> Named -> Entry
+        toEntry : Bool -> Named Id.Workout -> Entry
         toEntry isDone { id, name } =
             { id = id, name = name, isDone = isDone }
 
-        notDone : List Named
+        notDone : List (Named Id.Workout)
         notDone =
             recommended |> Maybe.map List.singleton |> Maybe.withDefault [] |> List.filter (isIn done >> not)
     in
@@ -126,28 +118,18 @@ encode (History days) =
         (\{ date, recommended, done } ->
             Encode.object
                 [ ( "date", DateJson.encode date )
-                , ( "recommended", recommended |> Maybe.map encodeNamed |> Maybe.withDefault Encode.null )
-                , ( "done", Encode.list encodeNamed done )
+                , ( "recommended", Exercises.Json.encodeMaybe Exercises.Json.encodeNamed recommended )
+                , ( "done", Encode.list Exercises.Json.encodeNamed done )
                 ]
         )
         days
-
-
-encodeNamed : Named -> Value
-encodeNamed { id, name } =
-    Encode.object [ ( "id", Exercises.Json.encodeId id ), ( "name", Encode.string name ) ]
 
 
 decoder : Decoder History
 decoder =
     Decode.map3 SavedDay
         (Decode.field "date" DateJson.decoder)
-        (Decode.field "recommended" (Decode.nullable namedDecoder))
-        (Decode.field "done" (Decode.list namedDecoder))
+        (Decode.field "recommended" (Decode.nullable Exercises.Json.namedDecoder))
+        (Decode.field "done" (Decode.list Exercises.Json.namedDecoder))
         |> Decode.list
         |> Decode.map History
-
-
-namedDecoder : Decoder Named
-namedDecoder =
-    Decode.map2 Named (Decode.field "id" Exercises.Json.idDecoder) (Decode.field "name" Decode.string)

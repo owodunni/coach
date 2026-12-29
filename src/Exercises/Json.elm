@@ -1,4 +1,4 @@
-module Exercises.Json exposing (Unlinked, decoder, encode, encodeEquipment, encodeId, encodeMaybe, encodeSources, encodeVideo, equipmentDecoder, fieldOr, groupDecoder, idDecoder, known, link, muscleId, nameDecoder, oneOf, sourcesDecoder, videoDecoder, videoIdDecoder, zoneId)
+module Exercises.Json exposing (Unlinked, decoder, encode, encodeEquipment, encodeId, encodeMaybe, encodeNamed, encodeSources, encodeVideo, equipmentDecoder, fieldOr, groupDecoder, idDecoder, known, link, muscleId, nameDecoder, namedDecoder, oneOf, sourcesDecoder, videoDecoder, videoIdDecoder, zoneId)
 
 {-| An exercise as it is saved and sent. It names its equipment and skills by
 their id, so it needs the known equipment, and is only whole again once the skills are linked.
@@ -15,6 +15,7 @@ import Exercises.Zones as Zones exposing (Working, Zone(..), Zones)
 import Id exposing (ExerciseId, Id)
 import Json.Decode as Decode exposing (Decoder)
 import Json.Encode as Encode exposing (Value)
+import Named exposing (Named)
 
 
 type alias Unlinked =
@@ -350,6 +351,16 @@ encodeId =
 idDecoder : Decoder (Id what)
 idDecoder =
     Decode.map Id.fromString Decode.string
+
+
+encodeNamed : { a | id : Id what, name : String } -> Value
+encodeNamed { id, name } =
+    Encode.object [ ( "id", encodeId id ), ( "name", Encode.string name ) ]
+
+
+namedDecoder : Decoder (Named what)
+namedDecoder =
+    Decode.map2 Named (Decode.field "id" idDecoder) (Decode.field "name" Decode.string)
 
 
 {-| Saved by its id.

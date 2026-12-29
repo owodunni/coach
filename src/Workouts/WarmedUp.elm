@@ -4,6 +4,7 @@ module Workouts.WarmedUp exposing (Shelf, add, explainTime, find, hasWarmUp, idW
 -}
 
 import Id exposing (BlockId, WorkoutId)
+import Named
 import NonEmpty exposing (NonEmpty)
 import Timer.Format as Format
 import Workouts.Block as Block exposing (Block, Kind(..), MainKind(..))
@@ -130,7 +131,7 @@ startWith warmUp workout =
             workout.remix
                 |> Maybe.map
                     (\{ original, changes } ->
-                        { original = { original | id = toId original.id, blocks = Workout.named warmUp :: original.blocks }
+                        { original = { original | id = toId original.id, blocks = Named.from warmUp :: original.blocks }
                         , changes = List.map (Tuple.mapFirst ((+) 1)) changes
                         }
                     )

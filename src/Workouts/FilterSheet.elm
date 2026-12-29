@@ -2,6 +2,7 @@ module Workouts.FilterSheet exposing (Effect(..), Model, Msg(..), init, update, 
 
 import Distinct
 import Exercises.Equipment as Equipment exposing (Equipment, Group)
+import Exercises.EquipmentView as EquipmentView
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Route exposing (Route)
@@ -231,25 +232,14 @@ viewEquipment links equipment model =
             Filter.chosenEquipment equipment (Filter.evenWhenOff model.setting)
     in
     Html.div [ Attr.class "flex flex-col gap-2" ]
-        [ CheckList.view (List.map (viewGroup owned model) (Equipment.byGroup equipment))
+        [ equipment
+            |> EquipmentView.checkListGroups
+                { unfolded = model.unfolded
+                , isChecked = \item -> List.member item owned
+                , star = \item -> Just { isStarred = Favourites.has item.id model.favourites, onStar = FavouriteToggled item }
+                , onToggle = GroupToggled
+                , onCheck = EquipmentChosen
+                }
+            |> CheckList.view
         , Html.p [ Attr.class "text-detail text-ink-soft" ] (LinkedText.view links "Star your favourites, and they come up more often.")
         ]
-
-
-viewGroup : List Equipment -> Model -> ( Group, List Equipment ) -> CheckList.Group Msg
-viewGroup owned { favourites, unfolded } ( group, items ) =
-    { title = group.name
-    , isUnfolded = List.member group unfolded
-    , onToggle = GroupToggled group
-    , onCheckAll = EquipmentChosen items
-    , rows =
-        List.map
-            (\item ->
-                { name = item.name
-                , isChecked = List.member item owned
-                , onCheck = EquipmentChosen [ item ]
-                , star = Just { isStarred = Favourites.has item.id favourites, onStar = FavouriteToggled item }
-                }
-            )
-            items
-    }

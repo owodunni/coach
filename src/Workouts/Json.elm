@@ -9,9 +9,10 @@ import Exercises.Equipment exposing (Equipment)
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Json
 import Exercises.Video as Video
-import Id exposing (Id)
+import Id
 import Json.Decode as Decode exposing (Decoder)
 import Json.Encode as Encode exposing (Value)
+import Named
 import NonEmpty exposing (NonEmpty)
 import Timer.Format as Format exposing (CappedRounds, Format(..))
 import Workouts.Attempt as Attempt exposing (Change(..))
@@ -20,7 +21,7 @@ import Workouts.Prescription as Prescription exposing (Prescription)
 import Workouts.Set as Set exposing (Amounts, Load(..), Set, Target(..))
 import Workouts.Style as Style exposing (Style)
 import Workouts.WithSubstitutes as WithSubstitutes
-import Workouts.Workout as Workout exposing (Named, Original, Remix, Workout)
+import Workouts.Workout as Workout exposing (Original, Remix, Workout)
 
 
 encode : Workout -> Value
@@ -37,13 +38,14 @@ encode workout =
 
 encodeRemix : Remix -> Value
 encodeRemix { original, changes } =
-    let
-        named : { named | id : Id what, name : String } -> List ( String, Value )
-        named { id, name } =
-            [ ( "id", Exercises.Json.encodeId id ), ( "name", Encode.string name ) ]
-    in
     Encode.object
-        [ ( "original", Encode.object (named original ++ [ ( "blocks", Encode.list (named >> Encode.object) original.blocks ) ]) )
+        [ ( "original"
+          , Encode.object
+                [ ( "id", Exercises.Json.encodeId original.id )
+                , ( "name", Encode.string original.name )
+                , ( "blocks", Encode.list Exercises.Json.encodeNamed original.blocks )
+                ]
+          )
         , ( "changes", Encode.list (\( number, change ) -> Encode.object (( "block", Encode.int number ) :: encodeChange change)) changes )
         ]
 
@@ -307,9 +309,9 @@ remixDecoder exercises blocks =
             (Decode.map3 Original
                 (Decode.field "id" Exercises.Json.idDecoder)
                 (Decode.field "name" Decode.string)
-                (Exercises.Json.fieldOr (NonEmpty.toList blocks |> List.map Workout.named)
+                (Exercises.Json.fieldOr (NonEmpty.toList blocks |> List.map Named.from)
                     "blocks"
-                    (Decode.list (Decode.map2 Named (Decode.field "id" Exercises.Json.idDecoder) (Decode.field "name" Decode.string)))
+                    (Decode.list Exercises.Json.namedDecoder)
                 )
             )
         )

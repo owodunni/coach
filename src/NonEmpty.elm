@@ -1,5 +1,7 @@
 module NonEmpty exposing (NonEmpty, add, fromList, getCycling, indexedMap, last, length, map, toList)
 
+import List.Extra as List
+
 
 type alias NonEmpty a =
     ( a, List a )
@@ -27,7 +29,7 @@ length ( _, others ) =
 
 last : NonEmpty a -> a
 last ( first, others ) =
-    List.reverse others |> List.head |> Maybe.withDefault first
+    List.last others |> Maybe.withDefault first
 
 
 map : (a -> b) -> NonEmpty a -> NonEmpty b

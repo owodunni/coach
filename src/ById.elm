@@ -2,6 +2,7 @@ module ById exposing (ById, find, from, get, group, map, union)
 
 import Dict exposing (Dict)
 import Id exposing (Id)
+import List.Extra as List
 
 
 type ById what item
@@ -10,7 +11,7 @@ type ById what item
 
 find : Id what -> List { a | id : Id what } -> Maybe { a | id : Id what }
 find id =
-    List.filter (\item -> item.id == id) >> List.head
+    List.find (\item -> item.id == id)
 
 
 {-| Like `find`, it has the first of those with the same id.

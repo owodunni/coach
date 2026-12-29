@@ -7,6 +7,7 @@ import Expect
 import Fuzz exposing (Fuzzer)
 import Fuzzers
 import Id exposing (BlockId, EquipmentId)
+import List.Extra as List
 import NonEmpty
 import Samples
 import Test exposing (Test)
@@ -69,8 +70,7 @@ suite =
         , Test.test "builds up to strength, and has the metcon last" <|
             \() ->
                 Composer.compose 0 { times = [], equipment = List.map .id Equipment.all, company = Solo, styles = [] } (Composer.prepare (libraryWith Library.blocks))
-                    |> List.filter (\{ name } -> name == "Heavy deadlifts and Burpee engine")
-                    |> List.head
+                    |> List.find (\{ name } -> name == "Heavy deadlifts and Burpee engine")
                     |> Maybe.map (.blocks >> NonEmpty.toList >> List.map (.kind >> Block.kindName))
                     |> Expect.equal (Just [ "Warm-up", "Skill", "Strength", "Metcon" ])
         , Test.test "has a metcon as it is on some days, and with a substitute on others" <|

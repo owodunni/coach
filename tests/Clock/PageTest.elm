@@ -9,6 +9,7 @@ import Exercises.Video as Video
 import Expect
 import Fuzz exposing (Fuzzer)
 import Fuzzers
+import List.Extra as List
 import Samples
 import Test exposing (Test)
 import Test.Html.Query as Query
@@ -244,7 +245,7 @@ suite =
                             later =
                                 now * 1000 + floor (fraction * toFloat (Time.posixToMillis endsAt - now * 1000))
                         in
-                        case readings |> List.filter (\{ from } -> Time.posixToMillis from <= later) |> List.reverse |> List.head of
+                        case readings |> List.filter (\{ from } -> Time.posixToMillis from <= later) |> List.last of
                             Just { title, detail, zero, countsDown } ->
                                 clock
                                     |> press (Ticked (Time.millisToPosix later))

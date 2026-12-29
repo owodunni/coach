@@ -6,6 +6,7 @@ import Exercises.VideoView as VideoView
 import Exercises.ZonesView as ZonesView
 import Html exposing (Html)
 import Html.Attributes as Attr
+import List.Extra as List
 import Route exposing (Route)
 import UI.Icon as Icon
 import UI.Link as Link
@@ -34,7 +35,7 @@ view links inWorkout { exercises, workouts } exercise =
     let
         choices : Maybe (Choices msg)
         choices =
-            inWorkout |> Maybe.andThen (.choices >> List.filter (.exercise >> .id >> (==) exercise.id) >> List.head)
+            inWorkout |> Maybe.andThen (.choices >> List.find (.exercise >> .id >> (==) exercise.id))
 
         allChanges : List Change
         allChanges =

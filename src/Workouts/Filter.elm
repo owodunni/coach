@@ -3,6 +3,7 @@ module Workouts.Filter exposing (Filter, Setting(..), Time(..), allTimes, askedT
 import Distinct
 import Exercises.Equipment exposing (Equipment)
 import Id exposing (EquipmentId)
+import List.Extra as List
 import NonEmpty
 import Workouts.Block as Block exposing (Block, Company(..))
 import Workouts.Prescription as Prescription
@@ -285,7 +286,7 @@ timesInShort chosen =
             let
                 span : Interval
                 span =
-                    { from = (interval first).from, to = List.reverse others |> List.head |> Maybe.andThen (interval >> .to) }
+                    { from = (interval first).from, to = List.last others |> Maybe.andThen (interval >> .to) }
             in
             Just
                 (if span == { from = Nothing, to = Nothing } then

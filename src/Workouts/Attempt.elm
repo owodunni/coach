@@ -2,6 +2,7 @@ module Workouts.Attempt exposing (Attempt, Change(..), Choices, Rating(..), chan
 
 import Distinct
 import Exercises.Exercise as Exercise exposing (Exercise)
+import List.Extra as List
 import NonEmpty exposing (NonEmpty)
 import Sentence
 import Workouts.Block exposing (Block)
@@ -72,7 +73,7 @@ start pickedOf changes block =
                 isPicked option =
                     pickedOf options |> Maybe.map ((==) option) |> Maybe.withDefault (changeOf option /= Nothing)
             in
-            NonEmpty.toList options |> List.filter isPicked |> List.head
+            NonEmpty.toList options |> List.find isPicked
 
         changeOf : Exercise -> Maybe Change
         changeOf { id } =
@@ -127,7 +128,7 @@ exercisesToDo attempt =
 
 chosenFor : what -> List ( what, choice ) -> Maybe choice
 chosenFor what =
-    List.filter (Tuple.first >> (==) what) >> List.head >> Maybe.map Tuple.second
+    List.find (Tuple.first >> (==) what) >> Maybe.map Tuple.second
 
 
 pickableOptions : Block -> List (NonEmpty Exercise)

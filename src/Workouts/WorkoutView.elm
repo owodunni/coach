@@ -4,6 +4,7 @@ import Html exposing (Html)
 import Html.Attributes as Attr
 import Library.Own as Own
 import Route exposing (Route)
+import UI.Optional as Optional
 import UI.RowList as RowList
 import Wiki.Glossary as Glossary
 import Wiki.LinkedText as LinkedText
@@ -11,6 +12,7 @@ import Wiki.Links exposing (Links)
 import Wiki.Word as Word
 import Workouts.Block as Block exposing (Company(..))
 import Workouts.Workout as Workout exposing (Workout)
+import Workouts.WorkoutId as WorkoutId
 
 
 viewList : List Workout -> Html msg
@@ -21,11 +23,13 @@ viewList =
 
 viewSummary : Links Route -> List (Html.Attribute msg) -> Workout -> Html msg
 viewSummary links attributes workout =
-    Html.div attributes [ Html.p [] (viewTimeAndNeeds links workout), viewOriginal links workout ]
+    Html.div attributes [ Html.p [] (viewTimeAndNeeds links workout), viewOrigin links workout ]
 
 
-viewOriginal : Links Route -> Workout -> Html msg
-viewOriginal links { remix } =
+{-| Where a workout comes from that is not from the library.
+-}
+viewOrigin : Links Route -> Workout -> Html msg
+viewOrigin links { id, remix } =
     case remix of
         Just { original } ->
             Html.p [ Attr.class "min-h-11 py-2.5" ]
@@ -35,7 +39,8 @@ viewOriginal links { remix } =
                 ]
 
         Nothing ->
-            Html.text ""
+            Optional.when (WorkoutId.isComposed id)
+                (Html.p [ Attr.class "min-h-11 py-2.5" ] [ LinkedText.viewWord links (Word.definition Glossary.composedWorkout) "Composed workout" ])
 
 
 viewTimeAndNeeds : Links Route -> Workout -> List (Html msg)

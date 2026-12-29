@@ -573,6 +573,7 @@ aboutProgramming =
     [ Article.idea Glossary.programming
     , Article.idea Glossary.fitness
     , Article.idea Glossary.variance
+    , Article.idea Glossary.benchmark
     , Article.idea Glossary.intensity
     , Article.idea Glossary.stimulus
     ]

@@ -1,4 +1,4 @@
-module Wiki.Glossary exposing (abs, amrap, arch, athlete, attempt, biceps, block, box, briefing, calves, cap, change, chest, chipper, clock, company, composedWorkout, compoundExercise, coolDown, core, couplet, crossFit, cue, duration, emom, equipment, exercise, favourite, filter, fitness, flow, followAlong, forTime, forearms, format, function, glutes, goal, gymnastics, hamstrings, heavyDay, hiit, hips, history, hollow, hyrox, intensity, intervals, kind, kipping, level, library, load, lowerBack, lowerLegs, mainBlock, measure, metcon, modality, monostructural, muscle, note, obliques, option, ownPace, ownWorkout, pairing, phase, pickingAWorkout, practice, prescription, programming, pull, push, quads, rangeOfMotion, rating, remix, repScheme, rest, result, round, rx, scaled, scaling, score, set, shins, shoulders, skill, skillBlock, source, split, stimulus, strength, stretch, strict, style, substitute, tabata, target, taskPriority, thighs, timePriority, timeline, timer, transition, traps, triceps, triplet, unbroken, upperBack, variance, volume, warmUp, weightlifting, wiki, workCapacity, workout, workoutOfTheDay, zone)
+module Wiki.Glossary exposing (abs, amrap, arch, athlete, attempt, benchmark, biceps, block, box, briefing, calves, cap, change, chest, chipper, clock, company, composedWorkout, compoundExercise, coolDown, core, couplet, crossFit, cue, duration, emom, equipment, exercise, favourite, filter, fitness, flow, followAlong, forTime, forearms, format, function, glutes, goal, gymnastics, hamstrings, heavyDay, hiit, hips, history, hollow, hyrox, intensity, intervals, kind, kipping, level, library, load, lowerBack, lowerLegs, mainBlock, measure, metcon, modality, monostructural, muscle, note, obliques, option, ownPace, ownWorkout, pairing, phase, pickingAWorkout, practice, prescription, programming, pull, push, quads, rangeOfMotion, rating, remix, repScheme, rest, result, round, rx, scaled, scaling, score, set, shins, shoulders, skill, skillBlock, source, split, stimulus, strength, stretch, strict, style, substitute, tabata, target, taskPriority, thighs, timePriority, timeline, timer, transition, traps, triceps, triplet, unbroken, upperBack, variance, volume, warmUp, weightlifting, wiki, workCapacity, workout, workoutOfTheDay, zone)
 
 import Clock.Timeline exposing (Cue, Phase, Timeline)
 import Exercises.Equipment exposing (Equipment)
@@ -152,7 +152,7 @@ crossFit =
     Word.define
         { title = "CrossFit"
         , summary = "Strength, a metcon, or both, and different every day."
-        , details = [ "What a box does on most days, as its workout of the day. Its variance is what builds your fitness." ]
+        , details = [ "What a box does on most days, as its workout of the day. Its variance is what builds your fitness. Now and then a benchmark comes back, to see how far you have come." ]
         }
 
 
@@ -1047,12 +1047,21 @@ remix =
         }
 
 
+benchmark : Word Never
+benchmark =
+    Word.define
+        { title = "Benchmark"
+        , summary = "A well-known workout that you do again months later, to see whether you have got better."
+        , details = [ "Fran, Cindy, Helen, Annie, Angie, Grace and Chelsea are some of them. Boxes all over the world do these, and call them the Girls.", "Do it Rx, and you can compare your score with that of anyone else, and with your own of last time. When you scale it, do it the same way the next time.", "In this app, a benchmark is a workout like any other, and you find it by its name in the list of workouts. The app does not show your earlier results yet, so write your score down." ]
+        }
+
+
 composedWorkout : Word Never
 composedWorkout =
     Word.define
         { title = "Composed workout"
         , summary = "A new workout that the app puts together from blocks."
-        , details = [ "Every block fits your filter. It starts from a main block, and adds a warm-up, the pairings and a cool-down, for as long as there is time.", "For variety, or when you lack the equipment, a metcon can come with a substitute, as in “Annie with single-unders”. The substitute is then part of the prescription: do it as written, and it is Rx. A skill block for the exercise it replaces makes way for one that practises the substitute, if there is one.", "The workout of the day can be one. It has half the chance of one from the library, or of your own, unless it needs a favourite and the other does not. A substitute can bring in that favourite. There is more about that in picking a workout. You do not find it in the list of workouts, only as the workout of the day and in your history. Change an exercise of it, and it is saved as your remix." ]
+        , details = [ "Every block fits your filter. It starts from a main block, and adds a warm-up, the pairings and a cool-down, for as long as there is time.", "For variety, or when you lack the equipment, a metcon can come with a substitute, as in “Annie with single-unders”. The substitute is then part of the prescription: do it as written, and it is Rx. A skill block for the exercise it replaces makes way for one that practises the substitute, if there is one.", "The workout of the day can be one. It has half the chance of one from the library, or of your own, unless it needs a favourite and the other does not. A substitute can bring in that favourite. There is more about that in picking a workout. Today says so when you get one. You do not find it in the list of workouts, only as the workout of the day and in your history. Change an exercise of it, and it is saved as your remix." ]
         }
 
 

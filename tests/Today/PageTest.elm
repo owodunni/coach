@@ -11,10 +11,8 @@ import Test.Html.Query as Query
 import Test.Html.Selector as Selector exposing (Selector)
 import Today.History as History
 import Today.Page as Page
-import Today.WorkoutOfTheDay as WorkoutOfTheDay
 import Wiki.Links as Links
 import Workouts.Block exposing (Block, Kind(..), MainKind(..))
-import Workouts.Favourites as Favourites
 import Workouts.Filter as Filter
 import Workouts.Set as Set
 import Workouts.Workout exposing (Workout)
@@ -27,7 +25,7 @@ suite =
             \() ->
                 List.range 0 3
                     |> List.map (\count -> List.repeat count () |> List.foldl (\_ -> pressAnother) Page.init |> shownOf [ "A", "B", "C" ])
-                    |> Expect.equal [ Just "B", Just "C", Just "A", Just "B" ]
+                    |> Expect.equal [ Just "A", Just "B", Just "C", Just "A" ]
         ]
 
 
@@ -63,5 +61,5 @@ airSquats =
 
 view : List Workout -> Page.Model -> Query.Single Page.Msg
 view workouts model =
-    Page.view (Links.fromNames []) (Date.fromRataDie 1) { changed = Nothing, filter = Filter.init, recommendations = WorkoutOfTheDay.inOrder (Date.fromRataDie 1) Nothing Favourites.none workouts, history = History.none, collection = { equipment = [], exercises = [], blocks = [], workouts = [], retired = { equipment = [], exercises = [], blocks = [], workouts = [] } }, viewBriefing = always (Html.text ""), viewStart = always (Html.text ""), viewFilters = always (Html.text ""), toMsg = identity } model
+    Page.view (Links.fromNames []) (Date.fromRataDie 1) { changed = Nothing, filter = Filter.init, recommendations = workouts, history = History.none, collection = { equipment = [], exercises = [], blocks = [], workouts = [], retired = { equipment = [], exercises = [], blocks = [], workouts = [] } }, viewBriefing = always (Html.text ""), viewStart = always (Html.text ""), viewFilters = always (Html.text ""), toMsg = identity } model
         |> Query.fromHtml

@@ -472,3 +472,33 @@ testAccessibility("the notice", async (page) => {
   await openInApp(page, { link: "coach://preview/fix-timer" });
   await page.getByText("Could not open the preview").waitFor();
 });
+
+test("a preview steps through the days ahead, and saves nothing of them", async ({
+  page,
+}) => {
+  await runPreview(page);
+  await page.clock.setFixedTime(new Date("2026-01-05T12:00:00"));
+  await page.goto("/");
+  const workout = page.getByRole("main").getByRole("heading", { level: 2 });
+  const todays = (await workout.first().textContent()) ?? "";
+  const saved = (): Promise<string> =>
+    page.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()));
+  const before = await saved();
+
+  await openSettings(page);
+  const day = page.getByRole("link", { name: "January" });
+  await expect(day).toContainText(`Monday 5 January${todays}`);
+  await page.getByRole("button", { name: "Next day" }).click();
+  await expect(day).toContainText("Tuesday 6 January");
+  await expect(day).not.toContainText(todays);
+  await day.click();
+  await expect(page.getByRole("heading", { name: "Yesterday" })).toBeVisible();
+  expect(await saved()).toBe(before);
+
+  await openSettings(page);
+  await page.getByRole("button", { name: "Back to today" }).click();
+  await expect(day).toContainText(`Monday 5 January${todays}`);
+  await expect(
+    page.getByRole("button", { name: "Back to today" }),
+  ).toBeHidden();
+});

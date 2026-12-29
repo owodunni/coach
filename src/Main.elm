@@ -1,4 +1,4 @@
-module Main exposing (Flags, Model, Msg, RemovedBlock, SaveProblem, main)
+module Main exposing (Ahead, Flags, Model, Msg, RemovedBlock, SaveProblem, main)
 
 import Address exposing (Address, Beside(..))
 import Blocks.AddToToday as AddToToday
@@ -75,6 +75,7 @@ type alias Model =
     , available : Available
     , saveProblem : Maybe SaveProblem
     , date : Maybe Date
+    , ahead : Maybe Ahead
     , choices : Maybe Choices
     , history : Maybe History
     , results : Maybe Results
@@ -100,6 +101,12 @@ type alias Model =
 -}
 type alias RemovedBlock =
     { number : Int, block : Block, ownBefore : Own, undo : Replacing }
+
+
+{-| Only a preview can go to the days ahead. Nothing of them is saved, because on a phone a preview shares its files with Coach.
+-}
+type alias Ahead =
+    { days : Int, before : { choices : Maybe Choices, history : Maybe History, results : Maybe Results } }
 
 
 type alias Flags =
@@ -135,6 +142,8 @@ type Msg
     | NoticeReceived Notice
     | NoticeClosed
     | RunningReceived Running
+    | NextDayPressed
+    | BackToTodayPressed
     | PreviewLeft
     | PreviewOpened String
     | PreviewForgotten String
@@ -196,6 +205,7 @@ init flags url key =
             else
                 Nothing
       , date = Nothing
+      , ahead = Nothing
       , choices = saved.choices
       , history = saved.history
       , results = saved.results
@@ -271,14 +281,13 @@ update msg model =
             ( model, readDate )
 
         DateRead date ->
-            startDay date
-                (if model.date == Just date then
-                    model
+            showDay (Date.add Date.Days (model.ahead |> Maybe.map .days |> Maybe.withDefault 0) date) model
 
-                 else
-                    { model | date = Just date, today = Today.init }
-                )
-                |> recordToday
+        NextDayPressed ->
+            goAhead model
+
+        BackToTodayPressed ->
+            comeBackToToday model
 
         FilterMsg filterMsg ->
             updateFilter filterMsg model
@@ -406,6 +415,58 @@ tellPhone ( model, cmd ) =
         ( { model | onPhone = onPhone }, Cmd.batch [ Phone.show onPhone, cmd ] )
 
 
+showDay : Date -> Model -> ( Model, Cmd Msg )
+showDay date model =
+    startDay date
+        (if model.date == Just date then
+            model
+
+         else
+            { model | date = Just date, today = Today.init }
+        )
+        |> recordToday
+
+
+goAhead : Model -> ( Model, Cmd Msg )
+goAhead model =
+    let
+        ahead : Ahead
+        ahead =
+            model.ahead
+                |> Maybe.withDefault { days = 0, before = { choices = model.choices, history = model.history, results = model.results } }
+    in
+    showDayAfter 1 { model | ahead = Just { ahead | days = ahead.days + 1 } }
+
+
+comeBackToToday : Model -> ( Model, Cmd Msg )
+comeBackToToday model =
+    case model.ahead of
+        Just { days, before } ->
+            showDayAfter -days { model | ahead = Nothing, choices = before.choices, history = before.history, results = before.results }
+
+        Nothing ->
+            ( model, Cmd.none )
+
+
+showDayAfter : Int -> Model -> ( Model, Cmd Msg )
+showDayAfter days model =
+    case model.date of
+        Just date ->
+            showDay (Date.add Date.Days days date) model
+
+        Nothing ->
+            ( model, Cmd.none )
+
+
+unlessAhead : Model -> Cmd Msg -> Cmd Msg
+unlessAhead { ahead } save =
+    if ahead == Nothing then
+        save
+
+    else
+        Cmd.none
+
+
 startDay : Date -> Model -> ( Model, Cmd Msg )
 startDay date model =
     if model.choices |> Maybe.map (Choices.isFor date) |> Maybe.withDefault False then
@@ -417,7 +478,7 @@ startDay date model =
             choices =
                 Choices.forDay date model.available.collection
         in
-        ( { model | choices = Just choices }, Storage.saveChoices choices )
+        ( { model | choices = Just choices }, unlessAhead model (Storage.saveChoices choices) )
 
 
 changeChoices : (Choices -> Choices) -> ( Model, Cmd Msg ) -> ( Model, Cmd Msg )
@@ -428,7 +489,7 @@ changeChoices change ( model, cmd ) =
                 ( model, cmd )
 
             else
-                ( { model | choices = Just choices }, Cmd.batch [ cmd, Storage.saveChoices choices ] )
+                ( { model | choices = Just choices }, Cmd.batch [ cmd, unlessAhead model (Storage.saveChoices choices) ] )
 
         Nothing ->
             ( model, cmd )
@@ -446,6 +507,7 @@ recordToday ( model, cmd ) =
                         , choices = model.choices
                         , collection = model.available.collection
                         , results = model.results
+                        , history = model.history
                         , filter = Filter.evenWhenOff model.filterSheet.setting
                         , favourites = model.filterSheet.favourites
                         }
@@ -475,7 +537,7 @@ record change workout ( model, cmd ) =
                 ( model, cmd )
 
             else
-                ( { model | history = Just history }, Cmd.batch [ cmd, Storage.saveHistory history ] )
+                ( { model | history = Just history }, Cmd.batch [ cmd, unlessAhead model (Storage.saveHistory history) ] )
 
         Nothing ->
             ( model, cmd )
@@ -485,7 +547,7 @@ saveResult : Clock -> ( Model, Cmd Msg ) -> ( Model, Cmd Msg )
 saveResult clock ( model, cmd ) =
     case Maybe.map3 Results.save model.date (Clock.doneBlock clock) model.results of
         Just results ->
-            ( { model | results = Just results }, Cmd.batch [ cmd, Storage.saveResults results ] )
+            ( { model | results = Just results }, Cmd.batch [ cmd, unlessAhead model (Storage.saveResults results) ] )
 
         Nothing ->
             ( model, cmd )
@@ -1170,11 +1232,17 @@ viewScreen model route =
         Route.Settings ->
             Settings.view model.available.links
                 { onChooseLook = LookChosen
+                , onNextDay = NextDayPressed
+                , onBackToToday = BackToTodayPressed
                 , onLeavePreview = PreviewLeft
                 , onOpenPreview = PreviewOpened
                 , onForgetPreview = PreviewForgotten
                 }
-                { equipment = Filter.chosenEquipment model.available.collection.equipment (Filter.evenWhenOff model.filterSheet.setting) }
+                { equipment = Filter.chosenEquipment model.available.collection.equipment (Filter.evenWhenOff model.filterSheet.setting)
+                , date = model.date
+                , isAhead = model.ahead /= Nothing
+                , workoutOfTheDay = recommendedToday model
+                }
                 model.look
                 model.running
 

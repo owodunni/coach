@@ -97,24 +97,41 @@ What we do **not** need:
 was is not ours to judge: that takes more questions than we want to ask, and a guess
 would be wrong too often.
 
-`Today/Steering.elm` has the rules:
+`Today/LastDays.elm`, `Today/Steering.elm` and `Today/WorkoutOfTheDay.elm` have the rules, in this order:
 
-- It goes by the zones of the strength and metcon blocks you did in the last three days, with your picks and
-  substitutes. A block that you stopped within two minutes does not count.
+- A workout with a main block that you did, or that Today showed you, in the last **seven days** waits. A block with
+  substitutes is still that block. When nothing else fits, the longest ago comes first.
+
+- Of the others, it goes by the zones of the strength and metcon blocks you did in the last three days, with your picks and
+  substitutes. What Today showed you yesterday counts too, when you did not do it. A block that you stopped within two minutes does not count.
 - A main zone counts for one and a lesser one for half, and the days for one, a half and a quarter. Each zone keeps the highest.
 - The overlap of a workout is the average of that over its exercises. It is a little higher when it is as heavy
   as the last day you trained, or takes about as long: up to 10 minutes, up to 20, or more. An exercise that does
   not say its zones counts as all of them.
 - A block is **heavy** when its prescription says so, not when you say so. It does not go by how a block felt.
-- Among the workouts that fit your filter, it picks from the half with the least overlap, by today's
-  rotation. Always the least gave only 13 different workouts in 90 days, and the better half 40 or more of 58.
-- None is hidden: "Another workout" goes through the better half first, and then through the others.
+- Among the workouts that fit your filter, it picks from the half with the least overlap. Always the least gave only 13 different workouts in 90 days, and the better half 40 or more of 58.
+- From that half it picks **by chance**, with a number worked out from the date and the workout. A workout from the library or your
+  own weighs 2, a composed one 1, and a favourite makes that six times as much.
+- None is hidden: "Another workout" goes through the better half first, then through the others, and at last through those of the last
+  seven days.
 - It stays the same all day, also after you did it, so it goes by the days before today only.
   It can still change when a download corrects the zones of an exercise, or when you finish a block after midnight.
-- When you did nothing in three days, nothing steers it.
+- When you did nothing in three days, and did not open the app yesterday, no zones steer it.
 
-The weights are a first guess, tried in a simulation and not yet by an athlete. After a day without training, it can
-suggest the same workout again.
+The weights are a first guess, tried in a simulation and not yet by an athlete. It had 120 days, the library a new install
+starts with, dumbbells, a pull-up bar and a jump rope:
+
+| Days with                                                    | Before | Now |
+| ------------------------------------------------------------ | ------ | --- |
+| A main block of the seven days before                        | 62     | 0   |
+| The same workout as the day before, with a star, all skipped | 27     | 0   |
+| A workout from the library                                   | 55     | 87  |
+| Dumbbells, with a star                                       | 27     | 24  |
+
+Before, it went through a list by date. When what you trained changed the list, it could land on the same workout again.
+
+Without equipment only about 14 workouts fit, and often one or two are left to pick from. Later, a workout could make another
+more likely, such as the same strength with another load over a few weeks.
 
 ## Steps
 

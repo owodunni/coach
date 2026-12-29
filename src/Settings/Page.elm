@@ -1,7 +1,7 @@
 module Settings.Page exposing (Actions, view, viewEquipment)
 
 import Builds.Running as Running exposing (Build, Preview, Running)
-import Date
+import Date exposing (Date)
 import Exercises.Equipment exposing (Equipment)
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -17,23 +17,32 @@ import UI.RowList as RowList
 import UI.Screen as Screen
 import Wiki.LinkedText as LinkedText
 import Wiki.Links exposing (Links)
+import Workouts.Workout exposing (Workout)
 
 
 type alias Actions msg =
     { onChooseLook : Look -> msg
+    , onNextDay : msg
+    , onBackToToday : msg
     , onLeavePreview : msg
     , onOpenPreview : String -> msg
     , onForgetPreview : String -> msg
     }
 
 
-view : Links Route -> Actions msg -> { equipment : List Equipment } -> Look -> Maybe Running -> Html msg
-view links actions { equipment } look running =
+{-| What `Main` knows. The day is only for a preview, which can go to the days ahead.
+-}
+type alias Now =
+    { equipment : List Equipment, date : Maybe Date, isAhead : Bool, workoutOfTheDay : Maybe Workout }
+
+
+view : Links Route -> Actions msg -> Now -> Look -> Maybe Running -> Html msg
+view links actions now look running =
     Screen.view (Html.text "Settings")
-        (viewEquipmentLink equipment
+        (viewEquipmentLink now.equipment
             :: viewAppearances actions look
             :: viewThemes actions look
-            :: viewRunning links actions look running
+            :: viewRunning links actions now look running
         )
 
 
@@ -147,8 +156,8 @@ viewSample { chosen, onPress } attributes =
         )
 
 
-viewRunning : Links Route -> Actions msg -> Look -> Maybe Running -> List (Html msg)
-viewRunning links actions look running =
+viewRunning : Links Route -> Actions msg -> Now -> Look -> Maybe Running -> List (Html msg)
+viewRunning links actions now look running =
     case running of
         Nothing ->
             [ Screen.message [ Html.text "This build does not know which commit it is from." ] ]
@@ -156,6 +165,7 @@ viewRunning links actions look running =
         Just { webApp, apk, preview, otherPreviews } ->
             List.filterMap identity
                 [ Maybe.map (viewPreview actions look) preview
+                , preview |> Maybe.andThen (\_ -> now.date) |> Maybe.map (viewDaysAhead links actions now)
                 , viewOtherPreviews actions otherPreviews
                 , Just (viewBuild "Web app" (LinkedText.view links "The screens. They update by themselves, and so do the workouts.") webApp [])
                 , Maybe.map viewApk apk
@@ -179,6 +189,27 @@ viewPreview { onLeavePreview, onChooseLook } look preview =
                     (\platform -> { label = Look.platformName platform, chosen = platform == look.platform, onPress = onChooseLook { look | platform = platform } })
                     Look.allPlatforms
             }
+        ]
+
+
+{-| To get a feel for how the workout of the day changes, without waiting for it.
+-}
+viewDaysAhead : Links Route -> Actions msg -> Now -> Date -> Html msg
+viewDaysAhead links { onNextDay, onBackToToday } { isAhead, workoutOfTheDay } date =
+    Screen.card
+        [ Html.h2 [ Attr.class "text-card-title" ] [ Html.text "Days ahead" ]
+        , Html.p [] (LinkedText.view links "See the workout of the day of the days to come. The history and the results of those days are not saved.")
+        , RowList.view
+            [ RowList.linkWithArrow
+                { title = Date.format "EEEE d MMMM" date
+                , detail = workoutOfTheDay |> Maybe.map .name |> Maybe.withDefault "No workout fits"
+                , href = Route.toHref Route.Today
+                }
+            ]
+        , Html.div [ Attr.class "grid gap-2" ]
+            [ Button.secondary { label = "Next day", onPress = onNextDay }
+            , Optional.when isAhead (Button.secondary { label = "Back to today", onPress = onBackToToday })
+            ]
         ]
 
 

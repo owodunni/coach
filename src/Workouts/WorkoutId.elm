@@ -1,4 +1,4 @@
-module Workouts.WorkoutId exposing (Made(..), composed, read, withWarmUp)
+module Workouts.WorkoutId exposing (Made(..), composed, isComposed, read, withWarmUp)
 
 {-| The id of a workout that Coach made says what it is made of, so that it can be made again.
 -}
@@ -36,6 +36,19 @@ read id =
 
         _ ->
             AsSaved
+
+
+isComposed : WorkoutId -> Bool
+isComposed id =
+    case read id of
+        Composed _ ->
+            True
+
+        WarmedUp { workout } ->
+            isComposed workout
+
+        AsSaved ->
+            False
 
 
 {-| The server allows it in no id, and leaves it as it is in an address, unlike a plus.

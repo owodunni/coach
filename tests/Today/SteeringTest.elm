@@ -10,6 +10,8 @@ import Id
 import Samples
 import Test exposing (Test)
 import Time
+import Today.History as History exposing (History)
+import Today.LastDays as LastDays exposing (Day)
 import Today.Steering as Steering
 import Workouts.Attempt exposing (Attempt, Change(..))
 import Workouts.Block as Block exposing (Kind(..), MainKind(..))
@@ -64,13 +66,26 @@ suite =
                 did 1 { pullUps | changes = [ ( Exercises.pullUp, SubstituteWith 1 Exercises.airSquat ) ] } Completed Results.none
                     |> better
                     |> Expect.equal [ "Pull-ups", "Run" ]
+        , Test.test "goes by what Today showed yesterday, also when you skipped it, but not by what it showed before" <|
+            \() ->
+                [ 1, 2 ]
+                    |> List.map
+                        (\daysAgo ->
+                            lastDays (History.recommend (Date.add Date.Days -daysAgo today) (workout Exercises.run) History.none) Results.none
+                                |> Steering.trainedBefore
+                                |> (\trained -> Steering.betterHalf trained [ workout Exercises.run, workout Exercises.pullUp ])
+                                |> Tuple.second
+                                |> List.map .name
+                        )
+                    |> Expect.equal [ [ "Run" ], [] ]
         , Test.test "leaves out today, a block you hardly began, and a warm-up" <|
             \() ->
                 Results.none
                     |> did 0 pullUps Completed
                     |> did 1 pullUps (StoppedEarly { seconds = 119, rounds = 0 })
                     |> did 2 { pullUps | block = Block.unnamed WarmUp pullUps.block.prescription } Completed
-                    |> Steering.trainedBefore today Exercises.all
+                    |> lastDays History.none
+                    |> Steering.trainedBefore
                     |> Expect.equal Nothing
         ]
 
@@ -84,7 +99,22 @@ better results =
 
 betterHalfAfter : Results -> List Workout -> ( List Workout, List Workout )
 betterHalfAfter =
-    Steering.trainedBefore today Exercises.all >> Steering.betterHalf
+    lastDays History.none >> Steering.trainedBefore >> Steering.betterHalf
+
+
+lastDays : History -> Results -> List Day
+lastDays history results =
+    LastDays.before today
+        { collection =
+            { equipment = []
+            , exercises = Exercises.all
+            , blocks = []
+            , workouts = List.map workout Exercises.all
+            , retired = { equipment = [], exercises = [], blocks = [], workouts = [] }
+            }
+        , results = results
+        , history = history
+        }
 
 
 did : Int -> Attempt -> Score -> Results -> Results

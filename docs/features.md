@@ -34,7 +34,9 @@ Each feature has:
 - **Problem**: planning a workout costs energy before you have even started.
 - **How**: Today shows one workout that fits your filter, and you can start it within two taps.
   "Another workout" gives the next that fits.
-- **On purpose**: the same filter and favourites give the same workout all day. What it is
+- **On purpose**: it is picked by chance, so that you do not know what comes, but the chance is worked out from the
+  date and the workout: the same filter and favourites give the same workout all day. A workout from the library, or your own, is
+  twice as likely as a composed one, because a person thought it through. What it is
   picked from is fixed once a day, so a download, or a remix you make, does not change it, and
   a workout that is retired today stays. Another filter or favourite starts from the day's own
   workout again. Until you set a filter, only workouts without a partner come up, for the equipment you
@@ -46,10 +48,14 @@ Each feature has:
 ### Steering
 
 - **Goal**: It works towards your goals.
-- **Problem**: the workout of the day could train the same as yesterday's.
-- **How**: it is picked from the half of the workouts that fit whose zones overlap least with
+- **Problem**: the workout of the day could train the same as yesterday's, or come back within days.
+- **How**: a workout with a main block that you did, or that Today showed you, in the last seven days waits for its
+  turn. From the others it is picked from the half of the workouts that fit whose zones overlap least with
   what you did in the last three days. Being heavy again, or about as long, counts a little.
-- **On purpose**: we steer, we do not program. It goes by what you trained, not how hard it
+- **On purpose**: a workout that you skipped counts too, or you would get it, or one like it, again the next day. What you chose to do
+  instead counts from tomorrow, and never changes today's. A block with substitutes is still the same block: before, Annie could follow Annie with
+  single-unders. When a narrow filter leaves nothing else, the one from longest ago comes back, because there is always a
+  workout for today. We steer, we do not program. It goes by what you trained, not how hard it
   was: that takes more questions than we want to ask, and a guess would often be wrong. It
   takes the better half, because always the best one gave few different workouts. It hides
   none: "Another workout" gets to the others last. Today's own results do not count, so that
@@ -119,12 +125,13 @@ Each feature has:
 
 - **Goal**: It works towards your goals.
 - **Problem**: you want to use the equipment you like more often, without missing the rest.
-- **How**: a star in the filter. Workouts that need it come up twice as often on Today, and
-  first among the composed ones.
+- **How**: a star in the filter. Workouts that need it are six times as likely
+  to be the workout of the day.
 - **On purpose**: a favourite never hides other workouts. A star also says that you have the
   equipment, but you can uncheck that and keep the star, for when you train somewhere else.
-  With fewer than two other workouts it changes nothing, so that no workout comes twice in a
-  row.
+  It counts for composed workouts too: one that brings in your favourite is more likely than the same workout without it.
+  With six, a star gives about as many days with your equipment as before, when it gave a workout two turns. With three it gave
+  fewer, and more than six hardly adds any, because the seven days without a repeat keep them apart.
 - **Check**: `tests/Workouts/FavouritesTest.elm`, `tests/Workouts/FilterSheetTest.elm`
 
 ### History
@@ -257,8 +264,8 @@ Each feature has:
   is named after your changes and leads back to its original. Changing it again saves in the
   same remix, and changing everything back removes it. You can also delete it on its page.
 - **On purpose**: the original stays, and can have several remixes. They are workouts like any
-  other: in the list, and picked as the workout of the day, but spread out so that they do not
-  come on days in a row. Making a change that you already have a remix with leads to that one.
+  other: in the list, and picked as the workout of the day, but they have the same main blocks,
+  so they do not come within seven days of each other. Making a change that you already have a remix with leads to that one.
   Picking an option makes no remix. The workout that you changed stays today's, also when it no
   longer fits the filter, until you ask for another. Going back leads to the remix where you
   changed the original. What it needs and trains goes by the exercises you do. Results stay
@@ -432,7 +439,8 @@ Each feature has:
   Coach. Previews share a library apart from the real one, so that the code of a branch never
   touches that. The debug APK asks before it updates, so that a push does not change what you
   are testing. Only a preview lets you choose between the looks of iOS and Android, to try both
-  on any device.
+  on any device. It also has "Days ahead", to step through the days and get a feel for how the workout of the day changes. A
+  day you step over counts as skipped. Their history and results are not saved, because on a phone a preview shares its files with Coach.
 - **Check**: `e2e/builds.spec.ts`, [server.md](server.md)
 
 ### Web app on the home screen

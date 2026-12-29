@@ -1,4 +1,4 @@
-module Workouts.Workout exposing (Changes, Original, Remix, Workout, allSources, arrange, blocksToDo, changes, changesIn, company, countName, describeWithNeeds, equipment, exercises, hasOtherBlocks, insert, original, placeFor, prescriptions, style, timeNeeded, totalSeconds, uses)
+module Workouts.Workout exposing (Changes, Original, Remix, Workout, allSources, arrange, blocksToDo, changes, changesIn, company, countName, describeWithNeeds, equipment, exercises, hasOtherBlocks, insert, mainBlocks, original, placeFor, prescriptions, style, timeNeeded, totalSeconds, uses)
 
 import Distinct
 import Exercises.Equipment exposing (Equipment)
@@ -12,6 +12,7 @@ import NonEmpty exposing (NonEmpty)
 import Timer.Format as Format
 import Workouts.Attempt as Attempt exposing (Change)
 import Workouts.Block as Block exposing (Block, Company(..), Kind(..))
+import Workouts.BlockId as BlockId
 import Workouts.Prescription as Prescription exposing (Prescription)
 import Workouts.Style as Style exposing (Style)
 
@@ -161,6 +162,13 @@ changesIn number =
 uses : Exercise -> Workout -> Bool
 uses { id } workout =
     exercises workout |> List.any (\used -> used.id == id)
+
+
+{-| A block with substitutes is still that block.
+-}
+mainBlocks : Workout -> List BlockId
+mainBlocks =
+    blocksToDo >> NonEmpty.toList >> List.filter Block.isMain >> List.map (.id >> BlockId.withoutSubstitutes)
 
 
 {-| Of every option, though you need only one of them.

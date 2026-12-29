@@ -602,7 +602,7 @@ favourite =
     Word.define
         { title = "Favourite"
         , summary = "Equipment that you like to use."
-        , details = [ "Star it in the filter, and it counts as equipment you have. A workout of the day that needs it comes up twice as often, when there are enough others to go between, and a composed workout with it comes first. The star stays when you do not have the equipment with you." ]
+        , details = [ "Star it in the filter, and it counts as equipment you have. A workout that needs it is six times as likely to be the workout of the day. The star stays when you do not have the equipment with you." ]
         }
 
 
@@ -1070,7 +1070,7 @@ workoutOfTheDay =
     Word.define
         { title = "Workout of the day"
         , summary = "The one workout the app picks for today."
-        , details = [ "It comes from the library, is an own workout or is a composed workout, and it fits your filter. It goes for other zones than you trained in the three days before, and for another duration. When it has no warm-up, it gets one that fits, if there is time. Before strength it always gets one, on top of your time when it has to be. The same filter and favourites give the same workout all day. Ask for another, and you get the next that fits. The history has those of the days before." ]
+        , details = [ "It comes from the library, is an own workout or is a composed workout, and it fits your filter. It is picked by chance: one from the library, or your own, is twice as likely as a composed one, and a favourite makes it more likely. It has no main block that you did or were shown in the last seven days, unless nothing else fits. It goes for other zones than you trained in the three days before, and for another duration. What Today showed you yesterday counts as trained, also when you skipped it. When it has no warm-up, it gets one that fits, if there is time. Before strength it always gets one, on top of your time when it has to be. The same filter and favourites give the same workout all day, also after you did it. Ask for another, and you get the next that fits. The history has those of the days before." ]
         }
 
 

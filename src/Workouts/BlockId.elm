@@ -1,4 +1,4 @@
-module Workouts.BlockId exposing (Replaced, isVersionOf, read, withSubstitutes)
+module Workouts.BlockId exposing (Replaced, isVersionOf, read, withSubstitutes, withoutSubstitutes)
 
 {-| The id of a block with substitutes says which exercises they replace.
 -}
@@ -13,6 +13,11 @@ type alias Replaced =
 withSubstitutes : List Replaced -> BlockId -> BlockId
 withSubstitutes replaced block =
     Id.toString block :: List.map fromReplaced replaced |> String.join separator |> Id.fromString
+
+
+withoutSubstitutes : BlockId -> BlockId
+withoutSubstitutes id =
+    read id |> Maybe.map .block |> Maybe.withDefault id
 
 
 fromReplaced : Replaced -> String

@@ -3,18 +3,15 @@ module Today.Steering exposing (Trained, betterHalf, trainedBefore)
 {-| `docs/results.md` has the rules, and says why there are no more.
 -}
 
-import Date exposing (Date)
 import Distinct
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Zones as Zones exposing (Zone, Zones)
 import NonEmpty
 import Timer.Format as Format
+import Today.LastDays exposing (Day)
 import Workouts.Attempt as Attempt
 import Workouts.Block as Block
-import Workouts.BlockResult exposing (BlockResult)
 import Workouts.Prescription as Prescription exposing (Prescription)
-import Workouts.Results as Results exposing (Results)
-import Workouts.Score as Score
 import Workouts.Set exposing (Load(..))
 import Workouts.Workout as Workout exposing (Workout)
 
@@ -29,36 +26,58 @@ type Duration
     | Longer
 
 
-{-| It leaves out today, so that the workout of the day stays when you did it.
+{-| What Today showed yesterday counts as trained too, or skipping it would give you one like it today.
 -}
-trainedBefore : Date -> List Exercise -> Results -> Maybe Trained
-trainedBefore today exercises results =
+trainedBefore : List Day -> Maybe Trained
+trainedBefore lastDays =
     let
-        doneDaysAgo : Int -> List Prescription
-        doneDaysAgo daysAgo =
-            Results.on (Date.add Date.Days -daysAgo today) exercises results
-                |> List.filter countsAsTrained
-                |> List.map (.attempt >> Attempt.prescriptionToDo)
+        weightOf : Int -> Maybe Float
+        weightOf daysAgo =
+            [ ( 1, 1 ), ( 2, 0.5 ), ( 3, 0.25 ) ] |> List.filter (Tuple.first >> (==) daysAgo) |> List.head |> Maybe.map Tuple.second
 
-        days : List ( Float, List Prescription )
+        prescriptionsOf : Day -> { done : List Prescription, shown : List Prescription }
+        prescriptionsOf { daysAgo, done, notDone } =
+            { done = List.map (.attempt >> Attempt.prescriptionToDo) done
+            , shown =
+                if daysAgo == 1 then
+                    List.concatMap mainPrescriptions notDone
+
+                else
+                    []
+            }
+
+        days : List ( Float, { done : List Prescription, shown : List Prescription } )
         days =
-            [ ( 1, doneDaysAgo 1 ), ( 0.5, doneDaysAgo 2 ), ( 0.25, doneDaysAgo 3 ) ]
-                |> List.filter (Tuple.second >> List.isEmpty >> not)
+            lastDays
+                |> List.sortBy .daysAgo
+                |> List.filterMap (\day -> weightOf day.daysAgo |> Maybe.map (\weight -> ( weight, prescriptionsOf day )))
+                |> List.filter (\( _, { done, shown } ) -> not (List.isEmpty (done ++ shown)))
 
         trainedMost : Zone -> Float
         trainedMost zone =
             days
-                |> List.concatMap (\( weight, done ) -> exercisesOf done |> List.filterMap .zones |> List.map (share zone >> (*) weight))
+                |> List.concatMap (\( weight, { done, shown } ) -> exercisesOf (done ++ shown) |> List.filterMap .zones |> List.map (share zone >> (*) weight))
                 |> List.maximum
                 |> Maybe.withDefault 0
     in
     List.head days
-        |> Maybe.map (\( _, lastDay ) -> Trained { zones = Zones.all |> List.map (\zone -> ( zone, trainedMost zone )), lastDay = lastDay })
+        |> Maybe.map
+            (\( _, { done, shown } ) ->
+                Trained
+                    { zones = Zones.all |> List.map (\zone -> ( zone, trainedMost zone ))
+                    , lastDay =
+                        if List.isEmpty done then
+                            shown
+
+                        else
+                            done
+                    }
+            )
 
 
-countsAsTrained : BlockResult -> Bool
-countsAsTrained { attempt, score } =
-    Block.isMain attempt.block && (Score.secondsUntilStopped score |> Maybe.map (\seconds -> seconds >= 120) |> Maybe.withDefault True)
+mainPrescriptions : Workout -> List Prescription
+mainPrescriptions =
+    Workout.blocksToDo >> NonEmpty.toList >> List.filter Block.isMain >> List.map .prescription
 
 
 {-| A workout that ties with the last of the better half is in it too.
@@ -95,7 +114,7 @@ overlap (Trained { zones, lastDay }) workout =
     let
         prescriptions : List Prescription
         prescriptions =
-            NonEmpty.toList (Workout.blocksToDo workout) |> List.filter Block.isMain |> List.map .prescription
+            mainPrescriptions workout
 
         everyZone : Zones
         everyZone =

@@ -1,23 +1,25 @@
-module Today.WorkoutOfTheDay exposing (From, Recommendations, choose, inOrder, inTurn, notYet, recommended, refresh, spread, warmUpsFor)
+module Today.WorkoutOfTheDay exposing (From, Recommendations, choose, inOrder, notYet, recommended, refresh, warmUpsFor)
 
-import ById exposing (ById)
 import Date exposing (Date)
-import Distinct
 import Exercises.Exercise exposing (Exercise)
 import Id exposing (WorkoutId)
-import Library.Collection as Collection exposing (Collection)
+import Library.Collection exposing (Collection)
 import NonEmpty
+import Random
 import Remembered exposing (Remembered)
 import Set exposing (Set)
 import Today.Choices as Choices exposing (Choices)
-import Today.Steering as Steering exposing (Trained)
+import Today.History as History exposing (History)
+import Today.LastDays as LastDays exposing (Day)
+import Today.Steering as Steering
 import Workouts.Block exposing (Block, Kind(..))
 import Workouts.Composer as Composer
 import Workouts.Favourites as Favourites exposing (Favourites)
 import Workouts.Filter as Filter exposing (Filter)
-import Workouts.Results exposing (Results)
+import Workouts.Results as Results exposing (Results)
 import Workouts.WarmedUp as WarmedUp
 import Workouts.Workout as Workout exposing (Workout)
+import Workouts.WorkoutId as WorkoutId
 
 
 {-| The workout of the day comes first, and then those you get when you ask for another. They are kept because composing
@@ -32,7 +34,7 @@ type Recommendations
 
 
 type alias From =
-    { date : Maybe Date, choices : Maybe Choices, collection : Collection, results : Maybe Results, filter : Filter, favourites : Favourites }
+    { date : Maybe Date, choices : Maybe Choices, collection : Collection, results : Maybe Results, history : Maybe History, filter : Filter, favourites : Favourites }
 
 
 type alias PreparedFrom =
@@ -40,7 +42,7 @@ type alias PreparedFrom =
 
 
 type alias RecommendedFrom =
-    { date : Maybe Date, preparedFrom : PreparedFrom, trained : Maybe Trained, filter : Filter, favourites : Favourites }
+    { date : Maybe Date, preparedFrom : PreparedFrom, lastDays : List Day, filter : Filter, favourites : Favourites }
 
 
 notYet : Recommendations
@@ -54,7 +56,7 @@ recommended (Recommendations recommendations) =
 
 
 refresh : From -> Recommendations -> Recommendations
-refresh { date, choices, collection, results, filter, favourites } (Recommendations before) =
+refresh { date, choices, collection, results, history, filter, favourites } (Recommendations before) =
     let
         preparedFrom : PreparedFrom
         preparedFrom =
@@ -63,20 +65,19 @@ refresh { date, choices, collection, results, filter, favourites } (Recommendati
         prepared : Remembered PreparedFrom (Maybe Prepared)
         prepared =
             Remembered.refresh prepareFrom preparedFrom before.prepared
+
+        lastDays : List Day
+        lastDays =
+            Maybe.map (\today -> LastDays.before today { collection = collection, results = Maybe.withDefault Results.none results, history = Maybe.withDefault History.none history }) date
+                |> Maybe.withDefault []
     in
     Recommendations
         { prepared = prepared
         , recommended =
             Remembered.refresh (recommend (Remembered.value prepared))
-                { date = date, preparedFrom = preparedFrom, trained = trainedBefore date collection results, filter = filter, favourites = favourites }
+                { date = date, preparedFrom = preparedFrom, lastDays = lastDays, filter = filter, favourites = favourites }
                 before.recommended
         }
-
-
-trainedBefore : Maybe Date -> Collection -> Maybe Results -> Maybe Trained
-trainedBefore date collection results =
-    Maybe.map2 (\day -> Steering.trainedBefore day (Collection.known collection).exercises) date results
-        |> Maybe.andThen identity
 
 
 prepareFrom : PreparedFrom -> Maybe Prepared
@@ -85,19 +86,19 @@ prepareFrom { choices, collection } =
 
 
 recommend : Maybe Prepared -> RecommendedFrom -> List Workout
-recommend prepared { date, trained, filter, favourites } =
-    Maybe.map2 (\day -> fittingWithComposed day filter >> inOrder day trained favourites) date prepared
+recommend prepared { date, lastDays, filter, favourites } =
+    Maybe.map2 (\day -> fittingWithComposed day filter >> inOrder day lastDays favourites) date prepared
         |> Maybe.withDefault []
 
 
-{-| One that needs a favourite can be there twice.
+{-| First what you did not have in the last days, and of that what trains something else.
 -}
-inOrder : Date -> Maybe Trained -> Favourites -> List Workout -> List Workout
-inOrder date trained favourites =
-    spread
-        >> Steering.betterHalf trained
-        >> Tuple.mapBoth (Favourites.moreOften favourites) (Favourites.moreOften favourites)
-        >> inTurn date
+inOrder : Date -> List Day -> Favourites -> List Workout -> List Workout
+inOrder date lastDays favourites =
+    LastDays.byTurn lastDays
+        >> List.map (Steering.betterHalf (Steering.trainedBefore lastDays))
+        >> List.concatMap (\( better, others ) -> [ better, others ])
+        >> List.concatMap (byChance date favourites >> withoutTwins)
 
 
 type Prepared
@@ -151,59 +152,6 @@ besidesWarmUp =
     .blocks >> NonEmpty.toList >> List.filter (.kind >> (/=) WarmUp) >> List.map (.id >> Id.toString)
 
 
-{-| So that the remixes of a workout do not come on days in a row.
--}
-spread : List Workout -> List Workout
-spread workouts =
-    let
-        originalId : Workout -> WorkoutId
-        originalId =
-            Workout.original >> .id >> WarmedUp.idWithout
-
-        versions : ById Id.Workout (List Workout)
-        versions =
-            ById.group (originalId >> List.singleton) workouts
-
-        originals : List { id : WorkoutId }
-        originals =
-            List.map (\workout -> { id = originalId workout }) workouts |> Distinct.byId
-
-        count : Float
-        count =
-            toFloat (List.length originals)
-
-        places : Int -> { id : WorkoutId } -> List ( Float, Workout )
-        places number { id } =
-            let
-                ofOriginal : List Workout
-                ofOriginal =
-                    ById.get id versions |> Maybe.withDefault []
-            in
-            List.indexedMap
-                (\turn workout ->
-                    ( goingRound (toFloat number / count + toFloat turn / toFloat (List.length ofOriginal))
-                    , workout
-                    )
-                )
-                ofOriginal
-    in
-    originals
-        |> List.indexedMap places
-        |> List.concat
-        |> List.sortBy Tuple.first
-        |> List.map Tuple.second
-
-
-goingRound : Float -> Float
-goingRound place =
-    place - toFloat (floor place)
-
-
-inTurn : Date -> ( List Workout, List Workout ) -> List Workout
-inTurn date ( better, others ) =
-    startingToday date better ++ startingToday date others
-
-
 {-| Skipping one gives the next, and after the last one the first.
 -}
 choose : { skipped : Int } -> List Workout -> Maybe Workout
@@ -211,11 +159,74 @@ choose { skipped } =
     NonEmpty.fromList >> Maybe.map (NonEmpty.getCycling skipped)
 
 
-startingToday : Date -> List Workout -> List Workout
-startingToday date workouts =
+{-| By chance, but it is worked out from the date and the workout, so that it stays all day. Another filter only changes
+which workouts are there, and not the order of those that stay.
+-}
+byChance : Date -> Favourites -> List Workout -> List Workout
+byChance date favourites =
     let
-        start : Int
-        start =
-            modBy (max 1 (List.length workouts)) (Date.toRataDie date)
+        place : Workout -> Float
+        place workout =
+            -(logBase e (numberFor date (WarmedUp.idWithout workout.id))) / weight favourites workout
     in
-    List.drop start workouts ++ List.take start workouts
+    List.map (\workout -> ( place workout, workout )) >> List.sortBy Tuple.first >> List.map Tuple.second
+
+
+{-| A workout that weighs twice as much comes first twice as often. The numbers were tried in a simulation: `docs/results.md`.
+-}
+weight : Favourites -> Workout -> Float
+weight favourites workout =
+    (if WorkoutId.isComposed workout.id then
+        1
+
+     else
+        2
+    )
+        * (if Favourites.isNeededFor workout favourites then
+            6
+
+           else
+            1
+          )
+
+
+{-| Between zero and one.
+-}
+numberFor : Date -> WorkoutId -> Float
+numberFor date id =
+    (String.fromInt (Date.toRataDie date) ++ " " ++ Id.toString id)
+        |> String.foldl (\character number -> modBy 2147483647 (number * 31 + Char.toCode character)) 0
+        |> Random.initialSeed
+        |> Random.step (Random.float 0 1)
+        |> Tuple.first
+
+
+{-| "Another workout" should not give the same block once more, such as in a remix, while there is another.
+-}
+withoutTwins : List Workout -> List Workout
+withoutTwins workouts =
+    case workouts of
+        first :: others ->
+            keepApart { last = first, passed = [], done = [ first ] } others
+
+        [] ->
+            []
+
+
+keepApart : { last : Workout, passed : List Workout, done : List Workout } -> List Workout -> List Workout
+keepApart { last, passed, done } workouts =
+    case workouts of
+        next :: others ->
+            if List.any (\block -> List.member block (Workout.mainBlocks last)) (Workout.mainBlocks next) then
+                keepApart { last = last, passed = next :: passed, done = done } others
+
+            else
+                keepApart { last = next, passed = [], done = next :: done } (List.reverse passed ++ others)
+
+        [] ->
+            case List.reverse passed of
+                next :: others ->
+                    keepApart { last = next, passed = [], done = next :: done } others
+
+                [] ->
+                    List.reverse done

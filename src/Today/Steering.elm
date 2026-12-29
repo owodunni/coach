@@ -1,4 +1,4 @@
-module Today.Steering exposing (Trained, betterHalf, trainedBefore)
+module Today.Steering exposing (Trained, betterHalf, isLikeYesterday, trainedBefore)
 
 {-| `docs/results.md` has the rules, and says why there are no more.
 -}
@@ -6,11 +6,9 @@ module Today.Steering exposing (Trained, betterHalf, trainedBefore)
 import Distinct
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Zones as Zones exposing (Zone, Zones)
-import NonEmpty
 import Timer.Format as Format
 import Today.LastDays exposing (Day)
 import Workouts.Attempt as Attempt
-import Workouts.Block as Block
 import Workouts.Prescription as Prescription exposing (Prescription)
 import Workouts.Set exposing (Load(..))
 import Workouts.Workout as Workout exposing (Workout)
@@ -40,7 +38,7 @@ trainedBefore lastDays =
             { done = List.map (.attempt >> Attempt.prescriptionToDo) done
             , shown =
                 if daysAgo == 1 then
-                    List.concatMap mainPrescriptions notDone
+                    List.map .prescription notDone
 
                 else
                     []
@@ -77,7 +75,46 @@ trainedBefore lastDays =
 
 mainPrescriptions : Workout -> List Prescription
 mainPrescriptions =
-    Workout.blocksToDo >> NonEmpty.toList >> List.filter Block.isMain >> List.map .prescription
+    Workout.mainBlocks >> List.map .prescription
+
+
+{-| When at least half of the zones that either of them is for, are zones of both. A block that does not say its zones cannot be compared.
+What you did yesterday and what Today showed count each by itself.
+-}
+isLikeYesterday : List Day -> Workout -> Bool
+isLikeYesterday lastDays workout =
+    let
+        zones : List Zone
+        zones =
+            mainZones (mainPrescriptions workout)
+
+        isLike : List Prescription -> Bool
+        isLike prescriptions =
+            let
+                others : List Zone
+                others =
+                    mainZones prescriptions
+
+                shared : List Zone
+                shared =
+                    List.filter (\zone -> List.member zone others) zones
+            in
+            not (List.isEmpty shared) && 2 * List.length shared >= List.length zones + List.length others - List.length shared
+    in
+    lastDays
+        |> List.filter (.daysAgo >> (==) 1)
+        |> List.concatMap (\{ done, notDone } -> [ List.map (.attempt >> Attempt.prescriptionToDo) done, List.map .prescription notDone ])
+        |> List.any isLike
+
+
+mainZones : List Prescription -> List Zone
+mainZones prescriptions =
+    let
+        worked : List Zone
+        worked =
+            exercisesOf prescriptions |> List.filterMap .zones |> List.concatMap (Zones.toZones >> .main)
+    in
+    List.filter (\zone -> List.member zone worked) Zones.all
 
 
 {-| A workout that ties with the last of the better half is in it too.

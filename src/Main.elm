@@ -106,7 +106,7 @@ type alias RemovedBlock =
 {-| Only a preview can go to the days ahead. Nothing of them is saved, because on a phone a preview shares its files with Coach.
 -}
 type alias Ahead =
-    { days : Int, before : { choices : Maybe Choices, history : Maybe History, results : Maybe Results } }
+    { days : Int, before : { choices : Maybe Choices, history : Maybe History, results : Maybe Results, today : Today.Model } }
 
 
 type alias Flags =
@@ -433,7 +433,7 @@ goAhead model =
         ahead : Ahead
         ahead =
             model.ahead
-                |> Maybe.withDefault { days = 0, before = { choices = model.choices, history = model.history, results = model.results } }
+                |> Maybe.withDefault { days = 0, before = { choices = model.choices, history = model.history, results = model.results, today = model.today } }
     in
     showDayAfter 1 { model | ahead = Just { ahead | days = ahead.days + 1 } }
 
@@ -442,7 +442,15 @@ comeBackToToday : Model -> ( Model, Cmd Msg )
 comeBackToToday model =
     case model.ahead of
         Just { days, before } ->
-            showDayAfter -days { model | ahead = Nothing, choices = before.choices, history = before.history, results = before.results }
+            { model
+                | ahead = Nothing
+                , choices = before.choices
+                , history = before.history
+                , results = before.results
+                , today = before.today
+                , date = Maybe.map (Date.add Date.Days -days) model.date
+            }
+                |> showDayAfter 0
 
         Nothing ->
             ( model, Cmd.none )
@@ -1241,6 +1249,7 @@ viewScreen model route =
                 { equipment = Filter.chosenEquipment model.available.collection.equipment (Filter.evenWhenOff model.filterSheet.setting)
                 , date = model.date
                 , isAhead = model.ahead /= Nothing
+                , hasClock = model.clock /= Nothing
                 , workoutOfTheDay = recommendedToday model
                 }
                 model.look

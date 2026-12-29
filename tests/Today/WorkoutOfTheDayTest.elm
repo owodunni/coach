@@ -82,6 +82,38 @@ suite =
                 in
                 inOrderAfter History.none (List.map2 did [ 2, 5, 1 ] workouts |> List.foldl (<|) Results.none) workouts
                     |> Expect.equal [ "Pull-ups", "Run", "Air squats" ]
+        , Test.fuzz (Fuzz.intRange 2 7) "one that trains what yesterday's did comes after another of the last seven days" <|
+            \daysAgo ->
+                let
+                    pullUps : String -> Workout
+                    pullUps name =
+                        workout name (block name Exercises.pullUp)
+
+                    runs : Workout
+                    runs =
+                        workout "runs" (block "runs" Exercises.run)
+                in
+                inOrderAfter History.none (Results.none |> did daysAgo runs |> did 1 (pullUps "yesterday")) [ pullUps "new", runs ]
+                    |> Expect.equal [ "runs", "new" ]
+        , Test.test "a workout that you stopped at once and still ended counts as yesterday's" <|
+            \() ->
+                let
+                    stopped : Results
+                    stopped =
+                        Results.save (ago 1)
+                            { startedAt = Time.millisToPosix 1
+                            , workout = seen
+                            , result = { attempt = Samples.attempt (Tuple.first seen.blocks), score = StoppedEarly { seconds = 60, rounds = 0 } }
+                            , splits = []
+                            }
+                            Results.none
+                in
+                inOrderAfter (History.finish (ago 1) seen History.none) stopped [ version, workout "other" (block "other" Exercises.run) ]
+                    |> Expect.equal [ "other", "version" ]
+        , Test.test "a remix that Today showed yesterday still counts when it is gone" <|
+            \() ->
+                inOrderAfter (History.recommend (ago 1) (workout "gone" (block "cindy" Exercises.pullUp)) History.none) Results.none [ version, workout "other" (block "other" Exercises.run) ]
+                    |> Expect.equal [ "other", "version" ]
         , Test.fuzz2 (Fuzz.intRange 1 6) days "no remix comes right after another of the same workout, when others can go between" <|
             \count date ->
                 let

@@ -1,13 +1,14 @@
-module Today.LastDays exposing (Day, before, byTurn)
+module Today.LastDays exposing (Day, before, byTurn, isFromYesterday, shareBlock)
 
 {-| What you did in the last days, and what Today showed you without you doing it.
 -}
 
 import Date exposing (Date)
+import Exercises.Exercise exposing (Exercise)
 import Id exposing (BlockId)
 import Library.Collection as Collection exposing (Collection)
 import Today.History as History exposing (History)
-import Workouts.Block as Block
+import Workouts.Block as Block exposing (Block)
 import Workouts.BlockId as BlockId
 import Workouts.BlockResult exposing (BlockResult)
 import Workouts.Results as Results exposing (Results)
@@ -15,8 +16,10 @@ import Workouts.Score as Score
 import Workouts.Workout as Workout exposing (Workout)
 
 
+{-| What counts as not done are the main blocks of a workout that you skipped, or did not get to.
+-}
 type alias Day =
-    { daysAgo : Int, done : List BlockResult, notDone : List Workout }
+    { daysAgo : Int, done : List BlockResult, notDone : List Block }
 
 
 {-| It leaves out today, so that the workout of the day stays when you did it.
@@ -30,15 +33,36 @@ before today { collection, results, history } =
                     date : Date
                     date =
                         Date.add Date.Days -daysAgo today
+
+                    exercises : List Exercise
+                    exercises =
+                        (Collection.known collection).exercises
+
+                    done : List BlockResult
+                    done =
+                        Results.on date exercises results |> List.filter countsAsDone
+
+                    shown : List Block
+                    shown =
+                        History.shownOn date exercises history
+
+                    others : List Block
+                    others =
+                        History.on date history
+                            |> List.filter (\{ isDone } -> isDone || List.isEmpty shown)
+                            |> List.filterMap (\{ id } -> Collection.findWorkout id collection)
+                            |> List.concatMap Workout.mainBlocks
                 in
                 { daysAgo = daysAgo
-                , done = Results.on date (Collection.known collection).exercises results |> List.filter countsAsDone
-                , notDone =
-                    History.on date history
-                        |> List.filter (.isDone >> not)
-                        |> List.filterMap (\{ id } -> Collection.findWorkout id collection)
+                , done = done
+                , notDone = shown ++ others |> List.filter (\block -> not (List.member (originalId block) (List.map (.attempt >> .block >> originalId) done)))
                 }
             )
+
+
+originalId : Block -> BlockId
+originalId =
+    .id >> BlockId.withoutSubstitutes
 
 
 countsAsDone : BlockResult -> Bool
@@ -46,7 +70,8 @@ countsAsDone { attempt, score } =
     Block.isMain attempt.block && (Score.secondsUntilStopped score |> Maybe.map (\seconds -> seconds >= 120) |> Maybe.withDefault True)
 
 
-{-| Those without a main block of the last days come first, and then the others, the longest ago first.
+{-| Those without a main block of the last days come first, and then the others, the longest ago first. At the very end are
+those that have nothing but the blocks of yesterday.
 -}
 byTurn : List Day -> List Workout -> List (List Workout)
 byTurn days workouts =
@@ -58,18 +83,58 @@ byTurn days workouts =
         lastSeen : Workout -> Maybe Int
         lastSeen workout =
             blocksByDay
-                |> List.filter (\( _, blocks ) -> List.any (\block -> List.member block blocks) (Workout.mainBlocks workout))
+                |> List.filter (Tuple.second >> isIn workout)
                 |> List.map Tuple.first
                 |> List.minimum
 
         withLastSeen : List ( Maybe Int, Workout )
         withLastSeen =
-            List.map (\workout -> ( lastSeen workout, workout )) workouts
+            List.map (\workout -> ( lastSeen workout, workout )) again
+
+        ( yesterdays, again ) =
+            List.partition (isYesterdays days) workouts
     in
-    (Nothing :: (blocksByDay |> List.map Tuple.first |> List.sort |> List.reverse |> List.map Just))
+    ((Nothing :: (blocksByDay |> List.map Tuple.first |> List.sort |> List.reverse |> List.map Just))
         |> List.map (\seen -> withLastSeen |> List.filter (Tuple.first >> (==) seen) |> List.map Tuple.second)
+    )
+        ++ [ yesterdays ]
+
+
+isYesterdays : List Day -> Workout -> Bool
+isYesterdays days workout =
+    let
+        blocks : List BlockId
+        blocks =
+            Workout.mainBlocks workout |> List.map originalId
+
+        isSame : List BlockId -> Bool
+        isSame others =
+            not (List.isEmpty others) && List.all (\id -> List.member id others) blocks && List.all (\id -> List.member id blocks) others
+    in
+    days
+        |> List.filter (.daysAgo >> (==) 1)
+        |> List.any (\{ done, notDone } -> List.any isSame [ List.map (.attempt >> .block >> originalId) done, List.map originalId notDone, List.map originalId notDone ++ List.map (.attempt >> .block >> originalId) done ])
+
+
+{-| At least a part of it is.
+-}
+isFromYesterday : List Day -> Workout -> Bool
+isFromYesterday days workout =
+    days |> List.filter (.daysAgo >> (==) 1) |> List.any (mainBlocks >> isIn workout)
+
+
+shareBlock : Workout -> Workout -> Bool
+shareBlock one other =
+    isIn one (List.map originalId (Workout.mainBlocks other))
+
+
+{-| A block with substitutes is still that block.
+-}
+isIn : Workout -> List BlockId -> Bool
+isIn workout blocks =
+    Workout.mainBlocks workout |> List.any (\block -> List.member (originalId block) blocks)
 
 
 mainBlocks : Day -> List BlockId
 mainBlocks { done, notDone } =
-    List.map (.attempt >> .block >> .id >> BlockId.withoutSubstitutes) done ++ List.concatMap Workout.mainBlocks notDone
+    List.map originalId (List.map (.attempt >> .block) done ++ notDone)

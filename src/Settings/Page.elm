@@ -33,7 +33,7 @@ type alias Actions msg =
 {-| What `Main` knows. The day is only for a preview, which can go to the days ahead.
 -}
 type alias Now =
-    { equipment : List Equipment, date : Maybe Date, isAhead : Bool, workoutOfTheDay : Maybe Workout }
+    { equipment : List Equipment, date : Maybe Date, isAhead : Bool, hasClock : Bool, workoutOfTheDay : Maybe Workout }
 
 
 view : Links Route -> Actions msg -> Now -> Look -> Maybe Running -> Html msg
@@ -195,7 +195,7 @@ viewPreview { onLeavePreview, onChooseLook } look preview =
 {-| To get a feel for how the workout of the day changes, without waiting for it.
 -}
 viewDaysAhead : Links Route -> Actions msg -> Now -> Date -> Html msg
-viewDaysAhead links { onNextDay, onBackToToday } { isAhead, workoutOfTheDay } date =
+viewDaysAhead links { onNextDay, onBackToToday } { isAhead, hasClock, workoutOfTheDay } date =
     Screen.card
         [ Html.h2 [ Attr.class "text-card-title" ] [ Html.text "Days ahead" ]
         , Html.p [] (LinkedText.view links "See the workout of the day of the days to come. The history and the results of those days are not saved.")
@@ -206,10 +206,15 @@ viewDaysAhead links { onNextDay, onBackToToday } { isAhead, workoutOfTheDay } da
                 , href = Route.toHref Route.Today
                 }
             ]
-        , Html.div [ Attr.class "grid gap-2" ]
-            [ Button.secondary { label = "Next day", onPress = onNextDay }
-            , Optional.when isAhead (Button.secondary { label = "Back to today", onPress = onBackToToday })
-            ]
+        , if hasClock then
+            -- What it saves belongs to the day it was started on.
+            Html.p [ Attr.class "text-ink-soft" ] (LinkedText.view links "Stop the clock to go to another day.")
+
+          else
+            Html.div [ Attr.class "grid gap-2" ]
+                [ Button.secondary { label = "Next day", onPress = onNextDay }
+                , Optional.when isAhead (Button.secondary { label = "Back to today", onPress = onBackToToday })
+                ]
         ]
 
 

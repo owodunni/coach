@@ -501,4 +501,11 @@ test("a preview steps through the days ahead, and saves nothing of them", async 
   await expect(
     page.getByRole("button", { name: "Back to today" }),
   ).toBeHidden();
+
+  await page.goto("/");
+  await startWorkout(page);
+  await page.goBack();
+  await openSettings(page);
+  await expect(page.getByText("to go to another day")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Next day" })).toBeHidden();
 });

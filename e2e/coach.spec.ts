@@ -39,6 +39,7 @@ test("the clock goes on while you look around, and waits in a bar above the tabs
     /^Work5 Pull-ups, 10 Push-ups, 15 Air squats1[78]:\d\d$/,
   );
   await bar.getByRole("button", { name: "Pause" }).click();
+  await expect(bar.getByRole("button", { name: "Resume" })).toBeVisible();
   const paused = await bar.getByRole("timer").innerText();
   await skip(page, 60_000);
   await expect(bar.getByRole("timer")).toHaveText(paused);

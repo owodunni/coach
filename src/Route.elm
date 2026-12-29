@@ -142,7 +142,7 @@ workoutId route =
             Nothing
 
 
-{-| What a screen is about, when that is one thing of the library.
+{-| What a screen is about, when that is one workout, block or exercise.
 -}
 type Item
     = AWorkout WorkoutId

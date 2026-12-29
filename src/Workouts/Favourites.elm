@@ -2,6 +2,10 @@ module Workouts.Favourites exposing (Favourites, fromIds, has, ids, isNeededFor,
 
 import Distinct
 import Id exposing (EquipmentId)
+import NonEmpty
+import Timer.Format as Format
+import Workouts.Block exposing (Kind(..))
+import Workouts.Prescription as Prescription exposing (Prescription)
 import Workouts.Workout as Workout exposing (Workout)
 
 
@@ -34,6 +38,15 @@ toggle id (Favourites favourites) =
     Favourites (Distinct.toggle id favourites)
 
 
+{-| Not for the warm-up: Coach adds one to nearly every workout.
+-}
 isNeededFor : Workout -> Favourites -> Bool
 isNeededFor workout favourites =
-    Workout.equipment workout |> List.any (\{ id } -> has id favourites)
+    let
+        prescriptions : List Prescription
+        prescriptions =
+            Workout.blocksToDo workout |> NonEmpty.toList |> List.filter (.kind >> (/=) WarmUp) |> List.map .prescription
+    in
+    List.concatMap (.format >> Format.equipment) prescriptions
+        ++ List.concatMap .equipment (List.concatMap Prescription.exercises prescriptions)
+        |> List.any (\{ id } -> has id favourites)

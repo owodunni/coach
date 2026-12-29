@@ -18,7 +18,7 @@ import Workouts.Favourites as Favourites exposing (Favourites)
 import Workouts.Filter as Filter exposing (Filter)
 import Workouts.Results as Results exposing (Results)
 import Workouts.WarmedUp as WarmedUp
-import Workouts.Workout as Workout exposing (Workout)
+import Workouts.Workout exposing (Workout)
 import Workouts.WorkoutId as WorkoutId
 
 
@@ -91,11 +91,13 @@ recommend prepared { date, lastDays, filter, favourites } =
         |> Maybe.withDefault []
 
 
-{-| First what you did not have in the last days, and of that what trains something else.
+{-| First what is not like yesterday's, of that what you did not have in the last days, and of that what trains something else.
 -}
 inOrder : Date -> List Day -> Favourites -> List Workout -> List Workout
 inOrder date lastDays favourites =
-    LastDays.byTurn lastDays
+    List.partition (\workout -> not (LastDays.isFromYesterday lastDays workout || Steering.isLikeYesterday lastDays workout))
+        >> (\( others, likeYesterday ) -> [ others, likeYesterday ])
+        >> List.concatMap (LastDays.byTurn lastDays)
         >> List.map (Steering.betterHalf (Steering.trainedBefore lastDays))
         >> List.concatMap (\( better, others ) -> [ better, others ])
         >> List.concatMap (byChance date favourites >> withoutTwins)
@@ -120,25 +122,21 @@ prepare library =
 fittingWithComposed : Date -> Filter -> Prepared -> List Workout
 fittingWithComposed date filter (Prepared { workouts, prescribed, warmUps, blocks }) =
     let
-        day : Int
-        day =
-            Date.toRataDie date
-
         shelf : WarmedUp.Shelf
         shelf =
             warmUpsFor filter warmUps
 
-        warmedUp : Int -> Workout -> Workout
-        warmedUp place =
-            WarmedUp.add (day + place) shelf
+        warmedUp : Workout -> Workout
+        warmedUp workout =
+            WarmedUp.add (numberFor date workout.id) shelf workout
     in
-    (List.indexedMap (\place workout -> ( workout, warmedUp place workout )) workouts
+    (List.map (\workout -> ( workout, warmedUp workout )) workouts
         |> List.filter (\( workout, warmed ) -> List.any (Filter.matches filter) [ workout, warmed ])
         |> List.map Tuple.second
     )
-        ++ (Composer.compose day filter blocks
+        ++ (Composer.compose (Date.toRataDie date) filter blocks
                 |> List.filter (\composed -> not (Set.member (besidesWarmUp composed) prescribed))
-                |> List.indexedMap warmedUp
+                |> List.map warmedUp
            )
 
 
@@ -167,7 +165,7 @@ byChance date favourites =
     let
         place : Workout -> Float
         place workout =
-            -(logBase e (numberFor date (WarmedUp.idWithout workout.id))) / weight favourites workout
+            -(logBase e (chanceFor date (WarmedUp.idWithout workout.id))) / weight favourites workout
     in
     List.map (\workout -> ( place workout, workout )) >> List.sortBy Tuple.first >> List.map Tuple.second
 
@@ -192,13 +190,19 @@ weight favourites workout =
 
 {-| Between zero and one.
 -}
-numberFor : Date -> WorkoutId -> Float
+chanceFor : Date -> WorkoutId -> Float
+chanceFor date id =
+    Random.initialSeed (numberFor date id)
+        |> Random.step (Random.float 0 1)
+        |> Tuple.first
+
+
+{-| It goes by the workout itself, and not by its place in the library, so that deleting another one changes nothing.
+-}
+numberFor : Date -> WorkoutId -> Int
 numberFor date id =
     (String.fromInt (Date.toRataDie date) ++ " " ++ Id.toString id)
         |> String.foldl (\character number -> modBy 2147483647 (number * 31 + Char.toCode character)) 0
-        |> Random.initialSeed
-        |> Random.step (Random.float 0 1)
-        |> Tuple.first
 
 
 {-| "Another workout" should not give the same block once more, such as in a remix, while there is another.
@@ -217,7 +221,7 @@ keepApart : { last : Workout, passed : List Workout, done : List Workout } -> Li
 keepApart { last, passed, done } workouts =
     case workouts of
         next :: others ->
-            if List.any (\block -> List.member block (Workout.mainBlocks last)) (Workout.mainBlocks next) then
+            if LastDays.shareBlock last next then
                 keepApart { last = last, passed = next :: passed, done = done } others
 
             else

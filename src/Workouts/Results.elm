@@ -1,4 +1,4 @@
-module Workouts.Results exposing (DoneBlock, Results, decoder, encode, none, on, save)
+module Workouts.Results exposing (DoneBlock, Results, blockDecoder, decoder, encode, none, on, save)
 
 {-| What you did, one result for each block. `Results.tla` models how they are saved. They are kept as
 they were saved, so that one this version of the app cannot read is still there for the next.
@@ -16,6 +16,7 @@ import NonEmpty exposing (NonEmpty)
 import Time
 import Today.DateJson as DateJson
 import Workouts.Attempt as Attempt exposing (Attempt)
+import Workouts.Block exposing (Block)
 import Workouts.BlockResult exposing (BlockResult)
 import Workouts.Json
 import Workouts.Prescription as Prescription
@@ -118,6 +119,11 @@ goneEquipment =
     Decode.map (\id -> { id = Id.fromString id, name = id, group = { id = Id.fromString "", name = "", position = 0 } }) Decode.string
 
 
+blockDecoder : List Exercise -> Decoder Block
+blockDecoder =
+    Workouts.Json.blockDecoder goneEquipment
+
+
 attemptDecoder : List Exercise -> Decoder Attempt
 attemptDecoder exercises =
     let
@@ -126,7 +132,7 @@ attemptDecoder exercises =
             Exercises.Json.known "exercise" exercises
     in
     Decode.map3 Attempt
-        (Decode.field "block" (Workouts.Json.blockDecoder goneEquipment exercises))
+        (Decode.field "block" (blockDecoder exercises))
         (Decode.field "picks" (Decode.list (Decode.map2 Tuple.pair (Decode.field "options" (Workouts.Json.nonEmptyDecoder exercise)) (Decode.field "picked" exercise))))
         (Decode.field "changes" (Decode.list (Decode.map2 Tuple.pair (Decode.field "exercise" exercise) (Workouts.Json.changeDecoder exercise))))
 

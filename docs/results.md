@@ -99,10 +99,11 @@ would be wrong too often.
 
 `Today/LastDays.elm`, `Today/Steering.elm` and `Today/WorkoutOfTheDay.elm` have the rules, in this order:
 
-- A workout with a main block that you did, or that Today showed you, in the last **seven days** waits. A block with
+- A workout **like yesterday's** waits: one that shares a main block with it, or of whose main zones at least half are the same, counted over
+  those of both. Yesterday's is what Today showed you, and also what you did instead.
+- Then one with a main block that you did, or that Today showed you, in the last **seven days** waits. A block with
   substitutes is still that block. When nothing else fits, the longest ago comes first.
-
-- Of the others, it goes by the zones of the strength and metcon blocks you did in the last three days, with your picks and
+- Of the others, it goes by the zones of the main blocks you did in the last three days, with your picks and
   substitutes. What Today showed you yesterday counts too, when you did not do it. A block that you stopped within two minutes does not count.
 - A main zone counts for one and a lesser one for half, and the days for one, a half and a quarter. Each zone keeps the highest.
 - The overlap of a workout is the average of that over its exercises. It is a little higher when it is as heavy
@@ -123,14 +124,15 @@ starts with, dumbbells, a pull-up bar and a jump rope:
 
 | Days with                                                    | Before | Now |
 | ------------------------------------------------------------ | ------ | --- |
-| A main block of the seven days before                        | 62     | 0   |
+| A main block of the seven days before                        | 62     | 3   |
 | The same workout as the day before, with a star, all skipped | 27     | 0   |
-| A workout from the library                                   | 55     | 87  |
-| Dumbbells, with a star                                       | 27     | 24  |
+| A workout from the library                                   | 55     | 81  |
+| Dumbbells, with a star                                       | 27     | 26  |
 
 Before, it went through a list by date. When what you trained changed the list, it could land on the same workout again.
 
-Without equipment only about 14 workouts fit, and often one or two are left to pick from. Later, a workout could make another
+Without equipment only about 14 workouts fit, and the two rules pull against each other. A main block of the last seven days came back on 47 of 120 days,
+never within three. With the seven days first, a workout like yesterday's came on 33 days, although there was another. Later, a workout could make another
 more likely, such as the same strength with another load over a few weeks.
 
 ## Steps

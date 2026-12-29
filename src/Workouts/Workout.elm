@@ -12,7 +12,6 @@ import NonEmpty exposing (NonEmpty)
 import Timer.Format as Format
 import Workouts.Attempt as Attempt exposing (Change)
 import Workouts.Block as Block exposing (Block, Company(..), Kind(..))
-import Workouts.BlockId as BlockId
 import Workouts.Prescription as Prescription exposing (Prescription)
 import Workouts.Style as Style exposing (Style)
 
@@ -164,11 +163,9 @@ uses { id } workout =
     exercises workout |> List.any (\used -> used.id == id)
 
 
-{-| A block with substitutes is still that block.
--}
-mainBlocks : Workout -> List BlockId
+mainBlocks : Workout -> List Block
 mainBlocks =
-    blocksToDo >> NonEmpty.toList >> List.filter Block.isMain >> List.map (.id >> BlockId.withoutSubstitutes)
+    blocksToDo >> NonEmpty.toList >> List.filter Block.isMain
 
 
 {-| Of every option, though you need only one of them.

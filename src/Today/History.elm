@@ -1,16 +1,21 @@
-module Today.History exposing (Day, Entry, History, before, decoder, encode, finish, none, on, recommend)
+module Today.History exposing (Day, Entry, History, before, decoder, encode, finish, none, on, recommend, shownOn)
 
-{-| It keeps the names of the workouts, so that one that is gone can still be shown.
+{-| It keeps the names of the workouts, so that one that is gone can still be shown, and the main blocks of what Today showed as they were:
+steering goes by them, and a remix that you change or delete may not change the workout of the day.
 -}
 
 import Date exposing (Date)
+import Exercises.Exercise exposing (Exercise)
 import Exercises.Json
 import Id exposing (WorkoutId)
 import Json.Decode as Decode exposing (Decoder)
 import Json.Encode as Encode exposing (Value)
 import Named exposing (Named)
 import Today.DateJson as DateJson
-import Workouts.Workout exposing (Workout)
+import Workouts.Block exposing (Block)
+import Workouts.Json
+import Workouts.Results as Results
+import Workouts.Workout as Workout exposing (Workout)
 
 
 {-| The newest day comes first.
@@ -22,6 +27,7 @@ type History
 type alias SavedDay =
     { date : Date
     , recommended : Maybe (Named Id.Workout)
+    , shownBlocks : List Value
     , done : List (Named Id.Workout)
     }
 
@@ -47,7 +53,7 @@ recommend date workout =
                 day
 
             else
-                { day | recommended = Just (Named.from workout) }
+                { day | recommended = Just (Named.from workout), shownBlocks = List.map Workouts.Json.encodeBlock (Workout.mainBlocks workout) }
         )
 
 
@@ -81,7 +87,7 @@ changeDay date change (History days) =
 
         day : SavedDay
         day =
-            List.head sameDay |> Maybe.withDefault { date = date, recommended = Nothing, done = [] }
+            List.head sameDay |> Maybe.withDefault { date = date, recommended = Nothing, shownBlocks = [], done = [] }
     in
     History (later ++ change day :: earlier)
 
@@ -89,6 +95,16 @@ changeDay date change (History days) =
 on : Date -> History -> List Entry
 on date (History days) =
     days |> List.filter (\day -> day.date == date) |> List.concatMap entries
+
+
+{-| The main blocks of the workout that Today showed. None for a day that was saved without them.
+-}
+shownOn : Date -> List Exercise -> History -> List Block
+shownOn date exercises (History days) =
+    days
+        |> List.filter (\day -> day.date == date)
+        |> List.concatMap .shownBlocks
+        |> List.filterMap (Decode.decodeValue (Results.blockDecoder exercises) >> Result.toMaybe)
 
 
 before : Date -> History -> List Day
@@ -115,10 +131,11 @@ entries { recommended, done } =
 encode : History -> Value
 encode (History days) =
     Encode.list
-        (\{ date, recommended, done } ->
+        (\{ date, recommended, shownBlocks, done } ->
             Encode.object
                 [ ( "date", DateJson.encode date )
                 , ( "recommended", Exercises.Json.encodeMaybe Exercises.Json.encodeNamed recommended )
+                , ( "shownBlocks", Encode.list identity shownBlocks )
                 , ( "done", Encode.list Exercises.Json.encodeNamed done )
                 ]
         )
@@ -127,9 +144,10 @@ encode (History days) =
 
 decoder : Decoder History
 decoder =
-    Decode.map3 SavedDay
+    Decode.map4 SavedDay
         (Decode.field "date" DateJson.decoder)
         (Decode.field "recommended" (Decode.nullable Exercises.Json.namedDecoder))
+        (Exercises.Json.fieldOr [] "shownBlocks" (Decode.list Decode.value))
         (Decode.field "done" (Decode.list Exercises.Json.namedDecoder))
         |> Decode.list
         |> Decode.map History

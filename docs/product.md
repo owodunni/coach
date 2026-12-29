@@ -88,8 +88,8 @@ phone the clock has no tabs. On a tablet the tabs are in a rail at the left, and
 from a screen comes in a side panel beside it. The [feature map](features.md) says what each
 does and why.
 
-- **Today**, where the app starts: the workout of the day with its briefing, and the history
-  below it.
+- **Today**, where the app starts: the workout of the day with its briefing, highlighted once you did it, and the
+  history below it, with what you did today.
 - **Workout**: the same briefing for any other workout: every block before you start, and your
   changes to it.
 - **Clock**, full screen, one block at a time, and your score at the end. In a follow-along, its video

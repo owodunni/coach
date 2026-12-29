@@ -1097,7 +1097,7 @@ history =
     Word.define
         { title = "History"
         , summary = "The workout of the day on each day before, and the workouts you did."
-        , details = [ "It is below the workout of the day. Those you did stand out: a workout is done when the clock ends its last block. If you asked for another workout, the history has the last one you got. Another filter counts only for today. A day on which you did not open the app is not there. The history shows what you did, but not your results. The next workouts of the day go by it, so that you get something else: that is explained in picking a workout." ]
+        , details = [ "It is below the workout of the day. Today is in it once you did a workout, with all you did today. Those you did stand out: a workout is done when the clock ends its last block. If you asked for another workout, the history has the last one you got. Another filter counts only for today. A day on which you did not open the app is not there. The history shows what you did, but not your results. The next workouts of the day go by it, so that you get something else: that is explained in picking a workout." ]
         }
 
 

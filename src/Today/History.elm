@@ -1,4 +1,4 @@
-module Today.History exposing (Day, Entry, History, before, decoder, encode, finish, none, on, recommend, shownOn)
+module Today.History exposing (Day, Entry, History, before, decoder, doneOn, encode, finish, none, on, recommend, shownOn)
 
 {-| It keeps the names of the workouts, so that one that is gone can still be shown, and the main blocks of what Today showed as they were:
 steering goes by them, and a remix that you change or delete may not change the workout of the day.
@@ -95,6 +95,11 @@ changeDay date change (History days) =
 on : Date -> History -> List Entry
 on date (History days) =
     days |> List.filter (\day -> day.date == date) |> List.concatMap entries
+
+
+doneOn : Date -> History -> List Entry
+doneOn date =
+    on date >> List.filter .isDone
 
 
 {-| The main blocks of the workout that Today showed. None for a day that was saved without them.

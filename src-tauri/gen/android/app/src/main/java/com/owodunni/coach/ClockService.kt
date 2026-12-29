@@ -43,15 +43,21 @@ class ClockService : Service() {
   override fun onCreate() {
     running = this
     NotificationManagerCompat.from(this).createNotificationChannel(
-      NotificationChannelCompat.Builder(CHANNEL, NotificationManagerCompat.IMPORTANCE_LOW)
+      // By default, Android keeps anything less important off the lock screen.
+      NotificationChannelCompat.Builder(CHANNEL, NotificationManagerCompat.IMPORTANCE_DEFAULT)
         .setName("Clock")
+        .setSound(null, null)
+        .setVibrationEnabled(false)
         .build()
     )
+    NotificationManagerCompat.from(this).deleteNotificationChannel(CHANNEL_OFF_THE_LOCK_SCREEN)
   }
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
     intent?.action?.let { press ->
-      presses?.send(JSObject().put("press", press).put("at", System.currentTimeMillis()))
+      val message = JSObject().put("press", press).put("at", System.currentTimeMillis())
+      if (intent.hasExtra(ROUND)) message.put(ROUND, intent.getIntExtra(ROUND, 0))
+      presses?.send(message)
     }
     follow()
     return START_NOT_STICKY
@@ -154,6 +160,8 @@ class ClockService : Service() {
       .setOnlyAlertOnce(true)
       .setShowWhen(false)
       .addAction(if (isTicking) press("Pause", "pause") else press("Resume", "resume"))
+      // After Pause, which then stays in its place when this comes and goes.
+      .apply { reading.roundToEnd?.let { addAction(pressRoundDone(it)) } }
       .build()
   }
 
@@ -178,9 +186,21 @@ class ClockService : Service() {
     return NotificationCompat.Action(0, label, press)
   }
 
+  /** Android tells intents apart by their request code, not by their extras. */
+  private fun pressRoundDone(round: RoundToEnd): NotificationCompat.Action {
+    val intent =
+      Intent(this, ClockService::class.java).setAction("roundDone").putExtra(ROUND, round.number)
+    val press =
+      PendingIntent.getService(this, round.number, intent, PendingIntent.FLAG_IMMUTABLE)
+    return NotificationCompat.Action(0, round.label, press)
+  }
+
   /** All on the main thread, where Tauri runs its commands and Android its services. */
   companion object {
-    private const val CHANNEL = "clock"
+    // Android never lets an app make a channel more important, so this is a new one.
+    private const val CHANNEL = "clock-on-lock-screen"
+    private const val CHANNEL_OFF_THE_LOCK_SCREEN = "clock"
+    private const val ROUND = "round"
     private const val NOTIFICATION = 1
     private const val LONGEST_TONE_MILLIS = 2_000L
 

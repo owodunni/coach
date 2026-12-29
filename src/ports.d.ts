@@ -34,6 +34,10 @@ declare module "*.elm" {
       readonly seconds: number;
     }>;
     readonly resumesOnPhone: ToElm<number>;
+    readonly roundsDoneOnPhone: ToElm<{
+      readonly at: number;
+      readonly round: number;
+    }>;
     readonly runningBuilds: ToElm<{
       readonly webApp: {
         readonly commit: string;
@@ -65,6 +69,10 @@ declare module "*.elm" {
         readonly detail: string;
         readonly zero: number;
         readonly countsDown: boolean;
+        readonly roundToEnd: {
+          readonly number: number;
+          readonly label: string;
+        } | null;
       }[];
       readonly cues: readonly {
         readonly at: number;

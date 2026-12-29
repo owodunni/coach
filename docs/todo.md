@@ -6,7 +6,7 @@ the app's wiki explains the words used here. Remove a task when it is done.
 
 ## Make it usable for a real workout
 
-- **Try the clock with the phone locked for ten minutes**, and with YouTube Music: it works
+- **Try the clock with the phone locked for ten minutes**, with "Round done" on the lock screen, and with YouTube Music: it works
   with Spotify.
 - **Try a follow-along on a phone.** Check that it goes on where it was when you leave it and come back, that the
   screen stays on, and what a turned phone shows. YouTube refused to start partway in our automated browser.

@@ -14,6 +14,9 @@ EXTENDS Naturals, Sequences
 \* How many calls or presses can be on their way at once.
 CONSTANT OnTheirWay
 
+\* How many rounds the athlete can end.
+CONSTANT Rounds
+
 \* The web app, which is closed, loading or running.
 VARIABLE page
 
@@ -32,19 +35,26 @@ VARIABLE presses
 
 vars == << page, clock, phone, calls, presses >>
 
-Clocks == { "none", "ticking", "paused" }
+\* A clock shows its round, and with it the button that ends that round.
+NoClock == [ state |-> "none", round |-> 0 ]
+
+Clocks == { NoClock } \cup [state:{ "ticking", "paused" }, round:1 .. Rounds ]
+
+\* A press names the round that the notification showed.
+Names == { "pause", "resume", "roundDone" }
 
 TypeOK ==
   /\ page \in { "closed", "loading", "running" }
   /\ clock \in Clocks
   /\ phone \in Clocks
   /\ calls \in Seq(Clocks) /\ Len(calls) <= OnTheirWay
-  /\ presses \in Seq({ "pause", "resume" }) /\ Len(presses) <= OnTheirWay
+  /\ presses \in Seq([name:Names, round:1 .. Rounds ]) /\
+       Len(presses) <= OnTheirWay
 
 Init ==
   /\ page = "closed"
-  /\ clock = "none"
-  /\ phone = "none"
+  /\ clock = NoClock
+  /\ phone = NoClock
   /\ calls = <<>>
   /\ presses = <<>>
 
@@ -66,30 +76,39 @@ Open ==
 Connect ==
   /\ page = "loading" /\ CanTell
   /\ page' = "running"
-  /\ calls' = Append(calls, "none")
+  /\ calls' = Append(calls, NoClock)
   /\ UNCHANGED << clock, phone, presses >>
 
-\* The athlete starts, pauses, resumes or stops it, or it is over.
+\* The athlete starts, pauses, resumes or stops it, or ends a round, or it is over.
 Change ==
   /\ page = "running" /\ CanTell
   /\ \E next \in Clocks: Become(next)
   /\ UNCHANGED << page, phone, presses >>
+
+\* The last round ends the clock.
+After(press) ==
+  CASE press.name = "pause" /\ clock.state = "ticking" ->
+  [clock EXCEPT !.state = "paused"]
+  [] press.name = "resume" /\ clock.state = "paused" ->
+  [clock EXCEPT !.state = "ticking"]
+  [] press.name = "roundDone" /\ clock.state = "ticking" /\
+    clock.round = press.round ->
+  IF clock.round = Rounds THEN NoClock ELSE [clock EXCEPT !.round = @ + 1]
+  [] OTHER-> clock
 
 \* It may have changed since the press.
 ReceivePress ==
   /\ page = "running" /\ CanTell
   /\ presses # <<>>
   /\ presses' = Tail(presses)
-  /\ Become(CASE Head(presses) = "pause" /\ clock = "ticking" -> "paused"
-            [] Head(presses) = "resume" /\ clock = "paused" -> "ticking"
-            [] OTHER-> clock)
+  /\ Become(After(Head(presses)))
   /\ UNCHANGED << page, phone >>
 
 \* An update or a preview replaces the page.
 Reload ==
   /\ page = "running"
   /\ page' = "loading"
-  /\ clock' = "none"
+  /\ clock' = NoClock
   /\ presses' = <<>>
   /\ UNCHANGED << phone, calls >>
 
@@ -105,16 +124,20 @@ ReceiveCall ==
   /\ UNCHANGED << page, clock, presses >>
 
 Press ==
-  /\ phone # "none" /\ page # "closed"
+  /\ phone # NoClock /\ page # "closed"
   /\ Len(presses) < OnTheirWay
-  /\ presses' = Append(presses, IF phone = "ticking" THEN "pause" ELSE "resume")
+  /\ \E name \in
+       IF phone.state = "ticking"
+         THEN { "pause", "roundDone" }
+         ELSE { "resume" }:
+       presses' = Append(presses, [ name |-> name, round |-> phone.round ])
   /\ UNCHANGED << page, clock, phone, calls >>
 
 Close ==
   /\ page # "closed"
   /\ page' = "closed"
-  /\ clock' = "none"
-  /\ phone' = "none"
+  /\ clock' = NoClock
+  /\ phone' = NoClock
   /\ presses' = <<>>
   /\ UNCHANGED calls
 
@@ -129,11 +152,16 @@ Spec == Init /\ [][Next]_vars
 \* What must hold.
 PhoneShowsTheClock == page = "running" /\ calls = <<>> => phone = clock
 
-NoClockWithoutTheApp == page = "closed" => phone = "none"
+NoClockWithoutTheApp == page = "closed" => phone = NoClock
 
-\* Two presses in a row, or one that comes late, never do the opposite.
+\* Two presses in a row, or one that comes late, never do the opposite or end another round.
 APressDoesWhatItSays ==
   [][ReceivePress =>
     clock' = clock \/
-      clock' = IF Head(presses) = "pause" THEN "paused" ELSE "ticking"]_vars
+      LET press == Head(presses)
+      IN CASE press.name = "pause" -> clock' = [clock EXCEPT !.state = "paused"]
+         [] press.name = "resume" -> clock' = [clock EXCEPT !.state = "ticking"]
+         [] press.name = "roundDone" ->
+         clock.round = press.round /\
+           clock' \in { NoClock, [clock EXCEPT !.round = @ + 1] }]_vars
 =============================================================================

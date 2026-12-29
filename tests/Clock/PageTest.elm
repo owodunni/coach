@@ -306,6 +306,21 @@ suite =
                         [ shows [ "0:40", "Resume" ]
                         , press (ResumePressedOnPhone (Time.millisToPosix 100000)) >> press (tickAt 105) >> shows [ "0:45", "Pause" ]
                         ]
+        , Test.test "a round done on the phone ends when it was pressed, and only once" <|
+            \() ->
+                let
+                    roundDone : Int -> Int -> Msg
+                    roundDone second round =
+                        RoundDonePressedOnPhone { at = Time.millisToPosix (second * 1000), round = round }
+                in
+                after 20 (Amrap { seconds = 600 })
+                    |> press (roundDone 50 1)
+                    |> Expect.all
+                        [ .splits >> Expect.equal [ 40 ]
+                        , press (roundDone 51 1) >> .splits >> Expect.equal [ 40 ]
+                        , press (roundDone 70 2) >> .splits >> Expect.equal [ 40, 20 ]
+                        , press (tickAt 60) >> press (roundDone 55 2) >> press (tickAt 70) >> shows [ "9:00", "Round 3" ]
+                        ]
         , Test.fuzz2 Fuzzers.format messages "a press on the phone never does the opposite" <|
             \format msgs ->
                 let

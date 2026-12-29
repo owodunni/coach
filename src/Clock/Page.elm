@@ -39,6 +39,7 @@ type Msg
     | NextBlockPressed
     | PausePressedOnPhone Time.Posix
     | ResumePressedOnPhone Time.Posix
+    | RoundDonePressedOnPhone { at : Time.Posix, round : Int }
     | BackPressed
     | StopPressed
     | VideoMoved VideoMoment
@@ -80,6 +81,9 @@ update msg model =
         ResumePressedOnPhone at ->
             ( Clock.resumeAt at model, NoEffect )
 
+        RoundDonePressedOnPhone press ->
+            endRoundOnPhone press model
+
         BackPressed ->
             ( model, GoBack )
 
@@ -91,6 +95,26 @@ update msg model =
 
         VideoFailed ->
             ( Clock.stopWithoutVideo model, NoEffect )
+
+
+{-| Only the round that the press was made for, so that pressing twice does not end the next one too.
+-}
+endRoundOnPhone : { at : Time.Posix, round : Int } -> Model -> ( Model, Effect )
+endRoundOnPhone { at, round } model =
+    let
+        ( caughtUp, reached ) =
+            Clock.catchUp at model
+    in
+    if (Clock.roundToEnd caughtUp |> Maybe.map .number) == Just round then
+        case Clock.countRound caughtUp of
+            ( counted, Just cue ) ->
+                ( counted, PlayCue cue )
+
+            ( counted, Nothing ) ->
+                andReach ( counted, reached )
+
+    else
+        andReach ( caughtUp, reached )
 
 
 andReach : ( Model, Maybe Cue ) -> ( Model, Effect )
@@ -200,19 +224,12 @@ viewSegment segment model =
         }
         [ viewCurrentOrNextRound segment model
         , Html.div [ Attr.class "flex w-full flex-col gap-3" ]
-            [ if Clock.canCountRound model then
-                Button.secondary
-                    { label =
-                        if Clock.isLastRound model then
-                            "Finish"
+            [ case Clock.roundToEnd model of
+                Just { label } ->
+                    Button.secondary { label = label, onPress = RoundDone }
 
-                        else
-                            "Round done"
-                    , onPress = RoundDone
-                    }
-
-              else
-                viewNextBlock Button.secondary model
+                Nothing ->
+                    viewNextBlock Button.secondary model
             , Html.div [ Attr.class "grid grid-cols-2 gap-3" ]
                 [ if model.state == Paused then
                     Button.secondary { label = "Resume", onPress = ResumePressed }

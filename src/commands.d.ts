@@ -40,6 +40,12 @@ export interface Reading {
   readonly detail: string;
   readonly zero: number;
   readonly countsDown: boolean;
+  readonly roundToEnd: RoundToEnd | null;
+}
+
+export interface RoundToEnd {
+  readonly number: number;
+  readonly label: string;
 }
 
 export interface Cue {

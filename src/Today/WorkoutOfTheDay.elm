@@ -1,4 +1,4 @@
-module Today.WorkoutOfTheDay exposing (From, Recommendations, choose, inOrder, notYet, recommended, refresh, warmUpsFor)
+module Today.WorkoutOfTheDay exposing (Candidate, From, Recommendations, choose, inOrder, notYet, recommended, refresh, warmUpsFor, weight)
 
 import Date exposing (Date)
 import Exercises.Exercise exposing (Exercise)
@@ -165,22 +165,31 @@ byChance date favourites =
     let
         place : Workout -> Float
         place workout =
-            -(logBase e (chanceFor date (WarmedUp.idWithout workout.id))) / weight favourites workout
+            -(logBase e (chanceFor date (WarmedUp.idWithout workout.id))) / weight (candidate favourites workout)
     in
     List.map (\workout -> ( place workout, workout )) >> List.sortBy Tuple.first >> List.map Tuple.second
 
 
+type alias Candidate =
+    { isComposed : Bool, needsFavourite : Bool }
+
+
+candidate : Favourites -> Workout -> Candidate
+candidate favourites workout =
+    { isComposed = WorkoutId.isComposed workout.id, needsFavourite = Favourites.isNeededFor workout favourites }
+
+
 {-| A workout that weighs twice as much comes first twice as often. The numbers were tried in a simulation: `docs/results.md`.
 -}
-weight : Favourites -> Workout -> Float
-weight favourites workout =
-    (if WorkoutId.isComposed workout.id then
+weight : Candidate -> Float
+weight { isComposed, needsFavourite } =
+    (if isComposed then
         1
 
      else
         2
     )
-        * (if Favourites.isNeededFor workout favourites then
+        * (if needsFavourite then
             6
 
            else

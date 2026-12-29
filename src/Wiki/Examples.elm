@@ -1,10 +1,11 @@
-module Wiki.Examples exposing (amrap, asPrescribed, chipper, emom, forTime, heavySet, intervals, introduction, ownPace, repScheme, scaled, scores, takingTurns, triplet)
+module Wiki.Examples exposing (amrap, asPrescribed, chances, chipper, emom, forTime, heavySet, intervals, introduction, ownPace, repScheme, scaled, scores, takingTurns, triplet)
 
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Library as Exercises
 import Id
 import NonEmpty
 import Timer.Format as Format exposing (Format(..))
+import Today.WorkoutOfTheDay as WorkoutOfTheDay
 import Wiki.Glossary as Glossary
 import Wiki.Introduction exposing (Introduction)
 import Wiki.Word as Word
@@ -89,6 +90,15 @@ scores =
         ++ List.map
             (\( { title }, format ) -> ( title, Block.unnamed (Main Metcon) { chipper | format = format } ))
             introduction.formats
+
+
+chances : List ( String, WorkoutOfTheDay.Candidate )
+chances =
+    [ ( "Composed workout", { isComposed = True, needsFavourite = False } )
+    , ( "From the library, or your own", { isComposed = False, needsFavourite = False } )
+    , ( "Composed workout with a favourite", { isComposed = True, needsFavourite = True } )
+    , ( "From the library, or your own, with a favourite", { isComposed = False, needsFavourite = True } )
+    ]
 
 
 strengthInTwentyMinutes : Workout

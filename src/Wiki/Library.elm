@@ -302,6 +302,7 @@ theExercise =
         )
     , Article.about Glossary.favourite
         (madeWith Favourites.fromIds |> with (anyNumber equipmentById))
+        |> Article.withPicture (Chances Examples.chances)
     , Article.about Glossary.skill
         (madeWith Skill |> with (one Glossary.exercise))
         |> Article.withPicture (WaysToFit Exercises.toesToBar)
@@ -592,6 +593,7 @@ aroundTheWorkout =
             |> endRecord
         )
     , Article.idea Glossary.workoutOfTheDay
+        |> Article.withPicture (Chances Examples.chances)
     , Article.idea Glossary.history
     , Article.about Glossary.remix
         (record Remix

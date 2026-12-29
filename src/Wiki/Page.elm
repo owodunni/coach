@@ -340,6 +340,9 @@ pictureTitle picture =
         WaysToFit _ ->
             "For example"
 
+        Chances _ ->
+            "Chances to be picked"
+
         Muscles _ ->
             "For example"
 

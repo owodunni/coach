@@ -1,5 +1,6 @@
 module Address exposing (Address, Beside(..), Move(..), Opened, Sheet(..), beside, close, follow, fromUrl, front, map, only, openSheet, openedSheet, stepsToScreen, toHref)
 
+import List.Extra as List
 import Route exposing (Route)
 import Url exposing (Url)
 
@@ -273,8 +274,7 @@ sheetMark sheet =
 toSheet : String -> Maybe Sheet
 toSheet mark =
     [ FilterSheet, ChangeSheet ]
-        |> List.filter (\sheet -> sheetMark sheet == mark)
-        |> List.head
+        |> List.find (\sheet -> sheetMark sheet == mark)
 
 
 fromUrl : Url -> Address

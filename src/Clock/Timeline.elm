@@ -1,5 +1,6 @@
 module Clock.Timeline exposing (Cue(..), Phase(..), Segment, Timeline, cues, durationMillis, endRound, finish, fromFormat, fromPrescription, latestCueBetween, segmentAt, segments, workStartsAt)
 
+import List.Extra as List
 import NonEmpty
 import Timer.Format as Format exposing (Format(..))
 import Workouts.Prescription exposing (Prescription)
@@ -37,7 +38,7 @@ getReadySeconds =
 
 workStartsAt : Timeline -> Int
 workStartsAt =
-    segments >> List.filter (.phase >> (/=) GetReady) >> List.head >> Maybe.map .startMillis >> Maybe.withDefault 0
+    segments >> List.find (.phase >> (/=) GetReady) >> Maybe.map .startMillis >> Maybe.withDefault 0
 
 
 fromFormat : Format -> Timeline
@@ -149,15 +150,14 @@ segments (ConsecutiveSegments inOrder) =
 
 segmentAt : Int -> Timeline -> Maybe Segment
 segmentAt time timeline =
-    segments timeline |> List.filter (\segment -> time < segment.endMillis) |> List.head
+    segments timeline |> List.find (\segment -> time < segment.endMillis)
 
 
 latestCueBetween : Int -> Int -> Timeline -> Maybe Cue
 latestCueBetween before after timeline =
     cues timeline
         |> List.filter (\( time, _ ) -> before < time && time <= after)
-        |> List.reverse
-        |> List.head
+        |> List.last
         |> Maybe.map Tuple.second
 
 

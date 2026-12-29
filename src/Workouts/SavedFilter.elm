@@ -3,6 +3,7 @@ module Workouts.SavedFilter exposing (SavedFilter, decoder, encode)
 import Exercises.Json
 import Json.Decode as Decode exposing (Decoder)
 import Json.Encode as Encode exposing (Value)
+import List.Extra as List
 import Workouts.Favourites as Favourites exposing (Favourites)
 import Workouts.Filter as Filter exposing (Filter, Setting(..), Time(..))
 import Workouts.Json
@@ -34,7 +35,7 @@ encodeFilter ({ times, equipment, company, styles } as filter) =
          , ( "company", Encode.string (Workouts.Json.companyId company) )
          , ( "styles", Encode.list (Workouts.Json.styleId >> Encode.string) styles )
          ]
-            ++ (Filter.askedTimes filter |> List.reverse |> List.head |> Maybe.map encodeTime |> Maybe.withDefault [ ( "minutes", Encode.null ) ])
+            ++ (Filter.askedTimes filter |> List.last |> Maybe.map encodeTime |> Maybe.withDefault [ ( "minutes", Encode.null ) ])
         )
 
 

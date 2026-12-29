@@ -152,6 +152,7 @@ e2e/                what only a browser can show, one spec per feature;
   `phone.ts`, `ClockPlugin.kt` and `ClockService.kt`.
 - The clock runs one attempt at a time. When the athlete ends a round, the
   `Clock.Timeline` is cut there.
+- What Elm's `List` lacks goes in `List/Extra.elm`, once something needs it. Import it `as List`, so that you write `List.find`.
 - `NonEmpty` is for lists that make no sense when empty, such as the rounds of a prescription.
 - To add to the library, send it to the server (`docs/server.md`). `Workouts/Library.elm` and
   `Exercises/Library.elm` are, with `Exercises/EquipmentLibrary.elm`, what a new install starts with. When you change those, add a new exercise or piece of equipment to the `all`

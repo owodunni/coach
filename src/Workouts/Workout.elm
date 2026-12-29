@@ -1,4 +1,4 @@
-module Workouts.Workout exposing (Changes, Original, Remix, Workout, allSources, arrange, blocksToDo, changes, changesIn, company, countName, describeWithNeeds, equipment, exercises, hasOtherBlocks, insert, numberOfFirst, original, placeFor, prescriptions, style, timeNeeded, totalSeconds, uses)
+module Workouts.Workout exposing (Changes, Original, Remix, Workout, allSources, arrange, blocksToDo, changes, changesIn, company, countName, describeWithNeeds, equipment, exercises, hasOtherBlocks, insert, original, placeFor, prescriptions, style, timeNeeded, totalSeconds, uses)
 
 import Distinct
 import Exercises.Equipment exposing (Equipment)
@@ -6,6 +6,7 @@ import Exercises.Exercise exposing (Exercise)
 import Exercises.Source as Source exposing (Source)
 import Exercises.Video exposing (Video)
 import Id exposing (WorkoutId)
+import List.Extra as List
 import Named exposing (Named)
 import NonEmpty exposing (NonEmpty)
 import Timer.Format as Format
@@ -75,7 +76,7 @@ arrange blocks =
         Err "In a workout, warm-ups come first and cool-downs come last."
 
     else
-        case ( NonEmpty.fromList blocks, blocks |> List.filter (.kind >> (/=) CoolDown) |> List.reverse |> List.head |> Maybe.map Block.isMain ) of
+        case ( NonEmpty.fromList blocks, blocks |> List.filter (.kind >> (/=) CoolDown) |> List.last |> Maybe.map Block.isMain ) of
             ( Just arranged, Just True ) ->
                 Ok arranged
 
@@ -119,25 +120,13 @@ placeFor block blocks =
             Block.isMain other && Block.arePaired block other
     in
     if block.kind /= SkillBlock then
-        numberOfFirst (\other -> place other > place block) blocks
+        List.numberOfFirst (\other -> place other > place block) blocks
 
     else if List.any isPaired blocks then
-        numberOfFirst isPaired blocks
+        List.numberOfFirst isPaired blocks
 
     else
-        numberOfFirst (\other -> Block.isMain other || other.kind == CoolDown) blocks
-
-
-{-| Or the number after the last, when there is none.
--}
-numberOfFirst : (a -> Bool) -> List a -> Int
-numberOfFirst isIt items =
-    items
-        |> List.indexedMap Tuple.pair
-        |> List.filter (Tuple.second >> isIt)
-        |> List.head
-        |> Maybe.map Tuple.first
-        |> Maybe.withDefault (List.length items)
+        List.numberOfFirst (\other -> Block.isMain other || other.kind == CoolDown) blocks
 
 
 totalSeconds : List Block -> Int

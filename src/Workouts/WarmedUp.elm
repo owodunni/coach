@@ -4,6 +4,7 @@ module Workouts.WarmedUp exposing (Shelf, add, explainTime, find, hasWarmUp, idW
 -}
 
 import Id exposing (BlockId, WorkoutId)
+import List.Extra as List
 import Named
 import NonEmpty exposing (NonEmpty)
 import Timer.Format as Format
@@ -74,7 +75,7 @@ withAnother findWorkout shelf workout =
 
                                 place : Int
                                 place =
-                                    Workout.numberOfFirst (.id >> (==) warmUp) fitting
+                                    List.numberOfFirst (.id >> (==) warmUp) fitting
                             in
                             List.drop (place + 1) fitting
                                 ++ List.take place fitting

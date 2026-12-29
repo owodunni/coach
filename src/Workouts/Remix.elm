@@ -3,6 +3,7 @@ module Workouts.Remix exposing (Edit, Outcome(..), addBlock, apply, changeExerci
 import Distinct
 import Exercises.Exercise exposing (Exercise)
 import Id exposing (BlockId, WorkoutId)
+import List.Extra as List
 import NonEmpty exposing (NonEmpty)
 import Workouts.Attempt as Attempt exposing (Change(..))
 import Workouts.Block exposing (Block)
@@ -88,7 +89,7 @@ addBlock block workout =
 
 removeBlock : Int -> Workout -> Maybe Edit
 removeBlock removed workout =
-    edit (NonEmpty.toList workout.blocks |> removeAt removed)
+    edit (NonEmpty.toList workout.blocks |> List.removeAt removed)
         (\number ->
             if number == removed then
                 Nothing
@@ -100,11 +101,6 @@ removeBlock removed workout =
                 Just (number - 1)
         )
         workout
-
-
-removeAt : Int -> List a -> List a
-removeAt number items =
-    List.take number items ++ List.drop (number + 1) items
 
 
 edit : List Block -> (Int -> Maybe Int) -> Workout -> Maybe Edit
@@ -164,15 +160,14 @@ apply { newId, findWorkout } { blocks, changes } workout =
 recommendedAgain : List Workout -> Edit -> Workout -> Maybe Workout
 recommendedAgain recommendations { blocks, changes } workout =
     recommendations
-        |> List.filter (\recommended -> recommended.name == workout.name && recommended.blocks == blocks && Workout.changes recommended == changes)
-        |> List.head
+        |> List.find (\recommended -> recommended.name == workout.name && recommended.blocks == blocks && Workout.changes recommended == changes)
 
 
 {-| A workout can have the same block twice.
 -}
 namesBesides : List { a | id : BlockId } -> List { b | id : BlockId, name : String } -> List String
 namesBesides others blocks =
-    List.foldl (\{ id } left -> removeAt (Workout.numberOfFirst (\block -> block.id == id) left) left) blocks others
+    List.foldl (\{ id } left -> List.removeAt (List.numberOfFirst (\block -> block.id == id) left) left) blocks others
         |> List.map .name
 
 
@@ -246,5 +241,4 @@ describe ( { name }, change ) =
 twin : List Workout -> Workout -> Maybe Workout
 twin workouts workout =
     workouts
-        |> List.filter (\other -> workout.remix /= Nothing && other.id /= workout.id && { other | id = workout.id } == workout)
-        |> List.head
+        |> List.find (\other -> workout.remix /= Nothing && other.id /= workout.id && { other | id = workout.id } == workout)

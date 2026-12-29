@@ -4,6 +4,8 @@ module Wiki.Links exposing (Links, Piece(..), addTo, find, fromNames, without)
 meanings of a word, so the texts of the wiki use each word in one meaning only.
 -}
 
+import List.Extra as List
+
 
 type Links page
     = Links (List ( String, Maybe page ))
@@ -38,7 +40,7 @@ singular name =
 
 find : String -> Links page -> Maybe page
 find name (Links names) =
-    names |> List.filter (\( known, _ ) -> known == singular name) |> List.head |> Maybe.andThen Tuple.second
+    names |> List.find (\( known, _ ) -> known == singular name) |> Maybe.andThen Tuple.second
 
 
 {-| The names of the page are still known, so that "main block" does not become a link to "block".
@@ -119,8 +121,7 @@ mentionAtStart : String -> String -> Maybe String
 mentionAtStart text name =
     [ String.length name + 1, String.length name ]
         |> List.map (\length -> String.left length text)
-        |> List.filter (\mention -> singular mention == name && endsWord (String.dropLeft (String.length mention) text))
-        |> List.head
+        |> List.find (\mention -> singular mention == name && endsWord (String.dropLeft (String.length mention) text))
 
 
 endsWord : String -> Bool

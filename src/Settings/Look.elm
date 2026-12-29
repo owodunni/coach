@@ -4,6 +4,8 @@ module Settings.Look exposing (Appearance(..), Look, Platform(..), Theme(..), al
 style sheet calls each, and what is saved on the phone.
 -}
 
+import List.Extra as List
+
 
 type alias Look =
     { appearance : Appearance
@@ -62,7 +64,7 @@ fromIds ids =
 
 withId : (a -> String) -> Maybe String -> List a -> Maybe a
 withId toId id =
-    List.filter (\candidate -> Just (toId candidate) == id) >> List.head
+    List.find (\candidate -> Just (toId candidate) == id)
 
 
 appearanceId : Appearance -> String

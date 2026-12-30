@@ -147,7 +147,7 @@ What we have decided but not built is at the end, under [Planned](#planned).
   shows what you chose.
 - **On purpose**: the star is in more places than the icon to avoid, because favourites are chosen readily, and avoiding mostly comes from injuries. In a list, what
   you avoid has that icon in place of the star, only as a mark: you avoid it, and take that back, on its page. There, choosing one takes
-  the other away, until you take your choice back. Avoiding is only for that exact exercise, not its variations, because you can avoid those the same way: with burpees avoided you still get burpee pull-ups. A favourite hides nothing, weighs as much as [favourite equipment](#favourite-equipment), and does not count in a warm-up.
+  the other away, until you take your choice back, and a line below the icons says what it does to the workout of the day, because an icon alone does not. Avoiding is only for that exact exercise, not its variations, because you can avoid those the same way: with burpees avoided you still get burpee pull-ups. A favourite hides nothing, weighs as much as [favourite equipment](#favourite-equipment), and does not count in a warm-up.
   Two in a workout, of either kind, count as one. Avoiding counts in every kind of block, the warm-up too. The substitute is scaled, because
   Coach changed the workout for you, and you can take the exercise back in the briefing; in a [composed workout](#composed-workouts) it is
   still Rx, and so it is in the warm-up that Coach adds. Strength gets no substitute, because that has no load, and a [follow-along](#follow-along) none, because the video goes on as it is. One

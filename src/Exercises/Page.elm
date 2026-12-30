@@ -1,6 +1,8 @@
 module Exercises.Page exposing (InWorkout, view)
 
 import Exercises.Exercise as Exercise exposing (Exercise)
+import Exercises.Preference exposing (Preference)
+import Exercises.PreferenceView as PreferenceView
 import Exercises.SourcesView as SourcesView
 import Exercises.VideoView as VideoView
 import Exercises.ZonesView as ZonesView
@@ -31,8 +33,8 @@ type alias InWorkout msg =
     }
 
 
-view : Links Route -> Maybe (InWorkout msg) -> { shown | exercises : List Exercise, workouts : List Workout } -> Exercise -> Html msg
-view links inWorkout { exercises, workouts } exercise =
+view : Links Route -> Maybe Preference -> Maybe (InWorkout msg) -> { shown | exercises : List Exercise, workouts : List Workout } -> Exercise -> Html msg
+view links preference inWorkout { exercises, workouts } exercise =
     let
         choices : Maybe (Choices msg)
         choices =
@@ -67,7 +69,7 @@ view links inWorkout { exercises, workouts } exercise =
     in
     Screen.view (viewTitle exercise.name)
         [ inWorkout |> Optional.view (viewInWorkout exercise)
-        , Html.p [] [ Html.text exercise.summary ]
+        , Html.div [] [ PreferenceView.viewEffect links preference, Html.p [] [ Html.text exercise.summary ] ]
         , VideoView.view exercise
         , RowList.numbered (List.map Html.text exercise.steps)
         , RowList.view (viewEquipment links exercise :: videoSearchUnlessVideo exercise)

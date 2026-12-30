@@ -87,9 +87,11 @@
   }
   [data-icon="star"] {
     --icon-image: url("../../node_modules/framework7-icons/svg/star.svg");
+    --icon-size: 84%;
   }
   [data-icon="starred"] {
     --icon-image: url("../../node_modules/framework7-icons/svg/star_fill.svg");
+    --icon-size: 84%;
   }
   [data-icon="stopwatch"] {
     --icon-image: url("../../node_modules/framework7-icons/svg/stopwatch.svg");

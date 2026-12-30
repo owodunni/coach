@@ -63,6 +63,7 @@ Every screen has one purpose, and its buttons serve that.
 - **What you do with the whole screen** is an icon in the corner, before the gear, such as the
   bin, the star and the circle with a line that avoids an exercise. `Main.viewScreenActions` says which. The star is beside the gear, where it stays
   when you press it and the circle before it goes.
+- **An icon that is on or off** is filled in the accent colour when on, everywhere. When off it is an outline, soft in a row and in the corner as dark as the gear beside it.
 - **What you do with a list**, such as filtering it, goes beside its search or its title: an icon, or a `quiet`
   button when an icon would not be clear.
 - **What leads to another screen** is a row in a `RowList`, not a button.

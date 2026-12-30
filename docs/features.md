@@ -412,17 +412,19 @@ What we have decided but not built is at the end, under [Planned](#planned).
 ### Library and exercises
 
 - **Goal**: It coaches.
-- **Problem**: you do not know an exercise or a word, and do not want to know beforehand which
-  of the two it is. And with more and more exercises, a plain list no longer shows what there is.
-- **How**: one list of both, with one search. Chips show one zone or only the words, and a sheet
-  like that of the workouts chooses equipment. An exercise has its steps, muscles or zones, equipment,
+- **Problem**: you do not know an exercise or a word. And with more and more exercises, a plain list no longer
+  shows what there is.
+- **How**: a list of the exercises, with one search. Chips show one zone, or the words instead, and a sheet
+  like that of the workouts chooses equipment. The language of CrossFit is always above the list, as the way in to learn more. An exercise has its steps, muscles or zones, equipment,
   video, skills, scalings, substitutes, sources and the workouts with it.
-- **On purpose**: a stretch has no zones and says so, which is not the same as an exercise that
+- **On purpose**: the words are only there when you choose them, because exercises are what you look for in the list. A search that
+  finds no exercise but does find words says so, and shows them with one press. A word that also matches an exercise,
+  such as “round”, is only there when you choose the words. A stretch has no zones and says so, which is not the same as an exercise that
   does not say. The link to look for a video is only there when there is none. Matches in the
   title come first. The workouts are not in this list: they have a screen of their own.
   The list of exercises stays, with filters, instead of going away as it grows: it is where you
   see what the app has. It also shows your favourites, or what you avoid. Choosing equipment here changes no workout, and an exercise needs only one of the chosen pieces
-  to be shown. Words have no equipment, so they are gone while some is chosen. A zone shows only
+  to be shown. A zone shows only
   the exercises that have it as a main zone.
 - **Check**: `tests/Library/EntryTest.elm`, `tests/Exercises/FilterTest.elm`, `e2e/library.spec.ts`
 

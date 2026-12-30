@@ -19,7 +19,7 @@ place, and give iOS its own look. Views say what a thing is, not how it looks.
    - `RowList`: rows that link somewhere, together in one card. They have no arrow: in a list where every row
      leads somewhere, it only repeats itself. `linkWithArrow` is for a row on its own, or between rows that lead nowhere. `button` is a row that does
      something, with the word for it at its end. `withAction` puts a small button or link beside a row. `adding` is a card that ends in a plus, and leads to where you can add something; `addingButton` looks the same, for when more has to happen than following a link. `shortLink` is for a long
-     list: one line for each text, and a tag at the end. `long` draws a list of any length a part
+     list: one line for each text. `long` draws a list of any length a part
      at a time, more of it when you come near the end; `keyed` and `nearEnd` are its parts, for one with sections. `amountLinks`,
      inside a card, puts the amount of each in a badge, all as wide as the widest; each can end in an icon to tap. `card` is a
      row that is a card of its own, highlighted when it is

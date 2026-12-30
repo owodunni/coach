@@ -46,19 +46,13 @@ viewAdding element attributes title detail =
 
 {-| Keeps to one line for each text, for a long list.
 -}
-shortLink : { title : String, detail : String, tag : Maybe String, href : String } -> Html msg
-shortLink { title, detail, tag, href } =
+shortLink : { title : String, detail : String, href : String } -> Html msg
+shortLink { title, detail, href } =
     viewLinkRow href
         [ Html.span [ Attr.class "truncate font-strong" ] [ Html.text title ]
         , Html.span [ Attr.class "truncate text-detail text-ink-soft" ] [ Html.text detail ]
         ]
-        (case tag of
-            Just text ->
-                [ Html.span [ Attr.class "text-detail text-ink-soft" ] [ Html.text text ] ]
-
-            Nothing ->
-                []
-        )
+        []
 
 
 card : { title : String, detail : String, isDone : Bool, href : Maybe String } -> Html msg

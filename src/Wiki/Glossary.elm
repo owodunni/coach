@@ -1034,7 +1034,7 @@ library =
     Word.define
         { title = "Library"
         , summary = "All that everyone gets: workouts, blocks, exercises, equipment and words."
-        , details = [ "The app comes with a copy, and gets what is new by itself. The Library screen lists the exercises and the words, so that you can look one up. It can show only the exercises for a zone, those with the equipment you choose, your favourites or what you avoid. The workouts have a screen of their own, and the workout of the day is picked from them, from your own and from composed ones. The wiki explains the words." ]
+        , details = [ "The app comes with a copy, and gets what is new by itself. The Library screen lists the exercises, so that you can look one up, and the words when you choose those. It can show only the exercises for a zone, those with the equipment you choose, your favourites or what you avoid. The workouts have a screen of their own, and the workout of the day is picked from them, from your own and from composed ones. The wiki explains the words." ]
         }
 
 

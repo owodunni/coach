@@ -2,18 +2,19 @@ import { expect, test } from "@playwright/test";
 import { testAccessibility } from "./accessibility.ts";
 import { expectNoSidewaysScroll, openFilters, unfoldGroup } from "./actions.ts";
 
-test("keeps your search when you come back from an article", async ({
+test("shows the words when no exercise matches, also when you come back from one", async ({
   page,
 }) => {
   await page.goto("/library");
-  await page.getByRole("button", { name: "Words" }).click();
-  await page.getByRole("searchbox").fill("round");
-  await page.getByRole("link", { name: /^Round One pass/ }).click();
+  await page.getByRole("searchbox").fill("emom");
+  await expect(page.getByText("No exercise matches.")).toBeVisible();
+  await page.getByRole("button", { name: /^Show \d+ words?$/ }).click();
+  await page.getByRole("link", { name: /^EMOM/ }).click();
   await expect(
-    page.getByRole("heading", { name: "Round", exact: true }),
+    page.getByRole("heading", { name: "EMOM", exact: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Back" }).click();
-  await expect(page.getByRole("searchbox")).toHaveValue("round");
+  await expect(page.getByRole("searchbox")).toHaveValue("emom");
   await expect(page.getByRole("button", { name: "Words" })).toHaveAttribute(
     "aria-pressed",
     "true",

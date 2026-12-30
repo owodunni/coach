@@ -348,8 +348,10 @@ What we have decided but not built is at the end, under [Planned](#planned).
 - **How**: when a block ends, the clock shows its score, its rating, and splits if you ended
   the rounds yourself.
 - **On purpose**: it asks only for what the clock cannot know, such as extra reps or the
-  heaviest load. A warm-up or a skill block has only been completed. A block that you stop halfway has no rating, because nobody can say yet
-  whether it would have been Rx.
+  heaviest load. It asks for that only when a set still has a load with your picks and changes: a
+  substitute has none, so a block with nothing else is scored by its format. A warm-up or
+  a skill block has only been completed. A block that you stop halfway has no rating, because
+  nobody can say yet whether it would have been Rx.
 - **Check**: `tests/Clock/PageTest.elm`, `src/Workouts/Score.elm`
 
 ### Results

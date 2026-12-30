@@ -284,7 +284,7 @@ resultsSoFar clock =
 currentResult : Attempt -> Clock -> Maybe BlockResult
 currentResult attempt clock =
     if clock.state == Over then
-        Just { attempt = attempt, score = score clock (Score.measure attempt.block) }
+        Just { attempt = attempt, score = score clock (Score.measure (Attempt.blockToDo attempt)) }
 
     else if hasBegunWork clock then
         Just { attempt = attempt, score = StoppedEarly { seconds = secondsSinceStart { clock | elapsedMillis = furthestMillis clock }, rounds = roundsDone clock } }
@@ -384,7 +384,7 @@ askedInScore clock =
                     else
                         Nothing
             in
-            case Score.measure current.block of
+            case Score.measure (Attempt.blockToDo current) of
                 ByTime ->
                     extraRepsAtCap
 

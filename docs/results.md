@@ -24,7 +24,7 @@ A result for each block, in the file `results`, by `Workouts/Results.elm`:
 The zones of its exercises are _not_ saved, but looked up by id. When we
 correct an exercise, every older result is right too.
 
-The app does not ask for the load you used, except after strength, where it is the score. So we only know
+The app does not ask for the load you used, except after strength with a load, where it is the score. So we only know
 what was prescribed, and that you went lighter, but not by how much.
 
 A block takes about half a kilobyte. Two blocks a day for 300 days is less than half

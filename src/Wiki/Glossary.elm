@@ -116,7 +116,7 @@ strength =
     Word.define
         { title = "Strength"
         , summary = "Few repetitions, heavy or hard, with time to recover."
-        , details = [ "When the prescription has a load, your score is the heaviest you lifted." ]
+        , details = [ "With a load, your score is the heaviest you lifted. Without one, also after a substitute, the format decides." ]
         }
 
 
@@ -773,7 +773,7 @@ measure =
     Word.define
         { title = "Measure"
         , summary = "What the score of a block counts."
-        , details = [ "Strength with a prescribed load counts the heaviest. Other main blocks go by their format. A warm-up, a skill block or a cool-down only has to be completed." ]
+        , details = [ "Strength with a load counts the heaviest, unless a substitute took the load away from every set. Other main blocks go by their format. A warm-up, a skill block or a cool-down only has to be completed." ]
         }
 
 

@@ -18,8 +18,12 @@ This page has only what an athlete does not need to know.
 Change its text in `Glossary.elm` first, and then the types and the rest of the code
 with it. A new word also needs an article in `Library.elm`. Do it all in one change.
 
-The wiki links a word wherever it is mentioned, so use each word in one meaning only:
-"a fixed time", not "a set time". **Push** and **pull** are the exception: they are zones, but a text can also say
+The wiki links a word wherever it is mentioned, so use each word in one meaning within a context:
+"a fixed time", not "a set time". A word can mean something else in another context, when that is the natural word there
+and nobody can mix them up. A block has a **goal**, such as 5–7 rounds, and the athlete has one too, such as getting
+stronger: [planned](features.md#your-own-goal), and always "your goal". A text about the one never links to the other.
+
+**Push** and **pull** are zones, but a text can also say
 "push with your legs". So a text never links them (`Wiki/LinkedText.elm`), and only a drawing, the names below it and a list do. Their articles link to each other by hand, in `Wiki/Page.elm`.
 
 ## Words to avoid

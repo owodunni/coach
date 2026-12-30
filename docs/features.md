@@ -519,9 +519,10 @@ drafts to agree on, and **Open** has no answer yet.
 - **Decided**: the order to build them is that of the entries below. The choice of a zone goes before steering.
 - **Proposed**: the profile keeps what is true of you, and the filter what you want today. Equipment is in both, as it is now.
 - **Proposed**: what you say has this order, and the first one wins:
-  1. Injuries, exercises to avoid and the filter rule workouts out.
+  1. Exercises to avoid, also those an injury chose, and the filter rule workouts out.
   2. Steering prefers what is not like the last days.
   3. Favourites and your own goal make what is left more likely.
+- **Decided**: injuries have no rules of their own. They choose exercises to avoid, and you can change that choice.
 - **Proposed**: an injury wins over a favourite. The star stays, for when you are well again.
 - **Decided**: a substitute that Coach puts in for what you avoid or an injury is scaled, as when you choose it yourself,
   because Coach changed the workout for you. One in a [composed workout](#composed-workouts) is still Rx.
@@ -529,7 +530,7 @@ drafts to agree on, and **Open** has no answer yet.
 - **Decided**: a [follow-along](#follow-along) stays in the rotation, and the rules hold for it as for any other workout. So we first
   have to say which exercises are in it.
 - **Proposed**: a follow-along gets no substitute, because the video goes on as it is. It is left out when it has what you
-  avoid or what loads an injury.
+  avoid.
 
 ### Favourite exercises, and exercises to avoid
 
@@ -551,8 +552,11 @@ drafts to agree on, and **Open** has no answer yet.
   asked for it. A prototype comes first, built on the drawings of the body in the wiki.
   A zone is for today only, while the rest of the filter stays. Otherwise you would train the same every day, which
   steering is there to prevent.
+- **Decided**: the app has to tell you that it is temporary. What you want for longer, such as stronger legs, is
+  [your goal](#your-own-goal).
 - **Proposed**: it looks at the main blocks, as steering does.
 - **Cost**: one more choice in a sheet that we have kept from getting cluttered.
+- **Open**: how do we tell you that it is only for today? The prototype should try this.
 - **Open**: how much of a workout has to train the zone? Can you choose several, and does a workout then need one or all of them?
 - **Try**: choose pull the day after pull-ups, and get a workout for pull.
 
@@ -560,29 +564,40 @@ drafts to agree on, and **Open** has no answer yet.
 
 - **Goal**: It fits your situation.
 - **Problem**: with a sore shoulder you have to know yourself which exercises to leave out, and change each workout.
-- **Decided**: you say where, and what loads it is replaced by a substitute, or the workout is left out.
-- **Proposed**: it lasts until you take it away. In the list, a workout that loads the injury says so, and you can still
-  start it. Coach does not treat an injury: it leaves out what we know loads it, and says that it can miss something.
-- **Cost**: every exercise needs to say what it loads, also your own. One that does not say cannot be trusted.
-- **Open**, until we have seen how other apps do it: which areas can you choose, and does it matter how bad it is? A shoulder,
-  a knee or a wrist is not a zone.
-- **Try**: say that your shoulder hurts, and no workout of the day has a press or a pull-up.
+- **Decided**: an injury puts the exercises that do not suit it among those you
+  [avoid](#favourite-exercises-and-exercises-to-avoid). From there one rule holds for both: a substitute takes their place, or the
+  workout is left out. It does so once, when you choose the injury, so you can allow an exercise again and it stays allowed.
+- **Decided**: when you take the injury away, its exercises go from the list too. One that you avoided before the injury stays.
+  So an exercise you avoid has to say why: you chose it, an injury did, or both.
+- **Proposed**: an exercise that two injuries chose stays until both are gone. The list says which injury chose an exercise. Coach
+  does not treat an injury: it avoids what we know loads it, and says that it can miss something.
+- **Cost**: every exercise in the library needs to say which injuries it does not suit. Your own do not say it, so you avoid those yourself.
+- **Open**, and needed before we build it: the list of injuries, from how other apps do it. Does it matter how bad one is?
+- **Open**: what happens with an exercise that comes to the library while you have the injury? Choosing once would miss it. Proposed: avoid
+  it too, and leave what you allowed alone.
+- **Try**: avoid push-ups, choose a sore shoulder and allow the ring row. No workout of the day has a press. Take the injury
+  away, and only push-ups are left.
 
 ### Your own goal
+
+Not ready to build: we work out the details first.
 
 - **Goal**: It works towards your goals.
 - **Problem**: Coach gives you variety, but does not know what you want to get better at.
 - **Decided**: you choose a goal, such as getting out of breath, stronger or better at gymnastics, and get workouts that suit it better.
-- **Proposed**: it is one good choice a day, not a plan for the weeks ahead, which we [left out](product.md#not-goals-for-now).
-  Like a favourite, it makes workouts more likely and hides none, so you still get variety. What suits each goal:
+  It is for what you want over a long time, also for a part of the body, such as stronger legs. What you want only today goes in the filter.
+- **Decided**: it is one good choice a day, not a plan for the weeks ahead, which we [left out](product.md#not-goals-for-now).
+  It works much like a favourite: it makes workouts more likely and hides none.
+- **Decided**: we call it "your goal", or "your goals". A block has a [goal](../src/Wiki/Glossary.elm) too, and the context
+  says which one is [meant](language.md#changing-a-word).
+- **Proposed**: what suits each goal:
   - **Out of breath**: short metcons, HIIT and Tabata, and exercises such as running and jumping rope. Being a metcon is not enough, as nearly every
     workout has one.
-  - **Stronger**: a strength block. Steering makes a heavy workout a little less likely after a heavy day, and that stays.
+  - **Stronger**: a strength block, and for stronger legs one that trains the thighs. Steering makes a heavy workout a little less likely after a heavy day, and that stays.
   - **Gymnastics**: skill blocks, and exercises such as pull-ups, handstands and toes-to-bar. Not every exercise without a load, or air squats would count.
 - **Cost**: the library has to have enough for each goal. Of the 386 workouts in it, 28 have a strength block and 2 a skill block. Composed ones add to
   that. And no exercise says yet that it is gymnastics or monostructural.
-- **Open**: what do we call it? A [goal](../src/Wiki/Glossary.elm) is already what to aim for in a block. Proposed: "focus", in the app and the code.
-- **Open**: are these three all of them, and can you choose several? Proposed: these three, and one at a time, or none.
+- **Open**: which goals are there, and can you choose several?
 - **Try**: choose stronger, and count the days with a strength block in the next two weeks, with and without it.
 
 ### Profile
@@ -602,11 +617,12 @@ drafts to agree on, and **Open** has no answer yet.
 
 - **Goal**: It fits your situation.
 - **Problem**: a new athlete gets workouts without equipment, until they find the filter.
-- **Decided**: it asks how much time you have, your equipment, your injuries, which styles you like, and which exercises you
+- **Decided**: it asks how much time you have, your equipment, your injuries, your goal, and which exercises you
   prefer or avoid. You can skip each question, and leave them all with a "Skip" or a cross in the top right corner.
-- **Proposed**: the time and the styles become your first filter, and the rest goes to the
+- **Proposed**: the time becomes your first filter, and the rest goes to the
   profile, where you can change it. The exercises are a short list of those people feel most about, as nobody goes through all of them.
   Who already has something saved does not get the questions after an update.
-- **Open**: does it ask for [your own goal](#your-own-goal) too? Proposed: yes, in place of the styles, which are close to it and stay in the filter.
+- **Decided**: it asks for [your goal](#your-own-goal) and not for styles, which are close to it and stay in the filter. We work out
+  the question together with the goals.
 - **Cost**: it goes against "No planning", where a workout is two taps away, but only once.
 - **Try**: on a new install, say that you have dumbbells and 30 minutes, and the first workout fits that.

@@ -13,9 +13,9 @@ what we decided and what is still open. Answer that before you build one.
   knows, and you cannot look up its exercises in the briefing. What you avoid, zones and injuries all need it. Find out how
   we get them from a video.
 - **[Favourite exercises, and exercises to avoid](features.md#favourite-exercises-and-exercises-to-avoid).**
-- **[Filter on zones](features.md#filter-on-zones).** Make a prototype first.
-- **[Injuries](features.md#injuries).** Look at how other apps do it first.
-- **[Your own goal](features.md#your-own-goal)**, such as getting stronger. Try the weights in a simulation, as we did for favourites.
+- **[Filter on zones](features.md#filter-on-zones).** Make a prototype first, which also shows that it is only for today.
+- **[Injuries](features.md#injuries).** They choose exercises to avoid, so they come after those. First we need the list of injuries, from how other apps do it.
+- **[Your own goal](features.md#your-own-goal)**, such as getting stronger. Work out the goals first. Then try the weights in a simulation, as we did for favourites.
 - **[Profile](features.md#profile).** `Exercises/Body.elm` can draw the body.
 - **[Help to set it up on first launch](features.md#first-launch).**
 

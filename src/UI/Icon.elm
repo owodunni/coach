@@ -13,12 +13,12 @@ another =
 
 avoid : Html msg
 avoid =
-    view "avoid" [ Svg.circle [ Attr.cx "12", Attr.cy "12", Attr.r "8" ] [], line "M6.3 6.3l11.4 11.4" ]
+    view "avoid" [ Svg.circle [ Attr.cx "12", Attr.cy "12", Attr.r "9.5" ] [], line "M5.3 5.3l13.4 13.4" ]
 
 
 avoided : Html msg
 avoided =
-    view "avoided" [ Svg.path [ Attr.d "M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18M9.2 7.8a1 1 0 0 0-1.4 1.4l7 7a1 1 0 0 0 1.4-1.4z", Attr.fill "currentColor", Attr.fillRule "evenodd", Attr.stroke "none" ] [] ]
+    view "avoided" [ Svg.path [ Attr.d "M12 1.5a10.5 10.5 0 1 1 0 21a10.5 10.5 0 1 1 0-21M8.7 7.3a1 1 0 0 0-1.4 1.4l8 8a1 1 0 0 0 1.4-1.4z", Attr.fill "currentColor", Attr.fillRule "evenodd", Attr.stroke "none" ] [] ]
 
 
 back : Html msg
@@ -66,7 +66,7 @@ play =
 
 delete : Html msg
 delete =
-    view "delete" [ line "M4.5 7h15M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5" ]
+    view "delete" [ line "M3.5 6h17M9 6V3h6v3M5.5 6l1.1 15h10.8l1.1-15M10 10.5v6M14 10.5v6" ]
 
 
 shuffle : Html msg
@@ -86,7 +86,7 @@ starred =
 
 starPath : String
 starPath =
-    "M12 4l2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8z"
+    "M12 2.7l2.9 6 6.6.9-4.7 4.6 1.1 6.6-5.9-3.1-5.9 3.1 1.1-6.6-4.7-4.6 6.6-.9z"
 
 
 stopwatch : Html msg

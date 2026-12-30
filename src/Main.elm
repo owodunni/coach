@@ -1387,8 +1387,8 @@ viewScreen model route =
 
 
 viewExercise : Model -> Maybe (Exercises.InWorkout Msg) -> Exercise -> Html Msg
-viewExercise { available } inWorkout exercise =
-    Exercises.view available.links inWorkout available.collection exercise
+viewExercise { available, preferences } inWorkout exercise =
+    Exercises.view available.links (Preference.chosenFor exercise.id preferences) inWorkout available.collection exercise
 
 
 todaysChanges : Model -> Workout -> Briefing.TodaysChanges

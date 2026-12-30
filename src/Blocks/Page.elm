@@ -1,14 +1,14 @@
 module Blocks.Page exposing (viewBlock)
 
 import Blocks.AddToToday as AddToToday
-import Exercises.Preference exposing (Preference, Preferences)
 import Exercises.SourcesView as SourcesView
 import Exercises.VideoView as VideoView
 import Exercises.ZonesView as ZonesView
 import Html exposing (Html)
 import Html.Attributes as Attr
-import Id exposing (ExerciseId)
 import Library.Own as Own
+import Preferences.Preference as Preference
+import Preferences.PreferenceView as PreferenceView exposing (Choosing)
 import Route exposing (Route)
 import Timer.Format as Format
 import UI.RowList as RowList
@@ -33,10 +33,10 @@ viewPaired =
 
 viewBlock :
     Links Route
-    -> { today : Maybe Workout, paired : List Block, workouts : List Workout, preferences : Preferences, onToggle : ExerciseId -> Preference -> msg, toMsg : AddToToday.Msg -> msg }
+    -> { today : Maybe Workout, paired : List Block, workouts : List Workout, choosing : Choosing msg, toMsg : AddToToday.Msg -> msg }
     -> Block
     -> Html msg
-viewBlock links { today, paired, workouts, preferences, onToggle, toMsg } block =
+viewBlock links { today, paired, workouts, choosing, toMsg } block =
     let
         viewScreen : Html msg -> List (Html msg) -> Html msg
         viewScreen =
@@ -46,15 +46,23 @@ viewBlock links { today, paired, workouts, preferences, onToggle, toMsg } block 
 
                 Nothing ->
                     Screen.view
+
+        ( title, needsPlace ) =
+            if Own.isOwn block.id then
+                ( Screen.titleBelowActions block.name, Attr.class "" )
+
+            else
+                ( Screen.titleBesideActions block.name, Screen.besideActions )
     in
-    viewScreen (Screen.titleBesideAction block.name)
-        [ Html.p [ Attr.class "-mt-3 text-center text-ink-soft" ]
+    viewScreen title
+        [ Html.p [ Attr.class "text-center text-ink-soft", needsPlace ]
             (Format.timeNeeded (Format.totalSeconds block.prescription.format)
                 :: Block.needs { prescriptions = [ block.prescription ], company = block.company }
                 |> String.join " · "
                 |> LinkedText.view links
             )
-        , BlockView.view links (Rounds.view links (Rounds.toRows { toRoute = .id >> Route.Exercise, undo = Nothing, preferences = preferences, onToggle = onToggle }) (Prescription.overview block.prescription)) block
+            |> PreferenceView.viewWithEffect links needsPlace (Preference.chosenFor (Preference.forBlock block.id) choosing.preferences)
+        , BlockView.view links (Rounds.view links (Rounds.toRows { toRoute = .id >> Route.Exercise, undo = Nothing, choosing = choosing }) (Prescription.overview block.prescription)) block
         , ZonesView.view links (Prescription.exercises block.prescription)
         , VideoView.view block
         , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.pairing) "Goes well with") viewPaired paired

@@ -4,12 +4,12 @@ port module Library.Storage exposing (Saved, decodeSaved, downloads, failures, r
 -}
 
 import Exercises.Equipment exposing (Equipment)
-import Exercises.Preference as Preference exposing (Preferences)
 import Json.Decode as Decode exposing (Decoder)
 import Json.Encode exposing (Value)
 import Library.Collection exposing (Collection)
 import Library.Download as Download
 import Library.Own as Own exposing (Own)
+import Preferences.Preference as Preference exposing (Preferences)
 import Today.Choices as Choices exposing (Choices)
 import Today.History as History exposing (History)
 import Workouts.Results as Results exposing (Results)

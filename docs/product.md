@@ -128,5 +128,5 @@ code.
   needs [no more](results.md#what-an-exercise-needs), but a profile of strength, stamina or
   agility might. Agility cannot be seen in a prescription.
 - **Does Coach also learn what you like** from what you do and skip? Now you tell it, with
-  [favourites and exercises to avoid](features.md#favourite-exercises-and-exercises-to-avoid).
+  [favourites and exercises to avoid](features.md#favourites-and-what-you-avoid).
 - Should import understand photos of a whiteboard?

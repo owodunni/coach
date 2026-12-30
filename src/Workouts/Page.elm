@@ -2,7 +2,6 @@ module Workouts.Page exposing (Effect(..), Model, Msg, Place, TodaysChanges, inB
 
 import Distinct
 import Exercises.Exercise exposing (Exercise)
-import Exercises.Preference exposing (Preference, Preferences)
 import Exercises.SourcesView as SourcesView
 import Exercises.VideoView as VideoView
 import Exercises.ZonesView as ZonesView
@@ -12,7 +11,10 @@ import Html.Events as Events
 import Html.Keyed as Keyed
 import Id exposing (ExerciseId, WorkoutId)
 import Json.Decode as Decode
+import Library.Own as Own
 import NonEmpty exposing (NonEmpty)
+import Preferences.Preference as Preference exposing (Preference, Preferences, Subject)
+import Preferences.PreferenceView as PreferenceView
 import Route exposing (Route)
 import UI.Button as Button
 import UI.Choice as Choice
@@ -32,6 +34,7 @@ import Workouts.Remix as Remix
 import Workouts.Rounds as Rounds
 import Workouts.Set as Set
 import Workouts.Workout as Workout exposing (Workout)
+import Workouts.WorkoutId as WorkoutId
 import Workouts.WorkoutView as WorkoutView
 
 
@@ -60,7 +63,7 @@ type Msg
     | RemovalEnded
     | AddWarmUpPressed
     | AnotherWarmUpPressed Workout Workout
-    | PreferencePressed ExerciseId Preference
+    | PreferencePressed Subject Preference
     | StartPressed Workout (NonEmpty Attempt)
 
 
@@ -75,7 +78,7 @@ type Effect
     | ForgetRemoval
     | ChooseWarmUp
     | ReplaceWith Workout Workout
-    | TogglePreference ExerciseId Preference
+    | TogglePreference Subject Preference
     | StartClock Workout (NonEmpty Attempt)
 
 
@@ -126,8 +129,8 @@ update msg model =
         AnotherWarmUpPressed workout next ->
             ( model, ReplaceWith workout next )
 
-        PreferencePressed exercise preference ->
-            ( model, TogglePreference exercise preference )
+        PreferencePressed subject preference ->
+            ( model, TogglePreference subject preference )
 
         StartPressed workout attempts ->
             ( model, StartClock workout attempts )
@@ -222,9 +225,21 @@ toRoute { workout, number } exercise =
 
 view : Links Route -> { exercises : List Exercise, preferences : Preferences } -> TodaysChanges -> Workout -> Model -> Html Msg
 view links known changes workout model =
+    let
+        ( title, summaryPlace ) =
+            if Own.isOwn (WorkoutId.asSaved workout.id) then
+                ( Screen.titleBelowActions workout.name, Attr.class "" )
+
+            else if WorkoutId.isComposed workout.id then
+                ( Html.text workout.name, Attr.class "" )
+
+            else
+                ( Screen.titleBesideActions workout.name, Screen.besideActions )
+    in
     Screen.viewWithActions [ viewStart workout model ]
-        (Screen.titleBesideAction workout.name)
-        [ WorkoutView.viewSummary links [ Attr.class "-mt-3 text-center text-ink-soft" ] workout
+        title
+        [ WorkoutView.viewSummary links [ Attr.class "text-center text-ink-soft", summaryPlace ] workout
+            |> PreferenceView.viewWithEffect links summaryPlace (Preference.forWorkout workout.id |> Maybe.andThen (\subject -> Preference.chosenFor subject known.preferences))
         , viewBriefing links Html.h2 known changes workout model
         , planBlocks workout model
             |> NonEmpty.toList
@@ -371,8 +386,7 @@ toRows preferences ({ attempt, workout, number } as planned) row =
 
             else
                 Nothing
-        , preferences = preferences
-        , onToggle = PreferencePressed
+        , choosing = { preferences = preferences, onToggle = PreferencePressed }
         }
         row
 

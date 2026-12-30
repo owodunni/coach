@@ -1,4 +1,4 @@
-module Workouts.WarmedUp exposing (Shelf, add, explainTime, find, hasWarmUp, idWithout, withAnother, without)
+module Workouts.WarmedUp exposing (Shelf, add, addAgain, explainTime, find, fitting, hasWarmUp, idWithout, withAnother, without)
 
 {-| A workout of today with a warm-up that Coach put in front of it. It is not saved: its id says what it is made of.
 -}
@@ -14,12 +14,13 @@ import Workouts.Workout as Workout exposing (Original, Workout)
 import Workouts.WorkoutId as WorkoutId exposing (Made(..))
 
 
+{-| The blocks that Coach can put in a workout, besides its main blocks.
+-}
 type alias Shelf =
-    { filter : Filter, warmUps : List Block }
+    { filter : Filter, blocks : List Block }
 
 
-{-| A remix with other blocks than its original gets none: the athlete chose those. The number, such as the day,
-says which of those that fit comes.
+{-| A remix with other blocks than its original gets none: the athlete chose those.
 -}
 add : Int -> Shelf -> Workout -> Workout
 add number shelf workout =
@@ -27,35 +28,54 @@ add number shelf workout =
         workout
 
     else
-        byPreference shelf (NonEmpty.toList workout.blocks)
-            |> List.head
-            |> Maybe.map (\fitting -> startWith (NonEmpty.getCycling number fitting) workout)
-            |> Maybe.withDefault workout
+        addAgain number shelf workout
 
 
-{-| Those that are paired come first, and then the general ones. Before strength there always has to be one. When
-there is no time for it, it comes on top, the shortest first.
+{-| For one that had a warm-up. The number, such as the day, says which of those that fit comes.
+-}
+addAgain : Int -> Shelf -> Workout -> Workout
+addAgain number shelf workout =
+    byPreference shelf (NonEmpty.toList workout.blocks)
+        |> List.head
+        |> Maybe.map (\best -> startWith (NonEmpty.getCycling number best) workout)
+        |> Maybe.withDefault workout
+
+
+{-| Before strength there always has to be one. When there is no time for it, it comes on top, the shortest first.
 -}
 byPreference : Shelf -> List Block -> List (NonEmpty Block)
-byPreference { filter, warmUps } blocks =
+byPreference shelf blocks =
     let
-        paired : List Block
-        paired =
-            List.filter (\warmUp -> List.any (Block.arePaired warmUp) blocks) warmUps
-
-        general : List Block
-        general =
-            List.filter (.pairings >> List.isEmpty) warmUps
-
         withTime : List (NonEmpty Block)
         withTime =
-            [ paired, general ] |> List.filterMap (List.filter (\warmUp -> Filter.fillsTime filter (warmUp :: blocks)) >> NonEmpty.fromList)
+            fitting shelf WarmUp blocks
     in
     if List.isEmpty withTime && List.any (.kind >> (==) (Main Strength)) blocks then
-        paired ++ general |> List.sortBy (.prescription >> .format >> Format.totalSeconds) |> List.map (\warmUp -> ( warmUp, [] ))
+        ofKind shelf WarmUp blocks |> List.concat |> List.sortBy (.prescription >> .format >> Format.totalSeconds) |> List.map (\warmUp -> ( warmUp, [] ))
 
     else
         withTime
+
+
+{-| Of one kind, for a workout with these blocks, as long as there is time.
+-}
+fitting : Shelf -> Kind -> List Block -> List (NonEmpty Block)
+fitting shelf kind blocks =
+    ofKind shelf kind blocks |> List.filterMap (List.filter (\block -> Filter.fillsTime shelf.filter (block :: blocks)) >> NonEmpty.fromList)
+
+
+{-| Those that are paired come first, and then the general ones. Practice is always for something.
+-}
+ofKind : Shelf -> Kind -> List Block -> List (List Block)
+ofKind shelf kind blocks =
+    let
+        found : List Block
+        found =
+            List.filter (.kind >> (==) kind) shelf.blocks
+    in
+    [ List.filter (\block -> List.any (Block.arePaired block) blocks) found
+    , List.filter (\block -> List.isEmpty block.pairings && block.kind /= SkillBlock) found
+    ]
 
 
 {-| The next that fits, in the place of the one that Coach put in it. One that you added yourself is yours to change.
@@ -69,16 +89,16 @@ withAnother findWorkout shelf workout =
                     |> Maybe.andThen
                         (\coldWorkout ->
                             let
-                                fitting : List Block
-                                fitting =
+                                all : List Block
+                                all =
                                     byPreference shelf (NonEmpty.toList coldWorkout.blocks) |> List.concatMap NonEmpty.toList
 
                                 place : Int
                                 place =
-                                    List.numberOfFirst (.id >> (==) warmUp) fitting
+                                    List.numberOfFirst (.id >> (==) warmUp) all
                             in
-                            List.drop (place + 1) fitting
-                                ++ List.take place fitting
+                            List.drop (place + 1) all
+                                ++ List.take place all
                                 |> List.head
                                 |> Maybe.map (\next -> startWith next coldWorkout)
                         )
@@ -145,7 +165,7 @@ find { findWorkout, findBlock } id =
         WarmedUp { warmUp, workout } ->
             Maybe.map2 startWith (findBlock warmUp) (findWorkout workout)
 
-        WithSubstitutes _ ->
+        WithoutAvoided _ ->
             findWorkout id
 
         Composed _ ->
@@ -191,7 +211,7 @@ chosenByCoach blocks id =
         Composed ( first, others ) ->
             NonEmpty.fromList others |> Maybe.andThen (WorkoutId.composed >> ifWarmUp first)
 
-        WithSubstitutes _ ->
+        WithoutAvoided _ ->
             Nothing
 
         AsSaved ->
@@ -204,7 +224,7 @@ idWithout id =
         WarmedUp { workout } ->
             workout
 
-        WithSubstitutes _ ->
+        WithoutAvoided _ ->
             id
 
         Composed _ ->

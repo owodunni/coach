@@ -1,4 +1,4 @@
-module Workouts.Composer exposing (Prepared, Wanted, compose, find, prepare, warmUpsFor)
+module Workouts.Composer exposing (Prepared, Wanted, compose, find, prepare, shelfFor)
 
 {-| Puts new workouts together from the blocks, for a filter.
 -}
@@ -7,8 +7,9 @@ import Array exposing (Array)
 import ById
 import Distinct
 import Exercises.Exercise exposing (Exercise)
-import Id exposing (ExerciseId, WorkoutId)
+import Id exposing (WorkoutId)
 import NonEmpty
+import Preferences.Preference exposing (Chosen)
 import Workouts.Block as Block exposing (Block, Kind(..), MainKind(..))
 import Workouts.Filter as Filter exposing (Filter)
 import Workouts.WithSubstitutes as WithSubstitutes exposing (Paired)
@@ -33,20 +34,20 @@ prepare library =
 {-| The number, such as the day, changes which version of a block comes.
 -}
 type alias Wanted =
-    { number : Int, filter : Filter, avoided : List ExerciseId }
+    { number : Int, filter : Filter, avoided : Chosen }
 
 
-warmUpsFor : Wanted -> Prepared -> List Block
-warmUpsFor wanted (Prepared { index, blocks }) =
+shelfFor : Wanted -> Prepared -> List Block
+shelfFor wanted (Prepared { index, blocks }) =
     List.indexedMap Tuple.pair blocks
-        |> List.filter (\( _, { block } ) -> block.kind == WarmUp)
+        |> List.filter (\( _, { block } ) -> not (Block.isMain block))
         |> List.filterMap (\( place, versions ) -> versionFor wanted index place versions |> Maybe.map .block)
 
 
 versionFor : Wanted -> WithSubstitutes.Index -> Int -> WithSubstitutes.Versions -> Maybe Paired
 versionFor { number, filter, avoided } index place versions =
-    if Filter.fitsBesidesEquipment filter versions.block then
-        WithSubstitutes.version index { possible = { equipment = filter.equipment, avoided = avoided }, number = number + place } versions
+    if Filter.fitsBesidesEquipment filter versions.block && not (List.member versions.block.id avoided.blocks) then
+        WithSubstitutes.version index { possible = { equipment = filter.equipment, avoided = avoided.exercises }, number = number + place } versions
 
     else
         Nothing
@@ -206,7 +207,7 @@ find id library =
         WarmedUp _ ->
             Nothing
 
-        WithSubstitutes _ ->
+        WithoutAvoided _ ->
             Nothing
 
         AsSaved ->

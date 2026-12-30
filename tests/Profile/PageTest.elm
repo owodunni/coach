@@ -3,9 +3,9 @@ module Profile.PageTest exposing (suite)
 import Date
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Library as Exercises
-import Exercises.Preference as Preference
 import Expect
 import Html exposing (Html)
+import Preferences.Preference as Preference
 import Profile.Page as Page
 import Samples
 import Test exposing (Test)

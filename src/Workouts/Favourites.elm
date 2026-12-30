@@ -1,17 +1,20 @@
-module Workouts.Favourites exposing (Favourites, fromIds, has, ids, isNeededFor, none, toggle, withExercises)
+module Workouts.Favourites exposing (Favourites, fromIds, has, ids, isNeededFor, none, toggle, withChosen)
 
 import Distinct
 import Exercises.Exercise exposing (Exercise)
-import Id exposing (EquipmentId, ExerciseId)
+import Id exposing (EquipmentId)
 import NonEmpty
+import Preferences.Preference as Preference exposing (Chosen)
 import Timer.Format as Format
 import Workouts.Block exposing (Kind(..))
+import Workouts.BlockId as BlockId
 import Workouts.Prescription as Prescription exposing (Prescription)
 import Workouts.Workout as Workout exposing (Workout)
+import Workouts.WorkoutId as WorkoutId
 
 
 type Favourites
-    = Favourites { equipment : List EquipmentId, exercises : List ExerciseId }
+    = Favourites { equipment : List EquipmentId, chosen : Chosen }
 
 
 none : Favourites
@@ -21,12 +24,12 @@ none =
 
 fromIds : List EquipmentId -> Favourites
 fromIds equipment =
-    Favourites { equipment = equipment, exercises = [] }
+    Favourites { equipment = equipment, chosen = Preference.nothing }
 
 
-withExercises : List ExerciseId -> Favourites -> Favourites
-withExercises exercises (Favourites favourites) =
-    Favourites { favourites | exercises = exercises }
+withChosen : Chosen -> Favourites -> Favourites
+withChosen chosen (Favourites favourites) =
+    Favourites { favourites | chosen = chosen }
 
 
 ids : Favourites -> List EquipmentId
@@ -44,10 +47,10 @@ toggle id (Favourites favourites) =
     Favourites { favourites | equipment = Distinct.toggle id favourites.equipment }
 
 
-{-| Not for the warm-up: Coach adds one to nearly every workout.
+{-| What is in the warm-up does not count, as Coach adds one to nearly every workout. The warm-up itself does.
 -}
 isNeededFor : Workout -> Favourites -> Bool
-isNeededFor workout (Favourites favourites) =
+isNeededFor workout (Favourites { equipment, chosen }) =
     let
         prescriptions : List Prescription
         prescriptions =
@@ -57,6 +60,13 @@ isNeededFor workout (Favourites favourites) =
         exercises =
             List.concatMap Prescription.exercises prescriptions
     in
-    List.any (\{ id } -> List.member id favourites.exercises) exercises
-        || List.any (\{ id } -> List.member id favourites.equipment)
+    List.member (WorkoutId.asSaved workout.id) chosen.workouts
+        || List.any (.id >> BlockId.withoutSubstitutes >> isAmong chosen.blocks) (NonEmpty.toList workout.blocks)
+        || List.any (.id >> isAmong chosen.exercises) exercises
+        || List.any (.id >> isAmong equipment)
             (List.concatMap (.format >> Format.equipment) prescriptions ++ List.concatMap .equipment exercises)
+
+
+isAmong : List a -> a -> Bool
+isAmong items item =
+    List.member item items

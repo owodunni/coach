@@ -1,11 +1,10 @@
 module Workouts.Rounds exposing (toRows, view)
 
 import Exercises.Exercise exposing (Exercise)
-import Exercises.Preference as Preference exposing (Preference, Preferences)
-import Exercises.PreferenceView as PreferenceView
 import Html exposing (Html)
 import Html.Attributes as Attr
-import Id exposing (ExerciseId)
+import Preferences.Preference as Preference
+import Preferences.PreferenceView as PreferenceView exposing (Choosing)
 import Route exposing (Route)
 import Timer.Format as Format
 import UI.Optional as Optional
@@ -58,8 +57,8 @@ viewSameRounds links { first, last, restSeconds } rows =
         ]
 
 
-toRows : { toRoute : Exercise -> Route, undo : Maybe (Html msg), preferences : Preferences, onToggle : ExerciseId -> Preference -> msg } -> Row -> List (AmountLink msg)
-toRows { toRoute, undo, preferences, onToggle } row =
+toRows : { toRoute : Exercise -> Route, undo : Maybe (Html msg), choosing : Choosing msg } -> Row -> List (AmountLink msg)
+toRows { toRoute, undo, choosing } row =
     let
         toLink : String -> Exercise -> AmountLink msg
         toLink amount exercise =
@@ -68,7 +67,7 @@ toRows { toRoute, undo, preferences, onToggle } row =
             , detail = Prescription.rowDetail row
             , href = Route.toHref (toRoute exercise)
             , undo = undo
-            , action = PreferenceView.viewInRow { chosen = Preference.chosenFor exercise.id preferences, onToggle = onToggle exercise.id } exercise
+            , action = PreferenceView.viewInRow (PreferenceView.forSubject choosing (Preference.forExercise exercise.id) exercise.name)
             }
 
         ( first, others ) =

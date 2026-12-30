@@ -1,4 +1,4 @@
-module UI.Screen exposing (besideActions, card, message, section, sectionUnlessEmpty, titleBelowActions, titleBesideAction, titleBesideActions, view, viewHeroTitle, viewWithActions, viewWithSearch)
+module UI.Screen exposing (besideActions, card, message, section, sectionUnlessEmpty, titleBelowActions, titleBesideActions, view, viewHeroTitle, viewWithActions, viewWithSearch)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -47,14 +47,8 @@ viewTitleOn ground title =
     Html.h1 [ Attr.class "flex min-h-13 items-center stays-at-top screen-title pt-2 text-title", ground ] [ Html.span [] [ title ] ]
 
 
-{-| For a name of any length, on a screen where Main puts an action beside the profile.
--}
-titleBesideAction : String -> Html msg
-titleBesideAction title =
-    Html.span [ Attr.class "block px-10" ] [ Html.text title ]
-
-
-{-| The same for two. The room for them is only on their side, so that enough is left on a narrow phone.
+{-| For a name of any length, on a screen where Main puts two actions beside the profile. The room for them is only on their
+side, so that enough is left on a narrow phone.
 -}
 titleBesideActions : String -> Html msg
 titleBesideActions title =

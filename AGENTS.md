@@ -98,6 +98,7 @@ src/
   Builds/           updates and previews; Shell.elm is the port to updates.ts, and
                     offline/ keeps the web app in a browser
   Profile/          what you trained lately, your equipment, and the exercises you chose
+  Preferences/      the favourites, and what you avoid: exercises, blocks and workouts
   Settings/         light, dark and the themes, put on by wear.ts, and which
                     commits are running
   UI/               controls that know nothing about any feature

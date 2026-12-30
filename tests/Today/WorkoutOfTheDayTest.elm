@@ -7,24 +7,31 @@ import Exercises.Library as Exercises
 import Expect
 import Fuzz exposing (Fuzzer)
 import Fuzzers
-import Id exposing (ExerciseId)
+import Id exposing (BlockId, ExerciseId, Id)
 import Library.Collection as Collection exposing (Collection)
+import NonEmpty
+import Preferences.Preference as Preference exposing (Chosen)
 import Samples
 import Test exposing (Test)
 import Time
+import Today.Choices as Choices
 import Today.History as History exposing (History)
 import Today.LastDays as LastDays exposing (Day)
-import Today.WorkoutOfTheDay as WorkoutOfTheDay
-import Workouts.Block exposing (Block, Kind(..), MainKind(..))
+import Today.WorkoutOfTheDay as WorkoutOfTheDay exposing (Recommendations)
+import Workouts.Attempt exposing (Change(..))
+import Workouts.Block as Block exposing (Block, Kind(..), MainKind(..))
+import Workouts.BlockId as BlockId
 import Workouts.Favourites as Favourites exposing (Favourites)
 import Workouts.Filter as Filter
 import Workouts.Library as Library
 import Workouts.Prescription as Prescription
+import Workouts.Remix as Remix
 import Workouts.Results as Results exposing (Results)
 import Workouts.Score exposing (Score(..))
 import Workouts.Set as Set
 import Workouts.WithoutAvoided as WithoutAvoided
 import Workouts.Workout as Workout exposing (Workout)
+import Workouts.WorkoutId as WorkoutId
 
 
 suite : Test
@@ -132,20 +139,94 @@ suite =
                     |> (\areRemixes -> List.map2 (&&) areRemixes (List.drop 1 areRemixes))
                     |> List.member True
                     |> Expect.equal False
-        , Test.fuzz3 days Fuzzers.filter (Fuzz.listOfLengthBetween 1 12 (Fuzz.oneOfValues (List.map .id Exercises.all))) "has no exercise that you avoid, and finds each workout by its id again" <|
+        , Test.fuzz3 days Fuzzers.filter avoiding "has nothing that you avoid, and finds each workout by its id again" <|
             \date filter avoided ->
                 let
-                    collection : Collection
-                    collection =
-                        { equipment = Equipment.all, exercises = Exercises.all, blocks = Library.blocks, workouts = Library.all, retired = { equipment = [], exercises = [], blocks = [], workouts = [] } }
-
                     isPossible : Workout -> Bool
                     isPossible =
-                        Workout.prescriptions >> List.all (Prescription.isPossible { equipment = filter.equipment, avoided = avoided })
+                        Workout.prescriptions >> List.all (Prescription.isPossible { equipment = filter.equipment, avoided = avoided.exercises })
+
+                    isAvoided : Workout -> Bool
+                    isAvoided found =
+                        hasAvoidedBlock avoided found || List.member (WorkoutId.asSaved found.id) avoided.workouts
                 in
                 WorkoutOfTheDay.fittingWithComposed date { filter = filter, avoided = avoided } (WorkoutOfTheDay.prepare collection)
-                    |> List.filter (\found -> not (isPossible found) || Collection.findWorkout found.id collection /= Just found)
+                    |> List.filter (\found -> isAvoided found || not (isPossible found) || Collection.findWorkout found.id collection /= Just found)
                     |> Expect.equal []
+        , Test.fuzz3 days (Fuzz.oneOfValues collection.workouts) (Fuzz.list (Fuzz.oneOfValues (List.map .id Library.blocks))) "today's workout keeps its main blocks and your changes to them when you avoid its other blocks, one after another" <|
+            \date shown avoided ->
+                let
+                    refreshed : Chosen -> Recommendations
+                    refreshed before =
+                        WorkoutOfTheDay.refresh { from | date = Just date, avoided = before } WorkoutOfTheDay.notYet
+
+                    avoidOne : BlockId -> ( Chosen, Maybe Workout ) -> ( Chosen, Maybe Workout )
+                    avoidOne id ( before, still ) =
+                        let
+                            after : Chosen
+                            after =
+                                { before | blocks = id :: before.blocks }
+                        in
+                        ( after, Maybe.andThen (WorkoutOfTheDay.keepToday { before = before, after = after } date (refreshed before)) still )
+
+                    sidesOnly : List BlockId
+                    sidesOnly =
+                        List.filter (\id -> not (List.any (.id >> (==) id) (Workout.mainBlocks shown))) avoided
+
+                    ( all, kept ) =
+                        List.foldl avoidOne ( Preference.nothing, Just shown ) sidesOnly
+                in
+                case kept of
+                    Just found ->
+                        Expect.all
+                            [ \_ -> Workout.mainBlocks found |> Expect.equal (Workout.mainBlocks shown)
+                            , \_ -> hasAvoidedBlock all found |> Expect.equal False
+                            , \_ -> Collection.findWorkout found.id collection |> Expect.equal (Just found)
+                            , \_ -> Workout.arrange (NonEmpty.toList found.blocks) |> Expect.ok
+                            ]
+                            ()
+
+                    Nothing ->
+                        Expect.fail "It should stay."
+        , Test.test "a warm-up, a cool-down and practice that you avoid give way to others, or to nothing, and a main block takes the workout away" <|
+            \() ->
+                let
+                    without : List String -> List (List String)
+                    without avoided =
+                        { exercises = Exercises.all, blocks = [ warmUp "row", side "walk" CoolDown, side "stretch" CoolDown, practice "hang", practice "swing", metcon ], workouts = [ full ] }
+                            |> WorkoutOfTheDay.prepare
+                            |> WorkoutOfTheDay.fittingWithComposed today { filter = Filter.init, avoided = { nothing | blocks = List.map Id.fromString avoided } }
+                            |> List.filter (.id >> WorkoutId.asSaved >> (==) full.id)
+                            |> List.map (.blocks >> NonEmpty.toList >> List.map .name)
+
+                    metcon : Block
+                    metcon =
+                        block "metcon" Exercises.burpee
+
+                    side : String -> Kind -> Block
+                    side name kind =
+                        Samples.block name kind (Samples.amrap 60 [ Set.reps 10 Exercises.airSquat ])
+
+                    warmUp : String -> Block
+                    warmUp name =
+                        side name WarmUp
+
+                    practice : String -> Block
+                    practice name =
+                        let
+                            unpaired : Block
+                            unpaired =
+                                side name SkillBlock
+                        in
+                        { unpaired | pairings = [ metcon.id ] }
+
+                    full : Workout
+                    full =
+                        Samples.workout "full" ( warmUp "jog", [ practice "hang", metcon, side "walk" CoolDown ] )
+                in
+                [ [], [ "jog", "hang", "walk" ], [ "jog", "row", "hang", "swing", "walk", "stretch" ], [ "metcon" ] ]
+                    |> List.map without
+                    |> Expect.equal [ [ [ "jog", "hang", "metcon", "walk" ] ], [ [ "row", "swing", "metcon", "stretch" ] ], [ [ "metcon" ] ], [] ]
         , Test.test "an avoided exercise gets a substitute in a metcon, and takes strength away" <|
             \() ->
                 let
@@ -155,7 +236,7 @@ suite =
                 in
                 { exercises = Exercises.all, blocks = [], workouts = [ doubleUnders "metcon" (Main Metcon), doubleUnders "strength" (Main Strength) ] }
                     |> WorkoutOfTheDay.prepare
-                    |> WorkoutOfTheDay.fittingWithComposed today { filter = Filter.init, avoided = [ Exercises.doubleUnder.id ] }
+                    |> WorkoutOfTheDay.fittingWithComposed today { filter = Filter.init, avoided = { nothing | exercises = [ Exercises.doubleUnder.id ] } }
                     |> List.map .name
                     |> Expect.equal [ "metcon with jumping jacks" ]
         , Test.test "today's workout changes when you avoid what it has, and when you no longer avoid what a substitute is in for, unless you changed it" <|
@@ -183,7 +264,7 @@ suite =
 
                     affects : List ExerciseId -> List ExerciseId -> Workout -> Bool
                     affects before after =
-                        WithoutAvoided.isAffected { before = before, after = after, recommendations = [ runs, composed, substituted ] }
+                        WithoutAvoided.isAffected { before = { nothing | exercises = before }, after = { nothing | exercises = after }, recommendations = [ runs, composed, substituted ] }
                 in
                 [ affects [] [ Exercises.run.id ] runs
                 , affects [ Exercises.run.id ] [] composed
@@ -197,6 +278,82 @@ suite =
                 ]
                     |> Expect.equal [ True, True, True, False, False, False, False, False, True ]
         ]
+
+
+{-| With what the library that a new install starts with does not have yet: other blocks around the main one, and a remix.
+-}
+collection : Collection
+collection =
+    let
+        around : Block -> List Block -> List Workout
+        around main others =
+            Workout.arrange (List.foldl Workout.insert [] (main :: others))
+                |> Result.toMaybe
+                |> Maybe.map (Samples.workout ("around " ++ main.name))
+                |> Maybe.map (\made -> [ made, { made | id = Id.fromString ("own-" ++ main.name), remix = Just { original = Workout.original made, changes = lighterMain made } } ])
+                |> Maybe.withDefault []
+
+        lighterMain : Workout -> Workout.Changes
+        lighterMain made =
+            NonEmpty.toList made.blocks
+                |> List.indexedMap Tuple.pair
+                |> List.filter (Tuple.second >> Block.isMain)
+                |> List.concatMap (\( number, main ) -> Prescription.exercises main.prescription |> List.take 1 |> List.map (\exercise -> ( number, ( exercise, Lighter ) )))
+
+        ( mains, sides ) =
+            List.partition Block.isMain Library.blocks
+
+        blocks : List Block
+        blocks =
+            coolDown "walk" :: coolDown "stretch" :: Library.blocks
+    in
+    { equipment = Equipment.all
+    , exercises = Exercises.all
+    , blocks = blocks
+    , workouts =
+        Library.all
+            ++ List.concatMap (\main -> around main (coolDown "walk" :: sides)) (List.take 3 mains)
+            |> List.map (\made -> { made | name = Remix.nameOf (Workout.original made) (Workout.changes made) (NonEmpty.toList made.blocks) })
+    , retired = { equipment = [], exercises = [], blocks = [], workouts = [] }
+    }
+
+
+coolDown : String -> Block
+coolDown name =
+    Samples.block name CoolDown (Samples.amrap 60 [ Set.reps 10 Exercises.airSquat ])
+
+
+from : WorkoutOfTheDay.From
+from =
+    { date = Nothing
+    , choices = Just (Choices.forDay today collection)
+    , collection = collection
+    , results = Nothing
+    , history = Nothing
+    , filter = Filter.init
+    , favourites = Favourites.none
+    , avoided = Preference.nothing
+    }
+
+
+avoiding : Fuzzer Chosen
+avoiding =
+    let
+        some : List { a | id : Id what } -> Fuzzer (List (Id what))
+        some items =
+            Fuzz.listOfLengthBetween 0 6 (Fuzz.oneOfValues (List.map .id items))
+    in
+    Fuzz.map3 Chosen (some collection.exercises) (some collection.blocks) (some collection.workouts)
+
+
+nothing : Chosen
+nothing =
+    Preference.nothing
+
+
+hasAvoidedBlock : Chosen -> Workout -> Bool
+hasAvoidedBlock avoided =
+    .blocks >> NonEmpty.toList >> List.any (.id >> BlockId.withoutSubstitutes >> (\id -> List.member id avoided.blocks))
 
 
 inOrderAfter : History -> Results -> List Workout -> List String

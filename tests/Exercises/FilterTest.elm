@@ -3,9 +3,9 @@ module Exercises.FilterTest exposing (suite)
 import Exercises.EquipmentLibrary as Equipment
 import Exercises.Filter as Filter exposing (Among(..), init)
 import Exercises.Library
-import Exercises.Preference as Preference
 import Exercises.Zones exposing (Zone(..))
 import Expect
+import Preferences.Preference as Preference
 import Test exposing (Test)
 
 

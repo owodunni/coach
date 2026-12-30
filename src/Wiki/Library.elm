@@ -9,7 +9,8 @@ import Exercises.Library as Exercises
 import Exercises.Muscle as Muscle
 import Exercises.Source exposing (Source)
 import Exercises.Zones as Zones
-import Id exposing (ArticleId, EquipmentId, ExerciseId)
+import Id exposing (ArticleId, BlockId, EquipmentId, ExerciseId, WorkoutId)
+import Preferences.Preference exposing (Chosen)
 import Timer.Format exposing (CappedRounds, Format(..))
 import Wiki.Article as Article exposing (Article, Section)
 import Wiki.Contents exposing (Contents)
@@ -301,12 +302,19 @@ theExercise =
             |> endRecord
         )
     , Article.about Glossary.favourite
-        (madeWith (\equipment exercises -> Favourites.fromIds equipment |> Favourites.withExercises exercises)
+        (madeWith (\equipment exercises blocks workouts -> Favourites.fromIds equipment |> Favourites.withChosen (Chosen exercises blocks workouts))
             |> with (anyNumber equipmentById)
             |> with (anyNumber exerciseById)
+            |> with (anyNumber blockById)
+            |> with (anyNumber workoutById)
         )
         |> Article.withPicture (Chances Examples.chances)
-    , Article.about Glossary.avoidedExercise exerciseById
+    , Article.about Glossary.avoided
+        (madeWith Chosen
+            |> with (anyNumber exerciseById)
+            |> with (anyNumber blockById)
+            |> with (anyNumber workoutById)
+        )
     , Article.about Glossary.skill
         (madeWith Skill |> with (one Glossary.exercise))
         |> Article.withPicture (WaysToFit Exercises.toesToBar)
@@ -635,6 +643,16 @@ strengthMetconOrFlow =
 exerciseById : Parts ExerciseId
 exerciseById =
     called "Exercise" |> knownAs Glossary.exercise
+
+
+blockById : Parts BlockId
+blockById =
+    called "Block" |> knownAs Glossary.block
+
+
+workoutById : Parts WorkoutId
+workoutById =
+    called "Workout" |> knownAs Glossary.workout
 
 
 {-| A filter and your favourites only know its id, but an athlete sees the equipment itself.

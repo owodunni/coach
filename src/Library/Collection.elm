@@ -93,7 +93,7 @@ findWithoutWarmUp id collection =
                 Composer.find id items
 
             else
-                WithoutAvoided.find { exercises = items.exercises, findWorkout = findSaved } id
+                WithoutAvoided.find { exercises = items.exercises, findBlock = \blockId -> WithSubstitutes.find blockId items, findWorkout = findSaved } id
 
 
 {-| The names of what would be incomplete without the exercise. What has it as a substitute can do without.

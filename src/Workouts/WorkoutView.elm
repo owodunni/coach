@@ -2,6 +2,7 @@ module Workouts.WorkoutView exposing (viewList, viewSummary)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
+import Id exposing (WorkoutId)
 import Library.Own as Own
 import Route exposing (Route)
 import UI.Optional as Optional
@@ -11,7 +12,7 @@ import Wiki.LinkedText as LinkedText
 import Wiki.Links exposing (Links)
 import Wiki.Word as Word
 import Workouts.Block as Block exposing (Company(..))
-import Workouts.Workout as Workout exposing (Workout)
+import Workouts.Workout as Workout exposing (Original, Workout)
 import Workouts.WorkoutId as WorkoutId
 
 
@@ -30,24 +31,43 @@ viewSummary links attributes workout =
 -}
 viewOrigin : Links Route -> Workout -> Html msg
 viewOrigin links ({ id, remix } as workout) =
-    case remix of
-        Just { original } ->
-            let
-                viewOriginal : Html msg
-                viewOriginal =
-                    Html.a [ Attr.href (Route.toHref (Route.Workout original.id)), Attr.class "py-2.5 link-word" ] [ Html.text original.name ]
-            in
+    let
+        original : Original
+        original =
+            Workout.original workout
+
+        viewOriginal : WorkoutId -> Html msg
+        viewOriginal originalId =
+            Html.a [ Attr.href (Route.toHref (Route.Workout originalId)), Attr.class "py-2.5 link-word" ] [ Html.text original.name ]
+
+        viewLine : List (Html msg) -> Html msg
+        viewLine =
             Html.p [ Attr.class "min-h-11 py-2.5" ]
-                (if Workout.yourRemix workout == Nothing then
-                    [ viewOriginal, Html.text " without what you ", LinkedText.viewWord links (Word.definition Glossary.avoidedExercise) "avoid" ]
+    in
+    if Workout.yourRemix workout /= Nothing then
+        viewLine [ LinkedText.viewWord links (Word.definition Glossary.remix) "Remix", Html.text " of ", viewOriginal original.id ]
+
+    else if remix /= Nothing || hasReplacedBlocks id then
+        viewLine
+            [ viewOriginal
+                (if hasReplacedBlocks id then
+                    WorkoutId.asSaved id
 
                  else
-                    [ LinkedText.viewWord links (Word.definition Glossary.remix) "Remix", Html.text " of ", viewOriginal ]
+                    original.id
                 )
+            , Html.text " without what you "
+            , LinkedText.viewWord links (Word.definition Glossary.avoided) "avoid"
+            ]
 
-        Nothing ->
-            Optional.when (WorkoutId.isComposed id)
-                (Html.p [ Attr.class "min-h-11 py-2.5" ] [ LinkedText.viewWord links (Word.definition Glossary.composedWorkout) "Composed workout" ])
+    else
+        Optional.when (WorkoutId.isComposed id)
+            (viewLine [ LinkedText.viewWord links (Word.definition Glossary.composedWorkout) "Composed workout" ])
+
+
+hasReplacedBlocks : WorkoutId -> Bool
+hasReplacedBlocks =
+    WorkoutId.replacedBlocksIn >> List.isEmpty >> not
 
 
 viewTimeAndNeeds : Links Route -> Workout -> List (Html msg)

@@ -4,12 +4,12 @@ import Date exposing (Date)
 import Exercises.Equipment exposing (Equipment)
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Filter exposing (Among(..))
-import Exercises.Preference as Preference exposing (Preference(..), Preferences)
 import Exercises.ZonesView as ZonesView
 import Html exposing (Html)
 import Html.Lazy
 import Id exposing (ExerciseId)
 import Library.Collection exposing (Collection)
+import Preferences.Preference as Preference exposing (Preference(..), Preferences)
 import Route exposing (Route)
 import Today.LastDays as LastDays
 import UI.RowList as RowList
@@ -41,14 +41,14 @@ view links { date, collection, results, equipment, preferences, onShowExercises 
                 , preference = Favourite
                 , onShow = onShowExercises
                 }
-                (chosen (Preference.favourites preferences) collection)
+                (chosen (Preference.favourites preferences).exercises collection)
             , viewExercises
                 { title = "Exercises you avoid"
                 , whenNone = "None yet. Press the circle with a line through it on the page of an exercise."
                 , preference = Avoided
                 , onShow = onShowExercises
                 }
-                (chosen (Preference.avoided preferences) collection)
+                (chosen (Preference.avoided preferences).exercises collection)
             ]
         ]
 

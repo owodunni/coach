@@ -1,10 +1,10 @@
 module Library.EntryTest exposing (suite)
 
 import Exercises.Library as Exercises
-import Exercises.Preference as Preference exposing (Preference(..), Preferences)
 import Expect
 import Fuzz exposing (Fuzzer)
 import Library.Entry as Entry exposing (Entry, Topic(..))
+import Preferences.Preference as Preference exposing (Preference(..), Preferences)
 import Route
 import Test exposing (Test)
 import Wiki.Contents exposing (Contents)
@@ -41,9 +41,9 @@ suite =
                     preferences : Preferences
                     preferences =
                         Preference.none
-                            |> Preference.toggle Exercises.thruster.id Favourite
-                            |> Preference.toggle Exercises.gobletSquat.id Favourite
-                            |> Preference.toggle Exercises.airSquat.id Avoided
+                            |> Preference.toggle (Preference.forExercise Exercises.thruster.id) Favourite
+                            |> Preference.toggle (Preference.forExercise Exercises.gobletSquat.id) Favourite
+                            |> Preference.toggle (Preference.forExercise Exercises.airSquat.id) Avoided
 
                     ordered : List Entry
                     ordered =

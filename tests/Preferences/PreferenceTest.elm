@@ -1,0 +1,57 @@
+module Preferences.PreferenceTest exposing (suite)
+
+import Exercises.Library as Exercises
+import Expect
+import Fuzz
+import Id
+import Json.Decode as Decode
+import Json.Encode as Encode
+import Preferences.Preference as Preference exposing (Preference(..), Preferences, Subject)
+import Test exposing (Test)
+
+
+suite : Test
+suite =
+    Test.describe "Preferences.Preference"
+        [ Test.fuzz (Fuzz.list (Fuzz.pair (Fuzz.oneOfValues subjects) (Fuzz.oneOfValues [ Favourite, Avoided ]))) "each exercise, block and workout is the same after a restart" <|
+            \toggled ->
+                let
+                    preferences : Preferences
+                    preferences =
+                        List.foldl (\( subject, preference ) -> Preference.toggle subject preference) Preference.none toggled
+                in
+                Encode.encode 0 (Preference.encode preferences)
+                    |> Decode.decodeString Preference.decoder
+                    |> Result.map (\saved -> List.map (\subject -> Preference.chosenFor subject saved) subjects)
+                    |> Expect.equal (Ok (List.map (\subject -> Preference.chosenFor subject preferences) subjects))
+        , Test.test "reads what was saved before blocks and workouts, and what a later app may add" <|
+            \() ->
+                """{"favourites":[{"id":"run"}],"avoided":[{"id":"run","because":["shoulder"]}]}"""
+                    |> Decode.decodeString Preference.decoder
+                    |> Result.map (Preference.chosenFor (Preference.forExercise Exercises.run.id))
+                    |> Expect.equal (Ok (Just Avoided))
+        , Test.test "a workout keeps its star with what Coach changed in it, and a block with a substitute, but a composed workout has none" <|
+            \() ->
+                let
+                    workout : String -> Maybe Subject
+                    workout =
+                        Id.fromString >> Preference.forWorkout
+                in
+                Expect.all
+                    [ \_ -> List.map workout [ "warm-up_cindy", "cindy~0--run--jumping-jack!old!new", "warm-up_cindy!old!" ] |> Expect.equal (List.repeat 3 (workout "cindy"))
+                    , \_ -> Preference.forBlock (Id.fromString "fran~pull-up--ring-row") |> Expect.equal (Preference.forBlock (Id.fromString "fran"))
+                    , \_ -> List.map workout [ "_warm-up_fran", "warm-up__fran" ] |> Expect.equal [ Nothing, Nothing ]
+                    ]
+                    ()
+        ]
+
+
+subjects : List Subject
+subjects =
+    [ "run", "cindy" ]
+        |> List.concatMap
+            (\id ->
+                Preference.forExercise (Id.fromString id)
+                    :: Preference.forBlock (Id.fromString id)
+                    :: List.filterMap identity [ Preference.forWorkout (Id.fromString id) ]
+            )

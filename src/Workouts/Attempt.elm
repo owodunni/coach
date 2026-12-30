@@ -1,7 +1,9 @@
-module Workouts.Attempt exposing (Attempt, Change(..), Choices, Rating(..), blockToDo, changeName, changeableExercises, changesInWords, chosenFor, lighter, overview, pickableOptions, prescriptionToDo, rating, ratingName, scaling, start, substituteIn)
+module Workouts.Attempt exposing (Attempt, Change(..), Choices, Rating(..), blockToDo, changeName, changeableExercises, changesInWords, chosenFor, lighter, overview, pickableOptions, prescriptionToDo, rating, ratingName, scaling, start, substituteIn, substitutesFor)
 
+import ById
 import Distinct
 import Exercises.Exercise as Exercise exposing (Exercise)
+import Id exposing (ExerciseId)
 import List.Extra as List
 import NonEmpty exposing (NonEmpty)
 import Sentence
@@ -145,9 +147,13 @@ pickableOptions { prescription } =
 
 prescriptionWithPicks : Attempt -> Prescription
 prescriptionWithPicks { block, picks } =
-    Prescription.mapSets
-        (\set -> { set | options = chosenFor set.options picks |> Maybe.map (\picked -> ( picked, [] )) |> Maybe.withDefault set.options })
+    if List.isEmpty picks then
         block.prescription
+
+    else
+        Prescription.mapSets
+            (\set -> { set | options = chosenFor set.options picks |> Maybe.map (\picked -> ( picked, [] )) |> Maybe.withDefault set.options })
+            block.prescription
 
 
 blockToDo : Attempt -> Block
@@ -209,15 +215,6 @@ changeableExercises exercises attempt =
 
 changesFor : List Exercise -> Exercise -> List Set -> Block -> List Change
 changesFor exercises exercise itsSets block =
-    let
-        toChange : ( Float, Exercise ) -> Change
-        toChange ( timesAsMuch, substitute ) =
-            if List.all (\set -> (Set.withSubstitute timesAsMuch substitute set).target == set.target) itsSets then
-                SubstituteWith 1 substitute
-
-            else
-                SubstituteWith timesAsMuch substitute
-    in
     List.concat
         [ if List.any Set.isWeighed itsSets then
             [ Lighter ]
@@ -226,15 +223,32 @@ changesFor exercises exercise itsSets block =
             []
         , toSmallerTargets itsSets |> Maybe.map List.singleton |> Maybe.withDefault []
         , List.map scaling exercise.scalings
-        , Exercise.substitutes exercises exercise |> List.filter (Tuple.second >> isOptionBeside exercise block >> not) |> List.map toChange
+        , substitutesFor (\id -> ById.find id exercises) block exercise
         ]
 
 
-isOptionBeside : Exercise -> Block -> Exercise -> Bool
-isOptionBeside exercise { prescription } { id } =
-    Prescription.allSets prescription
-        |> List.filter (Set.hasOption exercise.id)
-        |> List.all (Set.hasOption id)
+substitutesFor : (ExerciseId -> Maybe Exercise) -> Block -> Exercise -> List Change
+substitutesFor findExercise block exercise =
+    let
+        itsSets : List Set
+        itsSets =
+            Prescription.allSets block.prescription |> List.filter (Set.hasOption exercise.id)
+
+        isOptionBeside : Exercise -> Bool
+        isOptionBeside { id } =
+            List.all (Set.hasOption id) itsSets
+
+        toChange : ( Float, Exercise ) -> Change
+        toChange ( timesAsMuch, substitute ) =
+            if List.all (\set -> (Set.withSubstitute timesAsMuch substitute set).target == set.target) itsSets then
+                SubstituteWith 1 substitute
+
+            else
+                SubstituteWith timesAsMuch substitute
+    in
+    Exercise.substitutesBy findExercise exercise
+        |> List.filter (Tuple.second >> isOptionBeside >> not)
+        |> List.map toChange
 
 
 substituteIn : Change -> Maybe Exercise

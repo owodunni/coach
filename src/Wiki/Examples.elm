@@ -96,10 +96,11 @@ scores =
 
 chances : List ( String, WorkoutOfTheDay.Candidate )
 chances =
-    [ ( "Composed workout", { isComposed = True, needsFavourite = False } )
-    , ( "From the library, or your own", { isComposed = False, needsFavourite = False } )
-    , ( "Composed workout with a favourite", { isComposed = True, needsFavourite = True } )
-    , ( "From the library, or your own, with a favourite", { isComposed = False, needsFavourite = True } )
+    [ ( "Composed workout", { isComposed = True, hasSubstitute = False, needsFavourite = False } )
+    , ( "With a substitute that the app put in", { isComposed = False, hasSubstitute = True, needsFavourite = False } )
+    , ( "From the library, or your own", { isComposed = False, hasSubstitute = False, needsFavourite = False } )
+    , ( "Composed workout with a favourite", { isComposed = True, hasSubstitute = False, needsFavourite = True } )
+    , ( "From the library, or your own, with a favourite", { isComposed = False, hasSubstitute = False, needsFavourite = True } )
     ]
 
 

@@ -207,7 +207,7 @@ find id library =
         WarmedUp _ ->
             Nothing
 
-        WithoutAvoided _ ->
+        MadePossible _ ->
             Nothing
 
         AsSaved ->

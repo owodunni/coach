@@ -21,6 +21,7 @@ import Wiki.LinkedText as LinkedText
 import Wiki.Links exposing (Links)
 import Wiki.Word as Word
 import Workouts.Filter as Filter exposing (Filter)
+import Workouts.Set exposing (Possible)
 import Workouts.WarmedUp as WarmedUp
 import Workouts.Workout as Workout exposing (Workout)
 import Workouts.WorkoutView as WorkoutView
@@ -61,6 +62,7 @@ type alias Today msg =
     { recommendations : List Workout
     , changed : Maybe Workout
     , filter : Filter
+    , possible : Possible
     , avoided : List (Avoided msg)
     , history : History
     , collection : Collection
@@ -79,7 +81,7 @@ type alias Avoided msg =
 
 
 view : Links Route -> Date -> Today msg -> Model -> Html msg
-view links date ({ recommendations, changed, filter, history, collection, viewPreference, viewBriefing, viewStart, viewFilters, toMsg } as today) model =
+view links date ({ recommendations, changed, filter, possible, history, collection, viewPreference, viewBriefing, viewStart, viewFilters, toMsg } as today) model =
     let
         title : Html msg
         title =
@@ -106,6 +108,7 @@ view links date ({ recommendations, changed, filter, history, collection, viewPr
                     , isDone = History.isDoneOn date history workout
                     , onAnother = toMsg AnotherPressed
                     , note = WarmedUp.explainTime { filter = filter, isChanged = changed /= Nothing } workout
+                    , possible = possible
                     }
                     workout
                     { preference = viewPreference workout, briefing = viewBriefing workout }
@@ -176,8 +179,8 @@ viewEntry collection id name isDone =
         )
 
 
-viewWorkout : Links Route -> { hasOthers : Bool, isDone : Bool, onAnother : msg, note : Maybe String } -> Workout -> { preference : Html msg, briefing : Html msg } -> Html msg
-viewWorkout links { hasOthers, isDone, onAnother, note } workout { preference, briefing } =
+viewWorkout : Links Route -> { hasOthers : Bool, isDone : Bool, onAnother : msg, note : Maybe String, possible : Possible } -> Workout -> { preference : Html msg, briefing : Html msg } -> Html msg
+viewWorkout links { hasOthers, isDone, onAnother, note, possible } workout { preference, briefing } =
     let
         look : Html.Attribute msg
         look =
@@ -191,7 +194,7 @@ viewWorkout links { hasOthers, isDone, onAnother, note } workout { preference, b
         [ Html.div [ Attr.class "flex items-start justify-between gap-2", look ]
             [ Html.div [ Attr.class "flex min-w-0 flex-col" ]
                 [ Html.h2 [ Attr.class "-my-2.5 text-heading" ] [ Link.name { name = workout.name, href = Route.toHref (Route.Workout workout.id) } ]
-                , WorkoutView.viewSummary links [ Attr.class "text-ink-soft" ] workout
+                , WorkoutView.viewSummary links [ Attr.class "text-ink-soft" ] possible workout
                 , Optional.when isDone
                     (Html.div [ Attr.class "-ml-1" ] [ RowList.doneTag ])
                 ]

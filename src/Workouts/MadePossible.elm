@@ -1,18 +1,18 @@
-module Workouts.WithoutAvoided exposing (find, isAffected, replaceBlocks, substitute)
+module Workouts.MadePossible exposing (Wanted, find, isAffected, replaceBlocks, withSubstitutes)
 
-{-| A workout of today with what Coach put in the place of the exercises and the blocks you avoid. It is not saved: its id
-says what it is made of.
+{-| A workout with what Coach put in the place of the exercises you cannot do, because you avoid them or lack their equipment,
+and of the blocks you avoid. It is not saved: its id says what it is made of.
 -}
 
 import ById
 import Distinct
-import Exercises.Exercise as Exercise exposing (Exercise)
+import Exercises.Exercise exposing (Exercise, Substitute(..))
 import Id exposing (BlockId, ExerciseId, Id, WorkoutId)
 import List.Extra as List
 import Named
 import NonEmpty
 import Preferences.Preference exposing (Chosen)
-import Workouts.Attempt as Attempt exposing (Attempt, Change)
+import Workouts.Attempt as Attempt exposing (Change)
 import Workouts.Block as Block exposing (Block, Kind(..), MainKind(..))
 import Workouts.BlockId as BlockId
 import Workouts.Prescription as Prescription
@@ -23,55 +23,102 @@ import Workouts.Workout as Workout exposing (Changes, Original, Remix, Workout)
 import Workouts.WorkoutId as WorkoutId exposing (Replaced)
 
 
-type alias Replacement =
-    { block : Int, exercise : Exercise, change : Change, substitute : Exercise }
-
-
-{-| It leaves what has no substitute, such as in a video. Strength is about its exercise and its load, and a substitute would lose both.
+{-| What to replace is what is not possible, and it is replaced by what is. They differ in the list of workouts: that shows what
+you avoid, but Coach never puts it in. The blocks you avoid are left as they are, for `replaceBlocks`.
 -}
-substitute : List Exercise -> Possible -> Workout -> Workout
-substitute exercises possible =
+type alias Wanted =
+    { exercises : Possible, substitutes : Possible, avoidedBlocks : List BlockId }
+
+
+{-| Nothing when you cannot do one of the blocks. Strength is about its exercise and its load, and a substitute would lose both.
+-}
+withSubstitutes : (ExerciseId -> Maybe Exercise) -> Wanted -> Workout -> Maybe Workout
+withSubstitutes findExercise wanted workout =
     let
-        isAvoided : Exercise -> Bool
-        isAvoided { id } =
-            List.member id possible.avoided
+        replacedIn : Int -> Block -> Block -> Maybe (List Replaced)
+        replacedIn number block toDo =
+            if Prescription.isPossible wanted.exercises toDo.prescription || List.member (BlockId.withoutSubstitutes block.id) wanted.avoidedBlocks then
+                Just []
 
-        -- Looking up a substitute in all the exercises is slow.
-        substitutes : List Exercise
-        substitutes =
-            List.filter isAvoided exercises |> List.concatMap (Exercise.substitutes exercises) |> List.map Tuple.second |> List.filter (Set.isPossible possible)
-
-        replacementsIn : Workout -> Int -> Block -> List Replacement
-        replacementsIn workout number block =
-            if block.kind == Main Strength || not (List.any isAvoided (Prescription.exercises block.prescription)) then
-                []
+            else if block.kind == Main Strength || not (Prescription.isPossible wanted.exercises { format = block.prescription.format, rounds = ( [], [] ) }) then
+                Nothing
 
             else
                 let
-                    attempt : Attempt
-                    attempt =
-                        attemptAt number workout block
+                    inBlock : List ExerciseId
+                    inBlock =
+                        Prescription.exercises block.prescription |> List.map .id
 
-                    toDo : List ExerciseId
-                    toDo =
-                        Prescription.exercises (Attempt.prescriptionToDo attempt) |> List.map .id
+                    taken : List ExerciseId
+                    taken =
+                        inBlock ++ List.map .id (Prescription.exercises toDo.prescription)
+
+                    offersFor : Exercise -> List Replaced
+                    offersFor { id, substitutes } =
+                        List.map (\(Substitute _ substitute) -> substitute) substitutes
+                            |> List.filter (\substitute -> not (List.member substitute taken) && isPossible substitute)
+                            |> List.map (Replaced number id)
                 in
-                Attempt.changeableExercises substitutes attempt
-                    |> List.filter (\( exercise, _ ) -> isAvoided exercise && List.member exercise.id toDo)
-                    |> List.foldl (offersFor number >> addFirst toDo) []
+                Prescription.allSets toDo.prescription
+                    |> List.map (.options >> NonEmpty.toList)
+                    |> List.filter (List.any (Set.isPossible wanted.exercises) >> not)
+                    |> Distinct.by (List.map .id)
+                    |> List.map (List.filter (\{ id } -> List.member id inBlock) >> List.concatMap offersFor)
+                    |> choose []
+
+        isPossible : ExerciseId -> Bool
+        isPossible =
+            findExercise >> Maybe.map (Set.isPossible wanted.substitutes) >> Maybe.withDefault False
+
+        -- Most of the library stops at the first block that you cannot do.
+        replacedFrom : Int -> List Replaced -> List ( Block, Block ) -> Maybe (List Replaced)
+        replacedFrom number before blocks =
+            case blocks of
+                ( block, toDo ) :: others ->
+                    case replacedIn number block toDo of
+                        Just replaced ->
+                            replacedFrom (number + 1) (before ++ replaced) others
+
+                        Nothing ->
+                            Nothing
+
+                [] ->
+                    Just before
     in
-    \workout ->
-        NonEmpty.indexedMap (replacementsIn workout) workout.blocks |> NonEmpty.toList |> List.concat |> replace workout
+    List.map2 Tuple.pair (NonEmpty.toList workout.blocks) (NonEmpty.toList (Workout.blocksToDo workout))
+        |> replacedFrom 0 []
+        |> Maybe.map (replace findExercise workout)
 
 
-{-| Of what is not in the block yet.
+{-| The first offer for each set, unless that leaves none for another. An exercise that is in several sets gets the same one.
 -}
-addFirst : List ExerciseId -> List Replacement -> List Replacement -> List Replacement
-addFirst toDo offers chosen =
-    offers
-        |> List.find (\offer -> not (List.member offer.substitute.id (toDo ++ List.map (.substitute >> .id) chosen)))
-        |> Maybe.map (\offer -> chosen ++ [ offer ])
-        |> Maybe.withDefault chosen
+choose : List Replaced -> List (List Replaced) -> Maybe (List Replaced)
+choose chosen sets =
+    case sets of
+        offers :: others ->
+            if List.any (\{ exercise } -> List.any (.exercise >> (==) exercise) chosen) offers then
+                choose chosen others
+
+            else
+                chooseFirst chosen others (List.filter (\{ substitute } -> not (List.any (.substitute >> (==) substitute) chosen)) offers)
+
+        [] ->
+            Just chosen
+
+
+chooseFirst : List Replaced -> List (List Replaced) -> List Replaced -> Maybe (List Replaced)
+chooseFirst chosen otherSets offers =
+    case offers of
+        offer :: later ->
+            case choose (chosen ++ [ offer ]) otherSets of
+                Just all ->
+                    Just all
+
+                Nothing ->
+                    chooseFirst chosen otherSets later
+
+        [] ->
+            Nothing
 
 
 {-| Nothing when you avoid a main block of it, as that is what the workout is about. Without a cool-down or a skill block
@@ -193,58 +240,52 @@ isAffected { before, after, recommendations } workout =
            )
 
 
-attemptAt : Int -> Workout -> Block -> Attempt
-attemptAt number workout =
-    Attempt.start (always Nothing) (Workout.changesIn number workout)
+{-| It leaves out what cannot be replaced any more, and then the id is another.
+-}
+replace : (ExerciseId -> Maybe Exercise) -> Workout -> List Replaced -> Workout
+replace findExercise workout wanted =
+    let
+        changeFor : Replaced -> Block -> Maybe ( Replaced, ( Exercise, Change ) )
+        changeFor replaced block =
+            Prescription.exercises block.prescription
+                |> ById.find replaced.exercise
+                |> Maybe.andThen
+                    (\exercise ->
+                        Attempt.substitutesFor (List.singleton >> List.find ((==) replaced.substitute) >> Maybe.andThen findExercise) block exercise
+                            |> List.head
+                            |> Maybe.map (\change -> ( replaced, ( exercise, change ) ))
+                    )
 
-
-offersFor : Int -> ( Exercise, List Change ) -> List Replacement
-offersFor number ( exercise, offered ) =
-    offered |> List.filterMap (\change -> Attempt.substituteIn change |> Maybe.map (Replacement number exercise change))
-
-
-replace : Workout -> List Replacement -> Workout
-replace workout replacements =
-    if List.isEmpty replacements then
+        found : List ( Replaced, ( Exercise, Change ) )
+        found =
+            List.filterMap (\replaced -> NonEmpty.toList workout.blocks |> List.drop replaced.block |> List.head |> Maybe.andThen (changeFor replaced)) wanted
+    in
+    if List.isEmpty found then
         workout
 
     else
         let
             changes : Changes
             changes =
-                List.foldl (\{ block, exercise, change } -> Remix.set block exercise (Just change)) (Workout.changes workout) replacements
+                List.foldl (\( { block }, ( exercise, change ) ) -> Remix.set block exercise (Just change)) (Workout.changes workout) found
 
             original : Original
             original =
                 Workout.original workout
         in
         { workout
-            | id = WorkoutId.withSubstitutes (List.map toReplaced replacements) workout.id
+            | id = WorkoutId.withSubstitutes (List.map Tuple.first found) workout.id
             , name = Remix.nameOf original changes (NonEmpty.toList workout.blocks)
             , remix = Just { original = original, changes = changes }
         }
 
 
-toReplaced : Replacement -> Replaced
-toReplaced replacement =
-    { block = replacement.block, exercise = replacement.exercise.id, substitute = replacement.substitute.id }
-
-
-find : { exercises : List Exercise, findBlock : BlockId -> Maybe Block, findWorkout : WorkoutId -> Maybe Workout } -> WorkoutId -> Maybe Workout
-find { exercises, findBlock, findWorkout } id =
+find : { findExercise : ExerciseId -> Maybe Exercise, findBlock : BlockId -> Maybe Block, findWorkout : WorkoutId -> Maybe Workout } -> WorkoutId -> Maybe Workout
+find { findExercise, findBlock, findWorkout } id =
     case WorkoutId.read id of
-        WorkoutId.WithoutAvoided made ->
-            let
-                putBack : Workout -> Workout
-                putBack found =
-                    NonEmpty.indexedMap (\number -> attemptAt number found >> Attempt.changeableExercises exercises >> List.concatMap (offersFor number)) found.blocks
-                        |> NonEmpty.toList
-                        |> List.concat
-                        |> List.filter (\replacement -> List.member (toReplaced replacement) made.exercises)
-                        |> replace found
-            in
+        WorkoutId.MadePossible made ->
             findWorkout made.workout
-                |> Maybe.map (\workout -> List.foldl (\{ block, by } -> replaceBlock block (Maybe.andThen findBlock by)) (putBack workout) made.blocks)
+                |> Maybe.map (\workout -> List.foldl (\{ block, by } -> replaceBlock block (Maybe.andThen findBlock by)) (replace findExercise workout made.exercises) made.blocks)
                 |> Maybe.andThen (List.singleton >> ById.find id)
 
         WorkoutId.WarmedUp _ ->

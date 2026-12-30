@@ -31,9 +31,6 @@ what we decided and what is still open. Answer that before you build one.
 
 - **Speak**: "ten seconds", "rest", "last round", and the next exercise.
 - **Rest between the sets of a round.** The clock can only rest between rounds.
-- **Let filters use substitutes** for equipment you lack, instead of leaving the
-  workout out. The briefing should then start with those substitutes chosen. What you avoid
-  already do so in `Workouts/WithoutAvoided.elm`.
 
 ## Library
 

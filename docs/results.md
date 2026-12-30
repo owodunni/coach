@@ -99,7 +99,7 @@ would be wrong too often.
 
 `Today/LastDays.elm`, `Today/Steering.elm` and `Today/WorkoutOfTheDay.elm` have the rules, in this order:
 
-- What does not fit your filter is out, and so is a workout that you **avoid**, one with a main block that you avoid, and one with an exercise that you avoid and no substitute can replace.
+- What does not fit your filter is out, and so is a workout that you **avoid**, one with a main block that you avoid, and one with an exercise that you avoid or lack the equipment for, and that no substitute can replace.
 - A workout **like yesterday's** waits: one that shares a main block with it, or of whose main zones at least half are the same, counted over
   those of both. Yesterday's is what Today showed you, and also what you did instead.
 - Then one with a main block that you did, or that Today showed you, in the last **seven days** waits. A block with
@@ -113,7 +113,7 @@ would be wrong too often.
 - A block is **heavy** when its prescription says so, not when you say so. It does not go by how a block felt.
 - Among the workouts that fit your filter, it picks from the half with the least overlap. Always the least gave only 13 different workouts in 90 days, and the better half 40 or more of 58.
 - From that half it picks **by chance**, with a number worked out from the date and the workout. A workout from the library or your
-  own weighs 2, a composed one 1, and a favourite, the workout itself or a block, an exercise or equipment in it, makes that six times as much.
+  own weighs 2, a composed one or one that Coach put a substitute in 1, and a favourite, the workout itself or a block, an exercise or equipment in it, makes that six times as much.
 - None is hidden: "Another workout" goes through the better half first, then through the others, then through those of the last
   seven days, and at last through those like yesterday's.
 - It stays the same all day, also after you did it, so it goes by the days before today only.
@@ -132,7 +132,20 @@ starts with, dumbbells, a pull-up bar and a jump rope:
 
 Before, it went through a list by date. When what you trained changed the list, it could land on the same workout again.
 
-Without equipment only about 14 workouts fit, and the two rules pull against each other. A main block of the last seven days came back on 47 of 120 days,
+The weight of a workout with a substitute was tried with the library of the server, over 240 days. The numbers are days in 60 on which Coach
+had put a substitute in a workout from the library, for any length and for 30 minutes:
+
+| You have                       | Weight 2  | 1         | 0.5       |
+| ------------------------------ | --------- | --------- | --------- |
+| Nothing                        | 18 and 20 | 9 and 18  | 5 and 11  |
+| Dumbbells                      | 35 and 36 | 25 and 30 | 22 and 21 |
+| A pull-up bar and a kettlebell | 25 and 31 | 18 and 18 | 12 and 14 |
+| Nearly all of it               | 0 and 0   | 0 and 0   | 0 and 0   |
+
+With 2, they were more than half of the days for someone with dumbbells, and a workout from the library as prescribed came on 11 days in 60. With 1, that
+is 22 and 13 days, and a lower weight added few: mostly more composed ones, of which many have a substitute too.
+
+Without equipment only about 14 workouts fit as prescribed in the library of a new install, and the two rules pull against each other. A main block of the last seven days came back on 47 of 120 days,
 never within three. With the seven days first, a workout like yesterday's came on 33 days, although there was another. Later, a workout could make another
 more likely, such as the same strength with another load over a few weeks.
 

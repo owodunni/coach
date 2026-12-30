@@ -1,4 +1,4 @@
-module Workouts.ListPage exposing (Effect(..), Model, Msg, found, init, showAvoided, update, view)
+module Workouts.ListPage exposing (Effect(..), Model, Msg, Workouts, found, init, showAvoided, update, view)
 
 import Exercises.Equipment exposing (Equipment)
 import Html exposing (Html)
@@ -79,19 +79,27 @@ update msg model =
             ( { model | rowsDrawn = model.rowsDrawn + RowList.rowsAtOnce }, NoEffect )
 
 
-found : Preferences -> Maybe Filter -> List Listed -> Model -> List Listed
-found preferences chosenFilter workouts ({ search, among } as model) =
-    let
-        fits : Listed -> Bool
-        fits { workout } =
-            filterFor model chosenFilter |> Maybe.map (\filter -> Filter.matches filter workout) |> Maybe.withDefault True
+{-| Those that fit the filter are kept apart, as finding their substitutes goes through the whole library.
+-}
+type alias Workouts =
+    { all : List Listed, fitting : List Listed }
 
+
+found : Preferences -> Workouts -> Model -> List Listed
+found preferences { all, fitting } { search, among } =
+    let
         isAmong : Listed -> Bool
         isAmong listed =
             among == Nothing || preferenceFor preferences listed == among
     in
-    Listed.matches search workouts
-        |> List.filter (\listed -> isAmong listed && fits listed)
+    Listed.matches search
+        (if among == Just Avoided then
+            all
+
+         else
+            fitting
+        )
+        |> List.filter isAmong
 
 
 {-| Not for what you avoid: Today leads there when nothing fits the filter, and then all of it has to be there.
@@ -115,7 +123,7 @@ preferenceFor preferences =
     subjectOf >> (\subject -> Preference.chosenFor subject preferences)
 
 
-view : Links Route -> { equipment : List Equipment, filter : Maybe Filter, workouts : List Listed, preferences : Preferences, viewFilters : Html msg, toMsg : Msg -> msg } -> Model -> Html msg
+view : Links Route -> { equipment : List Equipment, filter : Maybe Filter, workouts : Workouts, preferences : Preferences, viewFilters : Html msg, toMsg : Msg -> msg } -> Model -> Html msg
 view links { equipment, filter, workouts, preferences, viewFilters, toMsg } model =
     Screen.viewWithSearch
         { title = LinkedText.viewTitle links (Word.definition Glossary.workout) "Workouts"
@@ -133,12 +141,12 @@ view links { equipment, filter, workouts, preferences, viewFilters, toMsg } mode
 
 {-| Lazy, as Main draws the screen again when you have scrolled.
 -}
-viewFound : Links Route -> List Equipment -> Maybe Filter -> List Listed -> Preferences -> Model -> Html Msg
+viewFound : Links Route -> List Equipment -> Maybe Filter -> Workouts -> Preferences -> Model -> Html Msg
 viewFound links equipment filter workouts preferences model =
     let
         shown : List Listed
         shown =
-            found preferences filter workouts model
+            found preferences workouts model
 
         viewItem : WhenTakenBack -> Listed -> Html Msg
         viewItem whenTakenBack listed =
@@ -156,7 +164,7 @@ viewFound links equipment filter workouts preferences model =
     Html.div [ Attr.class "flex flex-col gap-4" ]
         [ viewSummary links equipment filter (List.map .workout shown)
         , if List.isEmpty shown then
-            Screen.message (LinkedText.view links (explainNothingFound preferences filter workouts model))
+            Screen.message (LinkedText.view links (explainNothingFound preferences filter workouts.all model))
 
           else
             let

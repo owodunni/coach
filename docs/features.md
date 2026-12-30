@@ -39,7 +39,7 @@ What we have decided but not built is at the end, under [Planned](#planned).
 - **On purpose**: there is randomness to it, but the same input always gives the same workout. The input is the date,
   your filter, your favourites, what you avoid and what you trained, or were shown, on the days before. So it stays all day, also
   after you did it. Doing another workout does not change today's: it counts from tomorrow. All else being equal, a
-  [composed](#composed-workouts) one is less likely than one from the library or your own. What it is
+  [composed](#composed-workouts) one, or one with a [substitute](#substitutes-for-what-you-cannot-do) from Coach, is less likely than another from the library or your own. What it is
   picked from is fixed once a day, so a download, or a remix you make, does not change it, and
   a workout that is retired today stays. Another filter, or a star for equipment, starts from the day's own
   workout again. So does avoiding it, or an exercise or a main block that it has, and taking such a choice back, when you did not do the workout yet. Any other [favourite](#favourites-and-what-you-avoid) keeps it. Until you set a filter, only workouts without a partner come up, for the equipment you
@@ -68,7 +68,7 @@ What we have decided but not built is at the end, under [Planned](#planned).
 - **Goal**: It fits your situation.
 - **Problem**: most workouts do not suit the time, equipment and company you have today.
 - **How**: one sheet to say what you have. Today and the list of workouts both go by it, and it
-  is still there after a restart.
+  is still there after a restart. When you lack the equipment for an exercise, a [substitute](#substitutes-for-what-you-cannot-do) takes its place.
 - **On purpose**: no filter is not the same as a filter with nothing chosen. Without one, the
   list shows every workout; with an empty one, it leaves out those that need equipment.
   Clearing the filter keeps your equipment, because you still have it tomorrow: Today goes by it,
@@ -114,6 +114,23 @@ What we have decided but not built is at the end, under [Planned](#planned).
 - **Check**: `tests/Workouts/FilterTest.elm`, `tests/Workouts/FilterSheetTest.elm`,
   `src/Workouts/Filter.elm`
 
+### Substitutes for what you cannot do
+
+- **Goal**: It fits your situation.
+- **Problem**: with little equipment you never see most of the library, although you could do much of it with another exercise.
+- **How**: when you lack the equipment for an exercise, or [avoid](#favourites-and-what-you-avoid) it, Coach puts in the first substitute that you can do. Only
+  without one is the workout left out. The name says what came in, a line below it why, and the briefing what it is instead of. One tap takes it back.
+- **On purpose**: it is one rule for both, so that they work the same. The block is scaled, because it is not as prescribed. A load stays only where the exercise does.
+  Strength gets no substitute, because that has no load, and a [follow-along](#follow-along) none, because the video goes on as it is. Of a set with options one is enough,
+  so it gets a substitute only when you can do none of them. When the first substitute is the only one for another exercise of the block too, the next one comes.
+  Such a workout is half as likely as one from the library as prescribed, like a [composed](#composed-workouts) one: with the same chance, someone with dumbbells had one on more than half
+  of the days, and those that fit as prescribed were crowded out. When the same
+  main blocks can also be composed with the same substitutes, only the one from the library comes, because it is the same to you and would have twice the chance.
+  A note, such as “1.5 × your bodyweight”, comes after what the substitute is instead of, because it was written for that exercise.
+  The list of workouts does this only for equipment, and only while you filter: it shows what you avoid too, but never puts that in. A workout that fits as prescribed is shown
+  so. The original is there when you clear the filter, and behind the line below the name.
+- **Check**: `tests/Workouts/MadePossibleTest.elm`, `tests/Workouts/ListPageTest.elm`, `tests/Today/WorkoutOfTheDayTest.elm`, `e2e/today.spec.ts`
+
 ### Equipment in the profile
 
 - **Goal**: It fits your situation.
@@ -143,7 +160,7 @@ What we have decided but not built is at the end, under [Planned](#planned).
 - **Goal**: It works towards your goals.
 - **Problem**: some exercises, blocks and workouts you look forward to, and others you never want to do. You had to change them or ask for another each time.
 - **How**: a star makes an exercise a favourite: on its page, in the Library, on the page of a block and in the briefing of a workout, also on Today. A block and a workout have one on their pages and in every list of them, and Today beside the name of its workout. An icon on its page avoids it. A favourite makes workouts with it more likely. What you
-  avoid is not in the workout of the day: Coach puts in the first substitute you can do, or leaves the workout out. The Library tab, the list of workouts and that of the blocks
+  avoid is not in the workout of the day: Coach puts in a [substitute](#substitutes-for-what-you-cannot-do), or leaves the workout out. The Library tab, the list of workouts and that of the blocks
   show what you chose.
 - **On purpose**: the star is in more places than the icon to avoid, because favourites are chosen readily, and avoiding mostly comes from injuries. In a list, what
   you avoid has that icon in place of the star, and a press takes that back, because you expect to press it where you see it. You start to avoid one only on its page. There, both icons are always in the corner, and
@@ -151,7 +168,7 @@ What we have decided but not built is at the end, under [Planned](#planned).
   always show all icons on the top bar but disable the once that can't be pressed". The bin of [your own](#remixes) is grey while it is a favourite, because you would lose what you said you like. What you avoid can be deleted. Choosing either also closes the question to delete it. [Your first star](#what-your-first-star-does) says what that does. Nothing on the page moves when you choose. Avoiding is only for that exact exercise, not its variations, because you can avoid those the same way: with burpees avoided you still get burpee pull-ups. A favourite hides nothing, weighs as much as [favourite equipment](#favourite-equipment), and does not count in a warm-up.
   Two in a workout, of either kind, count as one. Avoiding counts in every kind of block, the warm-up too. The substitute is scaled, because
   Coach changed the workout for you, and you can take the exercise back in the briefing; in a [composed workout](#composed-workouts) it is
-  still Rx, unless you starred that before, and so it is in the warm-up that Coach adds. Strength gets no substitute, because that has no load, and a [follow-along](#follow-along) none, because the video goes on as it is. One
+  still Rx, unless you starred that before, and so it is in the warm-up that Coach adds. A [follow-along](#follow-along)
   that does not say its exercises stays. Where a set has options, one that you do not avoid is enough. A workout with what you avoid is still in the
   list, and you can start it. Something is a favourite or avoided, not both. Choosing one keeps today's workout, with your changes: you
   look up any exercise, and a star on it should not throw away what you did. Only when you avoid one that today's workout has, or no longer avoid

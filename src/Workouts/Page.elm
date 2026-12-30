@@ -29,7 +29,7 @@ import Workouts.BlockView as BlockView
 import Workouts.Prescription as Prescription exposing (Row)
 import Workouts.Remix as Remix
 import Workouts.Rounds as Rounds
-import Workouts.Set as Set
+import Workouts.Set as Set exposing (Possible)
 import Workouts.Workout as Workout exposing (Workout)
 import Workouts.WorkoutId as WorkoutId
 import Workouts.WorkoutView as WorkoutView
@@ -210,7 +210,7 @@ toRoute { workout, number } exercise =
     Route.WorkoutExercise { workout = workout.id, blockNumber = number, exercise = exercise.id }
 
 
-view : Links Route -> { exercises : List Exercise, preferences : Preferences } -> TodaysChanges -> Workout -> Model -> Html Msg
+view : Links Route -> { exercises : List Exercise, preferences : Preferences, possible : Possible } -> TodaysChanges -> Workout -> Model -> Html Msg
 view links known changes workout model =
     let
         ( title, summaryPlace ) =
@@ -222,7 +222,7 @@ view links known changes workout model =
     in
     Screen.viewWithActions [ viewStart workout model ]
         title
-        [ WorkoutView.viewSummary links [ Attr.class "-mt-3 text-center text-ink-soft", summaryPlace ] workout
+        [ WorkoutView.viewSummary links [ Attr.class "-mt-3 text-center text-ink-soft", summaryPlace ] known.possible workout
         , viewBriefing links Html.h2 known changes workout model
         , planBlocks workout model
             |> NonEmpty.toList
@@ -237,7 +237,7 @@ view links known changes workout model =
 
 {-| What you need to know and choose before the clock starts. Today has it too.
 -}
-viewBriefing : Links Route -> BlockView.Heading Msg -> { exercises : List Exercise, preferences : Preferences } -> TodaysChanges -> Workout -> Model -> Html Msg
+viewBriefing : Links Route -> BlockView.Heading Msg -> { known | exercises : List Exercise, preferences : Preferences } -> TodaysChanges -> Workout -> Model -> Html Msg
 viewBriefing links heading { exercises, preferences } { withAnotherWarmUp, missesWarmUp } workout model =
     let
         planned : NonEmpty Planned

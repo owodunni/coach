@@ -1,4 +1,4 @@
-module Workouts.Filter exposing (Filter, Setting(..), Time(..), allTimes, askedTimes, choiceCount, chosenEquipment, describe, evenWhenOff, fillsTime, fits, fitsBesidesEquipment, hasStyle, hasTimeFor, init, lengths, limits, matches, nothingFits, perTime, shortestLimitFor, timeLabel, timesInShort, toggleStyle, toggleTime, turnOff, whenOn)
+module Workouts.Filter exposing (Filter, Setting(..), Time(..), allTimes, askedTimes, choiceCount, chosenEquipment, describe, evenWhenOff, fillsTime, fits, fitsBesidesEquipment, hasStyle, hasTimeFor, init, lengths, limits, matches, matchesBesidesEquipment, nothingFits, perTime, shortestLimitFor, timeLabel, timesInShort, toggleStyle, toggleTime, turnOff, whenOn)
 
 import Distinct
 import Exercises.Equipment exposing (Equipment)
@@ -103,10 +103,14 @@ askedStyles { styles } =
 
 matches : Filter -> Workout -> Bool
 matches filter workout =
+    matchesBesidesEquipment filter workout && List.all (Prescription.canBeDoneWith filter.equipment) (Workout.prescriptions workout)
+
+
+matchesBesidesEquipment : Filter -> Workout -> Bool
+matchesBesidesEquipment filter workout =
     fillsTime filter (NonEmpty.toList workout.blocks)
         && (Workout.company workout == filter.company)
         && hasStyle filter (NonEmpty.toList workout.blocks)
-        && List.all (Prescription.canBeDoneWith filter.equipment) (Workout.prescriptions workout)
 
 
 fits : Filter -> Block -> Bool

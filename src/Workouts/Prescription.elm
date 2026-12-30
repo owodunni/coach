@@ -221,9 +221,11 @@ amountWithLoad { amount, load } =
             amount ++ " at " ++ Set.loadName kilograms
 
 
+{-| The note comes after the exercise it was written for: “1.5 × your bodyweight” is for the back squat, not for its substitute.
+-}
 rowDetail : Row -> String
 rowDetail { load, note, insteadOf } =
-    List.filterMap identity [ Maybe.map Set.loadName load, note, Maybe.map (\{ name } -> "instead of " ++ name) insteadOf ] |> String.join ", "
+    List.filterMap identity [ Maybe.map Set.loadName load, Maybe.map (\{ name } -> "instead of " ++ name) insteadOf, note ] |> String.join ", "
 
 
 describeRound : List Row -> String

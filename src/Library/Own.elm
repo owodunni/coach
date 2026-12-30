@@ -157,7 +157,7 @@ describeWorkout workout =
     if WorkoutId.isComposed workout.id then
         "Composed · " ++ Workout.describeWithNeeds workout
 
-    else if workout.remix == Nothing then
+    else if Workout.yourRemix workout == Nothing then
         sayWhenOwn workout (Workout.describeWithNeeds workout)
 
     else

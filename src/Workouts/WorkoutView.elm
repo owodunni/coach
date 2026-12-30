@@ -14,6 +14,7 @@ import Wiki.LinkedText as LinkedText
 import Wiki.Links exposing (Links)
 import Wiki.Word as Word
 import Workouts.Block as Block exposing (Company(..))
+import Workouts.Set as Set exposing (Possible)
 import Workouts.Workout as Workout exposing (Original, Workout)
 import Workouts.WorkoutId as WorkoutId
 
@@ -33,15 +34,15 @@ viewPreference choosing { id, name } =
     PreferenceView.viewInRow (PreferenceView.forSubject choosing (Preference.forWorkout id) name)
 
 
-viewSummary : Links Route -> List (Html.Attribute msg) -> Workout -> Html msg
-viewSummary links attributes workout =
-    Html.div attributes [ Html.p [] (viewTimeAndNeeds links workout), viewOrigin links workout ]
+viewSummary : Links Route -> List (Html.Attribute msg) -> Possible -> Workout -> Html msg
+viewSummary links attributes possible workout =
+    Html.div attributes [ Html.p [] (viewTimeAndNeeds links workout), viewOrigin links possible workout ]
 
 
 {-| Where a workout comes from that is not from the library.
 -}
-viewOrigin : Links Route -> Workout -> Html msg
-viewOrigin links ({ id, remix } as workout) =
+viewOrigin : Links Route -> Possible -> Workout -> Html msg
+viewOrigin links possible ({ id, remix } as workout) =
     let
         original : Original
         original =
@@ -64,17 +65,48 @@ viewOrigin links ({ id, remix } as workout) =
     else
         Optional.when (remix /= Nothing || hasReplacedBlocks id)
             (viewLine
-                [ viewOriginal
+                (viewOriginal
                     (if hasReplacedBlocks id then
                         WorkoutId.asSaved id
 
                      else
                         original.id
                     )
-                , Html.text " without what you "
-                , LinkedText.viewWord links (Word.definition Glossary.avoided) "avoid"
-                ]
+                    :: Html.text " "
+                    :: viewWhyReplaced links possible workout
+                )
             )
+
+
+{-| When you opened it from an earlier day, neither may be so any more.
+-}
+viewWhyReplaced : Links Route -> Possible -> Workout -> List (Html msg)
+viewWhyReplaced links { equipment, avoided } workout =
+    let
+        ( avoidedNow, others ) =
+            Workout.changes workout |> List.map (Tuple.second >> Tuple.first) |> List.partition (\{ id } -> List.member id avoided)
+
+        withoutAvoided : List (Html msg)
+        withoutAvoided =
+            [ Html.text "without what you ", LinkedText.viewWord links (Word.definition Glossary.avoided) "avoid" ]
+
+        withYourEquipment : List (Html msg)
+        withYourEquipment =
+            [ Html.text "with the ", LinkedText.viewWord links (Word.definition Glossary.equipment) "equipment", Html.text " you have" ]
+
+        reasons : List (List (Html msg))
+        reasons =
+            [ ( withoutAvoided, not (List.isEmpty avoidedNow) || hasReplacedBlocks workout.id )
+            , ( withYourEquipment, List.any (Set.hasEquipmentFor equipment >> not) others )
+            ]
+                |> List.filter Tuple.second
+                |> List.map Tuple.first
+    in
+    if List.isEmpty reasons then
+        [ Html.text "with a ", LinkedText.viewWord links (Word.definition Glossary.substitute) "substitute" ]
+
+    else
+        List.intersperse [ Html.text " and " ] reasons |> List.concat
 
 
 hasReplacedBlocks : WorkoutId -> Bool

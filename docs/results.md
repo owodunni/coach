@@ -99,6 +99,7 @@ would be wrong too often.
 
 `Today/LastDays.elm`, `Today/Steering.elm` and `Today/WorkoutOfTheDay.elm` have the rules, in this order:
 
+- What does not fit your filter is out, and so is a workout with an **exercise you avoid** that no substitute can replace.
 - A workout **like yesterday's** waits: one that shares a main block with it, or of whose main zones at least half are the same, counted over
   those of both. Yesterday's is what Today showed you, and also what you did instead.
 - Then one with a main block that you did, or that Today showed you, in the last **seven days** waits. A block with
@@ -112,7 +113,7 @@ would be wrong too often.
 - A block is **heavy** when its prescription says so, not when you say so. It does not go by how a block felt.
 - Among the workouts that fit your filter, it picks from the half with the least overlap. Always the least gave only 13 different workouts in 90 days, and the better half 40 or more of 58.
 - From that half it picks **by chance**, with a number worked out from the date and the workout. A workout from the library or your
-  own weighs 2, a composed one 1, and a favourite makes that six times as much.
+  own weighs 2, a composed one 1, and a favourite, equipment or an exercise, makes that six times as much.
 - None is hidden: "Another workout" goes through the better half first, then through the others, then through those of the last
   seven days, and at last through those like yesterday's.
 - It stays the same all day, also after you did it, so it goes by the days before today only.

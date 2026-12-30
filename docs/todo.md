@@ -9,7 +9,6 @@ the app's wiki explains the words used here. Remove a task when it is done.
 What we focus on now, in the order to build it: each uses what comes before. The [feature map](features.md#planned) has
 what we decided and what is still open. Answer that before you build one.
 
-- **[Favourite exercises, and exercises to avoid](features.md#favourite-exercises-and-exercises-to-avoid).**
 - **[Filter on zones](features.md#filter-on-zones).** Make a prototype first, which also shows that it is only for today.
 - **[Injuries](features.md#injuries).** They choose exercises to avoid, so they come after those. First we need the list of injuries, from how other apps do it.
 - **[Your own goal](features.md#your-own-goal)**, such as getting stronger. Work out the goals first. Then try the weights in a simulation, as we did for favourites.
@@ -34,7 +33,8 @@ what we decided and what is still open. Answer that before you build one.
 - **Speak**: "ten seconds", "rest", "last round", and the next exercise.
 - **Rest between the sets of a round.** The clock can only rest between rounds.
 - **Let filters use substitutes** for equipment you lack, instead of leaving the
-  workout out. The briefing should then start with those substitutes chosen. Exercises to avoid need the same.
+  workout out. The briefing should then start with those substitutes chosen. Exercises to avoid
+  already do so in `Workouts/WithoutAvoided.elm`.
 
 ## Library
 

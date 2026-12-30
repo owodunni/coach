@@ -37,12 +37,12 @@ What we have decided but not built is at the end, under [Planned](#planned).
 - **How**: Today shows one workout that fits your filter, and you can start it within two taps.
   "Another workout" gives the next that fits.
 - **On purpose**: there is randomness to it, but the same input always gives the same workout. The input is the date,
-  your filter, your favourite equipment and what you trained, or were shown, on the days before. So it stays all day, also
+  your filter, your favourites, what you avoid and what you trained, or were shown, on the days before. So it stays all day, also
   after you did it. Doing another workout does not change today's: it counts from tomorrow. All else being equal, a
   [composed](#composed-workouts) one is less likely than one from the library or your own. What it is
   picked from is fixed once a day, so a download, or a remix you make, does not change it, and
-  a workout that is retired today stays. Another filter or favourite starts from the day's own
-  workout again. Until you set a filter, only workouts without a partner come up, for the equipment you
+  a workout that is retired today stays. Another filter, or a star for equipment, starts from the day's own
+  workout again. A choice about an exercise does so only when you avoid one that today's workout has, or take that back, and did not do the workout yet. Until you set a filter, only workouts without a partner come up, for the equipment you
   have: none, until you say so.
 - **Check**: `tests/Today/WorkoutOfTheDayTest.elm`, `tests/Today/ChoicesTest.elm`,
   `e2e/today.spec.ts`
@@ -56,7 +56,7 @@ What we have decided but not built is at the end, under [Planned](#planned).
 - **On purpose**: yesterday's workout of the day counts also when you did not do it, and so does what you did instead. Of the workouts you skipped with "Another workout", only the last one you got counts.
   "Not similar to yesterday's" goes before the seven days: when few workouts fit your filter, one of four days ago is better than one like yesterday's.
   A block with substitutes is still the same block. When nothing else fits your filter, the one from longest ago comes back, and yesterday's itself at last,
-  because there is always a workout for today. Of what is left, it takes the half that is least similar to what you trained in the last three days,
+  because there is a workout for today as long as one fits. Of what is left, it takes the half that is least similar to what you trained in the last three days,
   because always the best one gave few different workouts. It hides none: "Another workout" gets to the others last.
   We steer, we do not program. Being heavy again, or about as long, counts a little. It goes by what you trained, not how hard it
   was: that takes more questions than we want to ask, and a guess would often be wrong. Later, a workout may make
@@ -138,6 +138,27 @@ What we have decided but not built is at the end, under [Planned](#planned).
   keeps similar workouts apart.
 - **Check**: `tests/Workouts/FavouritesTest.elm`, `tests/Workouts/FilterSheetTest.elm`
 
+### Favourite exercises, and exercises to avoid
+
+- **Goal**: It works towards your goals.
+- **Problem**: some exercises you look forward to, and others you never want to do. You had to change them each time.
+- **How**: on its page you make an exercise a favourite, or avoid it. A favourite makes workouts with it more likely. What you
+  avoid is not in the workout of the day: Coach puts in the first substitute you can do, or leaves the workout out. The filters of the Library tab
+  show what you chose.
+- **On purpose**: a favourite hides nothing, weighs as much as [favourite equipment](#favourite-equipment), and does not count in a warm-up.
+  Two in a workout, of either kind, count as one. Avoiding counts in every kind of block, the warm-up too. The substitute is scaled, because
+  Coach changed the workout for you, and you can take the exercise back in the briefing; in a [composed workout](#composed-workouts) it is
+  still Rx, and so it is in the warm-up that Coach adds. Strength gets no substitute, because that has no load, and a [follow-along](#follow-along) none, because the video goes on as it is. One
+  that does not say its exercises stays. Where a set has options, one that you do not avoid is enough. A workout with what you avoid is still in the
+  list, and you can start it. An exercise is a favourite or avoided, not both. Choosing one keeps today's workout, with your changes: you
+  look up any exercise, and a star on it should not throw away what you did. Only when you avoid one that today's workout has, or no longer avoid
+  one that Coach put a substitute in for, does it start from the day's own workout again. A workout that you did stays, so then it counts from the
+  next. "Another workout" always goes by the new choice.
+  With an exercise avoided, nothing may be left: Today then says what you can change, without saying
+  which of them is to blame, and leads to the exercises you avoid. What is saved can later say why you avoid an exercise.
+- **Proposed**: you avoid only the exercise itself. With burpees avoided you still get burpee pull-ups, which are another exercise.
+- **Check**: `tests/Exercises/PreferenceTest.elm`, `tests/Today/WorkoutOfTheDayTest.elm`, `e2e/exercises.spec.ts`
+
 ### History
 
 - **Goal**: It works towards your goals.
@@ -184,7 +205,7 @@ What we have decided but not built is at the end, under [Planned](#planned).
   general one. A tap on its cross removes it, and leaves a way to [add one](#adding-and-removing-blocks) in its place. The button beside
   the cross gives another one.
 - **On purpose**: it is always there, without asking. It counts towards the time in your filter, so
-  there is none when the workout leaves no time for it: leaving such workouts out would leave
+  there is none when none fits, as when the workout leaves no time for it: leaving such workouts out would leave
   almost nothing for ten minutes. Today then says so, as you could not tell why it was missing. Before strength you
   should not go without, so there the shortest one comes on top of your time, and Today says that too. Another one can be
   had in one tap, instead of removing it and looking for one in the list of blocks. That makes no remix either. A warm-up
@@ -222,7 +243,7 @@ What we have decided but not built is at the end, under [Planned](#planned).
 - **On purpose**: it follows the pairings and is not random; only a warm-up or a cool-down that has no
   pairings at all can do without one. Its id says what it is made of, so that it need not be
   saved to be found again. A metcon has a substitute on some days, for variety, and always when
-  you lack the equipment. That substitute is part of the prescription, so it is Rx. Strength
+  you lack the equipment. Another block has one only for what you [avoid](#favourite-exercises-and-exercises-to-avoid). That substitute is part of the prescription, so it is Rx. Strength
   never gets one, because a substitute has no load. Today and the page of the workout say that it is composed, with a link to
   the wiki, or you could not tell.
 - **Check**: `tests/Workouts/ComposerTest.elm`
@@ -400,7 +421,7 @@ What we have decided but not built is at the end, under [Planned](#planned).
   does not say. The link to look for a video is only there when there is none. Matches in the
   title come first. The workouts are not in this list: they have a screen of their own.
   The list of exercises stays, with filters, instead of going away as it grows: it is where you
-  see what the app has. Choosing equipment here changes no workout, and an exercise needs only one of the chosen pieces
+  see what the app has. It also shows your favourites, or what you avoid. Choosing equipment here changes no workout, and an exercise needs only one of the chosen pieces
   to be shown. Words have no equipment, so they are gone while some is chosen. A zone shows only
   the exercises that have it as a main zone.
 - **Check**: `tests/Library/EntryTest.elm`, `tests/Exercises/FilterTest.elm`, `e2e/library.spec.ts`
@@ -549,24 +570,9 @@ drafts to agree on, and **Open** has no answer yet.
   3. Favourites and your own goal make what is left more likely.
 - **Decided**: injuries have no rules of their own. They choose exercises to avoid, and you can change that choice.
 - **Proposed**: an injury wins over a favourite. The star stays, for when you are well again.
-- **Decided**: a substitute that Coach puts in for what you avoid or an injury is scaled, as when you choose it yourself,
-  because Coach changed the workout for you. One in a [composed workout](#composed-workouts) is still Rx.
-- **Decided**: when nothing is left, Today says why, and leads to what you can change. Until now there was always a workout.
+- **Decided**: a substitute that Coach puts in for an injury is scaled, as one for what you
+  [avoid](#favourite-exercises-and-exercises-to-avoid).
 - **Decided**: a [follow-along](#follow-along) stays in the rotation, and the rules hold for it as for any other workout.
-- **Proposed**: a follow-along gets no substitute, because the video goes on as it is. It is left out when it has what you
-  avoid.
-
-### Favourite exercises, and exercises to avoid
-
-- **Goal**: It works towards your goals.
-- **Problem**: some exercises you look forward to, and others you never want to do. Now you have to change them each time.
-- **Decided**: a favourite comes up more often and hides nothing. One you avoid is not in the workout of the day: a substitute
-  takes its place, or another workout does. You can still find a workout with it in the list, and start it.
-- **Proposed**: you choose on the page of the exercise, one or neither. A favourite weighs as much as
-  [equipment](#favourite-equipment), and does not count in a warm-up. Avoiding counts in every block. A strength block gets no substitute,
-  because that has no load.
-- **Cost**: every exercise you avoid leaves less to choose from, most of all without equipment.
-- **Try**: avoid burpees, and go through "Another workout": none has them.
 
 ### Filter on zones
 

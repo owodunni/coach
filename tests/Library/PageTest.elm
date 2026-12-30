@@ -1,6 +1,7 @@
 module Library.PageTest exposing (suite)
 
 import Exercises.Library as Exercises
+import Exercises.Preference as Preference
 import Expect
 import Html.Attributes
 import Library.Entry as Entry
@@ -36,7 +37,7 @@ pressAll model =
 
 boxOfGroup : Page.Model -> Query.Single Page.Msg
 boxOfGroup =
-    Page.viewFilterSheet Sheet.OverScreen (Links.fromNames []) (Entry.all Exercises.all Wiki.Library.contents)
+    Page.viewFilterSheet Sheet.OverScreen (Links.fromNames []) (Entry.all Exercises.all Wiki.Library.contents) Preference.none
         >> Query.fromHtml
         >> Query.find [ attribute "aria-label" "All free weights" ]
 

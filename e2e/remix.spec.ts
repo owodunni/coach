@@ -31,7 +31,7 @@ test("a change makes a remix, and going back never leads to the original in its 
   );
   await expect(page).toHaveURL("/workouts/own-1");
   await page.reload();
-  await expect(page.getByText("Scaled with your changes")).toBeVisible();
+  await expect(page.getByText("Scaled with changes")).toBeVisible();
 
   await page
     .getByRole("paragraph")

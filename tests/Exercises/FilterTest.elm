@@ -3,6 +3,7 @@ module Exercises.FilterTest exposing (suite)
 import Exercises.EquipmentLibrary as Equipment
 import Exercises.Filter as Filter exposing (init)
 import Exercises.Library
+import Exercises.Preference as Preference
 import Exercises.Zones exposing (Zone(..))
 import Expect
 import Test exposing (Test)
@@ -17,12 +18,12 @@ suite =
                 , { init | equipment = [ Equipment.pullUpBar.id ] }
                 , { init | noEquipment = True }
                 , { init | equipment = [ Equipment.pullUpBar.id ], noEquipment = True }
-                , { zone = Just Core, equipment = [ Equipment.pullUpBar.id ], noEquipment = True }
+                , { init | zone = Just Core, equipment = [ Equipment.pullUpBar.id ], noEquipment = True }
                 ]
                     |> List.map
                         (\filter ->
                             [ Exercises.Library.pullUp, Exercises.Library.toesToBar, Exercises.Library.airSquat, Exercises.Library.kettlebellSwing ]
-                                |> List.filter (Filter.matches filter)
+                                |> List.filter (Filter.matches Preference.none filter)
                                 |> List.map .name
                         )
                     |> Expect.equal

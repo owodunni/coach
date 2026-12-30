@@ -1,4 +1,4 @@
-module Workouts.Workout exposing (Changes, Original, Remix, Workout, allSources, arrange, blocksToDo, changes, changesIn, company, countName, describeWithNeeds, equipment, exercises, hasOtherBlocks, insert, mainBlocks, original, placeFor, prescriptions, style, timeNeeded, totalSeconds, uses)
+module Workouts.Workout exposing (Changes, Original, Remix, Workout, allSources, arrange, blocksToDo, changes, changesIn, company, countName, describeWithNeeds, equipment, exercises, hasOtherBlocks, insert, mainBlocks, original, placeFor, prescriptions, style, timeNeeded, totalSeconds, uses, yourRemix)
 
 import Distinct
 import Exercises.Equipment exposing (Equipment)
@@ -14,6 +14,7 @@ import Workouts.Attempt as Attempt exposing (Change)
 import Workouts.Block as Block exposing (Block, Company(..), Kind(..))
 import Workouts.Prescription as Prescription exposing (Prescription)
 import Workouts.Style as Style exposing (Style)
+import Workouts.WorkoutId as WorkoutId
 
 
 {-| `arrange` makes the list of blocks.
@@ -51,6 +52,22 @@ original { id, name, blocks, remix } =
     remix
         |> Maybe.map .original
         |> Maybe.withDefault { id = id, name = name, blocks = NonEmpty.toList blocks |> List.map Named.from }
+
+
+{-| The id it is saved with. Substitutes that Coach put in make no remix of yours.
+-}
+yourRemix : Workout -> Maybe WorkoutId
+yourRemix workout =
+    let
+        saved : WorkoutId
+        saved =
+            WorkoutId.asSaved workout.id
+    in
+    if saved == WorkoutId.asSaved (original workout).id then
+        Nothing
+
+    else
+        Just saved
 
 
 hasOtherBlocks : Workout -> Bool
@@ -146,11 +163,21 @@ prescriptions =
 
 blocksToDo : Workout -> NonEmpty Block
 blocksToDo workout =
+    let
+        toDo : Int -> Block -> Block
+        toDo number block =
+            case changesIn number workout of
+                [] ->
+                    block
+
+                some ->
+                    Attempt.start (always Nothing) some block |> Attempt.blockToDo
+    in
     if workout.remix == Nothing then
         workout.blocks
 
     else
-        NonEmpty.indexedMap (\number -> Attempt.start (always Nothing) (changesIn number workout) >> Attempt.blockToDo) workout.blocks
+        NonEmpty.indexedMap toDo workout.blocks
 
 
 changesIn : Int -> Workout -> List ( Exercise, Change )

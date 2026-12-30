@@ -9,7 +9,9 @@ import Workouts.Block as Block exposing (Block)
 import Workouts.Composer as Composer
 import Workouts.WarmedUp as WarmedUp
 import Workouts.WithSubstitutes as WithSubstitutes
+import Workouts.WithoutAvoided as WithoutAvoided
 import Workouts.Workout as Workout exposing (Workout)
+import Workouts.WorkoutId as WorkoutId
 
 
 type alias Items =
@@ -73,12 +75,25 @@ findWorkout id collection =
 
 findWithoutWarmUp : WorkoutId -> Collection -> Maybe Workout
 findWithoutWarmUp id collection =
-    case ById.find id (known collection).workouts of
+    let
+        items : Items
+        items =
+            known collection
+
+        findSaved : WorkoutId -> Maybe Workout
+        findSaved saved =
+            ById.find saved items.workouts
+    in
+    case findSaved id of
         Just workout ->
             Just workout
 
         Nothing ->
-            Composer.find id (known collection)
+            if WorkoutId.isComposed id then
+                Composer.find id items
+
+            else
+                WithoutAvoided.find { exercises = items.exercises, findWorkout = findSaved } id
 
 
 {-| The names of what would be incomplete without the exercise. What has it as a substitute can do without.

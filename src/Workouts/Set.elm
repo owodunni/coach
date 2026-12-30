@@ -1,4 +1,4 @@
-module Workouts.Set exposing (Amounts, Load(..), Set, Target(..), canBeDoneWith, differOnlyInReps, doing, forEveryone, hasEquipmentFor, hasOption, highestAmount, isReps, isSmallerThan, isWeighed, lifting, loadName, name, onlyExercise, optionsName, reps, targetInWords, targetName, withNote, withOption, withSmallerTarget, withSubstitute)
+module Workouts.Set exposing (Amounts, Load(..), Possible, Set, Target(..), canBeDoneWith, differOnlyInReps, doing, forEveryone, hasEquipmentFor, hasOption, highestAmount, isPossible, isReps, isSmallerThan, isWeighed, lifting, loadName, name, onlyExercise, optionsName, reps, targetInWords, targetName, withNote, withOption, withSmallerTarget, withSubstitute)
 
 import Exercises.Equipment exposing (Equipment)
 import Exercises.Exercise exposing (Exercise)
@@ -21,6 +21,12 @@ type Target
     | Calories Amounts
     | Seconds Int
     | AsManyAsYouCan
+
+
+{-| What you have, and what you do not want to do.
+-}
+type alias Possible =
+    { equipment : List EquipmentId, avoided : List ExerciseId }
 
 
 type alias Amounts =
@@ -99,6 +105,11 @@ canBeDoneWith equipment { options } =
 hasEquipmentFor : List EquipmentId -> { needing | equipment : List Equipment } -> Bool
 hasEquipmentFor equipment needing =
     List.all (\{ id } -> List.member id equipment) needing.equipment
+
+
+isPossible : Possible -> Exercise -> Bool
+isPossible { equipment, avoided } exercise =
+    hasEquipmentFor equipment exercise && not (List.member exercise.id avoided)
 
 
 isWeighed : Set -> Bool

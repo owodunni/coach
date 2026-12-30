@@ -1,6 +1,7 @@
 module Exercises.Page exposing (InWorkout, view)
 
 import Exercises.Exercise as Exercise exposing (Exercise)
+import Exercises.Preference as Preference exposing (Preference(..))
 import Exercises.SourcesView as SourcesView
 import Exercises.VideoView as VideoView
 import Exercises.ZonesView as ZonesView
@@ -8,6 +9,7 @@ import Html exposing (Html)
 import Html.Attributes as Attr
 import List.Extra as List
 import Route exposing (Route)
+import UI.Choice as Choice
 import UI.Icon as Icon
 import UI.Link as Link
 import UI.Optional as Optional
@@ -30,8 +32,8 @@ type alias InWorkout msg =
     }
 
 
-view : Links Route -> Maybe (InWorkout msg) -> { shown | exercises : List Exercise, workouts : List Workout } -> Exercise -> Html msg
-view links inWorkout { exercises, workouts } exercise =
+view : Links Route -> { chosen : Maybe Preference, onToggle : Preference -> msg } -> Maybe (InWorkout msg) -> { shown | exercises : List Exercise, workouts : List Workout } -> Exercise -> Html msg
+view links preference inWorkout { exercises, workouts } exercise =
     let
         choices : Maybe (Choices msg)
         choices =
@@ -59,6 +61,7 @@ view links inWorkout { exercises, workouts } exercise =
     Screen.view (Screen.titleBesideAction exercise.name)
         [ inWorkout |> Optional.view (viewInWorkout exercise)
         , Html.p [] [ Html.text exercise.summary ]
+        , viewPreference links preference
         , VideoView.view exercise
         , RowList.numbered (List.map Html.text exercise.steps)
         , RowList.view (viewEquipment links exercise :: videoSearchUnlessVideo exercise)
@@ -69,6 +72,36 @@ view links inWorkout { exercises, workouts } exercise =
         , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.workout) "Workouts with it") WorkoutView.viewList (List.filter (Workout.uses exercise) workouts)
         , SourcesView.view links exercise.sources
         ]
+
+
+viewPreference : Links Route -> { chosen : Maybe Preference, onToggle : Preference -> msg } -> Html msg
+viewPreference links { chosen, onToggle } =
+    Choice.viewExplained
+        { title = LinkedText.viewTitleOf links (Word.definition Glossary.workoutOfTheDay)
+        , meaning =
+            case chosen of
+                Just Favourite ->
+                    "More often"
+
+                Just Avoided ->
+                    "Never"
+
+                Nothing ->
+                    "As usual"
+        , options =
+            Preference.all
+                |> List.map (\preference -> { label = preferenceName preference, chosen = chosen == Just preference, onPress = onToggle preference })
+        }
+
+
+preferenceName : Preference -> String
+preferenceName preference =
+    case preference of
+        Favourite ->
+            "Favourite"
+
+        Avoided ->
+            "Avoid"
 
 
 viewEquipment : Links Route -> Exercise -> Html msg

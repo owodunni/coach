@@ -4,13 +4,15 @@ module Library.Replacing exposing (Outcome(..), Replacing, inRoute, mergeTwin, o
 other now.
 -}
 
+import Distinct
 import Id exposing (WorkoutId)
 import Library.Collection as Collection exposing (Collection)
 import Library.Own as Own exposing (Own)
 import Route exposing (Route)
 import Workouts.Remix as Remix
 import Workouts.WarmedUp as WarmedUp
-import Workouts.Workout exposing (Workout)
+import Workouts.Workout as Workout exposing (Workout)
+import Workouts.WorkoutId as WorkoutId
 
 
 {-| A block has another number in the other workout, or none when it is gone.
@@ -47,24 +49,29 @@ save { recommendations, collection } own edit workout =
             replaceWith remix.id (Own.saveWorkout remix own)
 
         ( Nothing, Remix.BackTo { original } ) ->
-            replaceWith original (Own.removeWorkout (WarmedUp.idWithout workout.id) own)
+            replaceWith original (Own.removeWorkout (WorkoutId.asSaved workout.id) own)
 
 
-{-| Changing your remix with a warm-up that Coach put in front of it changes that remix too, where each block is one
+{-| Changing your remix with what Coach put in it changes that remix too. Without a warm-up of Coach, each block there is one
 place earlier.
 -}
 replacements : Workout -> Remix.Edit -> WorkoutId -> List Replacing
 replacements workout { renumber } to =
     let
-        withoutWarmUp : WorkoutId
-        withoutWarmUp =
-            WarmedUp.idWithout workout.id
-    in
-    if workout.remix /= Nothing && withoutWarmUp /= workout.id then
-        [ { from = withoutWarmUp, to = to, renumber = (+) 1 >> renumber }, { from = workout.id, to = to, renumber = renumber } ]
+        inSaved : Int -> Maybe Int
+        inSaved number =
+            if WarmedUp.idWithout workout.id == workout.id then
+                renumber number
 
-    else
-        [ { from = workout.id, to = to, renumber = renumber } ]
+            else
+                renumber (number + 1)
+    in
+    [ Workout.yourRemix workout
+        |> Maybe.map (\saved -> { from = saved, to = to, renumber = inSaved })
+    , Just { from = workout.id, to = to, renumber = renumber }
+    ]
+        |> List.filterMap identity
+        |> Distinct.by .from
 
 
 mergeTwin : Collection -> Own -> WorkoutId -> Outcome

@@ -7,7 +7,8 @@ import Exercises.Library as Exercises
 import Expect
 import Fuzz exposing (Fuzzer)
 import Fuzzers
-import Id
+import Id exposing (ExerciseId)
+import Library.Collection as Collection exposing (Collection)
 import Samples
 import Test exposing (Test)
 import Time
@@ -16,10 +17,14 @@ import Today.LastDays as LastDays exposing (Day)
 import Today.WorkoutOfTheDay as WorkoutOfTheDay
 import Workouts.Block exposing (Block, Kind(..), MainKind(..))
 import Workouts.Favourites as Favourites exposing (Favourites)
+import Workouts.Filter as Filter
+import Workouts.Library as Library
+import Workouts.Prescription as Prescription
 import Workouts.Results as Results exposing (Results)
 import Workouts.Score exposing (Score(..))
 import Workouts.Set as Set
-import Workouts.Workout exposing (Workout)
+import Workouts.WithoutAvoided as WithoutAvoided
+import Workouts.Workout as Workout exposing (Workout)
 
 
 suite : Test
@@ -127,6 +132,59 @@ suite =
                     |> (\areRemixes -> List.map2 (&&) areRemixes (List.drop 1 areRemixes))
                     |> List.member True
                     |> Expect.equal False
+        , Test.fuzz3 days Fuzzers.filter (Fuzz.listOfLengthBetween 1 12 (Fuzz.oneOfValues (List.map .id Exercises.all))) "has no exercise that you avoid, and finds each workout by its id again" <|
+            \date filter avoided ->
+                let
+                    collection : Collection
+                    collection =
+                        { equipment = Equipment.all, exercises = Exercises.all, blocks = Library.blocks, workouts = Library.all, retired = { equipment = [], exercises = [], blocks = [], workouts = [] } }
+
+                    isPossible : Workout -> Bool
+                    isPossible =
+                        Workout.prescriptions >> List.all (Prescription.isPossible { equipment = filter.equipment, avoided = avoided })
+                in
+                WorkoutOfTheDay.fittingWithComposed date { filter = filter, avoided = avoided } (WorkoutOfTheDay.prepare collection)
+                    |> List.filter (\found -> not (isPossible found) || Collection.findWorkout found.id collection /= Just found)
+                    |> Expect.equal []
+        , Test.test "an avoided exercise gets a substitute in a metcon, and takes strength away" <|
+            \() ->
+                let
+                    doubleUnders : String -> Kind -> Workout
+                    doubleUnders name kind =
+                        Samples.workout name ( Samples.block name kind (Samples.amrap 600 [ Set.reps 10 Exercises.doubleUnder ]), [] )
+                in
+                { exercises = Exercises.all, blocks = [], workouts = [ doubleUnders "metcon" (Main Metcon), doubleUnders "strength" (Main Strength) ] }
+                    |> WorkoutOfTheDay.prepare
+                    |> WorkoutOfTheDay.fittingWithComposed today { filter = Filter.init, avoided = [ Exercises.doubleUnder.id ] }
+                    |> List.map .name
+                    |> Expect.equal [ "metcon with jumping jacks" ]
+        , Test.test "today's workout changes when you avoid what it has, and when you no longer avoid what a substitute is in for" <|
+            \() ->
+                let
+                    runs : Workout
+                    runs =
+                        workout "runs" (block "runs" Exercises.run)
+
+                    composed : Workout
+                    composed =
+                        workout "_x~run--jumping-jack" (block "x~run--jumping-jack" Exercises.jumpingJack)
+
+                    substituted : Workout
+                    substituted =
+                        workout "warm-up_runs~0--run--jumping-jack" (block "runs" Exercises.jumpingJack)
+
+                    affects : List ExerciseId -> List ExerciseId -> Workout -> Bool
+                    affects before after =
+                        WithoutAvoided.isAffected { before = before, after = after }
+                in
+                [ affects [] [ Exercises.run.id ] runs
+                , affects [ Exercises.run.id ] [] composed
+                , affects [ Exercises.run.id ] [] substituted
+                , affects [] [ Exercises.pullUp.id ] runs
+                , affects [ Exercises.run.id ] [] runs
+                , affects [ Exercises.pullUp.id ] [] composed
+                ]
+                    |> Expect.equal [ True, True, True, False, False, False ]
         ]
 
 

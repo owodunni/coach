@@ -98,7 +98,7 @@ explainTime { filter, isChanged } workout =
     case Filter.shortestLimitFor filter (List.filter (.kind >> (/=) WarmUp) blocks) of
         Just minutes ->
             if not (hasWarmUp workout || isChanged || Workout.hasOtherBlocks workout) then
-                Just ("There is no time for a warm-up in " ++ String.fromInt minutes ++ " min.")
+                Just ("No warm-up fits in " ++ String.fromInt minutes ++ " min.")
 
             else if Filter.hasTimeFor { filter | times = [ Filter.UpTo minutes ] } blocks || Filter.fillsTime filter blocks then
                 Nothing
@@ -145,6 +145,9 @@ find { findWorkout, findBlock } id =
         WarmedUp { warmUp, workout } ->
             Maybe.map2 startWith (findBlock warmUp) (findWorkout workout)
 
+        WithSubstitutes _ ->
+            findWorkout id
+
         Composed _ ->
             findWorkout id
 
@@ -188,6 +191,9 @@ chosenByCoach blocks id =
         Composed ( first, others ) ->
             NonEmpty.fromList others |> Maybe.andThen (WorkoutId.composed >> ifWarmUp first)
 
+        WithSubstitutes _ ->
+            Nothing
+
         AsSaved ->
             Nothing
 
@@ -197,6 +203,9 @@ idWithout id =
     case WorkoutId.read id of
         WarmedUp { workout } ->
             workout
+
+        WithSubstitutes _ ->
+            id
 
         Composed _ ->
             id

@@ -20,12 +20,14 @@ import Clock.Sound as Sound
 import Date exposing (Date)
 import Distinct
 import Exercises.EquipmentLibrary
+import Exercises.Exercise exposing (Exercise)
 import Exercises.Library
 import Exercises.Page as Exercises
+import Exercises.Preference as Preference exposing (Preference, Preferences)
 import Frame
 import Html exposing (Html)
 import Html.Attributes as Attr
-import Id exposing (WorkoutId)
+import Id exposing (ExerciseId, WorkoutId)
 import Json.Encode exposing (Value)
 import Library.Available as Available exposing (Available)
 import Library.Collection as Collection exposing (Collection)
@@ -57,6 +59,7 @@ import Url exposing (Url)
 import Wiki.Library
 import Wiki.Page as Wiki
 import Workouts.Block as Block exposing (Block, Kind(..))
+import Workouts.Favourites as Favourites
 import Workouts.Filter as Filter
 import Workouts.FilterSheet as FilterSheet
 import Workouts.Library
@@ -65,6 +68,7 @@ import Workouts.Page as Briefing
 import Workouts.Remix as Remix
 import Workouts.Results as Results exposing (Results)
 import Workouts.WarmedUp as WarmedUp
+import Workouts.WithoutAvoided as WithoutAvoided
 import Workouts.Workout as Workout exposing (Workout)
 
 
@@ -82,6 +86,7 @@ type alias Model =
     , recommendations : Recommendations
     , today : Today.Model
     , filterSheet : FilterSheet.Model
+    , preferences : Preferences
     , workoutList : WorkoutList.Model
     , blockList : BlockList.Model
     , briefing : Briefing.Model
@@ -132,6 +137,8 @@ type Msg
     | DateMayHaveChanged
     | DateRead Date
     | FilterMsg FilterSheet.Msg
+    | PreferenceToggled ExerciseId Preference
+    | AvoidedPressed
     | WorkoutListMsg WorkoutList.Msg
     | WorkoutPicked Workout
     | BlockListMsg BlockList.Msg
@@ -217,6 +224,7 @@ init flags url key =
       , recommendations = WorkoutOfTheDay.notYet
       , today = Today.init
       , filterSheet = FilterSheet.init saved.filter
+      , preferences = saved.preferences |> Maybe.withDefault Preference.none
       , workoutList = WorkoutList.init
       , blockList = BlockList.init
       , removedBlock = Nothing
@@ -316,9 +324,23 @@ update msg model =
             Briefing.update briefingMsg model.briefing |> performWith performBriefing (\briefing -> { model | briefing = briefing })
 
         TodayMsg todayMsg ->
-            ( { model | today = Today.update todayMsg model.today }, Cmd.none )
-                |> changeChoices Choices.forgetChanged
-                |> recordToday
+            let
+                showNext : Model -> ( Model, Cmd Msg )
+                showNext before =
+                    ( { before | today = Today.update todayMsg before.today }, Cmd.none )
+                        |> changeChoices Choices.forgetChanged
+                        |> recordToday
+
+                next : ( Model, Cmd Msg )
+                next =
+                    showNext model
+            in
+            -- A new favourite can bring the workout that stayed further down the list.
+            if Maybe.map .id (recommendedToday (Tuple.first next)) == Maybe.map .id (recommendedToday model) then
+                next |> andThen showNext
+
+            else
+                next
 
         WikiMsg wikiMsg ->
             ( { model | wiki = Wiki.update wikiMsg model.wiki }, Cmd.none )
@@ -376,6 +398,32 @@ update msg model =
 
         BackPressed ->
             ( model, Nav.back model.key 1 )
+
+        PreferenceToggled exercise preference ->
+            let
+                preferences : Preferences
+                preferences =
+                    Preference.toggle exercise preference model.preferences
+            in
+            ( { model | preferences = preferences }, Storage.savePreferences preferences )
+                |> (case recommendedToday model of
+                        Just shown ->
+                            if
+                                WithoutAvoided.isAffected { before = Preference.avoided model.preferences, after = Preference.avoided preferences } shown
+                                    && not (isDoneToday model shown)
+                            then
+                                startTodayAgain
+
+                            else
+                                changeChoices (Choices.showChanged { workout = shown.id })
+
+                        Nothing ->
+                            identity
+                   )
+                |> recordToday
+
+        AvoidedPressed ->
+            go (Navigation.follow Route.Library) { model | library = Library.showAvoided model.library }
 
         ClosePressed ->
             go Navigation.closeWhatIsOpen model
@@ -548,7 +596,8 @@ recordToday ( model, cmd ) =
                         , results = model.results
                         , history = model.history
                         , filter = Filter.evenWhenOff model.filterSheet.setting
-                        , favourites = model.filterSheet.favourites
+                        , favourites = Favourites.withExercises (Preference.favourites model.preferences) model.filterSheet.favourites
+                        , avoided = Preference.avoided model.preferences
                         }
                         model.recommendations
             }
@@ -664,9 +713,14 @@ updateFilter msg model =
         performFilter effect { model | filterSheet = filterSheet }
 
      else
-        performFilter effect { model | filterSheet = filterSheet, today = Today.init } |> changeChoices Choices.forgetChanged
+        performFilter effect { model | filterSheet = filterSheet } |> startTodayAgain
     )
         |> recordToday
+
+
+startTodayAgain : ( Model, Cmd Msg ) -> ( Model, Cmd Msg )
+startTodayAgain ( model, cmd ) =
+    ( { model | today = Today.init }, cmd ) |> changeChoices Choices.forgetChanged
 
 
 startClock : Clock -> Model -> ( Model, Cmd Msg )
@@ -962,6 +1016,11 @@ recommendedToday model =
     Today.recommended { recommendations = WorkoutOfTheDay.recommended model.recommendations, changed = changedToday model } model.today
 
 
+isDoneToday : Model -> Workout -> Bool
+isDoneToday { date, history } workout =
+    Maybe.map2 (\today days -> History.isDoneOn today days workout) date history |> Maybe.withDefault False
+
+
 isTodays : WorkoutId -> Model -> Bool
 isTodays workout model =
     Maybe.map .id (recommendedToday model) == Just workout
@@ -1154,7 +1213,7 @@ viewSheetOf sheet route place model =
                 |> Just
 
         ( Address.FilterSheet, Route.Library ) ->
-            Library.viewFilterSheet place model.available.links model.available.entries model.library
+            Library.viewFilterSheet place model.available.links model.available.entries model.preferences model.library
                 |> Html.map LibraryMsg
                 |> Just
 
@@ -1205,6 +1264,8 @@ viewScreen model route =
                             { recommendations = WorkoutOfTheDay.recommended model.recommendations
                             , changed = changedToday model
                             , filter = Filter.evenWhenOff model.filterSheet.setting
+                            , avoided = Preference.avoided model.preferences |> List.filterMap (\id -> Collection.findExercise id model.available.collection)
+                            , onShowAvoided = AvoidedPressed
                             , history = Maybe.withDefault History.none model.history
                             , collection = model.available.collection
                             , viewBriefing =
@@ -1243,12 +1304,10 @@ viewScreen model route =
         Route.WorkoutExercise { workout, blockNumber, exercise } ->
             Collection.findExercise exercise model.available.collection
                 |> Maybe.map
-                    (Exercises.view model.available.links
+                    (viewExercise model
                         (Collection.findWorkout workout model.available.collection
-                            |> Maybe.andThen (\found -> Briefing.inBlock model.available.collection.exercises blockNumber found model.briefing)
+                            |> Maybe.andThen (\found -> Briefing.inBlock BriefingMsg model.available.collection.exercises blockNumber found model.briefing)
                         )
-                        model.available.collection
-                        >> Html.map BriefingMsg
                     )
                 |> Maybe.withDefault viewNotFound
 
@@ -1261,11 +1320,11 @@ viewScreen model route =
                 |> Maybe.withDefault viewNotFound
 
         Route.Library ->
-            Library.view model.available.links { entries = model.available.entries, isFilterOpen = isFilterOpen model } model.library |> Html.map LibraryMsg
+            Library.view model.available.links { entries = model.available.entries, preferences = model.preferences, isFilterOpen = isFilterOpen model } model.library |> Html.map LibraryMsg
 
         Route.Exercise id ->
             Collection.findExercise id model.available.collection
-                |> Maybe.map (Exercises.view model.available.links Nothing model.available.collection)
+                |> Maybe.map (viewExercise model Nothing)
                 |> Maybe.withDefault viewNotFound
 
         Route.Timer ->
@@ -1306,12 +1365,21 @@ viewScreen model route =
                 (FilterSheet.viewEquipment model.available.links model.available.collection.equipment model.filterSheet |> Html.map FilterMsg)
 
 
+viewExercise : Model -> Maybe (Exercises.InWorkout Msg) -> Exercise -> Html Msg
+viewExercise { available, preferences } inWorkout exercise =
+    Exercises.view available.links
+        { chosen = Preference.chosenFor exercise.id preferences, onToggle = PreferenceToggled exercise.id }
+        inWorkout
+        available.collection
+        exercise
+
+
 todaysChanges : Model -> Workout -> Briefing.TodaysChanges
 todaysChanges model workout =
     { withAnotherWarmUp =
         if Maybe.map .id (recommendedToday model) == Just workout.id then
             WarmedUp.withAnother (\id -> Collection.findWorkout id model.available.collection)
-                (WorkoutOfTheDay.warmUpsFor (Filter.evenWhenOff model.filterSheet.setting) model.available.collection.blocks)
+                (WorkoutOfTheDay.warmUps model.recommendations)
                 workout
 
         else

@@ -29,14 +29,21 @@ viewSummary links attributes workout =
 {-| Where a workout comes from that is not from the library.
 -}
 viewOrigin : Links Route -> Workout -> Html msg
-viewOrigin links { id, remix } =
+viewOrigin links ({ id, remix } as workout) =
     case remix of
         Just { original } ->
+            let
+                viewOriginal : Html msg
+                viewOriginal =
+                    Html.a [ Attr.href (Route.toHref (Route.Workout original.id)), Attr.class "py-2.5 link-word" ] [ Html.text original.name ]
+            in
             Html.p [ Attr.class "min-h-11 py-2.5" ]
-                [ LinkedText.viewWord links (Word.definition Glossary.remix) "Remix"
-                , Html.text " of "
-                , Html.a [ Attr.href (Route.toHref (Route.Workout original.id)), Attr.class "py-2.5 link-word" ] [ Html.text original.name ]
-                ]
+                (if Workout.yourRemix workout == Nothing then
+                    [ viewOriginal, Html.text " without what you ", LinkedText.viewWord links (Word.definition Glossary.avoidedExercise) "avoid" ]
+
+                 else
+                    [ LinkedText.viewWord links (Word.definition Glossary.remix) "Remix", Html.text " of ", viewOriginal ]
+                )
 
         Nothing ->
             Optional.when (WorkoutId.isComposed id)

@@ -1,6 +1,7 @@
 module Today.Page exposing (Model, Msg, Today, init, recommended, update, view)
 
 import Date exposing (Date)
+import Exercises.Exercise exposing (Exercise)
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Html.Lazy
@@ -60,6 +61,8 @@ type alias Today msg =
     { recommendations : List Workout
     , changed : Maybe Workout
     , filter : Filter
+    , avoided : List Exercise
+    , onShowAvoided : msg
     , history : History
     , collection : Collection
     , viewBriefing : Workout -> Html msg
@@ -86,7 +89,7 @@ view links date ({ recommendations, changed, filter, history, collection, viewBr
     in
     case recommended today model of
         Nothing ->
-            Screen.viewWithActions [ viewFilters { isOnlyAction = True } ] title (Screen.message (LinkedText.view links Filter.nothingFits) :: days)
+            Screen.viewWithActions [ viewFilters { isOnlyAction = True } ] title (viewNothingFits links today ++ days)
 
         Just workout ->
             Screen.viewWithActions
@@ -94,7 +97,7 @@ view links date ({ recommendations, changed, filter, history, collection, viewBr
                 title
                 (viewWorkout links
                     { hasOthers = List.any (\{ id } -> id /= workout.id) recommendations
-                    , isDone = isDoneOn date history workout
+                    , isDone = History.isDoneOn date history workout
                     , onAnother = toMsg AnotherPressed
                     , note = WarmedUp.explainTime { filter = filter, isChanged = changed /= Nothing } workout
                     }
@@ -102,6 +105,18 @@ view links date ({ recommendations, changed, filter, history, collection, viewBr
                     (viewBriefing workout)
                     :: days
                 )
+
+
+viewNothingFits : Links Route -> Today msg -> List (Html msg)
+viewNothingFits links { avoided, onShowAvoided } =
+    if List.isEmpty avoided then
+        [ Screen.message (LinkedText.view links Filter.nothingFits) ]
+
+    else
+        [ Screen.message (LinkedText.view links "No workout fits. Choose another time or style, add equipment, or avoid fewer exercises.")
+        , RowList.view
+            [ RowList.button { title = "Exercises you avoid", detail = List.map .name avoided |> String.join ", ", action = "Show", for = "exercises you avoid", onPress = onShowAvoided } ]
+        ]
 
 
 viewDays : Date -> Collection -> History -> Html msg
@@ -115,11 +130,6 @@ daysToShow : Date -> History -> List Day
 daysToShow today history =
     ({ date = today, workouts = History.doneOn today history } :: History.before today history)
         |> List.filter (.workouts >> List.isEmpty >> not)
-
-
-isDoneOn : Date -> History -> Workout -> Bool
-isDoneOn date history { id } =
-    History.doneOn date history |> List.any (\entry -> entry.id == id)
 
 
 viewDay : Date -> Collection -> Day -> Html msg

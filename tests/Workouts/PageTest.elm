@@ -36,7 +36,7 @@ suite =
                         { cindy | id = Id.fromString "own-1", remix = Just { original = Workout.original cindy, changes = pushUpsOnYourKnees } }
                 in
                 Expect.all
-                    [ \_ -> Page.init |> view remix |> Query.has [ Selector.text " with your changes" ]
+                    [ \_ -> Page.init |> view remix |> Query.has [ Selector.text " with changes" ]
                     , \_ -> Page.init |> view cindy |> Query.has [ Selector.text " as prescribed" ]
                     , \_ -> Page.init |> pressIn (view remix Page.init) (Pressing.called "Do Push-ups as prescribed") |> Tuple.second |> Expect.equal (SaveChanges remix [])
                     ]

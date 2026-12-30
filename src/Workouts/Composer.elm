@@ -1,4 +1,4 @@
-module Workouts.Composer exposing (Prepared, compose, find, prepare)
+module Workouts.Composer exposing (Prepared, Wanted, compose, find, prepare, warmUpsFor)
 
 {-| Puts new workouts together from the blocks, for a filter.
 -}
@@ -7,7 +7,7 @@ import Array exposing (Array)
 import ById
 import Distinct
 import Exercises.Exercise exposing (Exercise)
-import Id exposing (WorkoutId)
+import Id exposing (ExerciseId, WorkoutId)
 import NonEmpty
 import Workouts.Block as Block exposing (Block, Kind(..), MainKind(..))
 import Workouts.Filter as Filter exposing (Filter)
@@ -30,24 +30,38 @@ prepare library =
     Prepared { index = index, blocks = List.map (WithSubstitutes.versions index) library.blocks }
 
 
+{-| The number, such as the day, changes which version of a block comes.
+-}
+type alias Wanted =
+    { number : Int, filter : Filter, avoided : List ExerciseId }
+
+
+warmUpsFor : Wanted -> Prepared -> List Block
+warmUpsFor wanted (Prepared { index, blocks }) =
+    List.indexedMap Tuple.pair blocks
+        |> List.filter (\( _, { block } ) -> block.kind == WarmUp)
+        |> List.filterMap (\( place, versions ) -> versionFor wanted index place versions |> Maybe.map .block)
+
+
+versionFor : Wanted -> WithSubstitutes.Index -> Int -> WithSubstitutes.Versions -> Maybe Paired
+versionFor { number, filter, avoided } index place versions =
+    if Filter.fitsBesidesEquipment filter versions.block then
+        WithSubstitutes.version index { possible = { equipment = filter.equipment, avoided = avoided }, number = number + place } versions
+
+    else
+        Nothing
+
+
 {-| One workout for every main block that fits, unless it stays too short. The number, such as the day,
 changes what comes with it, and which substitutes a metcon has. It only adds what still fits, so there is nothing
 else to check in the end.
 -}
-compose : Int -> Filter -> Prepared -> List Workout
-compose number filter (Prepared { index, blocks }) =
+compose : Wanted -> Prepared -> List Workout
+compose ({ number, filter } as wanted) (Prepared { index, blocks }) =
     let
         byPlace : List (Maybe Paired)
         byPlace =
-            List.indexedMap
-                (\place versions ->
-                    if Filter.fitsBesidesEquipment filter versions.block then
-                        WithSubstitutes.version index { equipment = filter.equipment, number = number + place } versions
-
-                    else
-                        Nothing
-                )
-                blocks
+            List.indexedMap (versionFor wanted index) blocks
 
         fitting : List Paired
         fitting =
@@ -190,6 +204,9 @@ find id library =
                 |> Maybe.andThen (List.singleton >> ById.find id)
 
         WarmedUp _ ->
+            Nothing
+
+        WithSubstitutes _ ->
             Nothing
 
         AsSaved ->

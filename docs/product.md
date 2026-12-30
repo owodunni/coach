@@ -32,7 +32,7 @@ Every feature serves one of these. [features.md](features.md) says which, and ho
 3. **It works towards your goals.** Coach picks the workout that is right for you today, from
    what you trained before, what you like, and what you want to get better at. A profile shows
    what you have trained and what is due, such as strength or your upper body. Built so far:
-   favourite equipment, and [steering](results.md) away from what you trained in the last days.
+   favourite equipment and exercises, exercises to avoid, and [steering](results.md) away from what you trained in the last days.
 4. **It coaches.** You learn what you are about to do before the clock starts. During the
    workout you never have to work out what comes next.
 5. **It works from across the room.** You can read the clock from the floor and follow it by
@@ -98,7 +98,7 @@ does and why.
 - **Blocks**: what workouts are made of, each with its pairings, to add to today's workout.
 - **Filters**, a sheet over Today and Workouts: your time, equipment, favourites, company and styles.
 - **Timer**: the clock, set by hand.
-- **Library**: every exercise and every word of the wiki, to search and filter.
+- **Library**: every exercise and every word of the wiki, to search and filter, also on your favourites and what you avoid.
 - **Exercise**: how to do it, the muscles or zones it trains, what prepares for it, and what can take its
   place.
 - **Wiki**: an illustrated introduction, and an article for every word.
@@ -125,6 +125,6 @@ code.
 - **What does the profile count?** Exercises have zones, and a block is heavy or not. Steering
   needs [no more](results.md#what-an-exercise-needs), but a profile of strength, stamina or
   agility might. Agility cannot be seen in a prescription.
-- **Does Coach also learn what you like** from what you do and skip? You tell it: now you can only star equipment,
-  and favourite exercises and those to avoid come [next](todo.md#make-it-yours).
+- **Does Coach also learn what you like** from what you do and skip? Now you tell it, with
+  [favourites and exercises to avoid](features.md#favourite-exercises-and-exercises-to-avoid).
 - Should import understand photos of a whiteboard?

@@ -20,16 +20,18 @@ const nothingOwn = { lastId: 0, exercises: [], blocks: [], workouts: [] };
 
 /** What was saved before, for the app to start with. */
 export async function loadSaved(): Promise<Saved> {
-  const [library, own, choices, history, results, filter] = await Promise.all([
-    serverAddress()
-      .catch(() => null)
-      .then(loadLibrary),
-    loadOr("own", nothingOwn),
-    load("choices").catch(() => null),
-    loadOr("history", []),
-    loadOr("results", []),
-    load("filter").catch(() => null),
-  ]);
+  const [library, own, choices, history, results, filter, preferences] =
+    await Promise.all([
+      serverAddress()
+        .catch(() => null)
+        .then(loadLibrary),
+      loadOr("own", nothingOwn),
+      load("choices").catch(() => null),
+      loadOr("history", []),
+      loadOr("results", []),
+      load("filter").catch(() => null),
+      load("preferences").catch(() => null),
+    ]);
   return {
     library,
     own,
@@ -37,6 +39,7 @@ export async function loadSaved(): Promise<Saved> {
     history,
     results,
     filter,
+    preferences,
   };
 }
 

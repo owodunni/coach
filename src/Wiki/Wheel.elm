@@ -144,7 +144,7 @@ pickFor wheel =
 
         fitting : List Workout
         fitting =
-            WorkoutOfTheDay.fittingWithComposed (dateOf wheel.day) filter wheel.prepared
+            WorkoutOfTheDay.fittingWithComposed (dateOf wheel.day) { filter = filter, avoided = [] } wheel.prepared
     in
     Wheel { wheel | fitting = fitting, turns = WorkoutOfTheDay.inTurns lastDays fitting }
 

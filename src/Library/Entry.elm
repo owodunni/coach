@@ -2,6 +2,7 @@ module Library.Entry exposing (Entry, Shown(..), Topic(..), all, everything, isS
 
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Filter as Filter exposing (Filter)
+import Exercises.Preference exposing (Preferences)
 import Library.Own as Own
 import Route exposing (Route)
 import Wiki.Article as Article exposing (Article)
@@ -31,11 +32,11 @@ everything =
     Matching Filter.init
 
 
-isShown : Shown -> Entry -> Bool
-isShown shown { topic } =
+isShown : Preferences -> Shown -> Entry -> Bool
+isShown preferences shown { topic } =
     case ( shown, topic ) of
         ( Matching filter, Exercise exercise ) ->
-            Filter.matches filter exercise
+            Filter.matches preferences filter exercise
 
         ( Matching _, Word ) ->
             shown == everything

@@ -14,7 +14,7 @@ place, and give iOS its own look. Views say what a thing is, not how it looks.
    - `Screen`: `view` for a page with its title, `viewWithActions` for one that ends in a
      wide button, which stays at the bottom and rounds the card it cuts off, `viewWithSearch` for a list, whose search takes the place of the title in the bar as you scroll, `viewHeroTitle` for a page of the wiki, which draws the rest
      itself, `section`, `sectionUnlessEmpty`, `card` and `message`. `Frame` puts the way
-     back, alone in the left corner, and the gear beside the title. A name of any length leaves room for them with `titleBesideAction` when there is one icon before the gear, `titleBesideActions` for two, and `titleBelowActions` for three. Both stay at the top, and on the first screen of a tab the title starts large and shrinks into the bar.
+     back, alone in the left corner, and the profile beside the title. A name of any length leaves room for them with `titleBesideAction` when there is one icon before the profile, `titleBesideActions` for two, and `titleBelowActions` for three. Both stay at the top, and on the first screen of a tab the title starts large and shrinks into the bar.
    - `Optional`: `when`, `unless` and `view` for a part that is only sometimes there
    - `RowList`: rows that link somewhere, together in one card. They have no arrow: in a list where every row
      leads somewhere, it only repeats itself. `linkWithArrow` is for a row on its own, or between rows that lead nowhere. `button` is a row that does
@@ -60,10 +60,10 @@ Every screen has one purpose, and its buttons serve that.
 - **On a tablet it is the same button**, as wide as its page and not as the window. When the side panel
   has one too, the one of the screen turns grey (`primary-beside`), so that one stands out. A sheet has none there:
   the screen beside it changes at once.
-- **What you do with the whole screen** is an icon in the corner, before the gear, such as the
-  bin, the star and the circle with a line that avoids an exercise. `Main.viewScreenActions` says which. The star is beside the gear, where it stays
+- **What you do with the whole screen** is an icon in the corner, before the profile, such as the
+  bin, the star and the circle with a line that avoids an exercise. `Main.viewScreenActions` says which. The star is beside the profile, where it stays
   when you press it and the circle before it goes.
-- **An icon that is on or off** is filled in the accent colour when on, everywhere. When off it is an outline, soft in a row and in the corner as dark as the gear beside it.
+- **An icon that is on or off** is filled in the accent colour when on, everywhere. When off it is an outline, soft in a row and in the corner as dark as the profile beside it.
 - **What you do with a list**, such as filtering it, goes beside its search or its title: an icon, or a `quiet`
   button when an icon would not be clear.
 - **What leads to another screen** is a row in a `RowList`, not a button.

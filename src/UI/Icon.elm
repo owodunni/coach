@@ -1,4 +1,4 @@
-module UI.Icon exposing (another, avoid, avoided, back, book, calendar, check, clipboard, close, delete, down, filter, fold, forward, gear, less, lifting, more, pause, planking, play, pressing, pullingUp, running, shuffle, squatting, star, starred, stopwatch, undo, unfold)
+module UI.Icon exposing (another, avoid, avoided, back, book, calendar, check, clipboard, close, delete, down, filter, fold, forward, gear, less, lifting, more, pause, planking, play, pressing, profile, pullingUp, running, shuffle, squatting, star, starred, stopwatch, undo, unfold)
 
 import Html exposing (Html)
 import Html.Attributes as Attributes
@@ -67,6 +67,16 @@ play =
 delete : Html msg
 delete =
     view "delete" [ line "M3.5 6h17M9 6V3h6v3M5.5 6l1.1 15h10.8l1.1-15M10 10.5v6M14 10.5v6" ]
+
+
+{-| As large as the gear.
+-}
+profile : Html msg
+profile =
+    view "profile"
+        [ Svg.circle [ Attr.cx "12", Attr.cy "7", Attr.r "4.5" ] []
+        , line "M3 21.5c0-4.5 4-6.7 9-6.7s9 2.2 9 6.7z"
+        ]
 
 
 shuffle : Html msg

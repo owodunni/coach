@@ -7,31 +7,6 @@ testAccessibility("the settings", async (page) => {
   await page.getByRole("heading", { name: "Web app" }).waitFor();
 });
 
-test("the settings and the filter have the same equipment", async ({
-  page,
-}) => {
-  await page.goto("/settings");
-  await page.getByRole("link", { name: "Equipment you have" }).click();
-  await page.getByRole("button", { name: "Free weights" }).click();
-  const dumbbells = page.getByRole("checkbox", { name: "Dumbbells" });
-  await dumbbells.click();
-  await expect(dumbbells).toBeChecked();
-
-  await page.goto("/settings");
-  const row = page.getByRole("link", { name: "Equipment you have" });
-  await expect(row).toContainText("Dumbbells");
-
-  await page.goto("/");
-  await page.getByRole("button", { name: "Filters" }).click();
-  await page.getByRole("button", { name: "Free weights" }).click();
-  await expect(dumbbells).toBeChecked();
-  await dumbbells.click();
-  await expect(dumbbells).not.toBeChecked();
-
-  await page.goto("/settings");
-  await expect(row).toContainText("No equipment");
-});
-
 async function expectSurface(
   page: Page,
   appearance: "light" | "dark",

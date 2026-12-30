@@ -114,15 +114,15 @@ What we have decided but not built is at the end, under [Planned](#planned).
 - **Check**: `tests/Workouts/FilterTest.elm`, `tests/Workouts/FilterSheetTest.elm`,
   `src/Workouts/Filter.elm`
 
-### Equipment in the settings
+### Equipment in the profile
 
 - **Goal**: It fits your situation.
 - **Problem**: the equipment you have was only in the filter, below what you choose for a day, so
   it was hard to see and change what the app thinks you have.
-- **How**: the settings name all of it, and lead to the list where you check and star it.
+- **How**: the [profile](#profile) names all of it, and leads to the list where you check and star it.
 - **On purpose**: it is the list of the filter, not a second one, so a change in one place is a
   change in the other. The filter keeps it, for when you train somewhere else.
-- **Check**: `e2e/settings.spec.ts`
+- **Check**: `e2e/profile.spec.ts`
 
 ### Favourite equipment
 
@@ -395,7 +395,7 @@ What we have decided but not built is at the end, under [Planned](#planned).
 - **On purpose**: it saves the facts and works out the rest, such as the zones, when it is
   needed. Then a correction counts for older results too. A block that you stop halfway has a
   result; one that you skip before its work begins has none. What cannot be read is kept, and
-  never saved over. You cannot see them later yet.
+  never saved over. You cannot see them later yet, only what you trained, in your [profile](#profile).
 - **Check**: `src/Workouts/Results.tla`, `tests/Workouts/ResultsTest.elm`,
   [results.md](results.md)
 
@@ -448,6 +448,21 @@ What we have decided but not built is at the end, under [Planned](#planned).
   that there is nothing to tap to see it all. A muscle in the drawing leads to the word that is named below it, so to its zone when we only know the
   zones, and one that rests leads nowhere. Many are too small for a finger, and a screen reader skips the drawing, so the names are always there too.
 - **Check**: `tests/Exercises/ZonesTest.elm`, `src/Exercises/ZonesView.elm`, `e2e/exercises.spec.ts`, [results.md](results.md#what-an-exercise-needs)
+
+### Profile
+
+- **Goal**: It works towards your goals.
+- **Problem**: what Coach knows about you was spread out, and you could not see what you trained lately.
+- **How**: on top your body, coloured by what you trained in the last seven days. Below it your equipment, your favourite
+  exercises and those you avoid, each leading to where you change it. It opens from every screen but the settings and the clock of a phone, and leads to the settings.
+- **On purpose**: it goes by your [results](#results), not by what Today showed you, with your picks and changes. Today counts too, because you want to see
+  what you just did. What was a main zone or muscle in any of those workouts has the strong colour, and what only helped the paler one, so it does not say how
+  often or how hard. As for a workout, warm-ups, skill blocks and cool-downs are left out, and as in steering, so is a block that
+  you stopped within two minutes. A result keeps its block, so a workout that is gone still counts, but an exercise that is gone does not, as nothing says its zones.
+  Of many exercises there are three names and how many more, as the library lists them. Equipment is all there, because its own list folds it into groups.
+  With no exercise chosen, the row leads to all of them, because you cannot choose from an empty list.
+  The settings are one tap further away, and keep light and dark, the themes and the builds.
+- **Check**: `tests/Profile/PageTest.elm`, `src/Today/LastDays.elm`, `e2e/profile.spec.ts`
 
 ### Wiki
 
@@ -569,7 +584,7 @@ drafts to agree on, and **Open** has no answer yet.
 ### How they fit together
 
 - **Decided**: the order to build them is that of the entries below. The choice of a zone goes before steering.
-- **Proposed**: the profile keeps what is true of you, and the filter what you want today. Equipment is in both, as it is now.
+- **Proposed**: the [profile](#profile) keeps what is true of you, and the filter what you want today. Equipment is in both, as it is now.
 - **Proposed**: what you say has this order, and the first one wins:
   1. Exercises to avoid, also those an injury chose, and the filter rule workouts out.
   2. Steering prefers what is not like the last days.
@@ -625,6 +640,7 @@ Also blocks and workouts to avoid.
   So an exercise you avoid has to say why: you chose it, an injury did, or both.
 - **Proposed**: an exercise that two injuries chose stays until both are gone. The list says which injury chose an exercise. Coach
   does not treat an injury: it avoids what we know loads it, and says that it can miss something.
+- **Decided**: the [profile](#profile) shows your injuries.
 - **Cost**: every exercise in the library needs to say which injuries it does not suit. Your own do not say it, so you avoid those yourself.
 - **Open**, and needed before we build it: the list of injuries, from how other apps do it. Does it matter how bad one is?
 - **Try**: avoid push-ups, choose a sore shoulder and allow the ring row. No workout of the day has a press. Take the injury
@@ -649,21 +665,10 @@ Not ready to build: we work out the details first.
   - **Gymnastics**: skill blocks, and exercises such as pull-ups, handstands and toes-to-bar. Not every exercise without a load, or air squats would count.
 - **Cost**: the library has to have enough for each goal. Of the 386 workouts in it, 28 have a strength block and 2 a skill block. Composed ones add to
   that. And no exercise says yet that it is gymnastics or monostructural.
+- **Proposed**: it has a section in the [profile](#profile), where you choose it.
+- **Open**: does the profile also show what is due for that goal?
 - **Open**: which goals are there, and can you choose several?
 - **Try**: choose stronger, and count the days with a strength block in the next two weeks, with and without it.
-
-### Profile
-
-- **Goal**: It works towards your goals.
-- **Problem**: what Coach knows about you is spread out, and you cannot see what you trained lately.
-- **Decided**: it shows your body with what you trained lately, your equipment, your favourite exercises, those you avoid,
-  and your injuries. Every screen with the gear leads to the profile instead, and the profile leads to the settings.
-  Those keep light and dark, the themes and the builds.
-- **Proposed**: lately is seven days. It goes by your [results](#results), not by what Today showed you.
-- **Cost**: the settings are one tap further away.
-- **Proposed**: [your own goal](#your-own-goal) has a section in it, where you choose it.
-- **Open**: does it also show what is due for that goal?
-- **Try**: do a workout of squats, and see your thighs coloured in the profile.
 
 ### First launch
 

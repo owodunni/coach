@@ -47,7 +47,7 @@ viewTitleOn ground title =
     Html.h1 [ Attr.class "flex min-h-13 items-center stays-at-top screen-title pt-2 text-title", ground ] [ Html.span [] [ title ] ]
 
 
-{-| For a name of any length, on a screen where Main puts an action beside the gear.
+{-| For a name of any length, on a screen where Main puts an action beside the profile.
 -}
 titleBesideAction : String -> Html msg
 titleBesideAction title =

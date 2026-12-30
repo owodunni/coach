@@ -21,9 +21,10 @@ import Date exposing (Date)
 import Distinct
 import Exercises.EquipmentLibrary
 import Exercises.Exercise exposing (Exercise)
+import Exercises.Filter exposing (Among(..))
 import Exercises.Library
 import Exercises.Page as Exercises
-import Exercises.Preference as Preference exposing (Preference, Preferences)
+import Exercises.Preference as Preference exposing (Preference(..), Preferences)
 import Exercises.PreferenceView as PreferenceView
 import Frame
 import Html exposing (Html)
@@ -38,6 +39,7 @@ import Library.Replacing as Replacing exposing (Replacing)
 import Library.Storage as Storage
 import Navigation exposing (Navigation, Pane)
 import NonEmpty
+import Profile.Page as Profile
 import Random
 import Route exposing (Route)
 import Settings.Look as Look exposing (Look)
@@ -53,6 +55,7 @@ import Today.WorkoutOfTheDay as WorkoutOfTheDay exposing (Recommendations)
 import UI.Button as Button
 import UI.DeleteQuestion as DeleteQuestion
 import UI.Icon as Icon
+import UI.Link as Link
 import UI.Optional as Optional
 import UI.Screen as Screen
 import UI.Sheet as Sheet
@@ -139,7 +142,7 @@ type Msg
     | DateRead Date
     | FilterMsg FilterSheet.Msg
     | PreferenceToggled ExerciseId Preference
-    | AvoidedPressed
+    | ExercisesPressed Among
     | WorkoutListMsg WorkoutList.Msg
     | WorkoutPicked Workout
     | BlockListMsg BlockList.Msg
@@ -164,7 +167,7 @@ type Msg
     | LookChosen Look
     | BackPressed
     | ClosePressed
-    | SettingsPressed
+    | ProfilePressed
     | SidePanelFocused
     | LibraryDownloaded Value
     | SaveFailed
@@ -403,8 +406,8 @@ update msg model =
         PreferenceToggled exercise preference ->
             togglePreference exercise preference model
 
-        AvoidedPressed ->
-            go (Navigation.follow Route.Library) { model | library = Library.showAvoided model.library }
+        ExercisesPressed among ->
+            go (Navigation.follow Route.Library) { model | library = Library.showOnly among model.library }
 
         ClosePressed ->
             go Navigation.closeWhatIsOpen model
@@ -412,8 +415,8 @@ update msg model =
         SidePanelFocused ->
             ( model, Cmd.none )
 
-        SettingsPressed ->
-            go (Navigation.follow Route.Settings) model
+        ProfilePressed ->
+            go (Navigation.follow Route.Profile) model
 
         LibraryDownloaded download ->
             case Storage.readDownload Exercises.EquipmentLibrary.all download of
@@ -1143,7 +1146,7 @@ view model =
             { onScroll = ScrolledTo
             , onBack = BackPressed
             , onClose = ClosePressed
-            , onSettings = SettingsPressed
+            , onProfile = ProfilePressed
             , isOnHero = isOnHero
             , clockColours = shownClock model |> Maybe.map ClockPage.colours |> Maybe.withDefault (Attr.class "")
             , viewScreen = viewScreen model
@@ -1258,6 +1261,8 @@ viewScreenActions : Model -> Route -> List (Html Msg)
 viewScreenActions { available, preferences } route =
     Optional.unless (Available.deletable available.collection route == Nothing)
         (Button.icon { label = "Delete", icon = Icon.delete, onPress = DeletePressed route })
+        :: Optional.when (route == Route.Profile)
+            (Link.icon { label = "Settings", icon = Icon.gear, href = Route.toHref Route.Settings })
         :: (Route.exerciseId route
                 |> Maybe.andThen (\id -> Collection.findExercise id available.collection)
                 |> Maybe.map
@@ -1288,7 +1293,7 @@ viewScreen model route =
                             , changed = changedToday model
                             , filter = Filter.evenWhenOff model.filterSheet.setting
                             , avoided = Preference.avoided model.preferences |> List.filterMap (\id -> Collection.findExercise id model.available.collection)
-                            , onShowAvoided = AvoidedPressed
+                            , onShowAvoided = ExercisesPressed (Chosen Avoided)
                             , history = Maybe.withDefault History.none model.history
                             , collection = model.available.collection
                             , viewBriefing =
@@ -1365,6 +1370,20 @@ viewScreen model route =
             shownClock model
                 |> Optional.view (ClockPage.view model.available.links >> Html.map ClockMsg)
 
+        Route.Profile ->
+            model.date
+                |> Optional.view
+                    (\date ->
+                        Profile.view model.available.links
+                            { date = date
+                            , collection = model.available.collection
+                            , results = Maybe.withDefault Results.none model.results
+                            , equipment = Filter.chosenEquipment model.available.collection.equipment (Filter.evenWhenOff model.filterSheet.setting)
+                            , preferences = model.preferences
+                            , onShowExercises = ExercisesPressed
+                            }
+                    )
+
         Route.Settings ->
             Settings.view model.available.links
                 { onChooseLook = LookChosen
@@ -1374,8 +1393,7 @@ viewScreen model route =
                 , onOpenPreview = PreviewOpened
                 , onForgetPreview = PreviewForgotten
                 }
-                { equipment = Filter.chosenEquipment model.available.collection.equipment (Filter.evenWhenOff model.filterSheet.setting)
-                , date = model.date
+                { date = model.date
                 , isAhead = model.ahead /= Nothing
                 , hasClock = model.clock /= Nothing
                 , workoutOfTheDay = recommendedToday model
@@ -1384,7 +1402,7 @@ viewScreen model route =
                 model.running
 
         Route.Equipment ->
-            Settings.viewEquipment model.available.links
+            Profile.viewEquipment model.available.links
                 (FilterSheet.viewEquipment model.available.links model.available.collection.equipment model.filterSheet |> Html.map FilterMsg)
 
 

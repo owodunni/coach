@@ -1,4 +1,4 @@
-module Today.LastDays exposing (Day, before, byTurn, isFromYesterday, shareBlock)
+module Today.LastDays exposing (Day, before, byTurn, doneLately, isFromYesterday, shareBlock)
 
 {-| What you did in the last days, and what Today showed you without you doing it.
 -}
@@ -40,7 +40,7 @@ before today { collection, results, history } =
 
                     done : List BlockResult
                     done =
-                        Results.on date exercises results |> List.filter countsAsDone
+                        doneOn date exercises results
 
                     shown : List Block
                     shown =
@@ -58,6 +58,19 @@ before today { collection, results, history } =
                 , notDone = shown ++ others |> List.filter (\block -> not (List.member (originalId block) (List.map (.attempt >> .block >> originalId) done)))
                 }
             )
+
+
+{-| With today, because it shows what you did, and steers nothing.
+-}
+doneLately : Date -> { collection : Collection, results : Results } -> List BlockResult
+doneLately today { collection, results } =
+    List.range 0 6
+        |> List.concatMap (\daysAgo -> doneOn (Date.add Date.Days -daysAgo today) (Collection.known collection).exercises results)
+
+
+doneOn : Date -> List Exercise -> Results -> List BlockResult
+doneOn date exercises =
+    Results.on date exercises >> List.filter countsAsDone
 
 
 originalId : Block -> BlockId

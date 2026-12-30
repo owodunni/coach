@@ -22,7 +22,7 @@ type alias Parts msg =
     { onScroll : Pane -> Float -> msg
     , onBack : msg
     , onClose : msg
-    , onSettings : msg
+    , onProfile : msg
     , isOnHero : Route -> Bool
     , clockColours : Html.Attribute msg
     , viewScreen : Route -> Html msg
@@ -201,7 +201,7 @@ barId =
     "bar"
 
 
-{-| On a wide screen the settings are in the rail.
+{-| On a wide screen the profile is in the rail. It leads to the settings itself.
 -}
 viewCorners : Parts msg -> Navigation -> Route -> Html msg
 viewCorners parts navigation route =
@@ -215,8 +215,8 @@ viewCorners parts navigation route =
                 (viewBack parts)
             )
             (parts.viewActions route
-                ++ [ Optional.unless (Navigation.isWide navigation || route == Route.Settings)
-                        (Link.icon { label = "Settings", icon = Icon.gear, href = Route.toHref Route.Settings })
+                ++ [ Optional.unless (Navigation.isWide navigation || route == Route.Profile || route == Route.Settings)
+                        (Link.icon { label = "Profile", icon = Icon.profile, href = Route.toHref Route.Profile })
                    ]
             )
 
@@ -280,21 +280,21 @@ viewRail : Parts msg -> Address -> Html msg
 viewRail parts address =
     Html.nav [ Attr.class "w-20 shrink-0 items-center gap-3 overflow-y-auto py-3 tab-rail material-floating rounded-floating" ]
         [ Html.div [ Attr.class "flex flex-1 flex-col gap-1 self-stretch" ] (List.map (viewRailTab address.screen) tabs)
-        , viewSettingsOpener parts address
+        , viewProfileOpener parts address
         ]
 
 
-viewSettingsOpener : Parts msg -> Address -> Html msg
-viewSettingsOpener parts address =
-    if address.screen == Route.Settings then
+viewProfileOpener : Parts msg -> Address -> Html msg
+viewProfileOpener parts address =
+    if address.screen == Route.Profile then
         Html.text ""
 
     else
         Button.opener
-            { label = "Settings"
-            , icon = Icon.gear
-            , isOpen = Address.beside address == Just (Page Route.Settings)
-            , onOpen = parts.onSettings
+            { label = "Profile"
+            , icon = Icon.profile
+            , isOpen = Address.beside address == Just (Page Route.Profile)
+            , onOpen = parts.onProfile
             , onClose = parts.onClose
             }
 
@@ -362,7 +362,7 @@ isFirstOfTab route =
     tabOf route == Just route
 
 
-{-| The settings have no tab: you reach them from inside the other screens.
+{-| The profile and the settings have no tab: you reach them from inside the other screens.
 -}
 tabOf : Route -> Maybe Route
 tabOf route =
@@ -399,6 +399,9 @@ tabOf route =
 
         Route.Article _ ->
             Just Route.Library
+
+        Route.Profile ->
+            Nothing
 
         Route.Settings ->
             Nothing

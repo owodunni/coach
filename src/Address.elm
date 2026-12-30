@@ -146,6 +146,9 @@ opensBeside route =
         Route.Article _ ->
             True
 
+        Route.Profile ->
+            True
+
         Route.Settings ->
             True
 

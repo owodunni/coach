@@ -14,13 +14,13 @@ for (const screen of ["/timer", "/exercises/toes-to-bar", "/wiki"]) {
     page,
   }) => {
     await page.goto(screen);
-    const settings = page.getByRole("link", { name: "Settings" });
-    const icon = await middleOf(settings);
+    const profile = page.getByRole("link", { name: "Profile" });
+    const icon = await middleOf(profile);
     await page.locator("#screen").evaluate((element) => {
       element.scrollTo(0, 400);
     });
     const title = page.getByRole("heading", { level: 1 }).locator("> span");
     await expect.poll(() => middleOf(title)).toEqual({ x: 195, y: icon.y });
-    expect(await middleOf(settings)).toEqual(icon);
+    expect(await middleOf(profile)).toEqual(icon);
   });
 }

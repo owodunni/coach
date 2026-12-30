@@ -1,4 +1,4 @@
-module Library.Page exposing (Effect(..), Model, Msg, init, showAvoided, update, view, viewFilterSheet)
+module Library.Page exposing (Effect(..), Model, Msg, init, showOnly, update, view, viewFilterSheet)
 
 import Distinct
 import Exercises.Equipment as Equipment exposing (Equipment, Group)
@@ -97,9 +97,9 @@ update msg model =
             ( { model | unfolded = Distinct.toggle group model.unfolded }, NoEffect )
 
 
-showAvoided : Model -> Model
-showAvoided model =
-    show (Matching { nothingChosen | among = Chosen Avoided }) { model | search = "" }
+showOnly : Among -> Model -> Model
+showOnly among model =
+    show (Matching { nothingChosen | among = among }) { model | search = "" }
 
 
 nothingChosen : Filter

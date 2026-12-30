@@ -3,7 +3,7 @@ module UI.CheckList exposing (Group, Row, single, view)
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Html.Events as Events
-import UI.Choice as Choice
+import UI.Button as Button
 import UI.Icon as Icon
 import UI.Optional as Optional
 
@@ -99,31 +99,11 @@ viewRow { name, isChecked, onCheck, star } =
             , onCheck = onCheck
             }
             [ Html.text name ]
-        , star |> Optional.view (viewStar name)
-        ]
-
-
-viewStar : String -> { isStarred : Bool, onStar : msg } -> Html msg
-viewStar name { isStarred, onStar } =
-    Html.button
-        [ Attr.type_ "button"
-        , Attr.attribute "aria-label" ("Favourite: " ++ name)
-        , Choice.pressed isStarred
-        , Attr.class "mr-1 flex size-12 shrink-0 cursor-pointer items-center justify-center"
-        , Attr.class
-            (if isStarred then
-                "text-accent"
-
-             else
-                "text-ink-soft"
-            )
-        , Events.onClick onStar
-        ]
-        [ if isStarred then
-            Icon.starred
-
-          else
-            Icon.star
+        , star
+            |> Optional.view
+                (\{ isStarred, onStar } ->
+                    Html.span [ Attr.class "mr-1.5 text-ink-soft" ] [ Button.star { name = name, isStarred = isStarred, onStar = onStar } ]
+                )
         ]
 
 

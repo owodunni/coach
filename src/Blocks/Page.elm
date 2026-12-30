@@ -1,6 +1,7 @@
 module Blocks.Page exposing (viewBlock)
 
 import Blocks.AddToToday as AddToToday
+import Exercises.Exercise exposing (Exercise)
 import Exercises.SourcesView as SourcesView
 import Exercises.VideoView as VideoView
 import Exercises.ZonesView as ZonesView
@@ -29,14 +30,18 @@ viewPaired =
         >> RowList.links
 
 
-viewBlock : Links Route -> { today : Maybe Workout, paired : List Block, workouts : List Workout } -> Block -> Html AddToToday.Msg
-viewBlock links { today, paired, workouts } block =
+viewBlock :
+    Links Route
+    -> { today : Maybe Workout, paired : List Block, workouts : List Workout, viewPreference : Exercise -> Html msg, toMsg : AddToToday.Msg -> msg }
+    -> Block
+    -> Html msg
+viewBlock links { today, paired, workouts, viewPreference, toMsg } block =
     let
-        viewScreen : Html AddToToday.Msg -> List (Html AddToToday.Msg) -> Html AddToToday.Msg
+        viewScreen : Html msg -> List (Html msg) -> Html msg
         viewScreen =
             case today |> Maybe.andThen (\workout -> AddToToday.viewButton workout block) of
                 Just button ->
-                    Screen.viewWithActions [ button ]
+                    Screen.viewWithActions [ Html.map toMsg button ]
 
                 Nothing ->
                     Screen.view
@@ -48,7 +53,7 @@ viewBlock links { today, paired, workouts } block =
                 |> String.join " · "
                 |> LinkedText.view links
             )
-        , BlockView.view links (Rounds.view links (Rounds.toRows (.id >> Route.Exercise)) (Prescription.overview block.prescription)) block
+        , BlockView.view links (Rounds.view links (Rounds.toRows { toRoute = .id >> Route.Exercise, viewAction = viewPreference >> Just }) (Prescription.overview block.prescription)) block
         , ZonesView.view links (Prescription.exercises block.prescription)
         , VideoView.view block
         , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.pairing) "Goes well with") viewPaired paired

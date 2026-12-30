@@ -1,4 +1,4 @@
-module UI.Screen exposing (card, message, section, sectionUnlessEmpty, titleBesideAction, view, viewHeroTitle, viewWithActions, viewWithSearch)
+module UI.Screen exposing (besideActions, card, message, section, sectionUnlessEmpty, titleBelowActions, titleBesideAction, titleBesideActions, view, viewHeroTitle, viewWithActions, viewWithSearch)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -52,6 +52,27 @@ viewTitleOn ground title =
 titleBesideAction : String -> Html msg
 titleBesideAction title =
     Html.span [ Attr.class "block px-10" ] [ Html.text title ]
+
+
+{-| The same for two. The room for them is only on their side, so that enough is left on a narrow phone.
+-}
+titleBesideActions : String -> Html msg
+titleBesideActions title =
+    Html.span [ Attr.class "block", besideActions ] [ Html.text title ]
+
+
+{-| For what goes with that title, to be in the middle below it.
+-}
+besideActions : Html.Attribute msg
+besideActions =
+    Attr.class "pr-22"
+
+
+{-| The same for three, which leave too little beside them.
+-}
+titleBelowActions : String -> Html msg
+titleBelowActions title =
+    Html.span [ Attr.class "block pt-12" ] [ Html.text title ]
 
 
 section : Html msg -> Html msg -> Html msg

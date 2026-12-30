@@ -1,8 +1,9 @@
-module UI.Button exposing (close, disabled, externalLink, icon, opener, openerInRow, openerWithText, primary, quiet, secondary, secondaryIcon)
+module UI.Button exposing (close, disabled, externalLink, icon, opener, openerInRow, openerWithText, primary, quiet, secondary, secondaryIcon, star, switch)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Html.Events as Events
+import UI.Choice as Choice
 import UI.Icon as Icon
 
 
@@ -41,6 +42,26 @@ close { label, onPress } =
 icon : { label : String, icon : Html msg, onPress : msg } -> Html msg
 icon options =
     iconButton [ Attr.class "size-11" ] options.label options.onPress [ options.icon ]
+
+
+{-| An icon that is on or off. While off, it has the colour of what it is in.
+-}
+switch : { label : String, off : Html msg, on : Html msg, isOn : Bool, onPress : msg } -> Html msg
+switch { label, off, on, isOn, onPress } =
+    let
+        ( look, image ) =
+            if isOn then
+                ( Attr.class "text-accent", on )
+
+            else
+                ( Attr.class "", off )
+    in
+    iconButton [ Attr.class "size-11", look, Choice.pressed isOn ] label onPress [ image ]
+
+
+star : { name : String, isStarred : Bool, onStar : msg } -> Html msg
+star { name, isStarred, onStar } =
+    switch { label = "Favourite: " ++ name, off = Icon.star, on = Icon.starred, isOn = isStarred, onPress = onStar }
 
 
 {-| Opens a sheet or a page beside the screen, and looks pressed while that is open.

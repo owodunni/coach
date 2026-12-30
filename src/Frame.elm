@@ -26,7 +26,7 @@ type alias Parts msg =
     , isOnHero : Route -> Bool
     , clockColours : Html.Attribute msg
     , viewScreen : Route -> Html msg
-    , viewAction : Route -> Html msg
+    , viewActions : Route -> List (Html msg)
     , viewSheet : Sheet.Place -> Html msg
     , aboveTabs : List (Html msg)
     }
@@ -214,10 +214,11 @@ viewCorners parts navigation route =
             (Optional.unless (isFirstOfTab route)
                 (viewBack parts)
             )
-            [ parts.viewAction route
-            , Optional.unless (Navigation.isWide navigation || route == Route.Settings)
-                (Link.icon { label = "Settings", icon = Icon.gear, href = Route.toHref Route.Settings })
-            ]
+            (parts.viewActions route
+                ++ [ Optional.unless (Navigation.isWide navigation || route == Route.Settings)
+                        (Link.icon { label = "Settings", icon = Icon.gear, href = Route.toHref Route.Settings })
+                   ]
+            )
 
 
 {-| Going back from the first page would only close the panel.
@@ -229,9 +230,9 @@ viewPanelCorners parts navigation route =
         (Optional.when (Address.stepsToScreen (Navigation.address navigation) > 1)
             (viewBack parts)
         )
-        [ parts.viewAction route
-        , Button.icon { label = "Close", icon = Html.span [ Attr.class "text-icon" ] [ Icon.close ], onPress = parts.onClose }
-        ]
+        (parts.viewActions route
+            ++ [ Button.icon { label = "Close", icon = Html.span [ Attr.class "text-icon" ] [ Icon.close ], onPress = parts.onClose } ]
+        )
 
 
 viewBack : Parts msg -> Html msg

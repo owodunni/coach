@@ -1,4 +1,4 @@
-module Exercises.Filter exposing (Filter, choiceCount, init, matches)
+module Exercises.Filter exposing (Among(..), Filter, choiceCount, init, matches)
 
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Preference as Preference exposing (Preference, Preferences)
@@ -7,40 +7,51 @@ import Id exposing (EquipmentId)
 
 
 type alias Filter =
-    { zone : Maybe Zone
+    { among : Among
     , equipment : List EquipmentId
     , noEquipment : Bool
-    , preference : Maybe Preference
     }
+
+
+type Among
+    = Everything
+    | Chosen Preference
+    | InZone Zone
 
 
 init : Filter
 init =
-    { zone = Nothing, equipment = [], noEquipment = False, preference = Nothing }
+    { among = Everything, equipment = [], noEquipment = False }
 
 
-{-| Besides the zone, which has a chip of its own.
+{-| Besides what you look among, which has chips of its own.
 -}
 choiceCount : Filter -> Int
-choiceCount { equipment, noEquipment, preference } =
-    List.length equipment + List.length (List.filter identity [ noEquipment, preference /= Nothing ])
+choiceCount { equipment, noEquipment } =
+    if noEquipment then
+        List.length equipment + 1
+
+    else
+        List.length equipment
 
 
 matches : Preferences -> Filter -> Exercise -> Bool
 matches preferences filter exercise =
-    goesFor filter.zone exercise
-        && (filter.preference == Nothing || filter.preference == Preference.chosenFor exercise.id preferences)
+    isAmong preferences filter.among exercise
         && ((List.isEmpty filter.equipment && not filter.noEquipment)
                 || (filter.noEquipment && List.isEmpty exercise.equipment)
                 || List.any (\{ id } -> List.member id filter.equipment) exercise.equipment
            )
 
 
-goesFor : Maybe Zone -> Exercise -> Bool
-goesFor wanted { zones } =
-    case wanted of
-        Just zone ->
-            zones |> Maybe.map (Zones.toZones >> .main >> List.member zone) |> Maybe.withDefault False
-
-        Nothing ->
+isAmong : Preferences -> Among -> Exercise -> Bool
+isAmong preferences among { id, zones } =
+    case among of
+        Everything ->
             True
+
+        Chosen preference ->
+            Preference.chosenFor id preferences == Just preference
+
+        InZone zone ->
+            zones |> Maybe.map (Zones.toZones >> .main >> List.member zone) |> Maybe.withDefault False

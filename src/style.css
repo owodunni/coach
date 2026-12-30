@@ -683,6 +683,13 @@
   justify-content: center;
   padding-inline: 3.25rem;
   text-align: center;
+  overflow-wrap: anywhere;
+
+  /* Only a word that may not fit between the icons. */
+  @supports (hyphenate-limit-chars: 12) {
+    hyphenate-limit-chars: 12;
+    hyphens: auto;
+  }
 
   @supports (animation-timeline: scroll()) {
     [data-screen="first"] & {

@@ -342,32 +342,32 @@ viewStart workout model =
 toRows : Planned -> Row -> List (AmountLink Msg)
 toRows ({ attempt, workout, number } as planned) row =
     let
-        undoFor : Exercise -> Maybe { label : String, icon : Html Msg, onPress : Msg }
+        undoFor : Exercise -> Maybe (Html Msg)
         undoFor prescribed =
             Attempt.chosenFor prescribed attempt.changes
                 |> Maybe.map
                     (\_ ->
-                        { label = "Do " ++ prescribed.name ++ " as prescribed"
-                        , icon = Icon.undo
-                        , onPress = ChangeChosen workout number prescribed Nothing
-                        }
+                        Button.icon
+                            { label = "Do " ++ prescribed.name ++ " as prescribed"
+                            , icon = Icon.undo
+                            , onPress = ChangeChosen workout number prescribed Nothing
+                            }
                     )
 
         ( first, others ) =
             row.options
     in
-    Rounds.toRows (toRoute planned) row
-        |> List.map
-            (\link ->
-                { link
-                    | action =
-                        if List.isEmpty others then
-                            undoFor (Maybe.withDefault first row.insteadOf)
+    Rounds.toRows
+        { toRoute = toRoute planned
+        , viewAction =
+            \_ ->
+                if List.isEmpty others then
+                    undoFor (Maybe.withDefault first row.insteadOf)
 
-                        else
-                            Nothing
-                }
-            )
+                else
+                    Nothing
+        }
+        row
 
 
 viewRatingRow : Links Route -> List Exercise -> Workout -> NonEmpty Attempt -> Html Msg

@@ -1,4 +1,4 @@
-module Route exposing (Item(..), Route(..), fromUrl, isWorkout, item, toHref, workoutId)
+module Route exposing (Item(..), Route(..), exerciseId, fromUrl, isWorkout, item, toHref, workoutId)
 
 import Id exposing (ArticleId, BlockId, ExerciseId, WorkoutId)
 import Url exposing (Url)
@@ -137,6 +137,25 @@ workoutId route =
 
         Just (AnExercise _) ->
             Nothing
+
+        Nothing ->
+            Nothing
+
+
+exerciseId : Route -> Maybe ExerciseId
+exerciseId route =
+    case item route of
+        Just (AWorkout _) ->
+            Nothing
+
+        Just (AnExerciseIn { exercise }) ->
+            Just exercise
+
+        Just (ABlock _) ->
+            Nothing
+
+        Just (AnExercise id) ->
+            Just id
 
         Nothing ->
             Nothing

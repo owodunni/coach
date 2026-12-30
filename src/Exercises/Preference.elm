@@ -1,4 +1,4 @@
-module Exercises.Preference exposing (Preference(..), Preferences, all, avoided, chosenFor, decoder, encode, favourites, none, toggle)
+module Exercises.Preference exposing (Preference(..), Preferences, avoided, chosenFor, decoder, encode, favourites, none, toggle)
 
 import Exercises.Json
 import Id exposing (ExerciseId)
@@ -21,11 +21,6 @@ type Preferences
 none : Preferences
 none =
     Preferences []
-
-
-all : List Preference
-all =
-    [ Favourite, Avoided ]
 
 
 chosenFor : ExerciseId -> Preferences -> Maybe Preference

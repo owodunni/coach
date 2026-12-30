@@ -1,4 +1,4 @@
-module UI.Icon exposing (another, back, book, calendar, check, clipboard, close, delete, down, filter, fold, forward, gear, less, lifting, more, pause, planking, play, pressing, pullingUp, running, shuffle, squatting, star, starred, stopwatch, undo, unfold)
+module UI.Icon exposing (another, avoid, avoided, back, book, calendar, check, clipboard, close, delete, down, filter, fold, forward, gear, less, lifting, more, pause, planking, play, pressing, pullingUp, running, shuffle, squatting, star, starred, stopwatch, undo, unfold)
 
 import Html exposing (Html)
 import Html.Attributes as Attributes
@@ -9,6 +9,16 @@ import Svg.Attributes as Attr
 another : Html msg
 another =
     view "another" [ line "M19 12a7 7 0 1 1-2-4.9L19 9M19 4.5V9h-4.5" ]
+
+
+avoid : Html msg
+avoid =
+    view "avoid" [ Svg.circle [ Attr.cx "12", Attr.cy "12", Attr.r "8" ] [], line "M6.3 6.3l11.4 11.4" ]
+
+
+avoided : Html msg
+avoided =
+    view "avoided" [ Svg.path [ Attr.d "M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18M9.2 7.8a1 1 0 0 0-1.4 1.4l7 7a1 1 0 0 0 1.4-1.4z", Attr.fill "currentColor", Attr.fillRule "evenodd", Attr.stroke "none" ] [] ]
 
 
 back : Html msg

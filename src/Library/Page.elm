@@ -1,14 +1,16 @@
-module Library.Page exposing (Effect(..), Model, Msg, init, showAvoided, update, view, viewFilterSheet)
+module Library.Page exposing (Effect(..), Model, Msg, init, leave, showAvoided, update, view, viewFilterSheet)
 
 import Distinct
 import Exercises.Equipment as Equipment exposing (Equipment, Group)
 import Exercises.EquipmentView as EquipmentView
-import Exercises.Filter as Filter exposing (Filter)
+import Exercises.Filter as Filter exposing (Among(..), Filter)
 import Exercises.Preference as Preference exposing (Preference(..), Preferences)
+import Exercises.PreferenceView as PreferenceView
 import Exercises.Zones as Zones exposing (Zone(..))
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Html.Lazy
+import Id exposing (ExerciseId)
 import Library.Entry as Entry exposing (Entry, Shown(..), Topic(..))
 import Route exposing (Route)
 import UI.Button as Button
@@ -31,6 +33,7 @@ import Wiki.WordFor as WordFor
 type alias Model =
     { search : String
     , shown : Shown
+    , justPressed : List ExerciseId
     , unfolded : List Group
     , rowsDrawn : Int
     }
@@ -44,7 +47,7 @@ type Msg
     | FilterClosed
     | EquipmentChosen (List Equipment) Bool
     | NoEquipmentChosen Bool
-    | PreferenceToggled Preference
+    | StarPressed ExerciseId
     | Cleared
     | GroupToggled Group
 
@@ -53,11 +56,12 @@ type Effect
     = NoEffect
     | OpenFilterSheet
     | CloseFilterSheet
+    | ToggleFavourite ExerciseId
 
 
 init : Model
 init =
-    { search = "", shown = Matching Filter.init, unfolded = [], rowsDrawn = RowList.rowsAtOnce }
+    { search = "", shown = Matching Filter.init, justPressed = [], unfolded = [], rowsDrawn = RowList.rowsAtOnce }
 
 
 update : Msg -> Model -> ( Model, Effect )
@@ -84,27 +88,19 @@ update msg model =
         NoEquipmentChosen isChosen ->
             ( changeFilter (\filter -> { filter | noEquipment = isChosen }) model, NoEffect )
 
-        PreferenceToggled preference ->
-            ( changeFilter
-                (\filter ->
-                    { filter
-                        | preference =
-                            if filter.preference == Just preference then
-                                Nothing
-
-                            else
-                                Just preference
-                    }
-                )
-                model
-            , NoEffect
-            )
+        StarPressed exercise ->
+            ( { model | justPressed = exercise :: model.justPressed }, ToggleFavourite exercise )
 
         Cleared ->
-            ( changeFilter (\{ zone } -> { nothingChosen | zone = zone }) model, NoEffect )
+            ( changeFilter (\filter -> { filter | equipment = [], noEquipment = False }) model, NoEffect )
 
         GroupToggled group ->
             ( { model | unfolded = Distinct.toggle group model.unfolded }, NoEffect )
+
+
+showAvoided : Model -> Model
+showAvoided model =
+    show (Matching { nothingChosen | among = Chosen Avoided }) { model | search = "" }
 
 
 nothingChosen : Filter
@@ -112,9 +108,12 @@ nothingChosen =
     Filter.init
 
 
-showAvoided : Model -> Model
-showAvoided model =
-    show (Matching { nothingChosen | preference = Just Avoided }) { model | search = "" }
+{-| A star that you take away among your favourites leaves its row in place, so that you can put it back and nothing
+moves under your finger. The row is gone when you come back.
+-}
+leave : Model -> Model
+leave model =
+    { model | justPressed = [] }
 
 
 changeFilter : (Filter -> Filter) -> Model -> Model
@@ -124,7 +123,7 @@ changeFilter change model =
 
 show : Shown -> Model -> Model
 show shown model =
-    { model | shown = shown, rowsDrawn = RowList.rowsAtOnce }
+    { model | shown = shown, justPressed = [], rowsDrawn = RowList.rowsAtOnce }
 
 
 filterOf : Model -> Filter
@@ -158,33 +157,35 @@ viewFound : List Entry -> Preferences -> Model -> Html Msg
 viewFound entries preferences model =
     case found entries preferences model of
         [] ->
-            viewNothingFound (found entries preferences { model | shown = Words }) model
+            viewNothingFound preferences (found entries preferences { model | shown = Words }) model
 
         some ->
             RowList.long
                 { drawn = model.rowsDrawn
                 , onNearEnd = EndNeared
                 , toKey = .route >> Route.toHref
-                , viewItem = viewEntry
+                , viewItem = \entry -> Html.Lazy.lazy2 viewEntry (preferenceFor entry preferences) entry
                 }
                 some
 
 
 found : List Entry -> Preferences -> Model -> List Entry
-found entries preferences { shown, search } =
-    List.filter (Entry.isShown preferences shown) entries |> Entry.search search
+found entries preferences { shown, search, justPressed } =
+    entries
+        |> List.filter (\entry -> Entry.isShown preferences shown entry || List.any (Route.Exercise >> (==) entry.route) justPressed)
+        |> Entry.search search
 
 
-viewNothingFound : List Entry -> Model -> Html Msg
-viewNothingFound words { shown, search } =
+viewNothingFound : Preferences -> List Entry -> Model -> Html Msg
+viewNothingFound preferences words model =
     let
         count : String
         count =
             countName Words (List.length words)
     in
     Html.div [ Attr.class "flex flex-col gap-4" ]
-        [ Screen.message [ Html.text (nothingFound shown) ]
-        , Optional.unless (String.trim search == "" || List.isEmpty words)
+        [ Screen.message [ Html.text (explainNothingFound preferences model) ]
+        , Optional.unless (String.trim model.search == "" || List.isEmpty words)
             (RowList.view [ RowList.button { title = count, detail = "Explained in the wiki", action = "Show", for = count, onPress = ShownChosen Words } ])
         ]
 
@@ -203,8 +204,10 @@ viewChips model =
     Choice.viewChips
         { label = "Show"
         , chips =
-            chip "All" Nothing (Matching { filter | zone = Nothing })
-                :: List.map (\zone -> chip (Word.definition (WordFor.zone zone)).title (Just (zoneIcon zone)) (Matching { filter | zone = Just zone })) Zones.all
+            chip "All" Nothing (Matching { filter | among = Everything })
+                :: chip "Favourites" (Just Icon.star) (Matching { filter | among = Chosen Favourite })
+                :: chip "Avoided" (Just Icon.avoid) (Matching { filter | among = Chosen Avoided })
+                :: List.map (\zone -> chip (Word.definition (WordFor.zone zone)).title (Just (zoneIcon zone)) (Matching { filter | among = InZone zone })) Zones.all
                 ++ [ chip "Words" Nothing Words ]
         }
 
@@ -264,13 +267,7 @@ viewFilterSheet place links entries preferences model =
                     Button.primary { label = "Show " ++ countName model.shown count, onPress = FilterClosed }
         , onClose = FilterClosed
         }
-        [ Choice.view
-            { title = LinkedText.viewTitleOf links (Word.definition Glossary.workoutOfTheDay)
-            , options =
-                Preference.all
-                    |> List.map (\preference -> { label = preferenceName preference, chosen = filter.preference == Just preference, onPress = PreferenceToggled preference })
-            }
-        , Choice.viewTitled (LinkedText.viewTitleOf links (Word.definition Glossary.equipment))
+        [ Choice.viewTitled (LinkedText.viewTitleOf links (Word.definition Glossary.equipment))
             (Html.div [ Attr.class "flex flex-col gap-2" ]
                 (Html.p [ Attr.class "text-detail text-ink-soft" ] (LinkedText.view links "Shows the exercises that use any of what you choose.")
                     :: CheckList.single { name = "No equipment", isChecked = filter.noEquipment, onCheck = NoEquipmentChosen }
@@ -278,16 +275,6 @@ viewFilterSheet place links entries preferences model =
                 )
             )
         ]
-
-
-preferenceName : Preference -> String
-preferenceName preference =
-    case preference of
-        Favourite ->
-            "Favourites"
-
-        Avoided ->
-            "Avoided"
 
 
 viewEquipment : Filter -> List Entry -> Model -> List (Html Msg)
@@ -346,9 +333,41 @@ viewIntroduction =
         ]
 
 
-viewEntry : Entry -> Html msg
-viewEntry { title, summary, route } =
-    RowList.shortLink { title = title, detail = summary, href = Route.toHref route }
+preferenceFor : Entry -> Preferences -> Maybe Preference
+preferenceFor { route } preferences =
+    Route.exerciseId route |> Maybe.andThen (\id -> Preference.chosenFor id preferences)
+
+
+viewEntry : Maybe Preference -> Entry -> Html Msg
+viewEntry chosen { title, summary, topic, route } =
+    let
+        row : Html Msg
+        row =
+            RowList.shortLink { title = title, detail = summary, href = Route.toHref route }
+    in
+    case topic of
+        Exercise exercise ->
+            row |> RowList.withAction (PreferenceView.viewInRow { chosen = chosen, onStar = StarPressed exercise.id } exercise)
+
+        Word ->
+            row
+
+
+explainNothingFound : Preferences -> Model -> String
+explainNothingFound preferences model =
+    let
+        among : Among
+        among =
+            (filterOf model).among
+    in
+    if among == Chosen Favourite && List.isEmpty (Preference.favourites preferences) then
+        "You have no favourites yet: press the star of an exercise."
+
+    else if among == Chosen Avoided && List.isEmpty (Preference.avoided preferences) then
+        "You avoid no exercise yet: press the circle with a line through it on the page of one."
+
+    else
+        nothingFound model.shown
 
 
 nothingFound : Shown -> String

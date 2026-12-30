@@ -27,6 +27,12 @@
   [data-icon="another"] {
     --icon-image: url("../../node_modules/framework7-icons/svg/arrow_clockwise.svg");
   }
+  [data-icon="avoid"] {
+    --icon-image: url("../../node_modules/framework7-icons/svg/slash_circle.svg");
+  }
+  [data-icon="avoided"] {
+    --icon-image: url("../../node_modules/framework7-icons/svg/slash_circle_fill.svg");
+  }
   [data-icon="back"] {
     --icon-image: url("../../node_modules/framework7-icons/svg/chevron_left.svg");
   }

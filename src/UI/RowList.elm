@@ -6,7 +6,6 @@ import Html.Events as Events
 import Html.Keyed as Keyed
 import Html.Lazy
 import Json.Decode as Decode
-import UI.Button as Button
 import UI.Icon as Icon
 import UI.Optional as Optional
 
@@ -133,8 +132,8 @@ rowsAtOnce =
     50
 
 
-{-| A row is only drawn again when its item changes, so give it a `viewItem` from the top level, and
-items that stay the same values in memory.
+{-| A row is only drawn again when its item changes, so give it a `viewItem` from the top level, or one that
+is lazy itself, and items that stay the same values in memory.
 -}
 keyed : { toKey : item -> String, viewItem : item -> Html msg } -> List item -> Html msg
 keyed { toKey, viewItem } items =
@@ -178,7 +177,7 @@ type alias AmountLink msg =
     , name : String
     , detail : String
     , href : String
-    , action : Maybe { label : String, icon : Html msg, onPress : msg }
+    , action : Maybe (Html msg)
     }
 
 
@@ -192,10 +191,10 @@ amountLinks rows =
             (\{ amount, name, detail, href, action } ->
                 Html.li [ Attr.class "amount-row items-center" ]
                     (case action of
-                        Just tap ->
+                        Just end ->
                             [ Html.a [ Attr.href href, Attr.class "amount-row-link min-h-12 items-center py-1.5 pl-2" ]
                                 (viewAmountAndName amount name detail)
-                            , Button.icon tap
+                            , end
                             ]
 
                         Nothing ->

@@ -74,7 +74,7 @@ tap =
 
 sheet : Fuzzer Sheet
 sheet =
-    Fuzz.oneOfValues [ FilterSheet, ChangeSheet ]
+    Fuzz.oneOfValues [ FilterSheet, ChangeSheet, ClockQuestion ]
 
 
 visit : (Address -> Move) -> NonEmpty Address -> NonEmpty Address

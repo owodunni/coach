@@ -31,6 +31,7 @@ type Beside
 type Sheet
     = FilterSheet
     | ChangeSheet
+    | ClockQuestion
 
 
 {-| How to get to another address.
@@ -270,10 +271,13 @@ sheetMark sheet =
         ChangeSheet ->
             "change"
 
+        ClockQuestion ->
+            "clock"
+
 
 toSheet : String -> Maybe Sheet
 toSheet mark =
-    [ FilterSheet, ChangeSheet ]
+    [ FilterSheet, ChangeSheet, ClockQuestion ]
         |> List.find (\sheet -> sheetMark sheet == mark)
 
 

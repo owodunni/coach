@@ -94,7 +94,7 @@ someTap : Fuzzer (Navigation -> Going)
 someTap =
     Fuzz.oneOf
         [ Fuzz.oneOfValues [ Today, Workouts, Workout (Id.fromString "fran"), Exercise (Id.fromString "burpee"), Article (Id.fromString "rx"), Settings ] |> Fuzz.map Navigation.follow
-        , Fuzz.oneOfValues [ FilterSheet, ChangeSheet ] |> Fuzz.map (\sheet navigation -> Navigation.openSheet sheet (Navigation.address navigation).screen navigation)
+        , Fuzz.oneOfValues [ FilterSheet, ChangeSheet, ClockQuestion ] |> Fuzz.map (\sheet navigation -> Navigation.openSheet sheet (Navigation.address navigation).screen navigation)
         , Fuzz.constant (unless ((==) Clock) Navigation.openClock)
         , Fuzz.constant Navigation.closeWhatIsOpen
         , Fuzz.constant (unless ((==) Today) (Navigation.goBackTo ((==) (Address.only Today)) { otherwise = Navigation.follow Today }))

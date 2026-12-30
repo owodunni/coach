@@ -917,7 +917,7 @@ clock =
     Word.define
         { title = "Clock"
         , summary = "What takes you through a block."
-        , details = [ "It follows a timeline, with cues to follow by ear. After a block it offers the next. A clock without a workout is a timer.", "It goes on while you look at something else, until you stop it. In the Android app, your music pauses with it. In a browser it makes no sound while you are in another app, but it shows the right time when you come back." ]
+        , details = [ "It follows a timeline, with cues to follow by ear. After a block it offers the next. A clock without a workout is a timer.", "It goes on while you look at something else, until you stop it. There is only one, so Coach asks before another takes its place. In the Android app, your music pauses with it. In a browser it makes no sound while you are in another app, but it shows the right time when you come back." ]
         }
 
 

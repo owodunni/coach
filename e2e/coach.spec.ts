@@ -53,6 +53,40 @@ test("the clock goes on while you look around, and waits in a bar above the tabs
   await expect(bar).toBeHidden();
 });
 
+test("asks before another clock takes the place of the one you are in", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto("/workouts/cindy");
+  await startWorkout(page);
+  await skip(page, 20_000);
+  await page.getByRole("button", { name: "Pause" }).click();
+  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("link", { name: "Timer" }).click();
+  const start = page.getByRole("button", { name: "Start the clock" });
+  const question = page.getByRole("dialog", { name: "Leave Cindy?" });
+
+  await start.click();
+  await expect(question).toBeVisible();
+  await page.goBack();
+  await expect(question).toBeHidden();
+  await expect(page).toHaveURL("/timer");
+
+  await start.click();
+  await question.getByRole("button", { name: "Go back to it" }).click();
+  await expect(page.getByText("Cindy")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Resume" })).toBeVisible();
+  await page.getByRole("button", { name: "Back" }).click();
+  await expect(page).toHaveURL("/timer");
+
+  await start.click();
+  await question.getByRole("button", { name: "Start the new one" }).click();
+  await expect(page.getByText("Cindy")).toBeHidden();
+  await page.getByRole("button", { name: "Stop" }).click();
+  await expect(page).toHaveURL("/timer");
+  await expect(page.getByRole("region", { name: "Clock" })).toBeHidden();
+});
+
 test("the tabs show where you are", async ({ page }) => {
   await page.goto("/exercises/thruster");
   const tabs = page.getByRole("navigation");

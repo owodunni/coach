@@ -27,9 +27,8 @@ what we decided and what is still open. Answer that before you build one.
   screen stays on, and what a turned phone shows. YouTube refused to start partway in our automated browser.
 - **Check that saved workouts survive a reinstall.** Android should back them
   up to the owner's Google Drive by itself; try it on a phone.
-- **Ask before starting a clock while another runs.** The new one now replaces it without
-  a question. Android 11 and older also close the app, and the clock with it, when you go
-  back from its first screen.
+- **Keep the app open when you go back from its first screen.** Android 11 and older close it then, and the
+  clock with it.
 - **Hide Android's status and navigation bars** behind the clock.
 - **Let the status bar follow the settings.** Android colours its icons for the
   phone's own light or dark mode, so they are hard to see when Coach is set to the

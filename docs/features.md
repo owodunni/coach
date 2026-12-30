@@ -334,6 +334,10 @@ What we have decided but not built is at the end, under [Planned](#planned).
   cannot have our colours or layout; its media player, which Spotify uses, always is too, but would share its place and
   the buttons of your headphones with your music. In a browser the clock is silent in
   the background, and shows the right time when you come back.
+  There is one clock, so starting another asks first: a stray tap used to lose the workout you were in. It asks
+  only when you would lose something: work that has begun, a block still to come, or a part of the score you
+  did not fill in. A clock that was only getting ready for its first block has nothing to lose. Otherwise the new one starts at once, because the way to a workout stays short. The question is a
+  sheet, so going back closes it, and the clock goes on meanwhile.
 - **Check**: `src/Clock/Phone.tla`, `tests/Clock/PageTest.elm`, `e2e/phone.spec.ts`,
   `e2e/browser.spec.ts`
 

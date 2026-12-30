@@ -66,6 +66,11 @@ suite =
                 did 1 { pullUps | changes = [ ( Exercises.pullUp, SubstituteWith 1 Exercises.airSquat ) ] } Completed Results.none
                     |> better
                     |> Expect.equal [ "Pull-ups", "Run" ]
+        , Test.test "goes by the exercises that a follow-along says" <|
+            \() ->
+                did 1 (Samples.attempt (Block.unnamed (Main Metcon) (Samples.followAlong [ Exercises.pullUp ]))) Completed Results.none
+                    |> better
+                    |> Expect.equal [ "Air squats", "Run" ]
         , Test.test "goes by what Today showed yesterday, also when you skipped it, but not by what it showed before" <|
             \() ->
                 [ 1, 2 ]

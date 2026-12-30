@@ -161,7 +161,7 @@ overlap (Trained { zones, lastDay }) workout =
         zonesTrained =
             case exercisesOf prescriptions of
                 [] ->
-                    -- A video does not say what it trains.
+                    -- A video that does not say its exercises.
                     [ everyZone ]
 
                 exercises ->

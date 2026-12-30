@@ -845,7 +845,7 @@ followAlong =
     Word.define
         { title = "Follow-along"
         , summary = "A video takes you through the block, instead of the clock."
-        , details = [ "The video fills the screen, and there are no cues. When it ends, the block is completed. It stops when you look at something else, and goes on from there when you come back. It needs a network." ]
+        , details = [ "The video fills the screen, and there are no cues. When it ends, the block is completed. It stops when you look at something else, and goes on from there when you come back. It needs a network.", "The briefing lists the exercises that are in it, when we know them." ]
         }
 
 

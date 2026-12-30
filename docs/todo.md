@@ -9,9 +9,6 @@ the app's wiki explains the words used here. Remove a task when it is done.
 What we focus on now, in the order to build it: each uses what comes before. The [feature map](features.md#planned) has
 what we decided and what is still open. Answer that before you build one.
 
-- **Say which exercises are in a follow-along**, and the rounds of a flow. Now it trains every zone as far as steering
-  knows, and you cannot look up its exercises in the briefing. What you avoid, zones and injuries all need it. Find out how
-  we get them from a video.
 - **[Favourite exercises, and exercises to avoid](features.md#favourite-exercises-and-exercises-to-avoid).**
 - **[Filter on zones](features.md#filter-on-zones).** Make a prototype first, which also shows that it is only for today.
 - **[Injuries](features.md#injuries).** They choose exercises to avoid, so they come after those. First we need the list of injuries, from how other apps do it.
@@ -53,6 +50,9 @@ what we decided and what is still open. Answer that before you build one.
   metcons are not paired with anything.
 - **More substitutes.** The more of them, the more a composed metcon can vary. Strength
   blocks stay as they are, as a substitute has no load.
+- **Fill in the exercises of the one follow-along**, "Steel Mace Flow for Beginners". It can say them now, but someone has to watch the
+  video: its page only names the rounds. Until then steering does not know what it trains, and what you avoid cannot rule it out.
+- **Show the rounds of a flow.** A follow-along says its exercises, but not which are in which round, or when that starts.
 - **More flows, HIIT and Hyrox.** Look through the YouTube channels for flows: there is only one, with a macebell, and none
   with a kettlebell or a clubbell. The Hyrox workouts train running, the sandbag and burpee broad jumps, but none has
   a sled, a SkiErg, a rower or wall balls.

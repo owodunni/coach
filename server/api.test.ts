@@ -655,7 +655,7 @@ void test("adds and renames groups, which stay while equipment is in them", asyn
   assert.deepEqual(await check(await library()), []);
 });
 
-void test("adds a follow-along, which needs its equipment and has the style of its kind", async () => {
+void test("adds a follow-along, which needs its equipment and its exercises, and has the style of its kind", async () => {
   const flow = {
     name: "Mace flow",
     kind: "flow",
@@ -683,9 +683,27 @@ void test("adds a follow-along, which needs its equipment and has the style of i
     ).results,
     [{ used_collection: "equipment", used_id: "kettlebell" }],
   );
+  const saying = (exercises: string[]): object => ({
+    ...flow,
+    prescription: {
+      ...flow.prescription,
+      format: { ...flow.prescription.format, exercises },
+    },
+  });
+  assert.equal(
+    (await put("blocks/mace-flow", saying(["goblet-squat"]))).status,
+    200,
+  );
+  await assertProblem(
+    await remove("exercises/goblet-squat"),
+    409,
+    "in-use",
+    /blocks\/mace-flow/,
+  );
   for (const wrong of [
     { style: "hiit" },
     { kind: "metcon" },
+    saying(["gone"]),
     {
       prescription: {
         ...flow.prescription,

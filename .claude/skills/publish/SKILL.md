@@ -57,7 +57,9 @@ mistake that nobody can have used yet, with a key that may: `DELETE` the same ad
 ## Follow-alongs
 
 - `seconds` is where the training ends in the video, without the goodbye after it. The block ends there.
-- Name all the equipment, because no exercise says it. Give the page of the video as a source.
+- Put the ids of the exercises in the video in `exercises`, in the order they first come up. Watch it, or ask the user: never guess them
+  from the title. Leave the field out when you do not know them all.
+- Name all the equipment too, because apps from before `exercises` have only that. Give the page of the video as a source.
 
 ## Substitutes
 

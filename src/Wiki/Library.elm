@@ -502,7 +502,7 @@ aboutTime =
         (madeWith (\rounds workSeconds restSeconds -> Intervals { rounds = rounds, workSeconds = workSeconds, restSeconds = restSeconds }) |> with (numberOf Glossary.round) |> with (called "Work") |> with (secondsOf Glossary.rest))
         |> Article.withPicture (Pace Examples.intervals)
     , Article.about Glossary.followAlong
-        (madeWith (\video seconds equipment -> FollowAlong { video = video, seconds = seconds, equipment = equipment }) |> with (called "Video") |> with (called "Time") |> with (anyNumber (one Glossary.equipment)))
+        (madeWith (\video seconds equipment exercises -> FollowAlong { video = video, seconds = seconds, equipment = equipment, exercises = exercises }) |> with (called "Video") |> with (called "Time") |> with (anyNumber (one Glossary.equipment)) |> with (anyNumber (one Glossary.exercise)))
     , Article.idea Glossary.taskPriority
     , Article.idea Glossary.timePriority
     , Article.idea Glossary.duration

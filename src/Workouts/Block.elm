@@ -109,7 +109,7 @@ equipmentNames prescriptions =
 
 uses : ExerciseId -> Block -> Bool
 uses exerciseId { prescription } =
-    Prescription.allSets prescription |> List.any (Set.hasOption exerciseId)
+    Prescription.exercises prescription |> List.any (.id >> (==) exerciseId)
 
 
 companyName : Company -> String

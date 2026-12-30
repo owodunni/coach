@@ -19,6 +19,8 @@ type alias Round =
     List Set
 
 
+{-| What is in a video has no amount.
+-}
 type alias Row =
     { amount : String
     , load : Maybe Load
@@ -39,8 +41,8 @@ allSets { rounds } =
 
 
 exercises : Prescription -> List Exercise
-exercises =
-    allSets >> List.concatMap (.options >> NonEmpty.toList)
+exercises prescription =
+    Format.exercises prescription.format ++ List.concatMap (.options >> NonEmpty.toList) (allSets prescription)
 
 
 canBeDoneWith : List EquipmentId -> Prescription -> Bool
@@ -111,10 +113,16 @@ overviewWith change ({ format } as prescription) =
     if not (Format.restsVary format) && List.all (sameButForReps first) others then
         first
             |> List.indexedMap (\index set -> row change set (List.filterMap (List.drop index >> List.head) (first :: others)))
+            |> List.append (List.map inVideo (Format.exercises format))
             |> EveryRound
 
     else
         RoundByRound (writtenOut prescription |> List.indexedMap toSameRounds |> List.foldr joinSame [])
+
+
+inVideo : Exercise -> Row
+inVideo exercise =
+    { amount = "", load = Nothing, note = Nothing, options = ( exercise, [] ), insteadOf = Nothing }
 
 
 {-| All the rounds, when the rests differ: they need not start over together with the rounds.

@@ -189,7 +189,7 @@ type alias AmountLink msg =
 
 
 {-| For inside a card. Every amount is as wide as the widest, so that the names line up, and
-the amounts line up with the title of the card.
+the amounts line up with the title of the card. So does a name without an amount.
 -}
 amountLinks : List (AmountLink msg) -> Html msg
 amountLinks rows =
@@ -200,20 +200,27 @@ amountLinks rows =
                     (case action of
                         Just tap ->
                             [ Html.a [ Attr.href href, Attr.class "amount-row-link min-h-12 items-center py-1.5 pl-2" ]
-                                [ viewAmount amount, viewName name detail ]
+                                (viewAmountAndName amount name detail)
                             , Button.icon tap
                             ]
 
                         Nothing ->
                             [ Html.a [ Attr.href href, Attr.class "amount-row min-h-12 items-center px-2 py-1.5" ]
-                                [ viewAmount amount
-                                , viewName name detail
-                                ]
+                                (viewAmountAndName amount name detail)
                             ]
                     )
             )
             rows
         )
+
+
+viewAmountAndName : String -> String -> String -> List (Html msg)
+viewAmountAndName amount name detail =
+    if amount == "" then
+        [ Html.span [ Attr.class "col-span-full" ] [ viewName name detail ] ]
+
+    else
+        [ viewAmount amount, viewName name detail ]
 
 
 viewAmount : String -> Html msg

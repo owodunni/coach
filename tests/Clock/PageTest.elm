@@ -6,7 +6,6 @@ import Clock.Page as Page exposing (Effect(..), Model, Msg(..))
 import Clock.Timeline exposing (Cue(..))
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Library as Exercises
-import Exercises.Video as Video
 import Expect
 import Fuzz exposing (Fuzzer)
 import Fuzzers
@@ -499,16 +498,7 @@ messages =
 
 followAlong : Attempt
 followAlong =
-    { twentyOneFifteenNine
-        | block =
-            Block.unnamed (Main Flow)
-                { format =
-                    Video.fromId "LxzLP2GQjNQ"
-                        |> Maybe.map (\video -> FollowAlong { video = video, seconds = 600, equipment = [] })
-                        |> Maybe.withDefault Format.tabata
-                , rounds = ( [], [] )
-                }
-    }
+    Samples.attempt (Block.unnamed (Main Flow) (Samples.followAlong []))
 
 
 videoAt : Float -> VideoState -> Msg

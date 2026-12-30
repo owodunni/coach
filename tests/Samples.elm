@@ -1,9 +1,11 @@
-module Samples exposing (amrap, attempt, block, cindy, heavyFives, workout)
+module Samples exposing (amrap, attempt, block, cindy, followAlong, heavyFives, workout)
 
 import ById
+import Exercises.Exercise exposing (Exercise)
+import Exercises.Video as Video
 import Id
 import NonEmpty exposing (NonEmpty)
-import Timer.Format exposing (Format(..))
+import Timer.Format as Format exposing (Format(..))
 import Workouts.Attempt exposing (Attempt)
 import Workouts.Block as Block exposing (Block, Kind)
 import Workouts.Library exposing (all)
@@ -30,6 +32,16 @@ block name kind prescription =
 amrap : Int -> List Set -> Prescription
 amrap seconds sets =
     { format = Amrap { seconds = seconds }, rounds = ( sets, [] ) }
+
+
+followAlong : List Exercise -> Prescription
+followAlong exercises =
+    { format =
+        Video.fromId "LxzLP2GQjNQ"
+            |> Maybe.map (\video -> FollowAlong { video = video, seconds = 600, equipment = [], exercises = exercises })
+            |> Maybe.withDefault Format.tabata
+    , rounds = ( [], [] )
+    }
 
 
 attempt : Block -> Attempt

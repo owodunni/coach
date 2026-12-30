@@ -1,13 +1,14 @@
-module Timer.Format exposing (CappedRounds, Format(..), Rests, athleteEndsRounds, clockTime, describe, describeRounds, equipment, explain, fixedRoundCount, highestRoundCount, isFollowAlong, name, noRest, restAfter, restsVary, tabata, timeNeeded, totalSeconds)
+module Timer.Format exposing (CappedRounds, Format(..), Rests, athleteEndsRounds, clockTime, describe, describeRounds, equipment, exercises, explain, fixedRoundCount, highestRoundCount, isFollowAlong, name, noRest, restAfter, restsVary, tabata, timeNeeded, totalSeconds)
 
 import Distinct
 import Exercises.Equipment exposing (Equipment)
+import Exercises.Exercise exposing (Exercise)
 import Exercises.Video exposing (Video)
 import NonEmpty exposing (NonEmpty)
 
 
-{-| Every number is at least 1, but for a rest, which can be 0. A follow-along lists its equipment, because
-no exercise does.
+{-| Every number is at least 1, but for a rest, which can be 0. A follow-along lists what a video cannot tell:
+its equipment, and its exercises when we know them.
 -}
 type Format
     = ForTime CappedRounds
@@ -15,7 +16,7 @@ type Format
     | OwnPace CappedRounds
     | Emom { rounds : Int, everySeconds : Int }
     | Intervals { rounds : Int, workSeconds : Int, restSeconds : Int }
-    | FollowAlong { video : Video, seconds : Int, equipment : List Equipment }
+    | FollowAlong { video : Video, seconds : Int, equipment : List Equipment, exercises : List Exercise }
 
 
 type alias CappedRounds =
@@ -43,6 +44,7 @@ type alias Facts =
     , athleteEndsRounds : Bool
     , isFollowAlong : Bool
     , equipment : List Equipment
+    , exercises : List Exercise
     }
 
 
@@ -50,22 +52,22 @@ facts : Format -> Facts
 facts format =
     case format of
         ForTime { rounds, rests, capSeconds } ->
-            { name = "For time", rounds = Just rounds, rests = rests, totalSeconds = capSeconds, athleteEndsRounds = True, isFollowAlong = False, equipment = [] }
+            { name = "For time", rounds = Just rounds, rests = rests, totalSeconds = capSeconds, athleteEndsRounds = True, isFollowAlong = False, equipment = [], exercises = [] }
 
         Amrap { seconds } ->
-            { name = "AMRAP", rounds = Nothing, rests = noRest, totalSeconds = seconds, athleteEndsRounds = True, isFollowAlong = False, equipment = [] }
+            { name = "AMRAP", rounds = Nothing, rests = noRest, totalSeconds = seconds, athleteEndsRounds = True, isFollowAlong = False, equipment = [], exercises = [] }
 
         OwnPace { rounds, rests, capSeconds } ->
-            { name = "At your own pace", rounds = Just rounds, rests = rests, totalSeconds = capSeconds, athleteEndsRounds = True, isFollowAlong = False, equipment = [] }
+            { name = "At your own pace", rounds = Just rounds, rests = rests, totalSeconds = capSeconds, athleteEndsRounds = True, isFollowAlong = False, equipment = [], exercises = [] }
 
         Emom { rounds, everySeconds } ->
-            { name = "EMOM", rounds = Just rounds, rests = noRest, totalSeconds = rounds * everySeconds, athleteEndsRounds = False, isFollowAlong = False, equipment = [] }
+            { name = "EMOM", rounds = Just rounds, rests = noRest, totalSeconds = rounds * everySeconds, athleteEndsRounds = False, isFollowAlong = False, equipment = [], exercises = [] }
 
         Intervals { rounds, workSeconds, restSeconds } ->
-            { name = "Intervals", rounds = Just rounds, rests = ( restSeconds, [] ), totalSeconds = rounds * (workSeconds + restSeconds) - restSeconds, athleteEndsRounds = False, isFollowAlong = False, equipment = [] }
+            { name = "Intervals", rounds = Just rounds, rests = ( restSeconds, [] ), totalSeconds = rounds * (workSeconds + restSeconds) - restSeconds, athleteEndsRounds = False, isFollowAlong = False, equipment = [], exercises = [] }
 
         FollowAlong followAlong ->
-            { name = "Follow-along", rounds = Just 1, rests = noRest, totalSeconds = followAlong.seconds, athleteEndsRounds = False, isFollowAlong = True, equipment = followAlong.equipment }
+            { name = "Follow-along", rounds = Just 1, rests = noRest, totalSeconds = followAlong.seconds, athleteEndsRounds = False, isFollowAlong = True, equipment = followAlong.equipment ++ List.concatMap .equipment followAlong.exercises |> Distinct.byId, exercises = followAlong.exercises }
 
 
 {-| After every round but the last. In an EMOM it depends on the athlete.
@@ -104,11 +106,18 @@ isFollowAlong =
     facts >> .isFollowAlong
 
 
-{-| Only what no exercise names.
+{-| Only what no set needs.
 -}
 equipment : Format -> List Equipment
 equipment =
     facts >> .equipment
+
+
+{-| Only those in a video. Those of any other format are in its rounds.
+-}
+exercises : Format -> List Exercise
+exercises =
+    facts >> .exercises
 
 
 {-| `Clock.Timeline` lays out every round, so an endless number would hang the phone.

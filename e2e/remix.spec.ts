@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
-import { answerWithLibrary, openChanges } from "./actions.ts";
+import { answerWithLibrary, openChanges, startWorkout } from "./actions.ts";
+import { skip } from "./clockTime.ts";
 
 async function change(page: Page, label: string): Promise<void> {
   await page
@@ -73,6 +74,39 @@ test("the same change again leads to the remix that you have", async ({
       await expect(page).toHaveURL("/workouts/own-1");
     });
   }
+});
+
+test("asks about the clock before the same change again leads to the remix that you have", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto("/workouts/cindy");
+  await openChanges(page);
+  await change(page, "On your knees");
+  await page.goto("/timer");
+  await page.getByRole("button", { name: "Start the clock" }).click();
+  await skip(page, 20_000);
+  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("link", { name: "Workouts" }).click();
+  const remixes = page.getByRole("link", { name: /^Cindy with/ });
+  await page.getByRole("link", { name: /^Cindy(?! with)/ }).click();
+  await page.setViewportSize({ width: 1280, height: 800 });
+
+  await openChanges(page);
+  await change(page, "On your knees");
+  await startWorkout(page);
+  await page
+    .getByRole("dialog", { name: "Leave the timer?" })
+    .getByRole("button", { name: "Start the new one" })
+    .click();
+  await expect(page).toHaveURL("/clock");
+  await expect(
+    page.getByText("Cindy with push-ups on your knees"),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL("/workouts/own-1");
+  await page.goBack();
+  await expect(remixes).toHaveCount(1);
 });
 
 test("today's workout stays today's when you change it, also after a restart", async ({

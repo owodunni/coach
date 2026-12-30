@@ -1,4 +1,4 @@
-module Clock.Clock exposing (Clock, State(..), Subject(..), VideoMoment, VideoState(..), blocksLeft, capText, catchUp, countRound, currentOrNextRound, currentSegment, doneBlock, fillIn, finishedWorkout, followVideo, formatOf, hasMoreToSave, millisSinceStart, nameOf, needsTicks, nextBlock, notification, overTitle, pause, phaseName, resultsSoFar, resume, resumeAt, roundText, roundToEnd, roundsDone, roundsOutOfTotal, runBlocks, runTimer, secondsShown, secondsSinceStart, setsText, stopWithoutVideo, stoppedByCap, tick, twoRoundsToDo)
+module Clock.Clock exposing (Clock, State(..), Subject(..), VideoMoment, VideoState(..), askedInScore, blocksLeft, capText, catchUp, countRound, currentOrNextRound, currentSegment, doneBlock, fillIn, finishedWorkout, followVideo, formatOf, hasMoreToSave, millisSinceStart, nameOf, needsTicks, nextBlock, notification, overTitle, pause, phaseName, resultsSoFar, resume, resumeAt, roundText, roundToEnd, roundsDone, roundsOutOfTotal, runBlocks, runTimer, secondsShown, secondsSinceStart, setsText, stopWithoutVideo, tick, twoRoundsToDo, wouldLoseSomething)
 
 {-| The rules of a clock that runs: of a workout, or set by hand.
 -}
@@ -286,17 +286,21 @@ currentResult attempt clock =
     if clock.state == Over then
         Just { attempt = attempt, score = score clock (Score.measure attempt.block) }
 
-    else
-        let
-            furthest : Clock
-            furthest =
-                { clock | elapsedMillis = max clock.elapsedMillis clock.furthestInVideoMillis }
-        in
-        if furthest.elapsedMillis > Timeline.workStartsAt clock.timeline then
-            Just { attempt = attempt, score = StoppedEarly { seconds = secondsSinceStart furthest, rounds = roundsDone clock } }
+    else if hasBegunWork clock then
+        Just { attempt = attempt, score = StoppedEarly { seconds = secondsSinceStart { clock | elapsedMillis = furthestMillis clock }, rounds = roundsDone clock } }
 
-        else
-            Nothing
+    else
+        Nothing
+
+
+hasBegunWork : Clock -> Bool
+hasBegunWork clock =
+    furthestMillis clock > Timeline.workStartsAt clock.timeline
+
+
+furthestMillis : Clock -> Int
+furthestMillis clock =
+    max clock.elapsedMillis clock.furthestInVideoMillis
 
 
 doneBlock : Clock -> Maybe DoneBlock
@@ -362,6 +366,45 @@ score clock measure =
 
         ByCompletion ->
             Completed
+
+
+askedInScore : Clock -> Maybe String
+askedInScore clock =
+    case clock.subject of
+        SetByHand _ ->
+            Nothing
+
+        Blocks { current } ->
+            let
+                extraRepsAtCap : Maybe String
+                extraRepsAtCap =
+                    if stoppedByCap clock then
+                        Just "Extra reps"
+
+                    else
+                        Nothing
+            in
+            case Score.measure current.block of
+                ByTime ->
+                    extraRepsAtCap
+
+                ByFinishing ->
+                    extraRepsAtCap
+
+                ByRounds ->
+                    Just "Extra reps"
+
+                ByLoad _ ->
+                    Just "Heaviest load, kg"
+
+                ByCompletion ->
+                    Nothing
+
+
+wouldLoseSomething : Clock -> Bool
+wouldLoseSomething clock =
+    (hasBegunWork clock || not (List.isEmpty (resultsSoFar clock)))
+        && (clock.state /= Over || blocksLeft clock > 0 || (askedInScore clock /= Nothing && clock.typed == Nothing))
 
 
 stoppedByCap : Clock -> Bool

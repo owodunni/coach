@@ -91,6 +91,7 @@ type alias Model =
     , library : Library.Model
     , clock : Maybe Clock
     , stoppedClock : Maybe Clock
+    , nextClock : Maybe Clock
     , onPhone : Maybe Notification
     , notice : Maybe Notice
     , running : Maybe Running
@@ -141,6 +142,8 @@ type Msg
     | WikiMsg Wiki.Msg
     | LibraryMsg Library.Msg
     | ClockMsg ClockPage.Msg
+    | BackToClockPressed
+    | NextClockPressed Clock
     | NoticeReceived Notice
     | NoticeClosed
     | RunningReceived Running
@@ -223,6 +226,7 @@ init flags url key =
       , library = Library.init
       , clock = Nothing
       , stoppedClock = Nothing
+      , nextClock = Nothing
       , onPhone = Nothing
       , notice = Nothing
       , running = Nothing
@@ -339,6 +343,12 @@ update msg model =
 
                 Nothing ->
                     ( model, Cmd.none )
+
+        BackToClockPressed ->
+            go (Navigation.follow Route.Clock) model
+
+        NextClockPressed clock ->
+            runClock (Navigation.follow Route.Clock) clock model
 
         NoticeReceived notice ->
             ( { model | notice = Just notice }, Cmd.none )
@@ -647,7 +657,16 @@ updateFilter msg model =
 
 startClock : Clock -> Model -> ( Model, Cmd Msg )
 startClock clock model =
-    go Navigation.openClock { model | clock = Just clock }
+    if model.clock |> Maybe.map Clock.wouldLoseSomething |> Maybe.withDefault False then
+        go (Navigation.openSheet Address.ClockQuestion (Address.front (Navigation.address model.navigation))) { model | nextClock = Just clock }
+
+    else
+        runClock Navigation.openClock clock model
+
+
+runClock : (Navigation -> Navigation.Going) -> Clock -> Model -> ( Model, Cmd Msg )
+runClock open clock model =
+    go open { model | clock = Just clock }
         |> (model.clock |> Maybe.map saveResult |> Maybe.withDefault identity)
 
 
@@ -947,7 +966,8 @@ mergeTwinOnClosing { next } model =
     let
         isChanging : Bool
         isChanging =
-            Address.openedSheet (Navigation.address model.navigation) == Just Address.ChangeSheet
+            List.member (Address.openedSheet (Navigation.address model.navigation)) [ Just Address.ChangeSheet, Just Address.ClockQuestion ]
+                && (Address.openedSheet next /= Just Address.ClockQuestion)
 
         front : Route
         front =
@@ -1129,6 +1149,11 @@ viewSheetOf sheet route place model =
 
         ( Address.ChangeSheet, Route.Workout id ) ->
             Collection.findWorkout id model.available.collection |> Maybe.map viewChanges
+
+        ( Address.ClockQuestion, _ ) ->
+            Maybe.map2 (\next -> ClockPage.viewQuestion place { onGoBack = BackToClockPressed, onStartNew = NextClockPressed next, onClose = ClosePressed })
+                model.nextClock
+                model.clock
 
         _ ->
             Nothing

@@ -1,4 +1,4 @@
-module Clock.Page exposing (Effect(..), Model, Msg(..), colours, update, view, viewBar)
+module Clock.Page exposing (Effect(..), Model, Msg(..), colours, update, view, viewBar, viewQuestion)
 
 import Clock.Clock as Clock exposing (Clock, State(..), Subject(..), VideoMoment, VideoState(..))
 import Clock.Timeline as Timeline exposing (Cue, Phase(..), Segment)
@@ -17,12 +17,12 @@ import UI.Icon as Icon
 import UI.NumberField as NumberField
 import UI.Optional as Optional
 import UI.RowList as RowList
+import UI.Sheet as Sheet
 import Wiki.LinkedText as LinkedText
 import Wiki.Links exposing (Links)
 import Wiki.WordFor as WordFor
 import Workouts.BlockResult as BlockResult exposing (BlockResult)
 import Workouts.Prescription as Prescription
-import Workouts.Score as Score exposing (Measure(..))
 import Workouts.Set as Set
 
 
@@ -154,6 +154,28 @@ viewBar model =
                   else
                     Button.icon { label = "Pause", icon = Icon.pause, onPress = PausePressed }
                 ]
+
+
+viewQuestion : Sheet.Place -> { onGoBack : msg, onStartNew : msg, onClose : msg } -> Model -> Html msg
+viewQuestion place { onGoBack, onStartNew, onClose } model =
+    Sheet.view place
+        { title =
+            case model.subject of
+                SetByHand _ ->
+                    "Leave the timer?"
+
+                Blocks { workout } ->
+                    "Leave " ++ workout.name ++ "?"
+        , corner = Html.text ""
+        , action = Html.text ""
+        , onClose = onClose
+        }
+        [ Html.p [] [ Html.text "There is only one clock. Once you start another, you cannot go back to this one." ]
+        , Html.div [ Attr.class "flex flex-col gap-3" ]
+            [ Button.secondary { label = "Go back to it", onPress = onGoBack }
+            , Button.secondary { label = "Start the new one", onPress = onStartNew }
+            ]
+        ]
 
 
 {-| Only a clock that is over links to the wiki: a stray tap must not take you away from a running one.
@@ -297,37 +319,9 @@ viewOver links model =
 
 viewMissingPartOfScore : Model -> Html Msg
 viewMissingPartOfScore model =
-    let
-        ask : String -> Html Msg
-        ask label =
-            NumberField.view { label = label, startsAs = model.typed |> Maybe.map String.fromFloat |> Maybe.withDefault "", onInput = NumberTyped }
-    in
-    case model.subject of
-        SetByHand _ ->
-            Html.text ""
-
-        Blocks { current } ->
-            let
-                askExtraRepsAtCap : Html Msg
-                askExtraRepsAtCap =
-                    Optional.when (Clock.stoppedByCap model)
-                        (ask "Extra reps")
-            in
-            case Score.measure current.block of
-                ByTime ->
-                    askExtraRepsAtCap
-
-                ByFinishing ->
-                    askExtraRepsAtCap
-
-                ByRounds ->
-                    ask "Extra reps"
-
-                ByLoad _ ->
-                    ask "Heaviest load, kg"
-
-                ByCompletion ->
-                    Html.text ""
+    Clock.askedInScore model
+        |> Optional.view
+            (\label -> NumberField.view { label = label, startsAs = model.typed |> Maybe.map String.fromFloat |> Maybe.withDefault "", onInput = NumberTyped })
 
 
 viewSplits : Links Route -> List Int -> Html msg

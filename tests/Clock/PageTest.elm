@@ -51,6 +51,25 @@ suite =
                     , \() -> ( Clock.needsTicks playing, Clock.notification Nothing playing ) |> Expect.equal ( False, Nothing )
                     ]
                     ()
+        , Test.test "another clock may take its place only when nothing is lost" <|
+            \() ->
+                let
+                    finished : Model
+                    finished =
+                        Clock.runBlocks someWorkout ( amrap, [] ) |> press (tickAt 0) |> press (tickAt 1300)
+                in
+                [ after 7 fran
+                , Clock.runBlocks someWorkout ( followAlong, [] )
+                , Clock.runBlocks someWorkout ( followAlong, [] ) |> press (videoAt 5 VideoPaused)
+                , Clock.runBlocks someWorkout ( squatsPushUpsAndRest, [ twentyOneFifteenNine ] ) |> press (tickAt 0) |> press (tickAt 400) |> press NextBlockPressed
+                , after 75 fran |> press PausePressed
+                , after 700 fran
+                , Clock.runBlocks someWorkout ( squatsPushUpsAndRest, [ twentyOneFifteenNine ] ) |> press (tickAt 0) |> press (tickAt 400)
+                , finished
+                , finished |> press (NumberTyped "0")
+                ]
+                    |> List.map Clock.wouldLoseSomething
+                    |> Expect.equal [ False, False, True, True, True, False, True, True, False ]
         , Test.test "counts down while getting ready" <|
             \() -> after 7 fran |> shows [ "Get ready", "0:03" ]
         , Test.test "counts up for time, under the cap, and says which round you are in" <|
@@ -371,6 +390,12 @@ twentyOneFifteenNine =
         { format = fran
         , rounds = ( [ Set.reps 21 Exercises.thruster ], [ [ Set.reps 15 Exercises.thruster ], [ Set.reps 9 Exercises.thruster ] ] )
         }
+        |> Samples.attempt
+
+
+amrap : Attempt
+amrap =
+    Block.unnamed (Main Metcon) { format = Amrap { seconds = 1200 }, rounds = ( [ Set.reps 5 Exercises.pullUp ], [] ) }
         |> Samples.attempt
 
 

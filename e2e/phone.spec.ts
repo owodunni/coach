@@ -90,7 +90,7 @@ test("follows a press on the notification", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Resume" })).toBeVisible();
   await expect.poll(phone.shown).toMatchObject({
     endsAt: null,
-    readings: [{ phase: "work", title: "Paused · Work" }],
+    readings: [{ phase: "work", title: "Work · Round 1" }],
   });
   await phone.press("resume");
   await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();

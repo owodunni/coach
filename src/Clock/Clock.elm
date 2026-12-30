@@ -542,8 +542,7 @@ clockNotification before clock =
 
         Paused ->
             currentSegment clock
-                |> Maybe.map (\segment -> reading Time.millisToPosix segment clock)
-                |> Maybe.map (\standing -> Notification.Paused { standing | title = "Paused · " ++ standing.title })
+                |> Maybe.map (\segment -> Notification.Paused (reading Time.millisToPosix segment clock))
 
         CannotPlay ->
             Nothing
@@ -560,8 +559,8 @@ reading moment segment clock =
     in
     { from = moment clock.elapsedMillis
     , phase = segment.phase
-    , title = phaseName segment.phase
-    , detail = setsText segment clock ++ roundText segment clock |> String.join " · "
+    , title = phaseName segment.phase :: roundText segment clock |> String.join " · "
+    , detail = setsText segment clock |> String.join " · "
     , zero = moment zero
     , countsDown = countsDown
     , roundToEnd = roundToEnd clock

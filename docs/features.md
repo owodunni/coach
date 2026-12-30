@@ -323,7 +323,11 @@ Each feature has:
   clock, in any player and without asking for a permission. You read the time and end a
   round without unlocking the phone, so the notification is not one of Android's silent ones, which it keeps off the
   lock screen; it still makes no sound of its own. A press ends only the round that the button
-  was shown for, so that pressing twice does not count two. In a browser the clock is silent in
+  was shown for, so that a late one does not end the next. A second press can still end the next round once the button
+  is shown for that one. The round is beside the phase, where it stands out. A large pause or play icon beside the time
+  says whether the clock runs, and is a button, because Android shows its own buttons only on an expanded
+  notification. Android decides when to expand one: only its Live Updates always are, and those cannot have our
+  colours or a layout of our own. In a browser the clock is silent in
   the background, and shows the right time when you come back.
 - **Check**: `src/Clock/Phone.tla`, `tests/Clock/PageTest.elm`, `e2e/phone.spec.ts`,
   `e2e/browser.spec.ts`

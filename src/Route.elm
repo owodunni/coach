@@ -17,6 +17,7 @@ type Route
     | Wiki
     | Article ArticleId
     | Clock
+    | Profile
     | Settings
     | Equipment
 
@@ -59,6 +60,9 @@ toHref route =
 
         Clock ->
             "/clock"
+
+        Profile ->
+            "/profile"
 
         Settings ->
             "/settings"
@@ -107,6 +111,9 @@ fromUrl url =
 
         [ "", "clock" ] ->
             Clock
+
+        [ "", "profile" ] ->
+            Profile
 
         [ "", "settings" ] ->
             Settings
@@ -207,6 +214,9 @@ item route =
             Nothing
 
         Clock ->
+            Nothing
+
+        Profile ->
             Nothing
 
         Settings ->

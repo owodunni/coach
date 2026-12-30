@@ -1,4 +1,4 @@
-module UI.RowList exposing (AmountLink, adding, addingButton, amountLinks, button, card, doneTag, fact, keyed, labelled, link, linkWithArrow, links, long, nearEnd, numbered, rowsAtOnce, shortLink, view, withAction)
+module UI.RowList exposing (AmountLink, adding, addingButton, amountLinks, button, buttonWithArrow, card, doneTag, fact, keyed, labelled, link, linkWithArrow, links, long, nearEnd, numbered, rowsAtOnce, shortLink, view, withAction)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -22,7 +22,21 @@ link { title, detail, href } =
 
 linkWithArrow : { title : String, detail : String, href : String } -> Html msg
 linkWithArrow { title, detail, href } =
-    viewLinkRow href [ viewName title detail ] [ Html.span [ Attr.class "-mr-2 text-ink-soft" ] [ Icon.forward ] ]
+    viewLinkRow href [ viewName title detail ] [ viewArrow ]
+
+
+{-| Looks the same, for when more has to happen than following a link.
+-}
+buttonWithArrow : { title : String, detail : String, onPress : msg } -> Html msg
+buttonWithArrow { title, detail, onPress } =
+    Html.button
+        [ Attr.type_ "button", Events.onClick onPress, rowPlace, Attr.class "w-full cursor-pointer pr-4 text-left" ]
+        [ viewTexts [ viewName title detail ], viewArrow ]
+
+
+viewArrow : Html msg
+viewArrow =
+    Html.span [ Attr.class "-mr-2 text-ink-soft" ] [ Icon.forward ]
 
 
 {-| A card that leads to where you can add something.

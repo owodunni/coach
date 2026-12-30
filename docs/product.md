@@ -32,7 +32,7 @@ Every feature serves one of these. [features.md](features.md) says which, and ho
 3. **It works towards your goals.** Coach picks the workout that is right for you today, from
    what you trained before, what you like, and what you want to get better at. A profile shows
    what you have trained and what is due, such as strength or your upper body. Built so far:
-   favourite equipment and exercises, exercises to avoid, and [steering](results.md) away from what you trained in the last days.
+   a [profile](features.md#profile) with what you trained lately, favourite equipment and exercises, exercises to avoid, and [steering](results.md) away from what you trained in the last days.
 4. **It coaches.** You learn what you are about to do before the clock starts. During the
    workout you never have to work out what comes next.
 5. **It works from across the room.** You can read the clock from the floor and follow it by
@@ -103,8 +103,9 @@ does and why.
 - **Exercise**: how to do it, a star to make it a favourite and an icon to avoid it, the muscles or zones it trains, what prepares for it, and what can take its
   place.
 - **Wiki**: an illustrated introduction, and an article for every word.
-- **Settings**: the equipment you have, light or dark, a theme, and which builds are running. Opens from the gear on
-  every other screen but the clock.
+- **Profile**: your body with what you trained in the last seven days, your equipment, your favourite exercises and those you avoid.
+  Opens from the icon of a person on every other screen but the settings and the clock.
+- **Settings**: light or dark, a theme, and which builds are running. Opens from the gear on the profile.
 
 The wiki explains the words used here. [language.md](language.md) says where to find it in the
 code.

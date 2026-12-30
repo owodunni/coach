@@ -78,16 +78,16 @@ test("the button that opened the panel shows that it is open, and closes it", as
   await page.goto("/workouts");
   const panel = page.getByRole("complementary", { name: "Side panel" });
   const filters = page.getByRole("button", { name: "Filters" });
-  const settings = page.getByRole("button", { name: "Settings" });
+  const profile = page.getByRole("button", { name: "Profile" });
   await filters.click();
   await expect(filters).toHaveAttribute("aria-expanded", "true");
-  await settings.click();
-  await expect(panel.getByRole("heading", { name: "Settings" })).toBeVisible();
+  await profile.click();
+  await expect(panel.getByRole("heading", { name: "Profile" })).toBeVisible();
   await expect(filters).toHaveAttribute("aria-expanded", "false");
-  await expect(settings).toHaveAttribute("aria-expanded", "true");
-  await settings.click();
+  await expect(profile).toHaveAttribute("aria-expanded", "true");
+  await profile.click();
   await expect(panel).toBeHidden();
-  await expect(settings).toHaveAttribute("aria-expanded", "false");
+  await expect(profile).toHaveAttribute("aria-expanded", "false");
   await expect(page).toHaveURL("/workouts");
 });
 
@@ -119,7 +119,8 @@ test("stops the clock with the settings open beside it", async ({ page }) => {
   await page.goto("/workouts/cindy");
   const panel = page.getByRole("complementary", { name: "Side panel" });
   await startWorkout(page);
-  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("button", { name: "Profile" }).click();
+  await panel.getByRole("link", { name: "Settings" }).click();
   await expect(panel.getByRole("heading", { name: "Settings" })).toBeVisible();
   await page.getByRole("button", { name: "Stop" }).click();
   await expect(page).toHaveURL("/workouts/cindy");

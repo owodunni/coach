@@ -123,15 +123,20 @@ test("the tabs fill the screen behind the bars of the phone, and stay clear of t
   expect(links).toMatchObject({ x: 0, width: width - 30 });
 });
 
-test("goes back to where you came from, and to the settings from anywhere", async ({
+test("goes back to where you came from, and to the profile and the settings from anywhere", async ({
   page,
 }) => {
   await page.goto("/workouts");
   await expect(page.getByRole("button", { name: "Back" })).toBeHidden();
   await page.getByRole("link", { name: "Cindy" }).click();
+  await page.getByRole("link", { name: "Profile" }).click();
+  await expect(page.getByRole("heading", { name: "Profile" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Profile" })).toBeHidden();
   await page.getByRole("link", { name: "Settings" }).click();
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Settings" })).toBeHidden();
+  await page.getByRole("button", { name: "Back" }).click();
+  await expect(page.getByRole("heading", { name: "Profile" })).toBeVisible();
   await page.getByRole("button", { name: "Back" }).click();
   await expect(
     page.getByRole("heading", { name: "Cindy", level: 1 }),
@@ -386,8 +391,8 @@ for (const { address, search } of [
     await screen.evaluate((element) => {
       element.scrollTo(0, 2000);
     });
-    const gear = page.getByRole("link", { name: "Settings" });
-    const icon = (await gear.boundingBox()) ?? { x: 0, y: 0, height: 0 };
+    const profile = page.getByRole("link", { name: "Profile" });
+    const icon = (await profile.boundingBox()) ?? { x: 0, y: 0, height: 0 };
     await expect
       .poll(async () => (await field.boundingBox())?.y)
       .toBeCloseTo(icon.y, 0);

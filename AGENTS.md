@@ -97,6 +97,7 @@ src/
                     and Replacing.elm says where a remix takes the place of a workout
   Builds/           updates and previews; Shell.elm is the port to updates.ts, and
                     offline/ keeps the web app in a browser
+  Profile/          what you trained lately, your equipment, and the exercises you chose
   Settings/         light, dark and the themes, put on by wear.ts, and which
                     commits are running
   UI/               controls that know nothing about any feature

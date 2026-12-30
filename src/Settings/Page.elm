@@ -1,8 +1,7 @@
-module Settings.Page exposing (Actions, view, viewEquipment)
+module Settings.Page exposing (Actions, view)
 
 import Builds.Running as Running exposing (Build, Preview, Running)
 import Date exposing (Date)
-import Exercises.Equipment exposing (Equipment)
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Html.Events as Events
@@ -15,10 +14,8 @@ import UI.Link as Link
 import UI.Optional as Optional
 import UI.RowList as RowList
 import UI.Screen as Screen
-import Wiki.Glossary as Glossary
 import Wiki.LinkedText as LinkedText
 import Wiki.Links exposing (Links)
-import Wiki.Word as Word
 import Workouts.Workout exposing (Workout)
 
 
@@ -35,46 +32,16 @@ type alias Actions msg =
 {-| What `Main` knows. The day is only for a preview, which can go to the days ahead.
 -}
 type alias Now =
-    { equipment : List Equipment, date : Maybe Date, isAhead : Bool, hasClock : Bool, workoutOfTheDay : Maybe Workout }
+    { date : Maybe Date, isAhead : Bool, hasClock : Bool, workoutOfTheDay : Maybe Workout }
 
 
 view : Links Route -> Actions msg -> Now -> Look -> Maybe Running -> Html msg
 view links actions now look running =
     Screen.view (Html.text "Settings")
-        (viewEquipmentLink now.equipment
-            :: viewAppearances actions look
+        (viewAppearances actions look
             :: viewThemes actions look
             :: viewRunning links actions now look running
         )
-
-
-viewEquipmentLink : List Equipment -> Html msg
-viewEquipmentLink equipment =
-    RowList.view
-        [ RowList.linkWithArrow
-            { title = equipmentTitle
-            , detail =
-                if List.isEmpty equipment then
-                    "No equipment"
-
-                else
-                    equipment |> List.map .name |> String.join ", "
-            , href = Route.toHref Route.Equipment
-            }
-        ]
-
-
-viewEquipment : Links Route -> Html msg -> Html msg
-viewEquipment links choices =
-    Screen.view (LinkedText.viewTitle links (Word.definition Glossary.equipment) equipmentTitle)
-        [ Html.p [] (LinkedText.view links "Check what you have, and the workout of the day goes by it. The filter has the same list.")
-        , choices
-        ]
-
-
-equipmentTitle : String
-equipmentTitle =
-    "Equipment you have"
 
 
 viewAppearances : Actions msg -> Look -> Html msg

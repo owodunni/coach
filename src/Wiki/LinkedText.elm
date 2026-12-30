@@ -34,14 +34,14 @@ viewWord =
     viewAlone [ Attr.class "link-word" ]
 
 
-{-| For words in a row. Each is as high as a finger, so that they stay easy to tap on more lines.
+{-| For words in a row. The padding of a link makes it higher than a finger, so lines overlap a little: they are 44px apart.
 -}
 viewWords : Links Route -> List Definition -> Html msg
 viewWords links definitions =
     Html.span [ Attr.class "flex flex-wrap justify-end gap-x-1" ]
         (List.map2
             (\definition comma ->
-                Html.span [ Attr.class "flex min-h-11 items-center" ] [ viewWord links definition definition.title, Html.text comma ]
+                Html.span [ Attr.class "-my-1 flex items-center" ] [ viewWord links definition definition.title, Html.text comma ]
             )
             definitions
             (List.repeat (List.length definitions - 1) "," ++ [ "" ])

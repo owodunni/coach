@@ -1,4 +1,4 @@
-module Exercises.ZonesView exposing (view, viewMuscle, viewZone)
+module Exercises.ZonesView exposing (view, viewMuscle, viewOr, viewZone)
 
 import Exercises.Body as Body
 import Exercises.Exercise exposing (Exercise)
@@ -7,6 +7,7 @@ import Exercises.Zones as Zones exposing (Working, Zone, Zones)
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Route exposing (Route)
+import UI.Optional as Optional
 import UI.RowList as RowList
 import Wiki.Glossary as Glossary
 import Wiki.LinkedText as LinkedText
@@ -19,30 +20,42 @@ import Wiki.WordFor as WordFor
 -}
 view : Links Route -> List Exercise -> Html msg
 view links exercises =
+    Optional.when (isKnown exercises) (viewTrained links exercises)
+
+
+{-| A body at rest above the text, when nothing works.
+-}
+viewOr : Links Route -> String -> List Exercise -> Html msg
+viewOr links whenNothing exercises =
+    if isKnown exercises then
+        viewTrained links exercises
+
+    else
+        viewBody links (WordFor.muscle >> Word.definition) { main = [], lesser = [] } [ Html.p [ Attr.class "p-4 text-ink-soft" ] (LinkedText.view links whenNothing) ]
+
+
+viewTrained : Links Route -> List Exercise -> Html msg
+viewTrained links exercises =
     let
         each : List Zones
         each =
             List.filterMap .zones exercises
 
-        muscles : Working Muscle
-        muscles =
-            Zones.muscles each
+        named : Zones
+        named =
+            Zones.together each
     in
-    if List.isEmpty (muscles.main ++ muscles.lesser) then
-        Html.text ""
+    case Zones.knownMuscles named of
+        Just known ->
+            viewBody links (WordFor.muscle >> Word.definition) (Zones.muscles each) (viewWorking links Glossary.muscle "muscles" WordFor.muscle known)
 
-    else
-        let
-            named : Zones
-            named =
-                Zones.together each
-        in
-        case Zones.knownMuscles named of
-            Just known ->
-                viewBody links (WordFor.muscle >> Word.definition) muscles (viewWorking links Glossary.muscle "muscles" WordFor.muscle known)
+        Nothing ->
+            viewBody links (Zones.zoneOf >> WordFor.zone >> Word.definition) (Zones.muscles each) (viewWorking links Glossary.zone "zones" WordFor.zone (Zones.toZones named))
 
-            Nothing ->
-                viewBody links (Zones.zoneOf >> WordFor.zone >> Word.definition) muscles (viewWorking links Glossary.zone "zones" WordFor.zone (Zones.toZones named))
+
+isKnown : List Exercise -> Bool
+isKnown =
+    List.filterMap .zones >> Zones.muscles >> (/=) { main = [], lesser = [] }
 
 
 viewZone : Links Route -> Zone -> Html msg

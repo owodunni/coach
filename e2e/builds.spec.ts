@@ -113,6 +113,7 @@ async function runPreview(page: Page): Promise<void> {
 }
 
 async function openSettings(page: Page): Promise<void> {
+  await page.getByRole("link", { name: "Profile" }).click();
   await page.getByRole("link", { name: "Settings" }).click();
   await expect(page.getByRole("heading", { name: "Web app" })).toBeVisible();
 }

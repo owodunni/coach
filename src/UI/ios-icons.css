@@ -82,6 +82,10 @@
   [data-icon="more"] {
     --icon-image: url("../../node_modules/framework7-icons/svg/plus.svg");
   }
+  [data-icon="profile"] {
+    --icon-image: url("../../node_modules/framework7-icons/svg/person.svg");
+    --icon-size: 100%;
+  }
   [data-icon="shuffle"] {
     --icon-image: url("../../node_modules/framework7-icons/svg/shuffle.svg");
   }

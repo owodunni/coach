@@ -580,6 +580,22 @@ drafts to agree on, and **Open** has no answer yet.
   [avoid](#favourite-exercises-and-exercises-to-avoid).
 - **Decided**: a [follow-along](#follow-along) stays in the rotation, and the rules hold for it as for any other workout.
 
+### Favourite blocks and workouts
+
+Also blocks and workouts to avoid.
+
+- **Goal**: It works towards your goals.
+- **Problem**: you can star or avoid an exercise, but not a block or a workout.
+- **Decided**: it works as it does for [exercises](#favourite-exercises-and-exercises-to-avoid). A star is in the list of workouts, on Today, and on the pages
+  of a workout and a block. You start to avoid one on its own page, and take that back wherever the icon is. The list of workouts has
+  the chips "Favourites" and "Avoided", and shows favourites on top.
+- **Decided**: a favourite workout is picked more often, as one with a favourite exercise is. A workout you avoid is never the workout of the day, but its blocks can
+  still be in others.
+- **Decided**: every workout with a favourite block is picked more often. One with a main block that you avoid is left out. For a warm-up or
+  cool-down that you avoid, Coach puts in another, and keeps the workout.
+- **Decided**: two favourites in a workout count as one. What you avoid stays in the list of workouts, and you can start it.
+- **Try**: star a workout, and find it on top of the list of workouts. Avoid the warm-up of today's workout, and get another one before the same main block.
+
 ### Filter on zones
 
 - **Goal**: It fits your situation.

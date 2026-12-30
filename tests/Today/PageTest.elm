@@ -86,5 +86,5 @@ view =
 
 viewWith : History -> List Workout -> Page.Model -> Query.Single (Maybe Page.Msg)
 viewWith history workouts model =
-    Page.view (Links.fromNames []) today { changed = Nothing, filter = Filter.init, recommendations = workouts, history = history, collection = { equipment = [], exercises = [], blocks = [], workouts = [], retired = { equipment = [], exercises = [], blocks = [], workouts = [] } }, avoided = [], onShowAvoided = Nothing, viewBriefing = always (Html.text ""), viewStart = always (Html.text ""), viewFilters = always (Html.text ""), toMsg = Just } model
+    Page.view (Links.fromNames []) today { changed = Nothing, filter = Filter.init, recommendations = workouts, history = history, collection = { equipment = [], exercises = [], blocks = [], workouts = [], retired = { equipment = [], exercises = [], blocks = [], workouts = [] } }, avoided = [], viewPreference = always (Html.text ""), viewBriefing = always (Html.text ""), viewStart = always (Html.text ""), viewFilters = always (Html.text ""), toMsg = Just } model
         |> Query.fromHtml

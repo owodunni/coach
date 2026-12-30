@@ -1,9 +1,9 @@
-module Library.Entry exposing (Entry, Shown(..), Topic(..), all, favouritesFirst, isShown, search)
+module Library.Entry exposing (Entry, Shown(..), Topic(..), all, isShown, search, subject)
 
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Filter as Filter exposing (Filter)
 import Library.Own as Own
-import Preferences.Preference as Preference exposing (Preference(..), Preferences)
+import Preferences.Preference as Preference exposing (Preferences, Subject)
 import Route exposing (Route)
 import Wiki.Article as Article exposing (Article)
 import Wiki.Contents as Contents exposing (Contents)
@@ -52,6 +52,16 @@ all exercises contents =
         |> List.sortBy (.title >> String.toLower)
 
 
+subject : Entry -> Maybe Subject
+subject { topic } =
+    case topic of
+        Exercise { id } ->
+            Just (Preference.forExercise id)
+
+        Word ->
+            Nothing
+
+
 fromExercise : Exercise -> Entry
 fromExercise ({ id, name, summary } as exercise) =
     { title = name, summary = Own.sayWhenOwn exercise summary, topic = Exercise exercise, route = Route.Exercise id }
@@ -60,17 +70,6 @@ fromExercise ({ id, name, summary } as exercise) =
 fromArticle : Article -> Entry
 fromArticle { definition } =
     { title = definition.title, summary = definition.summary, topic = Word, route = Article.route definition }
-
-
-{-| Otherwise they stay in order.
--}
-favouritesFirst : Preferences -> List Entry -> List Entry
-favouritesFirst preferences entries =
-    let
-        ( starred, others ) =
-            List.partition (\{ route } -> Maybe.andThen (\id -> Preference.chosenFor (Preference.forExercise id) preferences) (Route.exerciseId route) == Just Favourite) entries
-    in
-    starred ++ others
 
 
 {-| The entries with a match in their title come first. Otherwise they stay in order.

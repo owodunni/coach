@@ -1,4 +1,4 @@
-module Workouts.ListPage exposing (Effect(..), Model, Msg, found, init, update, view)
+module Workouts.ListPage exposing (Effect(..), Model, Msg, found, init, showAvoided, update, view)
 
 import Exercises.Equipment exposing (Equipment)
 import Html exposing (Html)
@@ -7,8 +7,11 @@ import Html.Lazy
 import Id
 import Library.Own as Own
 import NonEmpty exposing (NonEmpty)
+import Preferences.Preference as Preference exposing (Preference(..), Preferences, Subject)
+import Preferences.PreferenceView as PreferenceView
 import Route exposing (Route)
 import UI.Button as Button
+import UI.Choice as Choice
 import UI.Icon as Icon
 import UI.Optional as Optional
 import UI.RowList as RowList
@@ -24,13 +27,15 @@ import Workouts.Workout as Workout exposing (Workout)
 
 
 type alias Model =
-    { search : String, rowsDrawn : Int }
+    { search : String, among : Maybe Preference, rowsDrawn : Int }
 
 
 type Msg
     = SearchTyped String
     | PickPressed (NonEmpty Workout)
     | ShowAllPressed
+    | AmongChosen (Maybe Preference)
+    | PreferencePressed Subject Preference
     | EndNeared
 
 
@@ -38,11 +43,17 @@ type Effect
     = NoEffect
     | OpenOneOf (NonEmpty Workout)
     | ClearFilter
+    | TogglePreference Subject Preference
 
 
 init : Model
 init =
-    { search = "", rowsDrawn = RowList.rowsAtOnce }
+    { search = "", among = Nothing, rowsDrawn = RowList.rowsAtOnce }
+
+
+showAvoided : Model
+showAvoided =
+    { init | among = Just Avoided }
 
 
 update : Msg -> Model -> ( Model, Effect )
@@ -57,57 +68,107 @@ update msg model =
         ShowAllPressed ->
             ( model, ClearFilter )
 
+        AmongChosen among ->
+            ( { model | among = among, rowsDrawn = RowList.rowsAtOnce }, NoEffect )
+
+        PreferencePressed subject preference ->
+            ( model, TogglePreference subject preference )
+
         EndNeared ->
             ( { model | rowsDrawn = model.rowsDrawn + RowList.rowsAtOnce }, NoEffect )
 
 
-found : Maybe Filter -> List Listed -> Model -> List Listed
-found filter workouts { search } =
+found : Preferences -> Maybe Filter -> List Listed -> Model -> List Listed
+found preferences chosenFilter workouts ({ search, among } as model) =
     let
         fits : Listed -> Bool
         fits { workout } =
-            filter |> Maybe.map (\chosen -> Filter.matches chosen workout) |> Maybe.withDefault True
+            filterFor model chosenFilter |> Maybe.map (\filter -> Filter.matches filter workout) |> Maybe.withDefault True
+
+        isAmong : Listed -> Bool
+        isAmong listed =
+            among == Nothing || preferenceFor preferences listed == among
     in
-    Listed.matches search workouts |> List.filter fits
+    Listed.matches search workouts
+        |> List.filter (\listed -> isAmong listed && fits listed)
+        |> Preference.favouritesFirst preferences subjectOf
 
 
-view : Links Route -> { equipment : List Equipment, filter : Maybe Filter, workouts : List Listed, viewFilters : Html msg, toMsg : Msg -> msg } -> Model -> Html msg
-view links { equipment, filter, workouts, viewFilters, toMsg } model =
+{-| Not for what you avoid: Today leads there when nothing fits the filter, and then all of it has to be there.
+-}
+filterFor : Model -> Maybe Filter -> Maybe Filter
+filterFor { among } filter =
+    if among == Just Avoided then
+        Nothing
+
+    else
+        filter
+
+
+subjectOf : Listed -> Maybe Subject
+subjectOf { workout } =
+    Preference.forWorkout workout.id
+
+
+preferenceFor : Preferences -> Listed -> Maybe Preference
+preferenceFor preferences =
+    subjectOf >> Maybe.andThen (\subject -> Preference.chosenFor subject preferences)
+
+
+view : Links Route -> { equipment : List Equipment, filter : Maybe Filter, workouts : List Listed, preferences : Preferences, viewFilters : Html msg, toMsg : Msg -> msg } -> Model -> Html msg
+view links { equipment, filter, workouts, preferences, viewFilters, toMsg } model =
     Screen.viewWithSearch
         { title = LinkedText.viewTitle links (Word.definition Glossary.workout) "Workouts"
         , search =
             [ SearchField.view { label = "Search workouts and exercises", value = model.search, onInput = SearchTyped >> toMsg }
-            , viewFilters
+            , Optional.unless (model.among == Just Avoided) viewFilters
             ]
         }
         [ Optional.when (String.trim model.search == "")
             (RowList.view [ RowList.linkWithArrow { title = "All blocks", detail = "What workouts are made of", href = Route.toHref Route.Blocks } ])
-        , Html.Lazy.lazy5 viewFound links equipment filter workouts model |> Html.map toMsg
+        , viewChips model |> Html.map toMsg
+        , Html.Lazy.lazy6 viewFound links equipment (filterFor model filter) workouts preferences model |> Html.map toMsg
         ]
 
 
 {-| Lazy, as Main draws the screen again when you have scrolled.
 -}
-viewFound : Links Route -> List Equipment -> Maybe Filter -> List Listed -> Model -> Html Msg
-viewFound links equipment filter workouts model =
+viewFound : Links Route -> List Equipment -> Maybe Filter -> List Listed -> Preferences -> Model -> Html Msg
+viewFound links equipment filter workouts preferences model =
     let
         shown : List Listed
         shown =
-            found filter workouts model
+            found preferences filter workouts model
     in
     Html.div [ Attr.class "flex flex-col gap-4" ]
         [ viewSummary links equipment filter (List.map .workout shown)
         , if List.isEmpty shown then
-            Screen.message (LinkedText.view links (nothingFound filter model))
+            Screen.message (LinkedText.view links (explainNothingFound preferences filter workouts model))
 
           else
-            RowList.long { drawn = model.rowsDrawn, onNearEnd = EndNeared, toKey = .workout >> .id >> Id.toString, viewItem = viewRow } shown
+            RowList.long { drawn = model.rowsDrawn, onNearEnd = EndNeared, toKey = .workout >> .id >> Id.toString, viewItem = \listed -> Html.Lazy.lazy2 viewRow (preferenceFor preferences listed) listed } shown
         ]
 
 
-viewRow : Listed -> Html msg
-viewRow { workout } =
+viewRow : Maybe Preference -> Listed -> Html Msg
+viewRow chosen ({ workout } as listed) =
+    let
+        viewPreference : Subject -> Html Msg
+        viewPreference subject =
+            PreferenceView.viewInRow { name = workout.name, chosen = chosen, onToggle = PreferencePressed subject }
+    in
     RowList.link { title = workout.name, detail = Own.describeWorkout workout, href = Route.toHref (Route.Workout workout.id) }
+        |> RowList.withAction (subjectOf listed |> Optional.view viewPreference)
+
+
+viewChips : Model -> Html Msg
+viewChips { among } =
+    Choice.viewChips
+        { label = "Show"
+        , chips =
+            { label = "All", icon = Nothing, chosen = among == Nothing, onPress = AmongChosen Nothing }
+                :: PreferenceView.chips { chosen = among, onChoose = Just >> AmongChosen }
+        }
 
 
 viewSummary : Links Route -> List Equipment -> Maybe Filter -> List Workout -> Html Msg
@@ -135,6 +196,20 @@ viewSummary links equipment filter shown =
             [] ->
                 Html.text ""
         ]
+
+
+explainNothingFound : Preferences -> Maybe Filter -> List Listed -> Model -> String
+explainNothingFound preferences filter workouts model =
+    case model.among of
+        Just preference ->
+            if List.any (preferenceFor preferences >> (==) (Just preference)) workouts then
+                nothingFound filter model
+
+            else
+                PreferenceView.explainNone { one = "workout", article = "a" } preference
+
+        Nothing ->
+            nothingFound filter model
 
 
 nothingFound : Maybe Filter -> Model -> String

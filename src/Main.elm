@@ -27,7 +27,7 @@ import Exercises.Page as Exercises
 import Frame
 import Html exposing (Html)
 import Html.Attributes as Attr
-import Id exposing (WorkoutId)
+import Id exposing (Id, WorkoutId)
 import Json.Encode exposing (Value)
 import Library.Available as Available exposing (Available)
 import Library.Collection as Collection exposing (Collection)
@@ -37,9 +37,9 @@ import Library.Replacing as Replacing exposing (Replacing)
 import Library.Storage as Storage
 import Navigation exposing (Navigation, Pane)
 import NonEmpty
-import Profile.Page as Profile
 import Preferences.Preference as Preference exposing (Preference(..), Preferences, Subject)
-import Preferences.PreferenceView as PreferenceView
+import Preferences.PreferenceView as PreferenceView exposing (Choosing)
+import Profile.Page as Profile
 import Random
 import Route exposing (Route)
 import Settings.Look as Look exposing (Look)
@@ -73,6 +73,7 @@ import Workouts.Remix as Remix
 import Workouts.Results as Results exposing (Results)
 import Workouts.WarmedUp as WarmedUp
 import Workouts.Workout as Workout exposing (Workout)
+import Workouts.WorkoutView as WorkoutView
 
 
 type alias Model =
@@ -142,6 +143,8 @@ type Msg
     | FilterMsg FilterSheet.Msg
     | PreferenceToggled Subject Preference
     | ExercisesPressed Among
+    | AvoidedBlocksPressed
+    | AvoidedWorkoutsPressed
     | WorkoutListMsg WorkoutList.Msg
     | WorkoutPicked Workout
     | BlockListMsg BlockList.Msg
@@ -318,7 +321,7 @@ update msg model =
             go (Navigation.follow (Route.Workout workout.id)) model
 
         BlockListMsg listMsg ->
-            ( { model | blockList = BlockList.update listMsg model.blockList }, Cmd.none )
+            BlockList.update listMsg model.blockList |> performWith performBlockList (\blockList -> { model | blockList = blockList })
 
         AddToTodayMsg addMsg ->
             changeToday addMsg model
@@ -407,6 +410,12 @@ update msg model =
 
         ExercisesPressed among ->
             go (Navigation.follow Route.Library) { model | library = Library.showOnly among model.library }
+
+        AvoidedBlocksPressed ->
+            go (Navigation.follow Route.Blocks) { model | blockList = BlockList.showAvoided }
+
+        AvoidedWorkoutsPressed ->
+            go (Navigation.follow Route.Workouts) { model | workoutList = WorkoutList.showAvoided }
 
         ClosePressed ->
             go Navigation.closeWhatIsOpen model
@@ -793,6 +802,19 @@ performWorkoutList effect model =
 
         WorkoutList.ClearFilter ->
             updateFilter FilterSheet.Cleared model
+
+        WorkoutList.TogglePreference subject preference ->
+            togglePreference subject preference model
+
+
+performBlockList : BlockList.Effect -> Model -> ( Model, Cmd Msg )
+performBlockList effect model =
+    case effect of
+        BlockList.NoEffect ->
+            ( model, Cmd.none )
+
+        BlockList.TogglePreference subject preference ->
+            togglePreference subject preference model
 
 
 changeToday : AddToToday.Msg -> Model -> ( Model, Cmd Msg )
@@ -1223,7 +1245,7 @@ viewSheetOf sheet route place model =
                 model.available.links
                 { goesBy = Filter.whenOn
                 , equipment = model.available.collection.equipment
-                , found = List.length (WorkoutList.found (Filter.whenOn model.filterSheet.setting) model.available.listed model.workoutList)
+                , found = List.length (WorkoutList.found model.preferences (Filter.whenOn model.filterSheet.setting) model.available.listed model.workoutList)
                 , show = \count -> "Show " ++ Workout.countName count
                 }
                 model.filterSheet
@@ -1256,14 +1278,14 @@ isFilterOpen { navigation } =
 
 
 viewScreenActions : Model -> Route -> List (Html Msg)
-viewScreenActions { available, preferences } route =
+viewScreenActions ({ available } as model) route =
     Optional.unless (Available.deletable available.collection route == Nothing)
         (Button.icon { label = "Delete", icon = Icon.delete, onPress = DeletePressed route })
         :: Optional.when (route == Route.Profile)
             (Link.icon { label = "Settings", icon = Icon.gear, href = Route.toHref Route.Settings })
         :: (Available.choosable available.collection route
                 |> Maybe.map
-                    (\{ subject, name } -> PreferenceView.viewInCorner (PreferenceView.forSubject { preferences = preferences, onToggle = PreferenceToggled } subject name))
+                    (\{ subject, name } -> PreferenceView.viewInCorner (PreferenceView.forSubject (choosing model) subject name))
                 |> Maybe.withDefault []
            )
 
@@ -1285,8 +1307,8 @@ viewScreen model route =
                             { recommendations = WorkoutOfTheDay.recommended model.recommendations
                             , changed = changedToday model
                             , filter = Filter.evenWhenOff model.filterSheet.setting
-                            , avoided = (Preference.avoided model.preferences).exercises |> List.filterMap (\id -> Collection.findExercise id model.available.collection)
-                            , onShowAvoided = ExercisesPressed (Chosen Avoided)
+                            , avoided = avoidedByKind model
+                            , viewPreference = WorkoutView.viewPreference (choosing model)
                             , history = Maybe.withDefault History.none model.history
                             , collection = model.available.collection
                             , viewBriefing =
@@ -1308,6 +1330,7 @@ viewScreen model route =
                 { equipment = model.available.collection.equipment
                 , filter = Filter.whenOn model.filterSheet.setting
                 , workouts = model.available.listed
+                , preferences = model.preferences
                 , viewFilters = FilterSheet.viewButtonInRow { isOpen = isFilterOpen model } model.available.collection.equipment model.filterSheet |> Html.map FilterMsg
                 , toMsg = WorkoutListMsg
                 }
@@ -1333,7 +1356,7 @@ viewScreen model route =
                 |> Maybe.withDefault viewNotFound
 
         Route.Blocks ->
-            BlockList.view model.available.links (recommendedToday model) model.available.collection.blocks model.blockList |> Html.map BlockListMsg
+            BlockList.view model.available.links { today = recommendedToday model, blocks = model.available.collection.blocks, preferences = model.preferences } model.blockList |> Html.map BlockListMsg
 
         Route.Block id ->
             Collection.findBlock id model.available.collection
@@ -1400,8 +1423,32 @@ viewScreen model route =
 
 
 viewExercise : Model -> Maybe (Exercises.InWorkout Msg) -> Exercise -> Html Msg
-viewExercise { available, preferences } inWorkout exercise =
-    Exercises.view available.links (Preference.chosenFor (Preference.forExercise exercise.id) preferences) inWorkout available.collection exercise
+viewExercise ({ available } as model) inWorkout exercise =
+    Exercises.view available.links (choosing model) inWorkout available.collection exercise
+
+
+choosing : Model -> Choosing Msg
+choosing { preferences } =
+    { preferences = preferences, onToggle = PreferenceToggled }
+
+
+{-| Something of your own that you avoid can be gone.
+-}
+avoidedByKind : Model -> List (Today.Avoided Msg)
+avoidedByKind { preferences, available } =
+    let
+        { exercises, blocks, workouts } =
+            Preference.avoided preferences
+
+        namesOf : (Id what -> Collection -> Maybe { a | name : String }) -> List (Id what) -> List String
+        namesOf find =
+            List.filterMap (\id -> find id available.collection) >> List.map .name
+    in
+    [ { kind = "Exercises", names = namesOf Collection.findExercise exercises, onShow = ExercisesPressed (Chosen Avoided) }
+    , { kind = "Blocks", names = namesOf Collection.findBlock blocks, onShow = AvoidedBlocksPressed }
+    , { kind = "Workouts", names = namesOf Collection.findWorkout workouts, onShow = AvoidedWorkoutsPressed }
+    ]
+        |> List.filter (.names >> List.isEmpty >> not)
 
 
 todaysChanges : Model -> Workout -> Briefing.TodaysChanges
@@ -1434,12 +1481,12 @@ changedToday { choices, available } =
 
 
 viewBlock : Model -> Block -> Html Msg
-viewBlock ({ available, preferences } as model) block =
+viewBlock ({ available } as model) block =
     Blocks.viewBlock available.links
         { today = recommendedToday model
         , paired = List.filter (Block.arePaired block) available.collection.blocks
         , workouts = Collection.blockUsers block.id available.collection
-        , choosing = { preferences = preferences, onToggle = PreferenceToggled }
+        , choosing = choosing model
         , toMsg = AddToTodayMsg
         }
         block

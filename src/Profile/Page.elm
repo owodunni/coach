@@ -11,6 +11,7 @@ import Id exposing (ExerciseId)
 import Library.Collection exposing (Collection)
 import Preferences.Preference as Preference exposing (Preference(..), Preferences)
 import Route exposing (Route)
+import Sentence
 import Today.LastDays as LastDays
 import UI.RowList as RowList
 import UI.Screen as Screen
@@ -85,7 +86,7 @@ viewExercises : { title : String, whenNone : String, preference : Preference, on
 viewExercises { title, whenNone, preference, onShow } exercises =
     RowList.buttonWithArrow
         { title = title
-        , detail = describe { whenNone = whenNone } (shorten (List.map .name exercises))
+        , detail = describe { whenNone = whenNone } (Sentence.shorten (List.map .name exercises))
         , onPress =
             onShow
                 (if List.isEmpty exercises then
@@ -104,17 +105,6 @@ describe { whenNone } names =
 
     else
         names
-
-
-{-| The Library lists the others. Equipment is not shortened, because its list folds what you have into groups.
--}
-shorten : List String -> String
-shorten names =
-    if List.length names <= 4 then
-        String.join ", " names
-
-    else
-        String.join ", " (List.take 3 names) ++ " and " ++ String.fromInt (List.length names - 3) ++ "\u{00A0}more"
 
 
 viewEquipment : Links Route -> Html msg -> Html msg

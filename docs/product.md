@@ -32,7 +32,7 @@ Every feature serves one of these. [features.md](features.md) says which, and ho
 3. **It works towards your goals.** Coach picks the workout that is right for you today, from
    what you trained before, what you like, and what you want to get better at. A profile shows
    what you have trained and what is due, such as strength or your upper body. Built so far:
-   a [profile](features.md#profile) with what you trained lately, favourite equipment and exercises, exercises to avoid, and [steering](results.md) away from what you trained in the last days.
+   a [profile](features.md#profile) with what you trained lately, favourites, what you avoid, and [steering](results.md) away from what you trained in the last days.
 4. **It coaches.** You learn what you are about to do before the clock starts. During the
    workout you never have to work out what comes next.
 5. **It works from across the room.** You can read the clock from the floor and follow it by
@@ -94,8 +94,8 @@ does and why.
   changes to it.
 - **Clock**, full screen, one block at a time, and your score at the end. In a follow-along, its video
   takes the place of the clock. On other screens it is a bar above the tabs.
-- **Workouts**: all of them with your remixes, to search and filter. Leads to the blocks.
-- **Blocks**: what workouts are made of, each with its pairings, to add to today's workout.
+- **Workouts**: all of them with your remixes, to search and filter, with your favourites and what you avoid. Leads to the blocks.
+- **Blocks**: what workouts are made of, each with its pairings, to add to today's workout, star or avoid.
 - **Filters**, a sheet over Today and Workouts: your time, equipment, favourites, company and styles.
 - **Timer**: the clock, set by hand.
 - **Library**: every exercise, to search and filter, with your favourites and what you avoid, and the words of the wiki when you
@@ -128,5 +128,5 @@ code.
   needs [no more](results.md#what-an-exercise-needs), but a profile of strength, stamina or
   agility might. Agility cannot be seen in a prescription.
 - **Does Coach also learn what you like** from what you do and skip? Now you tell it, with
-  [favourites and exercises to avoid](features.md#favourites-and-what-you-avoid).
+  [favourites and what you avoid](features.md#favourites-and-what-you-avoid).
 - Should import understand photos of a whiteboard?

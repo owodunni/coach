@@ -92,23 +92,27 @@ keepToday { before, after } date recommendations workout =
 -}
 withoutBlocks : Date -> WarmedUp.Shelf -> List BlockId -> Workout -> Maybe { cold : Workout, warmedUp : Workout }
 withoutBlocks date { filter, blocks } avoided before =
-    let
-        open : WarmedUp.Shelf
-        open =
-            { filter = filter, blocks = List.filter (\{ id } -> not (List.member (BlockId.withoutSubstitutes id) avoided)) blocks }
-    in
-    WithoutAvoided.replaceBlocks { number = numberFor date (WorkoutId.asSaved before.id), shelf = open, avoided = avoided } before
-        |> Maybe.map
-            (\{ workout, lostWarmUp } ->
-                { cold = workout
-                , warmedUp =
-                    if lostWarmUp then
-                        WarmedUp.addAgain (numberFor date workout.id) open workout
+    if List.isEmpty avoided then
+        Just { cold = before, warmedUp = before }
 
-                    else
-                        workout
-                }
-            )
+    else
+        let
+            open : WarmedUp.Shelf
+            open =
+                { filter = filter, blocks = List.filter (\{ id } -> not (List.member (BlockId.withoutSubstitutes id) avoided)) blocks }
+        in
+        WithoutAvoided.replaceBlocks { number = numberFor date (WorkoutId.asSaved before.id), shelf = open, avoided = avoided } before
+            |> Maybe.map
+                (\{ workout, lostWarmUp } ->
+                    { cold = workout
+                    , warmedUp =
+                        if lostWarmUp then
+                            WarmedUp.addAgain (numberFor date workout.id) open workout
+
+                        else
+                            workout
+                    }
+                )
 
 
 refresh : From -> Recommendations -> Recommendations
@@ -146,8 +150,17 @@ recommend maybePrepared { date, lastDays, filter, favourites, avoided } =
     let
         recommendFor : Date -> Prepared -> Recommended
         recommendFor day prepared =
-            { workouts = fittingWithComposed day { filter = filter, avoided = avoided } prepared |> inOrder day lastDays favourites
-            , shelf = shelfFor day { filter = filter, avoided = avoided } prepared
+            let
+                wanted : Wanted
+                wanted =
+                    { filter = filter, avoided = avoided }
+
+                onShelf : WarmedUp.Shelf
+                onShelf =
+                    shelfFor day wanted prepared
+            in
+            { workouts = fittingWith onShelf day wanted prepared |> inOrder day lastDays favourites
+            , shelf = onShelf
             }
     in
     Maybe.map2 recommendFor date maybePrepared |> Maybe.withDefault nothingYet
@@ -233,19 +246,25 @@ type alias Wanted =
 {-| The warm-up can come on top of the time, so it is enough that a workout fits without it.
 -}
 fittingWithComposed : Date -> Wanted -> Prepared -> List Workout
-fittingWithComposed date ({ filter, avoided } as wanted) ((Prepared { exercises, workouts, prescribed, blocks }) as prepared) =
+fittingWithComposed date wanted prepared =
+    fittingWith (shelfFor date wanted prepared) date wanted prepared
+
+
+fittingWith : WarmedUp.Shelf -> Date -> Wanted -> Prepared -> List Workout
+fittingWith onShelf date ({ filter, avoided } as wanted) (Prepared { exercises, workouts, prescribed, blocks }) =
     let
         possible : Possible
         possible =
             { equipment = filter.equipment, avoided = avoided.exercises }
 
-        onShelf : WarmedUp.Shelf
-        onShelf =
-            shelfFor date wanted prepared
+        -- Going through the whole shelf for every workout is slow.
+        warmUps : WarmedUp.Shelf
+        warmUps =
+            { onShelf | blocks = List.filter (.kind >> (==) WarmUp) onShelf.blocks }
 
         warmedUp : Workout -> Workout
         warmedUp workout =
-            WarmedUp.add (numberFor date workout.id) onShelf workout
+            WarmedUp.add (numberFor date workout.id) warmUps workout
     in
     (workouts
         |> List.filter (\{ id } -> not (List.member id avoided.workouts))

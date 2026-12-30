@@ -1,10 +1,12 @@
-module Blocks.ListPage exposing (Model, Msg, init, showAll, showOnly, update, view)
+module Blocks.ListPage exposing (Effect(..), Model, Msg, Shown, init, showAll, showAvoided, showOnly, update, view)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Html.Lazy
 import Id
 import Library.Own as Own
+import Preferences.Preference as Preference exposing (Preference(..), Preferences, Subject)
+import Preferences.PreferenceView as PreferenceView
 import Route exposing (Route)
 import UI.Choice as Choice
 import UI.Optional as Optional
@@ -22,67 +24,110 @@ import Workouts.Workout exposing (Workout)
 
 
 type alias Model =
-    { search : String, kind : Maybe Kind, rowsDrawn : Int }
+    { search : String, shown : Shown, rowsDrawn : Int }
+
+
+type Shown
+    = Everything
+    | Chosen Preference
+    | OfKind Kind
 
 
 type Msg
     = SearchTyped String
-    | KindChosen (Maybe Kind)
+    | ShownChosen Shown
+    | PreferencePressed Subject Preference
     | EndNeared
+
+
+type Effect
+    = NoEffect
+    | TogglePreference Subject Preference
 
 
 init : Model
 init =
-    { search = "", kind = Nothing, rowsDrawn = RowList.rowsAtOnce }
+    { search = "", shown = Everything, rowsDrawn = RowList.rowsAtOnce }
 
 
 showOnly : Kind -> Model
 showOnly kind =
-    { init | kind = Just kind }
+    { init | shown = OfKind kind }
+
+
+showAvoided : Model
+showAvoided =
+    { init | shown = Chosen Avoided }
 
 
 showAll : Model -> Model
 showAll =
-    update (KindChosen Nothing)
+    show Everything
 
 
-update : Msg -> Model -> Model
+show : Shown -> Model -> Model
+show shown model =
+    { model | shown = shown, rowsDrawn = RowList.rowsAtOnce }
+
+
+update : Msg -> Model -> ( Model, Effect )
 update msg model =
     case msg of
         SearchTyped text ->
-            { model | search = text, rowsDrawn = RowList.rowsAtOnce }
+            ( { model | search = text, rowsDrawn = RowList.rowsAtOnce }, NoEffect )
 
-        KindChosen kind ->
-            { model | kind = kind, rowsDrawn = RowList.rowsAtOnce }
+        ShownChosen shown ->
+            ( show shown model, NoEffect )
+
+        PreferencePressed subject preference ->
+            ( model, TogglePreference subject preference )
 
         EndNeared ->
-            { model | rowsDrawn = model.rowsDrawn + RowList.rowsAtOnce }
+            ( { model | rowsDrawn = model.rowsDrawn + RowList.rowsAtOnce }, NoEffect )
 
 
-view : Links Route -> Maybe Workout -> List Block -> Model -> Html Msg
-view links today blocks model =
+view : Links Route -> { today : Maybe Workout, blocks : List Block, preferences : Preferences } -> Model -> Html Msg
+view links { today, blocks, preferences } model =
     Screen.viewWithSearch
         { title = LinkedText.viewTitle links (Word.definition Glossary.block) "Blocks"
         , search = [ SearchField.view { label = "Search blocks and exercises", value = model.search, onInput = SearchTyped } ]
         }
         [ today |> Optional.view (viewToday links)
         , viewChips model
-        , Html.Lazy.lazy3 viewKinds links blocks model
+        , Html.Lazy.lazy4 viewKinds links blocks preferences model
         ]
 
 
 viewChips : Model -> Html Msg
 viewChips model =
     let
-        chip : String -> Maybe Kind -> Choice.Chip Msg
-        chip label kind =
-            { label = label, icon = Nothing, chosen = model.kind == kind, onPress = KindChosen kind }
+        chip : String -> Shown -> Choice.Chip Msg
+        chip label shown =
+            { label = label, icon = Nothing, chosen = model.shown == shown, onPress = ShownChosen shown }
+
+        preference : Maybe Preference
+        preference =
+            case model.shown of
+                Chosen chosen ->
+                    Just chosen
+
+                Everything ->
+                    Nothing
+
+                OfKind _ ->
+                    Nothing
     in
-    Choice.viewChips { label = "Show", chips = chip "All" Nothing :: List.map (\kind -> chip (Block.kindName kind) (Just kind)) Block.allKinds }
+    Choice.viewChips
+        { label = "Show"
+        , chips =
+            chip "All" Everything
+                :: PreferenceView.chips { chosen = preference, onChoose = Chosen >> ShownChosen }
+                ++ List.map (\kind -> chip (Block.kindName kind) (OfKind kind)) Block.allKinds
+        }
 
 
-found : List Block -> Model -> List Block
-found blocks { search, kind } =
+found : Preferences -> List Block -> Model -> List Block
+found preferences blocks { search, shown } =
     let
         wanted : String
         wanted =
@@ -92,13 +137,26 @@ found blocks { search, kind } =
         isFound block =
             (block.name :: List.map .name (Prescription.exercises block.prescription))
                 |> List.any (String.toLower >> String.contains wanted)
-    in
-    case kind of
-        Just chosen ->
-            List.filter (\block -> block.kind == chosen && isFound block) blocks
 
-        Nothing ->
-            List.filter isFound blocks
+        isShown : Block -> Bool
+        isShown block =
+            case shown of
+                Everything ->
+                    True
+
+                Chosen preference ->
+                    preferenceFor preferences block == Just preference
+
+                OfKind kind ->
+                    block.kind == kind
+    in
+    List.filter (\block -> isShown block && isFound block) blocks
+        |> Preference.favouritesFirst preferences (.id >> Preference.forBlock >> Just)
+
+
+preferenceFor : Preferences -> Block -> Maybe Preference
+preferenceFor preferences { id } =
+    Preference.chosenFor (Preference.forBlock id) preferences
 
 
 viewToday : Links Route -> Workout -> Html msg
@@ -111,19 +169,19 @@ viewToday links { name } =
 
 {-| Lazy, as Main draws the screen again when you have scrolled.
 -}
-viewKinds : Links Route -> List Block -> Model -> Html Msg
-viewKinds links blocks model =
+viewKinds : Links Route -> List Block -> Preferences -> Model -> Html Msg
+viewKinds links blocks preferences model =
     let
         shown : List Block
         shown =
-            found blocks model
+            found preferences blocks model
 
         ofKind : List Block -> Kind -> List Block
         ofKind among kind =
             List.filter (\block -> block.kind == kind) among
     in
     if List.isEmpty shown then
-        Screen.message [ Html.text "No block matches your search." ]
+        Screen.message [ Html.text (explainNothingFound preferences blocks model) ]
 
     else
         let
@@ -132,7 +190,7 @@ viewKinds links blocks model =
                 List.concatMap (ofKind shown) Block.allKinds |> List.take model.rowsDrawn
         in
         Html.div [ Attr.class "flex flex-col gap-4" ]
-            (List.map (\kind -> viewKind links kind (ofKind drawn kind)) Block.allKinds
+            (List.map (\kind -> viewKind links preferences kind (ofKind drawn kind)) Block.allKinds
                 ++ [ if List.length shown > model.rowsDrawn then
                         RowList.nearEnd { drawn = model.rowsDrawn, onNear = EndNeared }
 
@@ -142,12 +200,35 @@ viewKinds links blocks model =
             )
 
 
-viewKind : Links Route -> Kind -> List Block -> Html Msg
-viewKind links kind =
+explainNothingFound : Preferences -> List Block -> Model -> String
+explainNothingFound preferences blocks { shown } =
+    let
+        nothingMatches : String
+        nothingMatches =
+            "No block matches your search."
+    in
+    case shown of
+        Chosen preference ->
+            if List.any (preferenceFor preferences >> (==) (Just preference)) blocks then
+                nothingMatches
+
+            else
+                PreferenceView.explainNone { one = "block", article = "a" } preference
+
+        Everything ->
+            nothingMatches
+
+        OfKind _ ->
+            nothingMatches
+
+
+viewKind : Links Route -> Preferences -> Kind -> List Block -> Html Msg
+viewKind links preferences kind =
     Screen.sectionUnlessEmpty (LinkedText.viewTitle links (WordFor.kind kind) (Block.kindName kind))
-        (RowList.keyed { toKey = .id >> Id.toString, viewItem = viewRow })
+        (RowList.keyed { toKey = .id >> Id.toString, viewItem = \block -> Html.Lazy.lazy2 viewRow (preferenceFor preferences block) block })
 
 
-viewRow : Block -> Html msg
-viewRow block =
+viewRow : Maybe Preference -> Block -> Html Msg
+viewRow chosen block =
     RowList.link { title = block.name, detail = Own.sayWhenOwn block (Block.describeWork block), href = Route.toHref (Route.Block block.id) }
+        |> RowList.withAction (PreferenceView.viewInRow { name = block.name, chosen = chosen, onToggle = PreferencePressed (Preference.forBlock block.id) })

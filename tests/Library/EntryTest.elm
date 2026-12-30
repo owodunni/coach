@@ -48,7 +48,7 @@ suite =
                     ordered : List Entry
                     ordered =
                         Entry.all [ Exercises.airSquat, Exercises.burpee, Exercises.gobletSquat, Exercises.thruster ] { wiki | sections = [] }
-                            |> Entry.favouritesFirst preferences
+                            |> Preference.favouritesFirst preferences Entry.subject
                 in
                 [ ordered, Entry.search "squat" ordered ]
                     |> List.map (List.map .title)

@@ -1,4 +1,4 @@
-module Preferences.Preference exposing (Chosen, Preference(..), Preferences, Subject, avoided, chosenFor, decoder, encode, favourites, forBlock, forExercise, forWorkout, none, nothing, toggle)
+module Preferences.Preference exposing (Chosen, Preference(..), Preferences, Subject, avoided, chosenFor, decoder, encode, favourites, favouritesFirst, forBlock, forExercise, forWorkout, none, nothing, toggle)
 
 import Exercises.Json
 import Id exposing (BlockId, ExerciseId, Id, WorkoutId)
@@ -93,6 +93,17 @@ favourites =
 avoided : Preferences -> Chosen
 avoided =
     with Avoided
+
+
+{-| Otherwise they stay in order.
+-}
+favouritesFirst : Preferences -> (item -> Maybe Subject) -> List item -> List item
+favouritesFirst preferences toSubject items =
+    let
+        ( starred, others ) =
+            List.partition (toSubject >> Maybe.andThen (\subject -> chosenFor subject preferences) >> (==) (Just Favourite)) items
+    in
+    starred ++ others
 
 
 with : Preference -> Preferences -> Chosen

@@ -8,8 +8,8 @@ import Html exposing (Html)
 import Html.Attributes as Attr
 import Library.Own as Own
 import List.Extra as List
-import Preferences.Preference exposing (Preference)
-import Preferences.PreferenceView as PreferenceView
+import Preferences.Preference as Preference
+import Preferences.PreferenceView as PreferenceView exposing (Choosing)
 import Route exposing (Route)
 import UI.Icon as Icon
 import UI.Link as Link
@@ -33,8 +33,8 @@ type alias InWorkout msg =
     }
 
 
-view : Links Route -> Maybe Preference -> Maybe (InWorkout msg) -> { shown | exercises : List Exercise, workouts : List Workout } -> Exercise -> Html msg
-view links preference inWorkout { exercises, workouts } exercise =
+view : Links Route -> Choosing msg -> Maybe (InWorkout msg) -> { shown | exercises : List Exercise, workouts : List Workout } -> Exercise -> Html msg
+view links choosing inWorkout { exercises, workouts } exercise =
     let
         choices : Maybe (Choices msg)
         choices =
@@ -69,7 +69,7 @@ view links preference inWorkout { exercises, workouts } exercise =
     in
     Screen.view (viewTitle exercise.name)
         [ inWorkout |> Optional.view (viewInWorkout exercise)
-        , Html.div [] [ PreferenceView.viewEffect links (Attr.class "-mt-3 justify-end pb-2") preference, Html.p [] [ Html.text exercise.summary ] ]
+        , Html.div [] [ PreferenceView.viewEffect links (Attr.class "-mt-3 justify-end pb-2") (Preference.chosenFor (Preference.forExercise exercise.id) choosing.preferences), Html.p [] [ Html.text exercise.summary ] ]
         , VideoView.view exercise
         , RowList.numbered (List.map Html.text exercise.steps)
         , RowList.view (viewEquipment links exercise :: videoSearchUnlessVideo exercise)
@@ -77,7 +77,7 @@ view links preference inWorkout { exercises, workouts } exercise =
         , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.skill) "Skills to practise first") viewLinks (Exercise.skills exercise)
         , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.scaling) "Make it easier") viewChanges scalings
         , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.substitute) "Do this instead") viewChanges substitutes
-        , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.workout) "Workouts with it") WorkoutView.viewList (List.filter (Workout.uses exercise) workouts)
+        , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.workout) "Workouts with it") (WorkoutView.viewList choosing) (List.filter (Workout.uses exercise) workouts)
         , SourcesView.view links exercise.sources
         ]
 

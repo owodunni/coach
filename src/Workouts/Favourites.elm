@@ -60,7 +60,7 @@ isNeededFor workout (Favourites { equipment, chosen }) =
         exercises =
             List.concatMap Prescription.exercises prescriptions
     in
-    List.member (WorkoutId.asSaved workout.id) chosen.workouts
+    isAmong chosen.workouts (WorkoutId.asSaved workout.id)
         || List.any (.id >> BlockId.withoutSubstitutes >> isAmong chosen.blocks) (NonEmpty.toList workout.blocks)
         || List.any (.id >> isAmong chosen.exercises) exercises
         || List.any (.id >> isAmong equipment)

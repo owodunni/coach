@@ -25,10 +25,14 @@ import Workouts.Workout exposing (Workout)
 import Workouts.WorkoutView as WorkoutView
 
 
-viewPaired : List Block -> Html msg
-viewPaired =
-    List.map (\block -> { title = block.name, detail = Own.sayWhenOwn block (Block.describeWithNeeds block), href = Route.toHref (Route.Block block.id) })
-        >> RowList.links
+viewPaired : Choosing msg -> List Block -> Html msg
+viewPaired choosing =
+    List.map
+        (\block ->
+            RowList.link { title = block.name, detail = Own.sayWhenOwn block (Block.describeWithNeeds block), href = Route.toHref (Route.Block block.id) }
+                |> RowList.withAction (PreferenceView.viewInRow (PreferenceView.forSubject choosing (Preference.forBlock block.id) block.name))
+        )
+        >> RowList.view
 
 
 viewBlock :
@@ -65,7 +69,7 @@ viewBlock links { today, paired, workouts, choosing, toMsg } block =
         , BlockView.view links (Rounds.view links (Rounds.toRows { toRoute = .id >> Route.Exercise, undo = Nothing, choosing = choosing }) (Prescription.overview block.prescription)) block
         , ZonesView.view links (Prescription.exercises block.prescription)
         , VideoView.view block
-        , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.pairing) "Goes well with") viewPaired paired
-        , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.workout) "Workouts with this block") WorkoutView.viewList workouts
+        , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.pairing) "Goes well with") (viewPaired choosing) paired
+        , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.workout) "Workouts with this block") (WorkoutView.viewList choosing) workouts
         , SourcesView.view links block.sources
         ]

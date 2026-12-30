@@ -1,13 +1,13 @@
-module Today.Page exposing (Model, Msg, Today, init, recommended, update, view)
+module Today.Page exposing (Avoided, Model, Msg, Today, init, recommended, update, view)
 
 import Date exposing (Date)
-import Exercises.Exercise exposing (Exercise)
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Html.Lazy
 import Id exposing (WorkoutId)
 import Library.Collection as Collection exposing (Collection)
 import Route exposing (Route)
+import Sentence
 import Today.History as History exposing (Day, History)
 import Today.WorkoutOfTheDay as WorkoutOfTheDay
 import UI.Button as Button
@@ -61,10 +61,10 @@ type alias Today msg =
     { recommendations : List Workout
     , changed : Maybe Workout
     , filter : Filter
-    , avoided : List Exercise
-    , onShowAvoided : msg
+    , avoided : List (Avoided msg)
     , history : History
     , collection : Collection
+    , viewPreference : Workout -> Html msg
     , viewBriefing : Workout -> Html msg
     , viewStart : Workout -> Html msg
     , viewFilters : { isOnlyAction : Bool } -> Html msg
@@ -72,8 +72,14 @@ type alias Today msg =
     }
 
 
+{-| What there is of one kind, with its plural.
+-}
+type alias Avoided msg =
+    { kind : String, names : List String, onShow : msg }
+
+
 view : Links Route -> Date -> Today msg -> Model -> Html msg
-view links date ({ recommendations, changed, filter, history, collection, viewBriefing, viewStart, viewFilters, toMsg } as today) model =
+view links date ({ recommendations, changed, filter, history, collection, viewPreference, viewBriefing, viewStart, viewFilters, toMsg } as today) model =
     let
         title : Html msg
         title =
@@ -102,20 +108,25 @@ view links date ({ recommendations, changed, filter, history, collection, viewBr
                     , note = WarmedUp.explainTime { filter = filter, isChanged = changed /= Nothing } workout
                     }
                     workout
-                    (viewBriefing workout)
+                    { preference = viewPreference workout, briefing = viewBriefing workout }
                     :: days
                 )
 
 
 viewNothingFits : Links Route -> Today msg -> List (Html msg)
-viewNothingFits links { avoided, onShowAvoided } =
+viewNothingFits links { avoided } =
     if List.isEmpty avoided then
         [ Screen.message (LinkedText.view links Filter.nothingFits) ]
 
     else
-        [ Screen.message (LinkedText.view links "No workout fits. Choose another time or style, add equipment, or avoid fewer exercises.")
+        [ Screen.message (LinkedText.view links "No workout fits. Choose another time or style, add equipment, or avoid less.")
         , RowList.view
-            [ RowList.button { title = "Exercises you avoid", detail = List.map .name avoided |> String.join ", ", action = "Show", for = "exercises you avoid", onPress = onShowAvoided } ]
+            (List.map
+                (\{ kind, names, onShow } ->
+                    RowList.button { title = kind ++ " you avoid", detail = Sentence.shorten names, action = "Show", for = String.toLower kind ++ " you avoid", onPress = onShow }
+                )
+                avoided
+            )
         ]
 
 
@@ -165,8 +176,8 @@ viewEntry collection id name isDone =
         )
 
 
-viewWorkout : Links Route -> { hasOthers : Bool, isDone : Bool, onAnother : msg, note : Maybe String } -> Workout -> Html msg -> Html msg
-viewWorkout links { hasOthers, isDone, onAnother, note } workout briefing =
+viewWorkout : Links Route -> { hasOthers : Bool, isDone : Bool, onAnother : msg, note : Maybe String } -> Workout -> { preference : Html msg, briefing : Html msg } -> Html msg
+viewWorkout links { hasOthers, isDone, onAnother, note } workout { preference, briefing } =
     let
         look : Html.Attribute msg
         look =
@@ -184,8 +195,11 @@ viewWorkout links { hasOthers, isDone, onAnother, note } workout briefing =
                 , Optional.when isDone
                     (Html.div [ Attr.class "-ml-1" ] [ RowList.doneTag ])
                 ]
-            , Optional.when hasOthers
-                (Button.secondaryIcon { label = "Another workout", icon = Icon.another, onPress = onAnother })
+            , Html.div [ Attr.class "flex shrink-0 items-center gap-1" ]
+                [ preference
+                , Optional.when hasOthers
+                    (Button.secondaryIcon { label = "Another workout", icon = Icon.another, onPress = onAnother })
+                ]
             ]
         , note |> Optional.view (\text -> Html.p [ Attr.class "text-ink-soft" ] (LinkedText.view links text))
         , briefing

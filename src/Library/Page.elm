@@ -163,7 +163,7 @@ found : List Entry -> Preferences -> Model -> List Entry
 found entries preferences { shown, search } =
     entries
         |> List.filter (Entry.isShown preferences shown)
-        |> Entry.favouritesFirst preferences
+        |> Preference.favouritesFirst preferences Entry.subject
         |> Entry.search search
 
 
@@ -196,9 +196,11 @@ viewChips model =
         { label = "Show"
         , chips =
             chip "All" Nothing (Matching { filter | among = Everything })
-                :: chip "Favourites" (Just Icon.star) (Matching { filter | among = Chosen Favourite })
-                :: chip "Avoided" (Just Icon.avoid) (Matching { filter | among = Chosen Avoided })
-                :: List.map (\zone -> chip (Word.definition (WordFor.zone zone)).title (Just (zoneIcon zone)) (Matching { filter | among = InZone zone })) Zones.all
+                :: PreferenceView.chips
+                    { chosen = chosenAmong model
+                    , onChoose = \preference -> ShownChosen (Matching { filter | among = Chosen preference })
+                    }
+                ++ List.map (\zone -> chip (Word.definition (WordFor.zone zone)).title (Just (zoneIcon zone)) (Matching { filter | among = InZone zone })) Zones.all
                 ++ [ chip "Words" Nothing Words ]
         }
 
@@ -325,8 +327,8 @@ viewIntroduction =
 
 
 preferenceFor : Entry -> Preferences -> Maybe Preference
-preferenceFor { route } preferences =
-    Route.exerciseId route |> Maybe.andThen (\id -> Preference.chosenFor (Preference.forExercise id) preferences)
+preferenceFor entry preferences =
+    Entry.subject entry |> Maybe.andThen (\subject -> Preference.chosenFor subject preferences)
 
 
 viewEntry : Maybe Preference -> Entry -> Html Msg
@@ -347,18 +349,41 @@ viewEntry chosen { title, summary, topic, route } =
 explainNothingFound : Preferences -> Model -> String
 explainNothingFound preferences model =
     let
-        among : Among
-        among =
-            (filterOf model).among
+        explain : Preference -> Preference.Chosen -> String
+        explain preference { exercises } =
+            if List.isEmpty exercises then
+                PreferenceView.explainNone { one = "exercise", article = "an" } preference
+
+            else
+                nothingFound model.shown
     in
-    if among == Chosen Favourite && List.isEmpty (Preference.favourites preferences).exercises then
-        "You have no favourites yet: press the star of an exercise."
+    case chosenAmong model of
+        Just Favourite ->
+            explain Favourite (Preference.favourites preferences)
 
-    else if among == Chosen Avoided && List.isEmpty (Preference.avoided preferences).exercises then
-        "You avoid no exercise yet: press the circle with a line through it on the page of one."
+        Just Avoided ->
+            explain Avoided (Preference.avoided preferences)
 
-    else
-        nothingFound model.shown
+        Nothing ->
+            nothingFound model.shown
+
+
+chosenAmong : Model -> Maybe Preference
+chosenAmong { shown } =
+    case shown of
+        Matching { among } ->
+            case among of
+                Chosen preference ->
+                    Just preference
+
+                Everything ->
+                    Nothing
+
+                InZone _ ->
+                    Nothing
+
+        Words ->
+            Nothing
 
 
 nothingFound : Shown -> String

@@ -1,9 +1,11 @@
-module Workouts.WorkoutView exposing (viewList, viewSummary)
+module Workouts.WorkoutView exposing (viewList, viewPreference, viewSummary)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Id exposing (WorkoutId)
 import Library.Own as Own
+import Preferences.Preference as Preference
+import Preferences.PreferenceView as PreferenceView exposing (Choosing)
 import Route exposing (Route)
 import UI.Optional as Optional
 import UI.RowList as RowList
@@ -16,10 +18,21 @@ import Workouts.Workout as Workout exposing (Original, Workout)
 import Workouts.WorkoutId as WorkoutId
 
 
-viewList : List Workout -> Html msg
-viewList =
-    List.map (\workout -> { title = workout.name, detail = Own.describeWorkout workout, href = Route.toHref (Route.Workout workout.id) })
-        >> RowList.links
+viewList : Choosing msg -> List Workout -> Html msg
+viewList choosing =
+    List.map
+        (\workout ->
+            RowList.link { title = workout.name, detail = Own.describeWorkout workout, href = Route.toHref (Route.Workout workout.id) }
+                |> RowList.withAction (viewPreference choosing workout)
+        )
+        >> RowList.view
+
+
+{-| Nothing for a composed workout.
+-}
+viewPreference : Choosing msg -> Workout -> Html msg
+viewPreference choosing { id, name } =
+    Preference.forWorkout id |> Optional.view (\subject -> PreferenceView.viewInRow (PreferenceView.forSubject choosing subject name))
 
 
 viewSummary : Links Route -> List (Html.Attribute msg) -> Workout -> Html msg

@@ -47,7 +47,7 @@ test("leads from a muscle in the drawing to its article, without loading the app
   expect(loads).toBe(0);
 });
 
-test("an exercise you avoid is not in the workout of the day until you take that back", async ({
+test("what you avoid is not in the workout of the day until you take that back, and Today leads to it when nothing fits", async ({
   page,
 }) => {
   await page.goto("/");
@@ -83,6 +83,19 @@ test("an exercise you avoid is not in the workout of the day until you take that
   await expect(page.getByText(/^You avoid no exercise yet/)).toBeVisible();
   await tabs.getByRole("link", { name: "Today" }).click();
   await expect(quickPair).toBeVisible();
+
+  for (const kind of ["blocks", "workouts"]) {
+    await page.goto(`/${kind}/quick-pair`);
+    await page.getByRole("button", { name: "Avoid: Quick pair" }).click();
+  }
+  for (const kind of ["blocks", "workouts"]) {
+    await tabs.getByRole("link", { name: "Today" }).click();
+    await page.getByRole("button", { name: `Show ${kind} you avoid` }).click();
+    await expect(
+      page.getByRole("button", { name: "Avoid: Quick pair" }),
+    ).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`/${kind}$`));
+  }
 });
 
 test("today's workout stays when you star another exercise, and once you did it also when you avoid what it has", async ({
@@ -127,4 +140,37 @@ test("today's workout stays when you star another exercise, and once you did it 
   await expect(workout).toHaveText(shown);
   await page.getByRole("button", { name: "Another workout" }).click();
   await expect(workout).not.toHaveText(shown);
+});
+
+test("another warm-up takes the place of one you avoid, and the lists of blocks and workouts show what you chose", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-01-01T12:00:00"));
+  await page.goto("/");
+  const main = page.getByRole("main");
+  const names = main.getByRole("heading", { level: 2 });
+  const blocks = main.getByRole("heading", { level: 3 });
+  const workout = (await names.first().textContent()) ?? "";
+  const [warmUp = "", ...others] = await blocks.allTextContents();
+  await blocks.first().getByRole("link").click();
+  await page.getByRole("button", { name: `Avoid: ${warmUp}` }).click();
+  const tab = (name: string): Promise<void> =>
+    page.getByRole("navigation").getByRole("link", { name }).click();
+  await tab("Today");
+  await expect(names.first()).toHaveText(workout);
+  await expect(blocks.first()).not.toHaveText(warmUp);
+  expect((await blocks.allTextContents()).slice(1)).toEqual(others);
+
+  await page.reload();
+  await tab("Workouts");
+  await page.getByRole("button", { name: "Favourite: Fran" }).click();
+  const rows = main.getByRole("listitem");
+  await page.getByRole("button", { name: "Favourites", exact: true }).click();
+  await expect(rows.filter({ hasText: "Fran" })).toBeVisible();
+  await page.getByRole("button", { name: "Favourite: Fran" }).click();
+  await expect(page.getByText(/^You have no favourites yet/)).toBeVisible();
+  await main.getByRole("link", { name: "All blocks" }).click();
+  await page.getByRole("button", { name: "Avoided", exact: true }).click();
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText(warmUp);
 });

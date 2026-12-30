@@ -1,10 +1,11 @@
-module Preferences.PreferenceView exposing (Choosing, Options, forSubject, viewEffect, viewInCorner, viewInRow, viewWithEffect)
+module Preferences.PreferenceView exposing (Choosing, Options, chips, explainNone, forSubject, viewEffect, viewInCorner, viewInRow, viewWithEffect)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Preferences.Preference as Preference exposing (Preference(..), Preferences, Subject)
 import Route exposing (Route)
 import UI.Button as Button
+import UI.Choice as Choice
 import UI.Icon as Icon
 import UI.Optional as Optional
 import Wiki.Glossary as Glossary
@@ -60,6 +61,26 @@ viewEffect links place chosen =
             Nothing ->
                 Html.text ""
         ]
+
+
+chips : { chosen : Maybe Preference, onChoose : Preference -> msg } -> List (Choice.Chip msg)
+chips { chosen, onChoose } =
+    let
+        chip : String -> Html msg -> Preference -> Choice.Chip msg
+        chip label icon preference =
+            { label = label, icon = Just icon, chosen = chosen == Just preference, onPress = onChoose preference }
+    in
+    [ chip "Favourites" Icon.star Favourite, chip "Avoided" Icon.avoid Avoided ]
+
+
+explainNone : { one : String, article : String } -> Preference -> String
+explainNone { one, article } preference =
+    case preference of
+        Favourite ->
+            "You have no favourites yet: press the star of " ++ article ++ " " ++ one ++ "."
+
+        Avoided ->
+            "You avoid no " ++ one ++ " yet: press the circle with a line through it on the page of one."
 
 
 {-| For the line below a title, which stays where it is when you choose.

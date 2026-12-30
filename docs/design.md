@@ -61,7 +61,7 @@ Every screen has one purpose, and its buttons serve that.
   has one too, the one of the screen turns grey (`primary-beside`), so that one stands out. A sheet has none there:
   the screen beside it changes at once.
 - **What you do with the whole screen** is an icon in the corner, before the profile, such as the
-  bin, the star and the circle with a line that avoids an exercise. `Main.viewScreenActions` says which. The star is beside the profile, where it stays
+  bin, the star and the circle with a line that avoids something. `Main.viewScreenActions` says which. The star is beside the profile, where it stays
   when you press it and the circle before it goes.
 - **An icon that is on or off** is filled in the accent colour when on, everywhere. When off it is an outline, soft in a row and in the corner as dark as the profile beside it.
 - **What you do with a list**, such as filtering it, goes beside its search or its title: an icon, or a `quiet`

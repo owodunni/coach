@@ -567,14 +567,14 @@ drafts to agree on, and **Open** has no answer yet.
 - **Decided**: an injury puts the exercises that do not suit it among those you
   [avoid](#favourite-exercises-and-exercises-to-avoid). From there one rule holds for both: a substitute takes their place, or the
   workout is left out. It does so once, when you choose the injury, so you can allow an exercise again and it stays allowed.
+- **Decided**: an exercise that comes to the library while you have the injury, and does not suit it, is avoided too. Otherwise a
+  new shoulder press could turn up while your shoulder is sore. What you allowed stays allowed.
 - **Decided**: when you take the injury away, its exercises go from the list too. One that you avoided before the injury stays.
   So an exercise you avoid has to say why: you chose it, an injury did, or both.
 - **Proposed**: an exercise that two injuries chose stays until both are gone. The list says which injury chose an exercise. Coach
   does not treat an injury: it avoids what we know loads it, and says that it can miss something.
 - **Cost**: every exercise in the library needs to say which injuries it does not suit. Your own do not say it, so you avoid those yourself.
 - **Open**, and needed before we build it: the list of injuries, from how other apps do it. Does it matter how bad one is?
-- **Open**: what happens with an exercise that comes to the library while you have the injury? Choosing once would miss it. Proposed: avoid
-  it too, and leave what you allowed alone.
 - **Try**: avoid push-ups, choose a sore shoulder and allow the ring row. No workout of the day has a press. Take the injury
   away, and only push-ups are left.
 

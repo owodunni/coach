@@ -11,7 +11,6 @@ import List.Extra as List
 import NonEmpty
 import Workouts.Attempt as Attempt exposing (Attempt, Change)
 import Workouts.Block exposing (Block, Kind(..), MainKind(..))
-import Workouts.BlockId as BlockId
 import Workouts.Prescription as Prescription
 import Workouts.Remix as Remix
 import Workouts.Set as Set exposing (Possible)
@@ -70,21 +69,18 @@ addFirst toDo offers chosen =
         |> Maybe.withDefault chosen
 
 
-{-| When you avoid something it has, or no longer avoid what Coach put a substitute in for.
+{-| When you avoid something it has, or no longer avoid what Coach put a substitute in for. In the second case, a workout
+that is not among the recommendations stays: you changed it yourself.
 -}
-isAffected : { before : List ExerciseId, after : List ExerciseId } -> Workout -> Bool
-isAffected { before, after } workout =
+isAffected : { before : List ExerciseId, after : List ExerciseId, recommendations : List Workout } -> Workout -> Bool
+isAffected { before, after, recommendations } workout =
     let
-        isIn : List ExerciseId -> ExerciseId -> Bool
-        isIn ids id =
-            List.member id ids
-
-        replacedInBlocks : List ExerciseId
-        replacedInBlocks =
-            NonEmpty.toList workout.blocks |> List.filterMap (.id >> BlockId.read) |> List.concatMap .replaced |> List.map .exercise
+        isOnlyIn : List ExerciseId -> List ExerciseId -> ExerciseId -> Bool
+        isOnlyIn ids others id =
+            List.member id ids && not (List.member id others)
     in
-    List.any (\{ id } -> isIn after id && not (isIn before id)) (Workout.exercises workout)
-        || List.any (\id -> isIn before id && not (isIn after id)) (List.map .exercise (WorkoutId.replacedIn workout.id) ++ replacedInBlocks)
+    List.any (.id >> isOnlyIn after before) (Workout.exercises workout)
+        || (List.any (isOnlyIn before after) (WorkoutId.replacedIn workout.id) && List.any (.id >> (==) workout.id) recommendations)
 
 
 attemptAt : Int -> Workout -> Block -> Attempt

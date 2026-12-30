@@ -23,7 +23,7 @@ import Exercises.EquipmentLibrary
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Library
 import Exercises.Page as Exercises
-import Exercises.Preference as Preference exposing (Preference(..), Preferences)
+import Exercises.Preference as Preference exposing (Preference, Preferences)
 import Exercises.PreferenceView as PreferenceView
 import Frame
 import Html exposing (Html)
@@ -673,12 +673,6 @@ arrive address model =
     go (Navigation.arrive { hasClock = shownClock model /= Nothing, isGone = Available.isGone model.available } address)
         { model
             | askingToDelete = Nothing
-            , library =
-                if address.screen == Route.Library then
-                    model.library
-
-                else
-                    Library.leave model.library
             , stoppedClock =
                 if address.screen == Route.Clock then
                     model.stoppedClock
@@ -736,7 +730,12 @@ togglePreference exercise preference model =
         |> (case recommendedToday model of
                 Just shown ->
                     if
-                        WithoutAvoided.isAffected { before = Preference.avoided model.preferences, after = Preference.avoided preferences } shown
+                        WithoutAvoided.isAffected
+                            { before = Preference.avoided model.preferences
+                            , after = Preference.avoided preferences
+                            , recommendations = WorkoutOfTheDay.recommended model.recommendations
+                            }
+                            shown
                             && not (isDoneToday model shown)
                     then
                         startTodayAgain
@@ -778,8 +777,8 @@ performLibrary effect model =
         Library.CloseFilterSheet ->
             go Navigation.closeWhatIsOpen model
 
-        Library.ToggleFavourite exercise ->
-            togglePreference exercise Favourite model
+        Library.TogglePreference exercise preference ->
+            togglePreference exercise preference model
 
 
 performWorkoutList : WorkoutList.Effect -> Model -> ( Model, Cmd Msg )
@@ -1426,7 +1425,7 @@ viewBlock ({ available, preferences } as model) block =
         { today = recommendedToday model
         , paired = List.filter (Block.arePaired block) available.collection.blocks
         , workouts = Collection.blockUsers block.id available.collection
-        , viewPreference = \exercise -> PreferenceView.viewInRow { chosen = Preference.chosenFor exercise.id preferences, onStar = PreferenceToggled exercise.id Favourite } exercise
+        , viewPreference = \exercise -> PreferenceView.viewInRow { chosen = Preference.chosenFor exercise.id preferences, onToggle = PreferenceToggled exercise.id } exercise
         , toMsg = AddToTodayMsg
         }
         block

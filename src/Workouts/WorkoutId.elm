@@ -5,6 +5,7 @@ module Workouts.WorkoutId exposing (Made(..), Replaced, asSaved, composed, isCom
 
 import Id exposing (BlockId, ExerciseId, WorkoutId)
 import NonEmpty exposing (NonEmpty)
+import Workouts.BlockId as BlockId
 
 
 type Made
@@ -91,22 +92,32 @@ asSaved id =
             id
 
 
-{-| By Coach, besides the blocks of a composed workout.
+{-| What Coach put a substitute in for, also inside its blocks. What you saved yourself says nothing about that.
 -}
-replacedIn : WorkoutId -> List Replaced
-replacedIn id =
+replacedIn : WorkoutId -> List ExerciseId
+replacedIn =
+    replacedBesides []
+
+
+replacedBesides : List ExerciseId -> WorkoutId -> List ExerciseId
+replacedBesides others id =
     case read id of
-        WarmedUp { workout } ->
-            replacedIn workout
+        WarmedUp { warmUp, workout } ->
+            replacedBesides (others ++ replacedInBlock warmUp) workout
 
         WithSubstitutes { replaced } ->
-            replaced
+            others ++ List.map .exercise replaced
 
-        Composed _ ->
-            []
+        Composed blocks ->
+            others ++ List.concatMap replacedInBlock (NonEmpty.toList blocks)
 
         AsSaved ->
-            []
+            others
+
+
+replacedInBlock : BlockId -> List ExerciseId
+replacedInBlock =
+    BlockId.read >> Maybe.map .replaced >> Maybe.withDefault [] >> List.map .exercise
 
 
 isComposed : WorkoutId -> Bool

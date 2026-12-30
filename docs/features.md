@@ -146,7 +146,7 @@ What we have decided but not built is at the end, under [Planned](#planned).
   avoid is not in the workout of the day: Coach puts in the first substitute you can do, or leaves the workout out. The Library tab
   shows what you chose.
 - **On purpose**: the star is in more places than the icon to avoid, because favourites are chosen readily, and avoiding mostly comes from injuries. In a list, what
-  you avoid has that icon in place of the star, only as a mark: you avoid it, and take that back, on its page. There, choosing one takes
+  you avoid has that icon in place of the star, and a press takes that back, because you expect to press it where you see it. You start to avoid one only on its page. There, choosing one takes
   the other away, until you take your choice back, and a line below the icons says what it does to the workout of the day, because an icon alone does not. Avoiding is only for that exact exercise, not its variations, because you can avoid those the same way: with burpees avoided you still get burpee pull-ups. A favourite hides nothing, weighs as much as [favourite equipment](#favourite-equipment), and does not count in a warm-up.
   Two in a workout, of either kind, count as one. Avoiding counts in every kind of block, the warm-up too. The substitute is scaled, because
   Coach changed the workout for you, and you can take the exercise back in the briefing; in a [composed workout](#composed-workouts) it is
@@ -154,7 +154,7 @@ What we have decided but not built is at the end, under [Planned](#planned).
   that does not say its exercises stays. Where a set has options, one that you do not avoid is enough. A workout with what you avoid is still in the
   list, and you can start it. An exercise is a favourite or avoided, not both. Choosing one keeps today's workout, with your changes: you
   look up any exercise, and a star on it should not throw away what you did. Only when you avoid one that today's workout has, or no longer avoid
-  one that Coach put a substitute in for, does it start from the day's own workout again. A workout that you did stays, so then it counts from the
+  one that Coach put a substitute in for, does it start from the day's own workout again. In the second case, a workout that you changed stays too. A workout that you did stays, so then it counts from the
   next. "Another workout" always goes by the new choice.
   With an exercise avoided, nothing may be left: Today then says what you can change, without saying
   which of them is to blame, and leads to the exercises you avoid. What is saved can later say why you avoid an exercise.
@@ -424,8 +424,8 @@ What we have decided but not built is at the end, under [Planned](#planned).
   does not say. The link to look for a video is only there when there is none. Matches in the
   title come first. The workouts are not in this list: they have a screen of their own.
   The list of exercises stays, with filters, instead of going away as it grows: it is where you
-  see what the app has. Favourites and avoided are chips, right after "All", because the list has to be able to show only those, and a chip says that it does. When
-  you take back a star there, the row stays until you leave, so that you can put it back and no other row comes under your finger.
+  see what the app has. Favourites and avoided are chips, right after "All", because the list has to be able to show only those, and a chip says that it does. The list shows
+  what you chose, so what you take off leaves it at once.
   Choosing equipment here changes no workout, and an exercise needs only one of the chosen pieces
   to be shown. A zone shows only
   the exercises that have it as a main zone.

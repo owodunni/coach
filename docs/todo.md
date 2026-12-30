@@ -9,8 +9,9 @@ the app's wiki explains the words used here. Remove a task when it is done.
 What we focus on now, in the order to build it: each uses what comes before. The [feature map](features.md#planned) has
 what we decided and what is still open. Answer that before you build one.
 
+- **[Favourite blocks and workouts, and ones to avoid](features.md#favourite-blocks-and-workouts).** Decided, ready to build.
 - **[Filter on zones](features.md#filter-on-zones).** Make a prototype first, which also shows that it is only for today.
-- **[Injuries](features.md#injuries).** They choose exercises to avoid, so they come after those. First we need the list of injuries, from how other apps do it.
+- **[Injuries](features.md#injuries).** They choose exercises to avoid, so they come after those. They wait for the list of injuries: the product owner is finding out how other apps do it.
 - **[Your own goal](features.md#your-own-goal)**, such as getting stronger. Work out the goals first. Then try the weights in a simulation, as we did for favourites.
 - **[Profile](features.md#profile).** `Exercises/Body.elm` can draw the body.
 - **[Help to set it up on first launch](features.md#first-launch).**

@@ -66,6 +66,10 @@ export interface Worn {
   readonly dark: boolean;
 }
 
+export interface BehindClock {
+  readonly hidden: boolean;
+}
+
 /** `args` is null for a command that takes nothing. */
 export interface Commands {
   readonly build_status: { readonly args: null; readonly returns: Status };
@@ -98,4 +102,8 @@ export interface Commands {
   readonly "plugin:clock|stop": { readonly args: null; readonly returns: null };
   readonly "plugin:clock|play": { readonly args: Tone; readonly returns: null };
   readonly "plugin:bars|wear": { readonly args: Worn; readonly returns: null };
+  readonly "plugin:bars|hide": {
+    readonly args: BehindClock;
+    readonly returns: null;
+  };
 }

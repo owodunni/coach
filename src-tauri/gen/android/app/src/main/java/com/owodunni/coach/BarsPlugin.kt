@@ -13,7 +13,12 @@ class Worn {
   var dark = false
 }
 
-/** `src/Settings/wear.ts` calls this. */
+@InvokeArg
+class BehindClock {
+  var hidden = false
+}
+
+/** `src/Settings/wear.ts` and `src/Clock/phone.ts` call this. */
 @TauriPlugin
 class BarsPlugin(created: Activity) : Plugin(created) {
   /** Of the screen that is open now: Android can recreate it under the same plugin. */
@@ -23,6 +28,12 @@ class BarsPlugin(created: Activity) : Plugin(created) {
   @Command
   fun wear(invoke: Invoke) {
     bars?.wear(invoke.parseArgs(Worn::class.java).dark)
+    invoke.resolve()
+  }
+
+  @Command
+  fun hide(invoke: Invoke) {
+    bars?.areHiddenByClock = invoke.parseArgs(BehindClock::class.java).hidden
     invoke.resolve()
   }
 }

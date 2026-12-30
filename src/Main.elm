@@ -170,7 +170,7 @@ main : Program Flags Model Msg
 main =
     Browser.application
         { init = init
-        , update = \msg model -> update msg model |> tellPhone
+        , update = \msg model -> update msg model |> tellPhone |> hideBarsBehindClock { before = model }
         , view = view
         , subscriptions = subscriptions
         , onUrlRequest = LinkClicked
@@ -430,6 +430,20 @@ tellPhone ( model, cmd ) =
 
     else
         ( { model | onPhone = onPhone }, Cmd.batch [ Phone.show onPhone, cmd ] )
+
+
+hideBarsBehindClock : { before : Model } -> ( Model, Cmd Msg ) -> ( Model, Cmd Msg )
+hideBarsBehindClock { before } ( model, cmd ) =
+    if isOnClock before == isOnClock model then
+        ( model, cmd )
+
+    else
+        ( model, Cmd.batch [ Phone.hideBars (isOnClock model), cmd ] )
+
+
+isOnClock : Model -> Bool
+isOnClock { navigation } =
+    Navigation.screen navigation == Route.Clock
 
 
 showDay : Date -> Model -> ( Model, Cmd Msg )

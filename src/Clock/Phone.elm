@@ -1,4 +1,4 @@
-port module Clock.Phone exposing (pauses, resumes, roundsDone, show)
+port module Clock.Phone exposing (hideBars, pauses, resumes, roundsDone, show)
 
 import Clock.Notification exposing (Notification(..), Reading, RoundToEnd)
 import Clock.Sound as Sound exposing (Tone)
@@ -18,6 +18,11 @@ type alias ShownReading =
 
 
 port showOnPhone : Maybe ShownClock -> Cmd msg
+
+
+{-| Android's status and navigation bars.
+-}
+port hideBars : Bool -> Cmd msg
 
 
 port pausesOnPhone : (Int -> msg) -> Sub msg

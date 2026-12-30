@@ -298,8 +298,10 @@ What we have decided but not built is at the end, under [Planned](#planned).
   During a rest it shows the sets of the next round. You can skip a block only while paused,
   and a running clock has no links to the wiki, so that a stray tap does no harm. Its buttons
   are wide and stacked, unlike on any other screen. Work and rest have the same colours in
-  every theme.
-- **Check**: `tests/Clock/PageTest.elm`, `tests/Clock/TimelineTest.elm`, `e2e/clock.spec.ts`
+  every theme. On its screen, also on a tablet and with the score, Android's bars are hidden. After a swipe
+  from the top or the bottom they stay until you come back to the clock: with bars that go away by themselves, Android takes
+  the first swipe back to show them, and going back would take two. A video that fills the screen has those.
+- **Check**: `tests/Clock/PageTest.elm`, `tests/Clock/TimelineTest.elm`, `e2e/clock.spec.ts`, `e2e/phone.spec.ts`
 
 ### Follow-along
 

@@ -1,4 +1,4 @@
-module Workouts.WorkoutId exposing (Made(..), Replaced, ReplacedBlock, asSaved, composed, firstComposed, isComposed, read, replacedBlocksIn, replacedIn, withBlock, withSubstitutes, withWarmUp)
+module Workouts.WorkoutId exposing (Made(..), Replaced, ReplacedBlock, asSaved, composed, firstComposed, hasSubstitute, isComposed, read, replacedBlocksIn, replacedIn, withBlock, withSubstitutes, withWarmUp)
 
 {-| The id of a workout that Coach made says what it is made of, so that it can be made again.
 -}
@@ -12,7 +12,7 @@ type Made
     = AsSaved
     | Composed (NonEmpty BlockId)
     | WarmedUp { warmUp : BlockId, workout : WorkoutId }
-    | WithoutAvoided { workout : WorkoutId, exercises : List Replaced, blocks : List ReplacedBlock }
+    | MadePossible { workout : WorkoutId, exercises : List Replaced, blocks : List ReplacedBlock }
 
 
 {-| In the block with that number, counted from zero.
@@ -62,7 +62,7 @@ withBlock ({ block } as replaced) id =
         Composed _ ->
             withBlockBesidesWarmUp replaced id
 
-        WithoutAvoided _ ->
+        MadePossible _ ->
             withBlockBesidesWarmUp replaced id
 
         AsSaved ->
@@ -78,7 +78,7 @@ read : WorkoutId -> Made
 read id =
     case String.split separator (Id.toString id) of
         "" :: first :: others ->
-            case readWithoutAvoided id of
+            case readMadePossible id of
                 AsSaved ->
                     Composed ( Id.fromString first, List.map Id.fromString others )
 
@@ -89,11 +89,11 @@ read id =
             WarmedUp { warmUp = Id.fromString warmUp, workout = Id.fromString (String.join separator (first :: others)) }
 
         _ ->
-            readWithoutAvoided id
+            readMadePossible id
 
 
-readWithoutAvoided : WorkoutId -> Made
-readWithoutAvoided id =
+readMadePossible : WorkoutId -> Made
+readMadePossible id =
     case String.split blocksSeparator (Id.toString id) of
         first :: blocks ->
             let
@@ -105,7 +105,7 @@ readWithoutAvoided id =
                 AsSaved
 
             else
-                WithoutAvoided
+                MadePossible
                     { workout = Id.fromString (String.join substitutesSeparator workout)
                     , exercises = List.filterMap toReplaced exercises
                     , blocks = toReplacedBlocks [] blocks
@@ -155,7 +155,7 @@ asSaved id =
         WarmedUp { workout } ->
             asSaved workout
 
-        WithoutAvoided { workout } ->
+        MadePossible { workout } ->
             workout
 
         Composed _ ->
@@ -178,7 +178,7 @@ replacedBesides others id =
         WarmedUp { warmUp, workout } ->
             replacedBesides (others ++ replacedInBlock warmUp) workout
 
-        WithoutAvoided { workout, exercises, blocks } ->
+        MadePossible { workout, exercises, blocks } ->
             replacedBesides (others ++ List.map .exercise exercises ++ List.concatMap (.by >> Maybe.map replacedInBlock >> Maybe.withDefault []) blocks) workout
 
         Composed blocks ->
@@ -193,6 +193,24 @@ replacedInBlock =
     BlockId.read >> Maybe.map .replaced >> Maybe.withDefault [] >> List.map .exercise
 
 
+{-| That Coach put in a workout from the library or of your own. In a composed workout it is part of the prescription.
+-}
+hasSubstitute : WorkoutId -> Bool
+hasSubstitute id =
+    case read id of
+        WarmedUp { workout } ->
+            hasSubstitute workout
+
+        MadePossible { exercises } ->
+            not (List.isEmpty exercises)
+
+        Composed _ ->
+            False
+
+        AsSaved ->
+            False
+
+
 {-| The blocks of a workout that Coach replaced or left out.
 -}
 replacedBlocksIn : WorkoutId -> List BlockId
@@ -201,7 +219,7 @@ replacedBlocksIn id =
         WarmedUp { workout } ->
             replacedBlocksIn workout
 
-        WithoutAvoided { blocks } ->
+        MadePossible { blocks } ->
             List.map .block blocks
 
         Composed _ ->
@@ -227,7 +245,7 @@ firstComposed id =
         WarmedUp { workout } ->
             firstComposed workout
 
-        WithoutAvoided { workout } ->
+        MadePossible { workout } ->
             firstComposed workout
 
         AsSaved ->

@@ -24,13 +24,13 @@ import Workouts.BlockId as BlockId
 import Workouts.Favourites as Favourites exposing (Favourites)
 import Workouts.Filter as Filter
 import Workouts.Library as Library
+import Workouts.MadePossible as MadePossible
 import Workouts.Prescription as Prescription
 import Workouts.Remix as Remix
 import Workouts.Results as Results exposing (Results)
 import Workouts.Score exposing (Score(..))
 import Workouts.Set as Set
 import Workouts.WarmedUp as WarmedUp
-import Workouts.WithoutAvoided as WithoutAvoided
 import Workouts.Workout as Workout exposing (Workout)
 import Workouts.WorkoutId as WorkoutId
 
@@ -50,15 +50,15 @@ suite =
                     |> idsOf
                     |> List.sort
                     |> Expect.equal (List.sort (idsOf workouts))
-        , Test.test "one from the library comes twice as often as a composed one, and a favourite makes that six times as often" <|
+        , Test.test "one from the library comes twice as often as a composed one or one with a substitute, and a favourite makes that six times as often" <|
             \() ->
                 let
-                    daysWith : String -> Favourites -> Float
-                    daysWith id favourites =
+                    daysWith : String -> String -> Favourites -> Float
+                    daysWith id other favourites =
                         List.range 738001 741000
                             |> List.filterMap
                                 (\day ->
-                                    [ workout "run" (block "run" Exercises.run), workout "_snatch" (block "snatch" Exercises.dumbbellSnatch) ]
+                                    [ workout "run" (block "run" Exercises.run), workout other (block "snatch" Exercises.dumbbellSnatch) ]
                                         |> WorkoutOfTheDay.inOrder (Date.fromRataDie day) [] favourites
                                         |> List.head
                                 )
@@ -67,8 +67,9 @@ suite =
                             |> toFloat
                 in
                 Expect.all
-                    [ \() -> daysWith "run" Favourites.none |> Expect.within (Expect.Absolute 100) 2000
-                    , \() -> daysWith "_snatch" (Favourites.fromIds [ Equipment.dumbbells.id ]) |> Expect.within (Expect.Absolute 100) 2250
+                    [ \() -> daysWith "run" "_snatch" Favourites.none |> Expect.within (Expect.Absolute 100) 2000
+                    , \() -> daysWith "run" "snatch~0--devils-press--dumbbell-snatch" Favourites.none |> Expect.within (Expect.Absolute 100) 2000
+                    , \() -> daysWith "_snatch" "_snatch" (Favourites.fromIds [ Equipment.dumbbells.id ]) |> Expect.within (Expect.Absolute 100) 2250
                     ]
                     ()
         , Test.fuzz (Fuzz.intRange 1 7) "a main block of the last seven days comes last, done or only shown, also with a substitute" <|
@@ -140,7 +141,7 @@ suite =
                     |> (\areRemixes -> List.map2 (&&) areRemixes (List.drop 1 areRemixes))
                     |> List.member True
                     |> Expect.equal False
-        , Test.fuzz3 days Fuzzers.filter avoiding "has nothing that you avoid, and finds each workout by its id again" <|
+        , Test.fuzz3 days Fuzzers.filter avoiding "needs nothing that you lack, has nothing that you avoid, and finds each workout by its id again" <|
             \date filter avoided ->
                 let
                     isPossible : Workout -> Bool
@@ -265,6 +266,20 @@ suite =
                     |> WorkoutOfTheDay.fittingWithComposed today { filter = Filter.init, avoided = { nothing | exercises = [ Exercises.doubleUnder.id ] } }
                     |> List.map .name
                     |> Expect.equal [ "metcon with jumping jacks" ]
+        , Test.test "the same workout does not come from the library with a substitute, and composed with the same one" <|
+            \() ->
+                let
+                    metcon : Block
+                    metcon =
+                        block "metcon" Exercises.toesToBar
+
+                    fitting : List Workout
+                    fitting =
+                        { exercises = Exercises.all, blocks = [ metcon, coolDown "walk" ], workouts = [ workout "metcon" metcon ] }
+                            |> WorkoutOfTheDay.prepare
+                            |> WorkoutOfTheDay.fittingWithComposed today { filter = Filter.init, avoided = nothing }
+                in
+                List.map .name fitting |> Expect.equal [ "metcon with sit-ups" ]
         , Test.test "today's workout changes when you avoid what it has, and when you no longer avoid what a substitute is in for, unless you changed it" <|
             \() ->
                 let
@@ -290,7 +305,7 @@ suite =
 
                     affects : List ExerciseId -> List ExerciseId -> Workout -> Bool
                     affects before after =
-                        WithoutAvoided.isAffected { before = { nothing | exercises = before }, after = { nothing | exercises = after }, recommendations = [ runs, composed, substituted ] }
+                        MadePossible.isAffected { before = { nothing | exercises = before }, after = { nothing | exercises = after }, recommendations = [ runs, composed, substituted ] }
                 in
                 [ affects [] [ Exercises.run.id ] runs
                 , affects [ Exercises.run.id ] [] composed

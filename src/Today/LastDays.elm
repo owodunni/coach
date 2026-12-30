@@ -7,6 +7,7 @@ import Date exposing (Date)
 import Exercises.Exercise exposing (Exercise)
 import Id exposing (BlockId)
 import Library.Collection as Collection exposing (Collection)
+import NonEmpty
 import Today.History as History exposing (History)
 import Workouts.Block as Block exposing (Block)
 import Workouts.BlockId as BlockId
@@ -95,8 +96,13 @@ byTurn days workouts =
 
         lastSeen : Workout -> Maybe Int
         lastSeen workout =
+            let
+                blocks : List BlockId
+                blocks =
+                    mainBlockIds workout
+            in
             blocksByDay
-                |> List.filter (Tuple.second >> isIn workout)
+                |> List.filter (Tuple.second >> List.any (\id -> List.member id blocks))
                 |> List.map Tuple.first
                 |> List.minimum
 
@@ -118,7 +124,7 @@ isYesterdays days workout =
     let
         blocks : List BlockId
         blocks =
-            Workout.mainBlocks workout |> List.map originalId
+            mainBlockIds workout
 
         isSame : List BlockId -> Bool
         isSame others =
@@ -138,14 +144,21 @@ isFromYesterday days workout =
 
 shareBlock : Workout -> Workout -> Bool
 shareBlock one other =
-    isIn one (List.map originalId (Workout.mainBlocks other))
+    isIn one (mainBlockIds other)
 
 
 {-| A block with substitutes is still that block.
 -}
 isIn : Workout -> List BlockId -> Bool
 isIn workout blocks =
-    Workout.mainBlocks workout |> List.any (\block -> List.member (originalId block) blocks)
+    mainBlockIds workout |> List.any (\id -> List.member id blocks)
+
+
+{-| Your changes leave the ids of its blocks as they are, and working out what is left to do with those takes long.
+-}
+mainBlockIds : Workout -> List BlockId
+mainBlockIds { blocks } =
+    NonEmpty.toList blocks |> List.filter Block.isMain |> List.map originalId
 
 
 mainBlocks : Day -> List BlockId

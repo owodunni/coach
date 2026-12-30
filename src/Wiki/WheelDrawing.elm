@@ -122,7 +122,7 @@ explain places wheel =
         WhatFits ->
             "Day "
                 ++ String.fromInt (Wheel.day wheel)
-                ++ ". Every workout that fits the filter has a place. One from the library has twice the width of a composed one, and a favourite makes it six times as wide. What you avoid is left out, or something else takes its place."
+                ++ ". Every workout that fits the filter has a place. In some, a substitute takes the place of an exercise. One from the library has twice the width of a composed one, or of one with a substitute that the app put in, and a favourite makes it six times as wide. What you avoid is left out, or something else takes its place."
 
         NotLikeYesterday ->
             "Yesterday it was " ++ Maybe.withDefault "another workout" (Wheel.yesterdays wheel) ++ ". What has the same main block, or shares at least half of the main zones of the two together, waits."

@@ -165,7 +165,7 @@ find { findWorkout, findBlock } id =
         WarmedUp { warmUp, workout } ->
             Maybe.map2 startWith (findBlock warmUp) (findWorkout workout)
 
-        WithoutAvoided _ ->
+        MadePossible _ ->
             findWorkout id
 
         Composed _ ->
@@ -215,7 +215,7 @@ chosenByCoach blocks id =
         Composed _ ->
             ifComposed
 
-        WithoutAvoided _ ->
+        MadePossible _ ->
             ifComposed
 
         AsSaved ->
@@ -228,7 +228,7 @@ idWithout id =
         WarmedUp { workout } ->
             workout
 
-        WithoutAvoided _ ->
+        MadePossible _ ->
             id
 
         Composed _ ->

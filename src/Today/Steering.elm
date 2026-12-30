@@ -169,7 +169,19 @@ overlap (Trained { zones, lastDay }) workout =
 
         zonesOverlap : Zones -> Float
         zonesOverlap itsZones =
-            zones |> List.map (Tuple.mapFirst (\zone -> share zone itsZones)) |> weightedAverage
+            let
+                { main, lesser } =
+                    Zones.toZones itsZones
+
+                trained : Float -> List Zone -> List ( Float, Float )
+                trained weight working =
+                    List.filter (Tuple.first >> isIn working) zones |> List.map (Tuple.mapFirst (always weight))
+            in
+            trained 1 main ++ trained 0.5 lesser |> weightedAverage
+
+        isIn : List Zone -> Zone -> Bool
+        isIn working zone =
+            List.member zone working
 
         extraWhenSame : (List Prescription -> a) -> Float
         extraWhenSame toValue =

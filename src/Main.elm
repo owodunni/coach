@@ -1,4 +1,4 @@
-module Main exposing (Ahead, Flags, Model, Msg, SaveProblem, Undo, main)
+module Main exposing (Ahead, Flags, ListedFrom, Model, Msg, SaveProblem, Undo, main)
 
 import Address exposing (Address, Beside(..))
 import Blocks.AddToToday as AddToToday
@@ -27,7 +27,7 @@ import Exercises.Page as Exercises
 import Frame
 import Html exposing (Html)
 import Html.Attributes as Attr
-import Id exposing (Id, WorkoutId)
+import Id exposing (ExerciseId, Id, WorkoutId)
 import Json.Encode exposing (Value)
 import Library.Available as Available exposing (Available)
 import Library.Collection as Collection exposing (Collection)
@@ -43,6 +43,7 @@ import Preferences.Preference as Preference exposing (Choosable, Preference(..),
 import Preferences.PreferenceView as PreferenceView exposing (Choosing)
 import Profile.Page as Profile
 import Random
+import Remembered exposing (Remembered)
 import Route exposing (Route)
 import Settings.Look as Look exposing (Look)
 import Settings.Page as Settings
@@ -67,13 +68,15 @@ import Wiki.Library
 import Wiki.Page as Wiki
 import Workouts.Block as Block exposing (Block, Kind(..))
 import Workouts.Favourites as Favourites
-import Workouts.Filter as Filter
+import Workouts.Filter as Filter exposing (Filter)
 import Workouts.FilterSheet as FilterSheet
 import Workouts.Library
 import Workouts.ListPage as WorkoutList
+import Workouts.Listed as Listed exposing (Listed)
 import Workouts.Page as Briefing
 import Workouts.Remix as Remix
 import Workouts.Results as Results exposing (Results)
+import Workouts.Set exposing (Possible)
 import Workouts.WarmedUp as WarmedUp
 import Workouts.Workout as Workout exposing (Workout)
 import Workouts.WorkoutView as WorkoutView
@@ -97,6 +100,7 @@ type alias Model =
     , explained : Explanation.Seen
     , pressedFirst : Maybe Explanation.Pressed
     , workoutList : WorkoutList.Model
+    , listedWorkouts : Remembered ListedFrom WorkoutList.Workouts
     , blockList : BlockList.Model
     , briefing : Briefing.Model
     , toasts : Toasts Undo
@@ -111,6 +115,10 @@ type alias Model =
     , running : Maybe Running
     , look : Look
     }
+
+
+type alias ListedFrom =
+    { workouts : List Listed, exercises : List Exercise, filter : Maybe Filter, avoided : List ExerciseId }
 
 
 type Undo
@@ -189,8 +197,8 @@ type Msg
 main : Program Flags Model Msg
 main =
     Browser.application
-        { init = init
-        , update = \msg model -> update msg model |> tellPhone |> hideBarsBehindClock { before = model }
+        { init = \flags url key -> init flags url key |> Tuple.mapFirst refreshWorkoutList
+        , update = \msg model -> update msg model |> Tuple.mapFirst refreshWorkoutList |> tellPhone |> hideBarsBehindClock { before = model }
         , view = view
         , subscriptions = subscriptions
         , onUrlRequest = LinkClicked
@@ -245,6 +253,7 @@ init flags url key =
       , explained = saved.explained |> Maybe.withDefault Explanation.none
       , pressedFirst = Nothing
       , workoutList = WorkoutList.init
+      , listedWorkouts = Remembered.notYet { all = [], fitting = [] }
       , blockList = BlockList.init
       , toasts = Toast.none
       , briefing = Briefing.init
@@ -504,6 +513,36 @@ tellPhone ( model, cmd ) =
 
     else
         ( { model | onPhone = onPhone }, Cmd.batch [ Phone.show onPhone, cmd ] )
+
+
+{-| Only while the list is there, as Today does not need it.
+-}
+refreshWorkoutList : Model -> Model
+refreshWorkoutList ({ navigation, available } as model) =
+    let
+        fit : ListedFrom -> WorkoutList.Workouts
+        fit { workouts, exercises, filter, avoided } =
+            { all = workouts
+            , fitting =
+                filter
+                    |> Maybe.map (\chosen -> Listed.fitting { filter = chosen, avoided = avoided, exercises = exercises } workouts)
+                    |> Maybe.withDefault workouts
+            }
+    in
+    if List.member Route.Workouts [ (Navigation.address navigation).screen, Address.front (Navigation.address navigation) ] then
+        { model
+            | listedWorkouts =
+                Remembered.refresh fit
+                    { workouts = available.listed
+                    , exercises = available.collection.exercises
+                    , filter = Filter.whenOn model.filterSheet.setting
+                    , avoided = (Preference.avoided model.preferences).exercises
+                    }
+                    model.listedWorkouts
+        }
+
+    else
+        model
 
 
 hideBarsBehindClock : { before : Model } -> ( Model, Cmd Msg ) -> ( Model, Cmd Msg )
@@ -1364,7 +1403,7 @@ viewSheetOf sheet route place model =
                 model.available.links
                 { goesBy = Filter.whenOn
                 , equipment = model.available.collection.equipment
-                , found = List.length (WorkoutList.found model.preferences (Filter.whenOn model.filterSheet.setting) model.available.listed model.workoutList)
+                , found = List.length (WorkoutList.found model.preferences (Remembered.value model.listedWorkouts) model.workoutList)
                 , show = \count -> "Show " ++ Workout.countName count
                 }
                 model.filterSheet
@@ -1433,6 +1472,7 @@ viewScreen model route =
                             { recommendations = WorkoutOfTheDay.recommended model.recommendations
                             , changed = changedToday model
                             , filter = Filter.evenWhenOff model.filterSheet.setting
+                            , possible = possibleNow model
                             , avoided = avoidedByKind model
                             , viewPreference = WorkoutView.viewPreference (choosing model)
                             , history = Maybe.withDefault History.none model.history
@@ -1455,7 +1495,7 @@ viewScreen model route =
             WorkoutList.view model.available.links
                 { equipment = model.available.collection.equipment
                 , filter = Filter.whenOn model.filterSheet.setting
-                , workouts = model.available.listed
+                , workouts = Remembered.value model.listedWorkouts
                 , preferences = model.preferences
                 , viewFilters = FilterSheet.viewButtonInRow { isOpen = isFilterOpen model } model.available.collection.equipment model.filterSheet |> Html.map FilterMsg
                 , toMsg = WorkoutListMsg
@@ -1466,7 +1506,7 @@ viewScreen model route =
             Collection.findWorkout id model.available.collection
                 |> Maybe.map
                     (\workout ->
-                        Briefing.view model.available.links { exercises = model.available.collection.exercises, preferences = model.preferences } (todaysChanges model workout) workout model.briefing
+                        Briefing.view model.available.links { exercises = model.available.collection.exercises, preferences = model.preferences, possible = possibleNow model } (todaysChanges model workout) workout model.briefing
                             |> Html.map BriefingMsg
                     )
                 |> Maybe.withDefault viewNotFound
@@ -1556,6 +1596,11 @@ viewExercise ({ available } as model) inWorkout exercise =
 choosing : Model -> Choosing Msg
 choosing { preferences } =
     { preferences = preferences, onToggle = PreferenceToggled }
+
+
+possibleNow : Model -> Possible
+possibleNow { filterSheet, preferences } =
+    { equipment = (Filter.evenWhenOff filterSheet.setting).equipment, avoided = (Preference.avoided preferences).exercises }
 
 
 {-| Something of your own that you avoid can be gone.

@@ -7,9 +7,9 @@ import Id exposing (BlockId, ExerciseId, WorkoutId)
 import NonEmpty
 import Workouts.Block as Block exposing (Block)
 import Workouts.Composer as Composer
+import Workouts.MadePossible as MadePossible
 import Workouts.WarmedUp as WarmedUp
 import Workouts.WithSubstitutes as WithSubstitutes
-import Workouts.WithoutAvoided as WithoutAvoided
 import Workouts.Workout as Workout exposing (Workout)
 
 
@@ -116,7 +116,7 @@ findWithoutWarmUp id collection =
             Just workout
 
         Nothing ->
-            WithoutAvoided.find { exercises = items.exercises, findBlock = \blockId -> WithSubstitutes.find blockId items, findWorkout = findUnchanged } id
+            MadePossible.find { findExercise = \exerciseId -> ById.find exerciseId items.exercises, findBlock = \blockId -> WithSubstitutes.find blockId items, findWorkout = findUnchanged } id
 
 
 {-| The names of what would be incomplete without the exercise. What has it as a substitute can do without.

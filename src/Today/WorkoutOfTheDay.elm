@@ -1,5 +1,6 @@
 module Today.WorkoutOfTheDay exposing (Candidate, From, Prepared, Recommendations, Turn, Wait(..), Wanted, candidate, choose, fittingWithComposed, inOrder, inOrderOfTurn, inTurns, keepToday, notYet, prepare, recommended, refresh, shelf, weight)
 
+import ById exposing (ById)
 import Date exposing (Date)
 import Exercises.Exercise exposing (Exercise)
 import Id exposing (BlockId, WorkoutId)
@@ -13,16 +14,16 @@ import Today.Choices as Choices exposing (Choices)
 import Today.History as History exposing (History)
 import Today.LastDays as LastDays exposing (Day)
 import Today.Steering as Steering
-import Workouts.Block exposing (Block, Kind(..))
+import Workouts.Attempt as Attempt
+import Workouts.Block as Block exposing (Block, Kind(..))
 import Workouts.BlockId as BlockId
 import Workouts.Composer as Composer
 import Workouts.Favourites as Favourites exposing (Favourites)
 import Workouts.Filter as Filter exposing (Filter)
-import Workouts.Prescription as Prescription
+import Workouts.MadePossible as MadePossible
 import Workouts.Results as Results exposing (Results)
 import Workouts.Set exposing (Possible)
 import Workouts.WarmedUp as WarmedUp
-import Workouts.WithoutAvoided as WithoutAvoided
 import Workouts.Workout as Workout exposing (Workout)
 import Workouts.WorkoutId as WorkoutId
 
@@ -80,7 +81,7 @@ shelf (Recommendations recommendations) =
 -}
 keepToday : { before : Chosen, after : Chosen } -> Date -> Recommendations -> Workout -> Maybe Workout
 keepToday { before, after } date recommendations workout =
-    if WithoutAvoided.isAffected { before = before, after = after, recommendations = recommended recommendations } workout then
+    if MadePossible.isAffected { before = before, after = after, recommendations = recommended recommendations } workout then
         Nothing
 
     else
@@ -101,7 +102,7 @@ withoutBlocks date { filter, blocks } avoided before =
             open =
                 { filter = filter, blocks = List.filter (\{ id } -> not (List.member (BlockId.withoutSubstitutes id) avoided)) blocks }
         in
-        WithoutAvoided.replaceBlocks { number = numberFor date (WorkoutId.asSaved before.id), shelf = open, avoided = avoided } before
+        MadePossible.replaceBlocks { number = numberFor date (WorkoutId.asSaved before.id), shelf = open, avoided = avoided } before
             |> Maybe.map
                 (\{ workout, lostWarmUp } ->
                     { cold = workout
@@ -226,7 +227,7 @@ inOrderOfTurn date favourites =
 
 
 type Prepared
-    = Prepared { exercises : List Exercise, workouts : List Workout, prescribed : Set (List String), blocks : Composer.Prepared }
+    = Prepared { exercises : ById Id.Exercise Exercise, workouts : List Workout, prescribed : Set (List String), blocks : Composer.Prepared }
 
 
 prepare : { library | exercises : List Exercise, blocks : List Block, workouts : List Workout } -> Prepared
@@ -240,7 +241,7 @@ prepare library =
             List.filter (.remix >> (==) Nothing) others |> withoutWarmUps
     in
     Prepared
-        { exercises = library.exercises
+        { exercises = ById.from library.exercises
         , workouts = others ++ besides prescribed starredComposed
         , prescribed = prescribed
         , blocks = Composer.prepare library
@@ -274,23 +275,31 @@ fittingWith onShelf date ({ filter, avoided } as wanted) (Prepared { exercises, 
         warmedUp workout =
             WarmedUp.add (numberFor date workout.id) warmUps workout
 
+        withSubstitutes : Workout -> Maybe Workout
+        withSubstitutes =
+            MadePossible.withSubstitutes (\id -> ById.get id exercises) { exercises = possible, substitutes = possible, avoidedBlocks = avoided.blocks }
+
         fitting : List Workout
         fitting =
             workouts
                 |> List.filter (\{ id } -> not (List.member id avoided.workouts))
-                |> List.filterMap (WithoutAvoided.substitute exercises possible >> withoutBlocks date onShelf avoided.blocks)
-                |> List.filter (.cold >> Workout.prescriptions >> List.all (Prescription.isPossible possible))
+                |> List.filterMap (withSubstitutes >> Maybe.andThen (withoutBlocks date onShelf avoided.blocks))
                 |> List.map (\workout -> { workout | warmedUp = warmedUp workout.warmedUp })
-                |> List.filter (\workout -> List.any (Filter.matches filter) [ workout.cold, workout.warmedUp ])
+                |> List.filter (\workout -> List.any (Filter.matchesBesidesEquipment filter) [ workout.cold, workout.warmedUp ])
                 |> List.map .warmedUp
 
         starredComposed : List Workout
         starredComposed =
             List.filter (.id >> WorkoutId.isComposed) fitting
+
+        madePossible : Set (List String)
+        madePossible =
+            List.filter (.id >> WorkoutId.hasSubstitute) fitting |> List.map mainBlocksWithSubstitutes |> Set.fromList
     in
     fitting
         ++ (Composer.compose (composing date wanted) blocks
                 |> besides (Set.union prescribed (withoutWarmUps starredComposed))
+                |> List.filter (\workout -> not (Set.member (mainBlocksWithSubstitutes workout) madePossible))
                 |> List.map warmedUp
            )
 
@@ -320,6 +329,22 @@ besidesWarmUp =
     .blocks >> NonEmpty.toList >> List.filter (.kind >> (/=) WarmUp) >> List.map (.id >> Id.toString)
 
 
+{-| As they are in a composed workout, where a substitute is part of the block.
+-}
+mainBlocksWithSubstitutes : Workout -> List String
+mainBlocksWithSubstitutes workout =
+    let
+        substitutesIn : Int -> List BlockId.Replaced
+        substitutesIn number =
+            Workout.changesIn number workout
+                |> List.filterMap (\( exercise, change ) -> Attempt.substituteIn change |> Maybe.map (\{ id } -> { exercise = exercise.id, substitute = id }))
+    in
+    NonEmpty.toList workout.blocks
+        |> List.indexedMap (\number block -> { block | id = BlockId.withSubstitutes (substitutesIn number) block.id })
+        |> List.filter Block.isMain
+        |> List.map (.id >> Id.toString)
+
+
 {-| Skipping one gives the next, and after the last one the first.
 -}
 choose : { skipped : Int } -> List Workout -> Maybe Workout
@@ -341,19 +366,19 @@ byChance date favourites =
 
 
 type alias Candidate =
-    { isComposed : Bool, needsFavourite : Bool }
+    { isComposed : Bool, hasSubstitute : Bool, needsFavourite : Bool }
 
 
 candidate : Favourites -> Workout -> Candidate
 candidate favourites workout =
-    { isComposed = WorkoutId.isComposed workout.id, needsFavourite = Favourites.isNeededFor workout favourites }
+    { isComposed = WorkoutId.isComposed workout.id, hasSubstitute = WorkoutId.hasSubstitute workout.id, needsFavourite = Favourites.isNeededFor workout favourites }
 
 
 {-| A workout that weighs twice as much comes first twice as often. The numbers were tried in a simulation: `docs/results.md`.
 -}
 weight : Candidate -> Float
-weight { isComposed, needsFavourite } =
-    (if isComposed then
+weight { isComposed, hasSubstitute, needsFavourite } =
+    (if isComposed || hasSubstitute then
         1
 
      else

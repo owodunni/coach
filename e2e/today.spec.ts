@@ -49,6 +49,26 @@ test("the filter also holds for the list of workouts, until you clear it", async
   await expect(list).toHaveCount(all);
 });
 
+test("what fits only with a substitute is in the list with it, and one tap takes it back", async ({
+  page,
+}) => {
+  await page.goto("/workouts");
+  await openFilters(page);
+  await page.getByRole("button", { name: "Just me" }).click();
+  await page.getByRole("button", { name: /^Show \d/ }).click();
+  await page.getByRole("searchbox").fill("annie");
+  await page.getByRole("link", { name: "Annie with jumping jacks" }).click();
+  await expect(
+    page.getByText("Annie with the equipment you have"),
+  ).toBeVisible();
+  await expect(page.getByText("instead of Double-unders")).toBeVisible();
+  await page
+    .getByRole("button", { name: "Do Double-unders as prescribed" })
+    .click();
+  await expect(page).toHaveURL(/\/workouts\/annie$/);
+  await expect(page.getByText("Rx as prescribed")).toBeVisible();
+});
+
 test("gives another workout, and starts over when the filter changes", async ({
   page,
 }) => {

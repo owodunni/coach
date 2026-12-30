@@ -45,7 +45,7 @@ suite =
                             |> Expect.equal
                                 [ ( "Dumbbell devil", Just "Dumbbell devil with kettlebell swings" )
                                 , ( "Grace with dumbbell snatches", Nothing )
-                                , ( "Dumbbell devil with burpees", Just "Dumbbell devil with kettlebell swings" )
+                                , ( "Dumbbell devil with burpees", Nothing )
                                 ]
                     ]
                     ()

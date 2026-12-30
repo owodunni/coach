@@ -50,7 +50,12 @@ toggle id (Favourites favourites) =
 {-| What is in the warm-up does not count, as Coach adds one to nearly every workout. The warm-up itself does.
 -}
 isNeededFor : Workout -> Favourites -> Bool
-isNeededFor workout (Favourites { equipment, chosen }) =
+isNeededFor workout favourites =
+    favourites /= none && needsOneOf favourites workout
+
+
+needsOneOf : Favourites -> Workout -> Bool
+needsOneOf (Favourites { equipment, chosen }) workout =
     let
         prescriptions : List Prescription
         prescriptions =

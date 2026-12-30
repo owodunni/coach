@@ -1,4 +1,4 @@
-module Workouts.Attempt exposing (Attempt, Change(..), Choices, Rating(..), blockToDo, changeName, changeableExercises, chosenFor, lighter, overview, pickableOptions, prescriptionToDo, rating, ratingName, scaling, start, substituteIn)
+module Workouts.Attempt exposing (Attempt, Change(..), Choices, Rating(..), blockToDo, changeName, changeableExercises, changesInWords, chosenFor, lighter, overview, pickableOptions, prescriptionToDo, rating, ratingName, scaling, start, substituteIn)
 
 import Distinct
 import Exercises.Exercise as Exercise exposing (Exercise)
@@ -17,7 +17,7 @@ type alias Attempt =
     }
 
 
-{-| The smaller targets are those of the sets with the exercise.
+{-| The targets are those of all the sets with the exercise, also where they stay the same.
 -}
 type Change
     = Lighter
@@ -107,8 +107,12 @@ forSets sets change =
 
 
 toSmallerTargets : List Set -> Maybe Change
-toSmallerTargets =
-    List.filterMap .smallerTarget >> Distinct.by identity >> NonEmpty.fromList >> Maybe.map ScaleTo
+toSmallerTargets sets =
+    if List.all (.smallerTarget >> (==) Nothing) sets then
+        Nothing
+
+    else
+        List.map (Set.withSmallerTarget >> .target) sets |> NonEmpty.fromList |> Maybe.map ScaleTo
 
 
 {-| Not those that you still have to pick from.
@@ -259,10 +263,38 @@ changeName change =
             Sentence.capitalized how
 
         ScaleTo targets ->
-            NonEmpty.toList targets |> List.map Set.targetInWords |> String.join ", "
+            Prescription.inTurn (NonEmpty.toList targets)
+                ++ (if NonEmpty.toList targets |> List.all Set.isReps then
+                        " reps"
+
+                    else
+                        ""
+                   )
 
         SubstituteWith timesAsMuch exercise ->
             Exercise.substituteName ( timesAsMuch, exercise )
+
+
+changesInWords : Attempt -> List String
+changesInWords attempt =
+    let
+        describe : ( Exercise, List Set ) -> Change -> String
+        describe ( { name }, itsSets ) change =
+            case change of
+                Lighter ->
+                    name :: (List.filterMap .load itsSets |> List.map Set.loadName |> Distinct.by identity) ++ [ lighter ] |> String.join ", "
+
+                Scale how ->
+                    name ++ ", " ++ how
+
+                ScaleTo _ ->
+                    name ++ ", " ++ Prescription.inTurn (List.map .target itsSets) ++ " → " ++ Prescription.inTurn (List.map (Set.withSmallerTarget >> .target) itsSets)
+
+                SubstituteWith _ _ ->
+                    name ++ " → " ++ changeName change
+    in
+    exercisesToDo attempt
+        |> List.filterMap (\( exercise, itsSets ) -> chosenFor exercise attempt.changes |> Maybe.map (describe ( exercise, itsSets )))
 
 
 rating : Attempt -> Rating

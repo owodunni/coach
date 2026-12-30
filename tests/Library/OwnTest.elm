@@ -19,12 +19,12 @@ import Set as SetOf
 import Test exposing (Test)
 import Timer.Format exposing (Format(..))
 import Workouts.Attempt exposing (Change(..))
-import Workouts.Block exposing (Block, Kind(..), MainKind(..))
+import Workouts.Block as Block exposing (Block, Kind(..), MainKind(..))
 import Workouts.Composer as Composer
 import Workouts.Json
 import Workouts.Library exposing (heavyFives)
 import Workouts.Prescription as Prescription
-import Workouts.Set as Set exposing (Target(..))
+import Workouts.Set as Set exposing (Set, Target(..))
 import Workouts.Style exposing (Style(..))
 import Workouts.Workout as Workout exposing (Workout)
 
@@ -106,6 +106,20 @@ suite =
                 Decode.decodeString Own.decoder """{"lastId":1,"exercises":[],"blocks":[],"workouts":[{"id":"own-1","name":"Mine","blocks":["cindy"],"video":null,"sources":[],"remix":{"original":{"id":"cindy","name":"Cindy"},"changes":[]}}]}"""
                     |> Result.map (Own.read bundled >> .workouts >> List.map (Workout.original >> .blocks >> List.map .id))
                     |> Expect.equal (Ok [ [ Id.fromString "cindy" ] ])
+        , Test.test "reads a remix from when it kept each smaller target once as one with the same change made now" <|
+            \() ->
+                let
+                    burpees : Int -> Int -> List Set
+                    burpees count smaller =
+                        [ Set.reps count Exercises.burpee |> (\set -> { set | smallerTarget = Just (Reps smaller) }) ]
+
+                    block : Block
+                    block =
+                        Block.unnamed (Main Metcon) { format = Amrap { seconds = 60 }, rounds = ( burpees 21 15, [ burpees 15 9, burpees 21 15 ] ) }
+                in
+                Decode.decodeString Own.decoder """{"lastId":1,"exercises":[],"blocks":[],"workouts":[{"id":"own-1","name":"Mine","blocks":[""],"video":null,"sources":[],"remix":{"original":{"id":"scheme","name":"Scheme"},"changes":[{"block":0,"exercise":"burpee","type":"smallerTarget","targets":[{"type":"reps","count":15},{"type":"reps","count":9}]}]}}]}"""
+                    |> Result.map (Own.read { bundled | blocks = [ block ] } >> .workouts >> List.map Workout.changes)
+                    |> Expect.equal (Ok [ [ ( 0, ( Exercises.burpee, ScaleTo ( Reps 15, [ Reps 9, Reps 15 ] ) ) ) ] ])
         , Test.fuzz (Fuzzers.block (Fuzz.constant ownExercise) |> Fuzz.filter (.prescription >> Prescription.exercises >> (/=) [])) "knows what still uses an exercise or a block" <|
             \block ->
                 { equipment = []

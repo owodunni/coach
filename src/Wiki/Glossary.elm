@@ -782,7 +782,7 @@ result =
     Word.define
         { title = "Result"
         , summary = "An attempt and its score."
-        , details = [ "Its rating says whether it was Rx or scaled. Stop a block halfway, and the result says how far you were. A block that you skip has none. Your results are saved on your phone. You cannot look them up yet, but the app goes by them in picking a workout." ]
+        , details = [ "Its rating says whether it was Rx or scaled, and below it you see what you changed. Stop a block halfway, and the result says how far you were. A block that you skip has none. Your results are saved on your phone. You cannot look them up yet, but the app goes by them in picking a workout." ]
         }
 
 

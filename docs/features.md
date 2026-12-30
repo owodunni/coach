@@ -324,12 +324,11 @@ Each feature has:
   round without unlocking the phone, so the notification is not one of Android's silent ones, which it keeps off the
   lock screen; it still makes no sound of its own. A press ends only the round that the button
   was shown for, so that a late one does not end the next. A second press can still end the next round once the button
-  is shown for that one. The round is beside the phase, where it stands out. A large pause or play icon beside the time
-  says whether the clock runs, and is a button, because Android shows its own buttons only on an expanded
-  notification. For the same reason a ✓ beside the time ends the round. It takes the place of the exercises, which
-  the expanded notification still shows. Android decides when to expand it. Its Live Updates always are, but cannot
-  have our colours or layout; its media player, which Spotify uses, always is too, but would share its place and the
-  buttons of your headphones with your music. In a browser the clock is silent in
+  is shown for that one. The round is beside the phase, where it stands out. A large pause or play icon
+  says whether the clock runs, and is a button. It comes first on the collapsed notification, and is the only
+  button there; "Round done" is on the expanded one. Android decides when to expand it. Its Live Updates always are, but
+  cannot have our colours or layout; its media player, which Spotify uses, always is too, but would share its place and
+  the buttons of your headphones with your music. In a browser the clock is silent in
   the background, and shows the right time when you come back.
 - **Check**: `src/Clock/Phone.tla`, `tests/Clock/PageTest.elm`, `e2e/phone.spec.ts`,
   `e2e/browser.spec.ts`

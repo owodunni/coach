@@ -613,10 +613,10 @@
 }
 
 /* A list of amounts and what they are of. The first column is as wide as its widest
-   amount, but leaves at least half for the rest. */
+   amount, but leaves at least half for the rest, and room for the longest word of a name. */
 @utility amount-rows {
   display: grid;
-  grid-template-columns: fit-content(50%) minmax(0, 1fr) max-content;
+  grid-template-columns: fit-content(50%) minmax(min-content, 1fr) max-content;
   column-gap: 0.75rem;
 }
 

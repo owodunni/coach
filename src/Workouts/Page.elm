@@ -2,6 +2,7 @@ module Workouts.Page exposing (Effect(..), Model, Msg, Place, TodaysChanges, inB
 
 import Distinct
 import Exercises.Exercise exposing (Exercise)
+import Exercises.Preference exposing (Preference, Preferences)
 import Exercises.SourcesView as SourcesView
 import Exercises.VideoView as VideoView
 import Exercises.ZonesView as ZonesView
@@ -59,6 +60,7 @@ type Msg
     | RemovalEnded
     | AddWarmUpPressed
     | AnotherWarmUpPressed Workout Workout
+    | PreferencePressed ExerciseId Preference
     | StartPressed Workout (NonEmpty Attempt)
 
 
@@ -73,6 +75,7 @@ type Effect
     | ForgetRemoval
     | ChooseWarmUp
     | ReplaceWith Workout Workout
+    | TogglePreference ExerciseId Preference
     | StartClock Workout (NonEmpty Attempt)
 
 
@@ -122,6 +125,9 @@ update msg model =
 
         AnotherWarmUpPressed workout next ->
             ( model, ReplaceWith workout next )
+
+        PreferencePressed exercise preference ->
+            ( model, TogglePreference exercise preference )
 
         StartPressed workout attempts ->
             ( model, StartClock workout attempts )
@@ -214,12 +220,12 @@ toRoute { workout, number } exercise =
     Route.WorkoutExercise { workout = workout.id, blockNumber = number, exercise = exercise.id }
 
 
-view : Links Route -> List Exercise -> TodaysChanges -> Workout -> Model -> Html Msg
-view links exercises changes workout model =
+view : Links Route -> { exercises : List Exercise, preferences : Preferences } -> TodaysChanges -> Workout -> Model -> Html Msg
+view links known changes workout model =
     Screen.viewWithActions [ viewStart workout model ]
         (Screen.titleBesideAction workout.name)
         [ WorkoutView.viewSummary links [ Attr.class "-mt-3 text-center text-ink-soft" ] workout
-        , viewBriefing links Html.h2 exercises changes workout model
+        , viewBriefing links Html.h2 known changes workout model
         , planBlocks workout model
             |> NonEmpty.toList
             |> List.map .attempt
@@ -233,8 +239,8 @@ view links exercises changes workout model =
 
 {-| What you need to know and choose before the clock starts. Today has it too.
 -}
-viewBriefing : Links Route -> BlockView.Heading Msg -> List Exercise -> TodaysChanges -> Workout -> Model -> Html Msg
-viewBriefing links heading exercises { withAnotherWarmUp, missesWarmUp, removed } workout model =
+viewBriefing : Links Route -> BlockView.Heading Msg -> { exercises : List Exercise, preferences : Preferences } -> TodaysChanges -> Workout -> Model -> Html Msg
+viewBriefing links heading { exercises, preferences } { withAnotherWarmUp, missesWarmUp, removed } workout model =
     let
         planned : NonEmpty Planned
         planned =
@@ -252,7 +258,7 @@ viewBriefing links heading exercises { withAnotherWarmUp, missesWarmUp, removed 
                         Nothing
                 , onRemove = Remix.removeBlock each.number workout |> Maybe.map (\_ -> RemovePressed workout each.number)
                 }
-                (Rounds.view links (toRows each) (Attempt.overview each.attempt))
+                (Rounds.view links (toRows preferences each) (Attempt.overview each.attempt))
                 each.attempt.block
 
         cards : List ( String, Html Msg )
@@ -339,8 +345,8 @@ viewStart workout model =
     Button.primary { label = "Start workout", onPress = StartPressed workout (planBlocks workout model |> NonEmpty.map .attempt) }
 
 
-toRows : Planned -> Row -> List (AmountLink Msg)
-toRows ({ attempt, workout, number } as planned) row =
+toRows : Preferences -> Planned -> Row -> List (AmountLink Msg)
+toRows preferences ({ attempt, workout, number } as planned) row =
     let
         undoFor : Exercise -> Maybe (Html Msg)
         undoFor prescribed =
@@ -359,13 +365,14 @@ toRows ({ attempt, workout, number } as planned) row =
     in
     Rounds.toRows
         { toRoute = toRoute planned
-        , viewAction =
-            \_ ->
-                if List.isEmpty others then
-                    undoFor (Maybe.withDefault first row.insteadOf)
+        , undo =
+            if List.isEmpty others then
+                undoFor (Maybe.withDefault first row.insteadOf)
 
-                else
-                    Nothing
+            else
+                Nothing
+        , preferences = preferences
+        , onToggle = PreferencePressed
         }
         row
 

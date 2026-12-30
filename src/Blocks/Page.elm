@@ -1,12 +1,13 @@
 module Blocks.Page exposing (viewBlock)
 
 import Blocks.AddToToday as AddToToday
-import Exercises.Exercise exposing (Exercise)
+import Exercises.Preference exposing (Preference, Preferences)
 import Exercises.SourcesView as SourcesView
 import Exercises.VideoView as VideoView
 import Exercises.ZonesView as ZonesView
 import Html exposing (Html)
 import Html.Attributes as Attr
+import Id exposing (ExerciseId)
 import Library.Own as Own
 import Route exposing (Route)
 import Timer.Format as Format
@@ -32,10 +33,10 @@ viewPaired =
 
 viewBlock :
     Links Route
-    -> { today : Maybe Workout, paired : List Block, workouts : List Workout, viewPreference : Exercise -> Html msg, toMsg : AddToToday.Msg -> msg }
+    -> { today : Maybe Workout, paired : List Block, workouts : List Workout, preferences : Preferences, onToggle : ExerciseId -> Preference -> msg, toMsg : AddToToday.Msg -> msg }
     -> Block
     -> Html msg
-viewBlock links { today, paired, workouts, viewPreference, toMsg } block =
+viewBlock links { today, paired, workouts, preferences, onToggle, toMsg } block =
     let
         viewScreen : Html msg -> List (Html msg) -> Html msg
         viewScreen =
@@ -53,7 +54,7 @@ viewBlock links { today, paired, workouts, viewPreference, toMsg } block =
                 |> String.join " · "
                 |> LinkedText.view links
             )
-        , BlockView.view links (Rounds.view links (Rounds.toRows { toRoute = .id >> Route.Exercise, viewAction = viewPreference >> Just }) (Prescription.overview block.prescription)) block
+        , BlockView.view links (Rounds.view links (Rounds.toRows { toRoute = .id >> Route.Exercise, undo = Nothing, preferences = preferences, onToggle = onToggle }) (Prescription.overview block.prescription)) block
         , ZonesView.view links (Prescription.exercises block.prescription)
         , VideoView.view block
         , Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.pairing) "Goes well with") viewPaired paired

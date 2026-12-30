@@ -934,6 +934,9 @@ performBriefing effect model =
                 in
                 saved |> andThen (leaveExercise remixed)
 
+        Briefing.TogglePreference exercise preference ->
+            togglePreference exercise preference model
+
         Briefing.StartClock workout attempts ->
             startClock (Clock.runBlocks workout attempts) model
 
@@ -1290,7 +1293,7 @@ viewScreen model route =
                             , collection = model.available.collection
                             , viewBriefing =
                                 \workout ->
-                                    Briefing.viewBriefing model.available.links Html.h3 model.available.collection.exercises (todaysChanges model workout) workout model.briefing
+                                    Briefing.viewBriefing model.available.links Html.h3 { exercises = model.available.collection.exercises, preferences = model.preferences } (todaysChanges model workout) workout model.briefing
                                         |> Html.map BriefingMsg
                             , viewStart = \workout -> Briefing.viewStart workout model.briefing |> Html.map BriefingMsg
                             , viewFilters =
@@ -1316,7 +1319,7 @@ viewScreen model route =
             Collection.findWorkout id model.available.collection
                 |> Maybe.map
                     (\workout ->
-                        Briefing.view model.available.links model.available.collection.exercises (todaysChanges model workout) workout model.briefing
+                        Briefing.view model.available.links { exercises = model.available.collection.exercises, preferences = model.preferences } (todaysChanges model workout) workout model.briefing
                             |> Html.map BriefingMsg
                     )
                 |> Maybe.withDefault viewNotFound
@@ -1425,7 +1428,8 @@ viewBlock ({ available, preferences } as model) block =
         { today = recommendedToday model
         , paired = List.filter (Block.arePaired block) available.collection.blocks
         , workouts = Collection.blockUsers block.id available.collection
-        , viewPreference = \exercise -> PreferenceView.viewInRow { chosen = Preference.chosenFor exercise.id preferences, onToggle = PreferenceToggled exercise.id } exercise
+        , preferences = preferences
+        , onToggle = PreferenceToggled
         , toMsg = AddToTodayMsg
         }
         block

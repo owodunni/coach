@@ -120,6 +120,11 @@ test("today's workout stays when you star another exercise, and once you did it 
   await tab("Today");
   await expect(workout).toHaveText(shown);
   await expect(main.getByRole("link", { name: "Burpees" })).toBeVisible();
+  await page.getByRole("button", { name: "Avoid: Burpees" }).click();
+  await expect(
+    page.getByRole("button", { name: "Favourite: Burpees" }),
+  ).toBeVisible();
+  await expect(workout).toHaveText(shown);
   await page.getByRole("button", { name: "Another workout" }).click();
   await expect(workout).not.toHaveText(shown);
 });

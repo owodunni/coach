@@ -177,7 +177,8 @@ type alias AmountLink msg =
     , name : String
     , detail : String
     , href : String
-    , action : Maybe (Html msg)
+    , undo : Maybe (Html msg)
+    , action : Html msg
     }
 
 
@@ -188,20 +189,12 @@ amountLinks : List (AmountLink msg) -> Html msg
 amountLinks rows =
     Html.ul [ Attr.class "amount-rows -mx-2 separated" ]
         (List.map
-            (\{ amount, name, detail, href, action } ->
+            (\{ amount, name, detail, href, undo, action } ->
                 Html.li [ Attr.class "amount-row items-center" ]
-                    (case action of
-                        Just end ->
-                            [ Html.a [ Attr.href href, Attr.class "amount-row-link min-h-12 items-center py-1.5 pl-2" ]
-                                (viewAmountAndName amount name detail)
-                            , end
-                            ]
-
-                        Nothing ->
-                            [ Html.a [ Attr.href href, Attr.class "amount-row min-h-12 items-center px-2 py-1.5" ]
-                                (viewAmountAndName amount name detail)
-                            ]
-                    )
+                    [ Html.a [ Attr.href href, Attr.class "amount-row-link min-h-12 items-center py-1.5 pl-2" ]
+                        (viewAmountAndName amount name detail)
+                    , Html.div [ Attr.class "flex justify-end" ] [ Optional.view identity undo, action ]
+                    ]
             )
             rows
         )

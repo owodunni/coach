@@ -9,6 +9,9 @@ the app's wiki explains the words used here. Remove a task when it is done.
 What we focus on now, in the order to build it: each uses what comes before. The [feature map](features.md#planned) has
 what we decided and what is still open. Answer that before you build one.
 
+- **Say which exercises are in a follow-along**, and the rounds of a flow. Now it trains every zone as far as steering
+  knows, and you cannot look up its exercises in the briefing. What you avoid, zones and injuries all need it. Find out how
+  we get them from a video.
 - **[Favourite exercises, and exercises to avoid](features.md#favourite-exercises-and-exercises-to-avoid).**
 - **[Filter on zones](features.md#filter-on-zones).** Make a prototype first.
 - **[Injuries](features.md#injuries).** Look at how other apps do it first.
@@ -57,8 +60,6 @@ what we decided and what is still open. Answer that before you build one.
   a sled, a SkiErg, a rower or wall balls.
 - **Say what object jump-overs need.** They need something tall and sturdy, such as a plyo box, but name no equipment, so Over
   the log comes up for whoever has nothing to jump over. An odd object is not it: nobody jumps over a backpack.
-- **Say which exercises are in a flow**, and its rounds. Now a follow-along trains every zone as far as steering knows,
-  and you cannot look up its exercises in the briefing.
 - **More workouts without equipment**, and for partners. With little time, the same ones soon come back.
 - **Workouts for the equipment that has none**: the sled, SkiErg, bike, suspension trainer, clubbell, battle rope, trap bar and
   more. Every piece has exercises, but 15 of the 36 are in no workout.

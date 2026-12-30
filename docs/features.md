@@ -532,10 +532,13 @@ drafts to agree on, and **Open** has no answer yet.
   2. Steering prefers what is not like the last days.
   3. Favourites make what is left more likely.
 - **Proposed**: an injury wins over a favourite. The star stays, for when you are well again.
-- **Open**: is a substitute that Coach puts in for you Rx, as in a [composed workout](#composed-workouts), or scaled, as when
-  you choose it yourself? This holds for avoiding, for injuries, and for equipment you lack.
-- **Open**: we do not know which exercises are in a [follow-along](#follow-along), so we cannot see that one has what you avoid
-  or what hurts. Proposed: with an injury it is never the workout of the day.
+- **Decided**: a substitute that Coach puts in for what you avoid or an injury is scaled, as when you choose it yourself,
+  because Coach changed the workout for you. One in a [composed workout](#composed-workouts) is still Rx.
+- **Decided**: when nothing is left, Today says why, and leads to what you can change. Until now there was always a workout.
+- **Decided**: a [follow-along](#follow-along) stays in the rotation, and the rules hold for it as for any other workout. So we first
+  have to say which exercises are in it.
+- **Proposed**: a follow-along gets no substitute, because the video goes on as it is. It is left out when it has what you
+  avoid or what loads an injury.
 
 ### Favourite exercises, and exercises to avoid
 
@@ -547,8 +550,6 @@ drafts to agree on, and **Open** has no answer yet.
   [equipment](#favourite-equipment), and does not count in a warm-up. Avoiding counts in every block. A strength block gets no substitute,
   because that has no load.
 - **Cost**: every exercise you avoid leaves less to choose from, most of all without equipment.
-- **Open**: what does Today show when nothing is left? Now there is always a workout. Proposed: it says why, and leads to
-  what you can change.
 - **Try**: avoid burpees, and go through "Another workout": none has them.
 
 ### Filter on zones
@@ -557,8 +558,9 @@ drafts to agree on, and **Open** has no answer yet.
 - **Problem**: some days you want to train one part of the body, and have to look through the list for it.
 - **Decided**: you choose zones, not muscles, as most exercises only say their zones. It goes before steering, because you
   asked for it. A prototype comes first, built on the drawings of the body in the wiki.
-- **Proposed**: a zone is for today only, while the rest of the filter stays. Otherwise you would train the same every day, which
-  steering is there to prevent. It looks at the main blocks, as steering does.
+  A zone is for today only, while the rest of the filter stays. Otherwise you would train the same every day, which
+  steering is there to prevent.
+- **Proposed**: it looks at the main blocks, as steering does.
 - **Cost**: one more choice in a sheet that we have kept from getting cluttered.
 - **Open**: how much of a workout has to train the zone? Can you choose several, and does a workout then need one or all of them?
 - **Try**: choose pull the day after pull-ups, and get a workout for pull.
@@ -592,8 +594,8 @@ drafts to agree on, and **Open** has no answer yet.
 - **Goal**: It fits your situation.
 - **Problem**: a new athlete gets workouts without equipment, until they find the filter.
 - **Decided**: it asks how much time you have, your equipment, your injuries, which styles you like, and which exercises you
-  prefer or avoid.
-- **Proposed**: you can skip each question, or all at once. The time and the styles become your first filter, and the rest goes to the
+  prefer or avoid. You can skip each question, and leave them all with a "Skip" or a cross in the top right corner.
+- **Proposed**: the time and the styles become your first filter, and the rest goes to the
   profile, where you can change it. The exercises are a short list of those people feel most about, as nobody goes through all of them.
   Who already has something saved does not get the questions after an update.
 - **Cost**: it goes against "No planning", where a workout is two taps away, but only once.

@@ -1,4 +1,4 @@
-module Library.Page exposing (Effect(..), Model, Msg, init, leave, showAvoided, update, view, viewFilterSheet)
+module Library.Page exposing (Effect(..), Model, Msg, init, showAvoided, update, view, viewFilterSheet)
 
 import Distinct
 import Exercises.Equipment as Equipment exposing (Equipment, Group)
@@ -33,7 +33,6 @@ import Wiki.WordFor as WordFor
 type alias Model =
     { search : String
     , shown : Shown
-    , justPressed : List ExerciseId
     , unfolded : List Group
     , rowsDrawn : Int
     }
@@ -47,7 +46,7 @@ type Msg
     | FilterClosed
     | EquipmentChosen (List Equipment) Bool
     | NoEquipmentChosen Bool
-    | StarPressed ExerciseId
+    | PreferencePressed ExerciseId Preference
     | Cleared
     | GroupToggled Group
 
@@ -56,12 +55,12 @@ type Effect
     = NoEffect
     | OpenFilterSheet
     | CloseFilterSheet
-    | ToggleFavourite ExerciseId
+    | TogglePreference ExerciseId Preference
 
 
 init : Model
 init =
-    { search = "", shown = Matching Filter.init, justPressed = [], unfolded = [], rowsDrawn = RowList.rowsAtOnce }
+    { search = "", shown = Matching Filter.init, unfolded = [], rowsDrawn = RowList.rowsAtOnce }
 
 
 update : Msg -> Model -> ( Model, Effect )
@@ -88,8 +87,8 @@ update msg model =
         NoEquipmentChosen isChosen ->
             ( changeFilter (\filter -> { filter | noEquipment = isChosen }) model, NoEffect )
 
-        StarPressed exercise ->
-            ( { model | justPressed = exercise :: model.justPressed }, ToggleFavourite exercise )
+        PreferencePressed exercise preference ->
+            ( model, TogglePreference exercise preference )
 
         Cleared ->
             ( changeFilter (\filter -> { filter | equipment = [], noEquipment = False }) model, NoEffect )
@@ -108,14 +107,6 @@ nothingChosen =
     Filter.init
 
 
-{-| A star that you take away among your favourites leaves its row in place, so that you can put it back and nothing
-moves under your finger. The row is gone when you come back.
--}
-leave : Model -> Model
-leave model =
-    { model | justPressed = [] }
-
-
 changeFilter : (Filter -> Filter) -> Model -> Model
 changeFilter change model =
     show (filterOf model |> change |> Matching) model
@@ -123,7 +114,7 @@ changeFilter change model =
 
 show : Shown -> Model -> Model
 show shown model =
-    { model | shown = shown, justPressed = [], rowsDrawn = RowList.rowsAtOnce }
+    { model | shown = shown, rowsDrawn = RowList.rowsAtOnce }
 
 
 filterOf : Model -> Filter
@@ -170,9 +161,9 @@ viewFound entries preferences model =
 
 
 found : List Entry -> Preferences -> Model -> List Entry
-found entries preferences { shown, search, justPressed } =
+found entries preferences { shown, search } =
     entries
-        |> List.filter (\entry -> Entry.isShown preferences shown entry || List.any (Route.Exercise >> (==) entry.route) justPressed)
+        |> List.filter (Entry.isShown preferences shown)
         |> Entry.search search
 
 
@@ -347,7 +338,7 @@ viewEntry chosen { title, summary, topic, route } =
     in
     case topic of
         Exercise exercise ->
-            row |> RowList.withAction (PreferenceView.viewInRow { chosen = chosen, onStar = StarPressed exercise.id } exercise)
+            row |> RowList.withAction (PreferenceView.viewInRow { chosen = chosen, onToggle = PreferencePressed exercise.id } exercise)
 
         Word ->
             row

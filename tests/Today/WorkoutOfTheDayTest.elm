@@ -158,7 +158,7 @@ suite =
                     |> WorkoutOfTheDay.fittingWithComposed today { filter = Filter.init, avoided = [ Exercises.doubleUnder.id ] }
                     |> List.map .name
                     |> Expect.equal [ "metcon with jumping jacks" ]
-        , Test.test "today's workout changes when you avoid what it has, and when you no longer avoid what a substitute is in for" <|
+        , Test.test "today's workout changes when you avoid what it has, and when you no longer avoid what a substitute is in for, unless you changed it" <|
             \() ->
                 let
                     runs : Workout
@@ -173,9 +173,17 @@ suite =
                     substituted =
                         workout "warm-up_runs~0--run--jumping-jack" (block "runs" Exercises.jumpingJack)
 
+                    changedByYou : Workout
+                    changedByYou =
+                        workout "own-1" (block "x~run--jumping-jack" Exercises.jumpingJack)
+
+                    withAnotherWarmUp : Workout
+                    withAnotherWarmUp =
+                        workout "other_runs~0--run--jumping-jack" (block "runs" Exercises.jumpingJack)
+
                     affects : List ExerciseId -> List ExerciseId -> Workout -> Bool
                     affects before after =
-                        WithoutAvoided.isAffected { before = before, after = after }
+                        WithoutAvoided.isAffected { before = before, after = after, recommendations = [ runs, composed, substituted ] }
                 in
                 [ affects [] [ Exercises.run.id ] runs
                 , affects [ Exercises.run.id ] [] composed
@@ -183,8 +191,11 @@ suite =
                 , affects [] [ Exercises.pullUp.id ] runs
                 , affects [ Exercises.run.id ] [] runs
                 , affects [ Exercises.pullUp.id ] [] composed
+                , affects [ Exercises.run.id ] [] changedByYou
+                , affects [ Exercises.run.id ] [] withAnotherWarmUp
+                , affects [] [ Exercises.jumpingJack.id ] changedByYou
                 ]
-                    |> Expect.equal [ True, True, True, False, False, False ]
+                    |> Expect.equal [ True, True, True, False, False, False, False, False, True ]
         ]
 
 

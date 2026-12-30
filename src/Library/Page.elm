@@ -164,6 +164,7 @@ found : List Entry -> Preferences -> Model -> List Entry
 found entries preferences { shown, search } =
     entries
         |> List.filter (Entry.isShown preferences shown)
+        |> Entry.favouritesFirst preferences
         |> Entry.search search
 
 

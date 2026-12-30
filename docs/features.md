@@ -421,8 +421,9 @@ What we have decided but not built is at the end, under [Planned](#planned).
 - **On purpose**: the words are only there when you choose them, because exercises are what you look for in the list. A search that
   finds no exercise but does find words says so, and shows them with one press. A word that also matches an exercise,
   such as “round”, is only there when you choose the words. A stretch has no zones and says so, which is not the same as an exercise that
-  does not say. The link to look for a video is only there when there is none. Matches in the
-  title come first. The workouts are not in this list: they have a screen of their own.
+  does not say. The link to look for a video is only there when there is none. Favourites come first, each group in alphabetical order, because the product owner wants them on top; the filled star says why, so there is no heading.
+  In a search, matches in the
+  title come before that. The workouts are not in this list: they have a screen of their own.
   The list of exercises stays, with filters, instead of going away as it grows: it is where you
   see what the app has. Favourites and avoided are chips, right after "All", because the list has to be able to show only those, and a chip says that it does. The list shows
   what you chose, so what you take off leaves it at once.

@@ -1,4 +1,4 @@
-module Workouts.Attempt exposing (Attempt, Change(..), Choices, Rating(..), changeName, changeableExercises, chosenFor, lighter, overview, pickableOptions, prescriptionToDo, rating, ratingName, scaling, start, substituteIn)
+module Workouts.Attempt exposing (Attempt, Change(..), Choices, Rating(..), blockToDo, changeName, changeableExercises, chosenFor, lighter, overview, pickableOptions, prescriptionToDo, rating, ratingName, scaling, start, substituteIn)
 
 import Distinct
 import Exercises.Exercise as Exercise exposing (Exercise)
@@ -144,6 +144,11 @@ prescriptionWithPicks { block, picks } =
     Prescription.mapSets
         (\set -> { set | options = chosenFor set.options picks |> Maybe.map (\picked -> ( picked, [] )) |> Maybe.withDefault set.options })
         block.prescription
+
+
+blockToDo : Attempt -> Block
+blockToDo ({ block } as attempt) =
+    { block | prescription = prescriptionToDo attempt }
 
 
 prescriptionToDo : Attempt -> Prescription

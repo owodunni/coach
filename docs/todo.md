@@ -125,7 +125,5 @@ There is no screen for it yet.
   now only that you completed it.
 - **Show your changes in the result.** It now says "Scaled", but not what you
   changed. `Wiki.Drawing` already draws it.
-- **Do not ask for a load that is gone.** After a substitute, the clock still asks for
-  the heaviest load if the prescription had one, though the substitute has none.
 - **Show your results in the history**, and your best one on a workout you have done before.
   They are saved, but only steer the workout of the day: [results.md](results.md).

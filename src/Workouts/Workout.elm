@@ -150,7 +150,7 @@ blocksToDo workout =
         workout.blocks
 
     else
-        NonEmpty.indexedMap (\number block -> { block | prescription = Attempt.start (always Nothing) (changesIn number workout) block |> Attempt.prescriptionToDo }) workout.blocks
+        NonEmpty.indexedMap (\number -> Attempt.start (always Nothing) (changesIn number workout) >> Attempt.blockToDo) workout.blocks
 
 
 changesIn : Int -> Workout -> List ( Exercise, Change )

@@ -4,6 +4,7 @@ import Clock.Clock as Clock exposing (VideoState(..))
 import Clock.Notification as Notification exposing (Notification)
 import Clock.Page as Page exposing (Effect(..), Model, Msg(..))
 import Clock.Timeline exposing (Cue(..))
+import Exercises.Exercise exposing (Exercise)
 import Exercises.Library as Exercises
 import Exercises.Video as Video
 import Expect
@@ -163,6 +164,28 @@ suite =
                     |> press (tickAt 9999)
                     |> press (NumberTyped "7")
                     |> shows [ "102.5 kg, Scaled", "Cap at 1 round + 7, Rx" ]
+        , Test.test "asks for the heaviest load only while a set still has one" <|
+            \() ->
+                let
+                    afterSubstituteIn : List Set -> Model
+                    afterSubstituteIn sets =
+                        Clock.runBlocks someWorkout
+                            ( Block.unnamed (Main Strength) { format = Emom { rounds = 5, everySeconds = 120 }, rounds = ( sets, [] ) }
+                                |> Attempt.start (always Nothing) [ ( Exercises.gobletSquat, SubstituteWith 1 Exercises.airSquat ) ]
+                            , []
+                            )
+                            |> press (tickAt 0)
+                            |> press (tickAt 9999)
+
+                    heavy : Exercise -> Set
+                    heavy =
+                        Set.reps 5 >> Set.lifting Heavy
+                in
+                Expect.all
+                    [ \() -> afterSubstituteIn [ heavy Exercises.gobletSquat ] |> Expect.all [ shows [ "Completed, Scaled" ], html >> Query.hasNot [ Selector.text "Heaviest load, kg" ] ]
+                    , \() -> afterSubstituteIn [ heavy Exercises.gobletSquat, heavy Exercises.deadlift ] |> shows [ "Heaviest load, kg" ]
+                    ]
+                    ()
         , Test.test "a block that you stop halfway has a result too" <|
             \() ->
                 afterARound twentyOneFifteenNine

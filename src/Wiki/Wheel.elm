@@ -10,6 +10,7 @@ import Exercises.Library as Exercises
 import Id exposing (WorkoutId)
 import Library.Collection exposing (Collection)
 import List.Extra as List
+import Preferences.Preference as Preference
 import Time
 import Today.History as History exposing (History)
 import Today.LastDays as LastDays exposing (Day)
@@ -144,7 +145,7 @@ pickFor wheel =
 
         fitting : List Workout
         fitting =
-            WorkoutOfTheDay.fittingWithComposed (dateOf wheel.day) { filter = filter, avoided = [] } wheel.prepared
+            WorkoutOfTheDay.fittingWithComposed (dateOf wheel.day) { filter = filter, avoided = Preference.nothing } wheel.prepared
     in
     Wheel { wheel | fitting = fitting, turns = WorkoutOfTheDay.inTurns lastDays fitting }
 

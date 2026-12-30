@@ -42,7 +42,7 @@ What we have decided but not built is at the end, under [Planned](#planned).
   [composed](#composed-workouts) one is less likely than one from the library or your own. What it is
   picked from is fixed once a day, so a download, or a remix you make, does not change it, and
   a workout that is retired today stays. Another filter, or a star for equipment, starts from the day's own
-  workout again. A choice about an exercise does so only when you avoid one that today's workout has, or take that back, and did not do the workout yet. Until you set a filter, only workouts without a partner come up, for the equipment you
+  workout again. So does avoiding it, or an exercise or a main block that it has, and taking such a choice back, when you did not do the workout yet. Any other [favourite](#favourites-and-what-you-avoid) keeps it. Until you set a filter, only workouts without a partner come up, for the equipment you
   have: none, until you say so.
 - **Check**: `tests/Today/WorkoutOfTheDayTest.elm`, `tests/Today/ChoicesTest.elm`,
   `e2e/today.spec.ts`
@@ -138,13 +138,13 @@ What we have decided but not built is at the end, under [Planned](#planned).
   keeps similar workouts apart.
 - **Check**: `tests/Workouts/FavouritesTest.elm`, `tests/Workouts/FilterSheetTest.elm`
 
-### Favourite exercises, and exercises to avoid
+### Favourites, and what you avoid
 
 - **Goal**: It works towards your goals.
-- **Problem**: some exercises you look forward to, and others you never want to do. You had to change them each time.
+- **Problem**: some exercises, blocks and workouts you look forward to, and others you never want to do. You had to change them or ask for another each time.
 - **How**: a star makes an exercise a favourite: on its page, in the Library, on the page of a block and in the briefing of a workout, also on Today. An icon on its page avoids it. A favourite makes workouts with it more likely. What you
   avoid is not in the workout of the day: Coach puts in the first substitute you can do, or leaves the workout out. The Library tab
-  shows what you chose.
+  shows what you chose. A block and a workout have the same icons on their pages.
 - **On purpose**: the star is in more places than the icon to avoid, because favourites are chosen readily, and avoiding mostly comes from injuries. In a list, what
   you avoid has that icon in place of the star, and a press takes that back, because you expect to press it where you see it. You start to avoid one only on its page. There, choosing one takes
   the other away, until you take your choice back, and a line below the icons says what it does to the workout of the day, because an icon alone does not. Avoiding is only for that exact exercise, not its variations, because you can avoid those the same way: with burpees avoided you still get burpee pull-ups. A favourite hides nothing, weighs as much as [favourite equipment](#favourite-equipment), and does not count in a warm-up.
@@ -152,13 +152,20 @@ What we have decided but not built is at the end, under [Planned](#planned).
   Coach changed the workout for you, and you can take the exercise back in the briefing; in a [composed workout](#composed-workouts) it is
   still Rx, and so it is in the warm-up that Coach adds. Strength gets no substitute, because that has no load, and a [follow-along](#follow-along) none, because the video goes on as it is. One
   that does not say its exercises stays. Where a set has options, one that you do not avoid is enough. A workout with what you avoid is still in the
-  list, and you can start it. An exercise is a favourite or avoided, not both. Choosing one keeps today's workout, with your changes: you
+  list, and you can start it. Something is a favourite or avoided, not both. Choosing one keeps today's workout, with your changes: you
   look up any exercise, and a star on it should not throw away what you did. Only when you avoid one that today's workout has, or no longer avoid
   one that Coach put a substitute in for, does it start from the day's own workout again. In the second case, a workout that you changed stays too. A workout that you did stays, so then it counts from the
   next. "Another workout" always goes by the new choice.
   With an exercise avoided, nothing may be left: Today then says what you can change, without saying
   which of them is to blame, and leads to the exercises you avoid. What is saved can later say why you avoid an exercise.
-- **Check**: `tests/Exercises/PreferenceTest.elm`, `tests/Today/WorkoutOfTheDayTest.elm`, `e2e/exercises.spec.ts`, `e2e/library.spec.ts`
+- **On purpose, for blocks and workouts**: a favourite workout is picked more often, and so is every workout with a favourite block. Two favourites in a workout still count as one. A warm-up that
+  is a favourite itself does count, although the exercises in a warm-up do not. A workout you avoid is never the workout of the day, but its blocks can still be in others.
+  One with a main block that you avoid is left out. For a warm-up or a cool-down, Coach puts in another and keeps the workout. For a skill block it is other practice that
+  goes well with the workout. When none fits, or a warm-up is left, it goes without. The new one follows the same rules as a [warm-up for today](#warm-up-for-today), so it can be
+  exchanged with one tap. That makes no remix, as it is not your change. When you avoid one of these in today's workout, only that block changes: your own changes and the main blocks stay.
+  A composed workout has no star and cannot be avoided, because it may never come back. You choose its blocks instead. The star of a workout is for that one, also when Coach put
+  a substitute or a warm-up in it, but not for your remix of it, which has its own.
+- **Check**: `tests/Preferences/PreferenceTest.elm`, `tests/Today/WorkoutOfTheDayTest.elm`, `e2e/exercises.spec.ts`, `e2e/library.spec.ts`
 
 ### History
 
@@ -244,7 +251,7 @@ What we have decided but not built is at the end, under [Planned](#planned).
 - **On purpose**: it follows the pairings and is not random; only a warm-up or a cool-down that has no
   pairings at all can do without one. Its id says what it is made of, so that it need not be
   saved to be found again. A metcon has a substitute on some days, for variety, and always when
-  you lack the equipment. Another block has one only for what you [avoid](#favourite-exercises-and-exercises-to-avoid). That substitute is part of the prescription, so it is Rx. Strength
+  you lack the equipment. Another block has one only for what you [avoid](#favourites-and-what-you-avoid). That substitute is part of the prescription, so it is Rx. Strength
   never gets one, because a substitute has no load. Today and the page of the workout say that it is composed, with a link to
   the wiki, or you could not tell.
 - **Check**: `tests/Workouts/ComposerTest.elm`
@@ -592,7 +599,7 @@ drafts to agree on, and **Open** has no answer yet.
 - **Decided**: injuries have no rules of their own. They choose exercises to avoid, and you can change that choice.
 - **Proposed**: an injury wins over a favourite. The star stays, for when you are well again.
 - **Decided**: a substitute that Coach puts in for an injury is scaled, as one for what you
-  [avoid](#favourite-exercises-and-exercises-to-avoid).
+  [avoid](#favourites-and-what-you-avoid).
 - **Decided**: a [follow-along](#follow-along) stays in the rotation, and the rules hold for it as for any other workout.
 
 ### Favourite blocks and workouts
@@ -601,7 +608,7 @@ Also blocks and workouts to avoid.
 
 - **Goal**: It works towards your goals.
 - **Problem**: you can star or avoid an exercise, but not a block or a workout.
-- **Decided**: it works as it does for [exercises](#favourite-exercises-and-exercises-to-avoid). A star is in the list of workouts, on Today, and on the pages
+- **Decided**: it works as it does for [exercises](#favourites-and-what-you-avoid). A star is in the list of workouts, on Today, and on the pages
   of a workout and a block. You start to avoid one on its own page, and take that back wherever the icon is. The list of workouts has
   the chips "Favourites" and "Avoided", and shows favourites on top.
 - **Decided**: a favourite workout is picked more often, as one with a favourite exercise is. A workout you avoid is never the workout of the day, but its blocks can
@@ -632,7 +639,7 @@ Also blocks and workouts to avoid.
 - **Goal**: It fits your situation.
 - **Problem**: with a sore shoulder you have to know yourself which exercises to leave out, and change each workout.
 - **Decided**: an injury puts the exercises that do not suit it among those you
-  [avoid](#favourite-exercises-and-exercises-to-avoid). From there one rule holds for both: a substitute takes their place, or the
+  [avoid](#favourites-and-what-you-avoid). From there one rule holds for both: a substitute takes their place, or the
   workout is left out. It does so once, when you choose the injury, so you can allow an exercise again and it stays allowed.
 - **Decided**: an exercise that comes to the library while you have the injury, and does not suit it, is avoided too. Otherwise a
   new shoulder press could turn up while your shoulder is sore. What you allowed stays allowed.

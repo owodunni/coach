@@ -1,11 +1,11 @@
 module Library.PageTest exposing (suite)
 
 import Exercises.Library as Exercises
-import Exercises.Preference as Preference
 import Expect
 import Html.Attributes
 import Library.Entry as Entry
 import Library.Page as Page
+import Preferences.Preference as Preference
 import Test exposing (Test)
 import Test.Html.Event as Event
 import Test.Html.Query as Query

@@ -1,12 +1,13 @@
-module Library.Available exposing (Available, Deletable, deletable, from, isGone, withDownloaded, withOwn)
+module Library.Available exposing (Available, Choosable, Deletable, choosable, deletable, from, isGone, withDownloaded, withOwn)
 
 {-| The library with your own in it, and what the lists and the links make of them.
 -}
 
-import Id exposing (Id)
+import Id exposing (ExerciseId, Id)
 import Library.Collection as Collection exposing (Collection)
 import Library.Entry as Entry exposing (Entry)
 import Library.Own as Own exposing (Own)
+import Preferences.Preference as Preference exposing (Subject)
 import Route exposing (Route)
 import Wiki.Contents as Contents exposing (Contents)
 import Wiki.Links exposing (Links)
@@ -99,6 +100,36 @@ isGone { own, collection } route =
 
         Nothing ->
             False
+
+
+type alias Choosable =
+    { subject : Subject, name : String }
+
+
+{-| What a screen is about, when that can be a favourite or avoided.
+-}
+choosable : Collection -> Route -> Maybe Choosable
+choosable collection route =
+    let
+        exercise : ExerciseId -> Maybe Choosable
+        exercise id =
+            Collection.findExercise id collection |> Maybe.map (.name >> Choosable (Preference.forExercise id))
+    in
+    case Route.item route of
+        Just (Route.AWorkout id) ->
+            Maybe.map2 Choosable (Preference.forWorkout id) (Collection.findWorkout id collection |> Maybe.map .name)
+
+        Just (Route.ABlock id) ->
+            Collection.findBlock id collection |> Maybe.map (.name >> Choosable (Preference.forBlock id))
+
+        Just (Route.AnExercise id) ->
+            exercise id
+
+        Just (Route.AnExerciseIn place) ->
+            exercise place.exercise
+
+        Nothing ->
+            Nothing
 
 
 type alias Deletable =

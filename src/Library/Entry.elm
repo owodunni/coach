@@ -2,8 +2,8 @@ module Library.Entry exposing (Entry, Shown(..), Topic(..), all, favouritesFirst
 
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Filter as Filter exposing (Filter)
-import Exercises.Preference as Preference exposing (Preference(..), Preferences)
 import Library.Own as Own
+import Preferences.Preference as Preference exposing (Preference(..), Preferences)
 import Route exposing (Route)
 import Wiki.Article as Article exposing (Article)
 import Wiki.Contents as Contents exposing (Contents)
@@ -68,7 +68,7 @@ favouritesFirst : Preferences -> List Entry -> List Entry
 favouritesFirst preferences entries =
     let
         ( starred, others ) =
-            List.partition (\{ route } -> Maybe.andThen (\id -> Preference.chosenFor id preferences) (Route.exerciseId route) == Just Favourite) entries
+            List.partition (\{ route } -> Maybe.andThen (\id -> Preference.chosenFor (Preference.forExercise id) preferences) (Route.exerciseId route) == Just Favourite) entries
     in
     starred ++ others
 

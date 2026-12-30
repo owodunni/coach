@@ -1,9 +1,9 @@
 module Exercises.Filter exposing (Among(..), Filter, choiceCount, init, matches)
 
 import Exercises.Exercise exposing (Exercise)
-import Exercises.Preference as Preference exposing (Preference, Preferences)
 import Exercises.Zones as Zones exposing (Zone)
 import Id exposing (EquipmentId)
+import Preferences.Preference as Preference exposing (Preference, Preferences)
 
 
 type alias Filter =
@@ -51,7 +51,7 @@ isAmong preferences among { id, zones } =
             True
 
         Chosen preference ->
-            Preference.chosenFor id preferences == Just preference
+            Preference.chosenFor (Preference.forExercise id) preferences == Just preference
 
         InZone zone ->
             zones |> Maybe.map (Zones.toZones >> .main >> List.member zone) |> Maybe.withDefault False

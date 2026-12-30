@@ -1,11 +1,11 @@
 module Workouts.PageTest exposing (suite)
 
 import Exercises.Library as Exercises
-import Exercises.Preference as Preference exposing (Preference(..))
 import Expect
 import Fuzzers
 import Id
 import NonEmpty
+import Preferences.Preference as Preference exposing (Preference(..))
 import Pressing
 import Samples exposing (cindy, heavyFives)
 import Test exposing (Test)
@@ -70,7 +70,7 @@ suite =
             \() ->
                 [ Exercises.run, Exercises.doubleUnder ]
                     |> List.map (\{ name } -> Page.init |> pressIn (view runOrRope Page.init) (Pressing.called ("Favourite: " ++ name)) |> Tuple.second)
-                    |> Expect.equal [ TogglePreference Exercises.run.id Favourite, TogglePreference Exercises.doubleUnder.id Favourite ]
+                    |> Expect.equal [ TogglePreference (Preference.forExercise Exercises.run.id) Favourite, TogglePreference (Preference.forExercise Exercises.doubleUnder.id) Favourite ]
         , Test.test "the briefing lists the exercises of a follow-along" <|
             \() ->
                 Page.init

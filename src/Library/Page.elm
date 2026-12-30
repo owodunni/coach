@@ -4,14 +4,13 @@ import Distinct
 import Exercises.Equipment as Equipment exposing (Equipment, Group)
 import Exercises.EquipmentView as EquipmentView
 import Exercises.Filter as Filter exposing (Among(..), Filter)
-import Exercises.Preference as Preference exposing (Preference(..), Preferences)
-import Exercises.PreferenceView as PreferenceView
 import Exercises.Zones as Zones exposing (Zone(..))
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Html.Lazy
-import Id exposing (ExerciseId)
 import Library.Entry as Entry exposing (Entry, Shown(..), Topic(..))
+import Preferences.Preference as Preference exposing (Preference(..), Preferences, Subject)
+import Preferences.PreferenceView as PreferenceView
 import Route exposing (Route)
 import UI.Button as Button
 import UI.CheckList as CheckList
@@ -46,7 +45,7 @@ type Msg
     | FilterClosed
     | EquipmentChosen (List Equipment) Bool
     | NoEquipmentChosen Bool
-    | PreferencePressed ExerciseId Preference
+    | PreferencePressed Subject Preference
     | Cleared
     | GroupToggled Group
 
@@ -55,7 +54,7 @@ type Effect
     = NoEffect
     | OpenFilterSheet
     | CloseFilterSheet
-    | TogglePreference ExerciseId Preference
+    | TogglePreference Subject Preference
 
 
 init : Model
@@ -87,8 +86,8 @@ update msg model =
         NoEquipmentChosen isChosen ->
             ( changeFilter (\filter -> { filter | noEquipment = isChosen }) model, NoEffect )
 
-        PreferencePressed exercise preference ->
-            ( model, TogglePreference exercise preference )
+        PreferencePressed subject preference ->
+            ( model, TogglePreference subject preference )
 
         Cleared ->
             ( changeFilter (\filter -> { filter | equipment = [], noEquipment = False }) model, NoEffect )
@@ -327,7 +326,7 @@ viewIntroduction =
 
 preferenceFor : Entry -> Preferences -> Maybe Preference
 preferenceFor { route } preferences =
-    Route.exerciseId route |> Maybe.andThen (\id -> Preference.chosenFor id preferences)
+    Route.exerciseId route |> Maybe.andThen (\id -> Preference.chosenFor (Preference.forExercise id) preferences)
 
 
 viewEntry : Maybe Preference -> Entry -> Html Msg
@@ -339,7 +338,7 @@ viewEntry chosen { title, summary, topic, route } =
     in
     case topic of
         Exercise exercise ->
-            row |> RowList.withAction (PreferenceView.viewInRow { chosen = chosen, onToggle = PreferencePressed exercise.id } exercise)
+            row |> RowList.withAction (PreferenceView.viewInRow { name = exercise.name, chosen = chosen, onToggle = PreferencePressed (Preference.forExercise exercise.id) })
 
         Word ->
             row
@@ -352,10 +351,10 @@ explainNothingFound preferences model =
         among =
             (filterOf model).among
     in
-    if among == Chosen Favourite && List.isEmpty (Preference.favourites preferences) then
+    if among == Chosen Favourite && List.isEmpty (Preference.favourites preferences).exercises then
         "You have no favourites yet: press the star of an exercise."
 
-    else if among == Chosen Avoided && List.isEmpty (Preference.avoided preferences) then
+    else if among == Chosen Avoided && List.isEmpty (Preference.avoided preferences).exercises then
         "You avoid no exercise yet: press the circle with a line through it on the page of one."
 
     else

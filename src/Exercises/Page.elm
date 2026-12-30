@@ -1,8 +1,6 @@
 module Exercises.Page exposing (InWorkout, view)
 
 import Exercises.Exercise as Exercise exposing (Exercise)
-import Exercises.Preference exposing (Preference)
-import Exercises.PreferenceView as PreferenceView
 import Exercises.SourcesView as SourcesView
 import Exercises.VideoView as VideoView
 import Exercises.ZonesView as ZonesView
@@ -10,6 +8,8 @@ import Html exposing (Html)
 import Html.Attributes as Attr
 import Library.Own as Own
 import List.Extra as List
+import Preferences.Preference exposing (Preference)
+import Preferences.PreferenceView as PreferenceView
 import Route exposing (Route)
 import UI.Icon as Icon
 import UI.Link as Link
@@ -69,7 +69,7 @@ view links preference inWorkout { exercises, workouts } exercise =
     in
     Screen.view (viewTitle exercise.name)
         [ inWorkout |> Optional.view (viewInWorkout exercise)
-        , Html.div [] [ PreferenceView.viewEffect links preference, Html.p [] [ Html.text exercise.summary ] ]
+        , Html.div [] [ PreferenceView.viewEffect links (Attr.class "-mt-3 justify-end pb-2") preference, Html.p [] [ Html.text exercise.summary ] ]
         , VideoView.view exercise
         , RowList.numbered (List.map Html.text exercise.steps)
         , RowList.view (viewEquipment links exercise :: videoSearchUnlessVideo exercise)

@@ -1,0 +1,95 @@
+module Preferences.PreferenceView exposing (Choosing, Options, forSubject, viewEffect, viewInCorner, viewInRow, viewWithEffect)
+
+import Html exposing (Html)
+import Html.Attributes as Attr
+import Preferences.Preference as Preference exposing (Preference(..), Preferences, Subject)
+import Route exposing (Route)
+import UI.Button as Button
+import UI.Icon as Icon
+import UI.Optional as Optional
+import Wiki.Glossary as Glossary
+import Wiki.LinkedText as LinkedText
+import Wiki.Links exposing (Links)
+import Wiki.Word as Word
+
+
+{-| For a page that shows several things you can choose.
+-}
+type alias Choosing msg =
+    { preferences : Preferences, onToggle : Subject -> Preference -> msg }
+
+
+type alias Options msg =
+    { name : String, chosen : Maybe Preference, onToggle : Preference -> msg }
+
+
+forSubject : Choosing msg -> Subject -> String -> Options msg
+forSubject { preferences, onToggle } subject name =
+    { name = name, chosen = Preference.chosenFor subject preferences, onToggle = onToggle subject }
+
+
+{-| The star is last, so that it stays under your finger when the other goes.
+-}
+viewInCorner : Options msg -> List (Html msg)
+viewInCorner ({ chosen } as options) =
+    [ Optional.unless (chosen == Just Favourite) (viewAvoid options)
+    , Optional.unless (chosen == Just Avoided) (viewStar options)
+    ]
+
+
+{-| Always there, because a screen reader only tells what changes inside it.
+-}
+viewEffect : Links Route -> Html.Attribute msg -> Maybe Preference -> Html msg
+viewEffect links place chosen =
+    let
+        viewLine : Html msg -> String -> Html msg
+        viewLine icon effect =
+            Html.p [ Attr.class "flex items-center gap-1 whitespace-nowrap text-detail text-ink-soft small-icons", place ]
+                [ Html.span [ Attr.class "text-accent" ] [ icon ]
+                , Html.span [] [ LinkedText.viewWord links (Word.definition Glossary.workoutOfTheDay) "Workout of the day", Html.text (": " ++ effect) ]
+                ]
+    in
+    Html.div [ Attr.attribute "aria-live" "polite" ]
+        [ case chosen of
+            Just Favourite ->
+                viewLine Icon.starred "more often"
+
+            Just Avoided ->
+                viewLine Icon.avoided "never"
+
+            Nothing ->
+                Html.text ""
+        ]
+
+
+{-| For the line below a title, which stays where it is when you choose.
+-}
+viewWithEffect : Links Route -> Html.Attribute msg -> Maybe Preference -> Html msg -> Html msg
+viewWithEffect links place chosen line =
+    Html.div [ Attr.class "-mt-3" ]
+        [ line
+        , Html.div [ place ] [ viewEffect links (Attr.class "mx-auto w-fit") chosen ]
+        ]
+
+
+{-| You start to avoid something only on its page.
+-}
+viewInRow : Options msg -> Html msg
+viewInRow ({ chosen } as options) =
+    Html.span [ Attr.class "text-ink-soft" ]
+        [ if chosen == Just Avoided then
+            viewAvoid options
+
+          else
+            viewStar options
+        ]
+
+
+viewAvoid : Options msg -> Html msg
+viewAvoid { name, chosen, onToggle } =
+    Button.switch { label = "Avoid: " ++ name, off = Icon.avoid, on = Icon.avoided, isOn = chosen == Just Avoided, onPress = onToggle Avoided }
+
+
+viewStar : Options msg -> Html msg
+viewStar { name, chosen, onToggle } =
+    Button.star { name = name, isStarred = chosen == Just Favourite, onStar = onToggle Favourite }

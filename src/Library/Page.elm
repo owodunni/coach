@@ -1,9 +1,10 @@
-module Library.Page exposing (Effect(..), Model, Msg, init, update, view, viewFilterSheet)
+module Library.Page exposing (Effect(..), Model, Msg, init, showAvoided, update, view, viewFilterSheet)
 
 import Distinct
 import Exercises.Equipment as Equipment exposing (Equipment, Group)
 import Exercises.EquipmentView as EquipmentView
 import Exercises.Filter as Filter exposing (Filter)
+import Exercises.Preference as Preference exposing (Preference(..), Preferences)
 import Exercises.Zones as Zones exposing (Zone(..))
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -43,7 +44,8 @@ type Msg
     | FilterClosed
     | EquipmentChosen (List Equipment) Bool
     | NoEquipmentChosen Bool
-    | EquipmentCleared
+    | PreferenceToggled Preference
+    | Cleared
     | GroupToggled Group
 
 
@@ -82,11 +84,37 @@ update msg model =
         NoEquipmentChosen isChosen ->
             ( changeFilter (\filter -> { filter | noEquipment = isChosen }) model, NoEffect )
 
-        EquipmentCleared ->
-            ( changeFilter (\filter -> { filter | equipment = [], noEquipment = False }) model, NoEffect )
+        PreferenceToggled preference ->
+            ( changeFilter
+                (\filter ->
+                    { filter
+                        | preference =
+                            if filter.preference == Just preference then
+                                Nothing
+
+                            else
+                                Just preference
+                    }
+                )
+                model
+            , NoEffect
+            )
+
+        Cleared ->
+            ( changeFilter (\{ zone } -> { nothingChosen | zone = zone }) model, NoEffect )
 
         GroupToggled group ->
             ( { model | unfolded = Distinct.toggle group model.unfolded }, NoEffect )
+
+
+nothingChosen : Filter
+nothingChosen =
+    Filter.init
+
+
+showAvoided : Model -> Model
+showAvoided model =
+    show (Matching { nothingChosen | preference = Just Avoided }) { model | search = "" }
 
 
 changeFilter : (Filter -> Filter) -> Model -> Model
@@ -109,8 +137,8 @@ filterOf { shown } =
             Filter.init
 
 
-view : Links Route -> { entries : List Entry, isFilterOpen : Bool } -> Model -> Html Msg
-view links { entries, isFilterOpen } model =
+view : Links Route -> { entries : List Entry, preferences : Preferences, isFilterOpen : Bool } -> Model -> Html Msg
+view links { entries, preferences, isFilterOpen } model =
     Screen.viewWithSearch
         { title = LinkedText.viewTitleOf links (Word.definition Glossary.library)
         , search =
@@ -121,15 +149,15 @@ view links { entries, isFilterOpen } model =
         [ viewChips model
         , Optional.when (String.trim model.search == "" && List.member model.shown [ Entry.everything, Words ])
             viewIntroduction
-        , Html.Lazy.lazy2 viewFound entries model
+        , Html.Lazy.lazy3 viewFound entries preferences model
         ]
 
 
 {-| Lazy, as Main draws the screen again when you have scrolled.
 -}
-viewFound : List Entry -> Model -> Html Msg
-viewFound entries model =
-    case found entries model of
+viewFound : List Entry -> Preferences -> Model -> Html Msg
+viewFound entries preferences model =
+    case found entries preferences model of
         [] ->
             Screen.message [ Html.text (nothingFound model.shown) ]
 
@@ -148,9 +176,9 @@ viewFound entries model =
                 some
 
 
-found : List Entry -> Model -> List Entry
-found entries { shown, search } =
-    List.filter (Entry.isShown shown) entries |> Entry.search search
+found : List Entry -> Preferences -> Model -> List Entry
+found entries preferences { shown, search } =
+    List.filter (Entry.isShown preferences shown) entries |> Entry.search search
 
 
 viewChips : Model -> Html Msg
@@ -200,15 +228,15 @@ viewFilterButton { isOpen } model =
     Button.openerInRow
         { label = "Filters"
         , icon = Icon.filter
-        , count = Filter.equipmentCount (filterOf model)
+        , count = Filter.choiceCount (filterOf model)
         , isOpen = isOpen
         , onOpen = FilterOpened
         , onClose = FilterClosed
         }
 
 
-viewFilterSheet : Sheet.Place -> Links Route -> List Entry -> Model -> Html Msg
-viewFilterSheet place links entries model =
+viewFilterSheet : Sheet.Place -> Links Route -> List Entry -> Preferences -> Model -> Html Msg
+viewFilterSheet place links entries preferences model =
     let
         filter : Filter
         filter =
@@ -217,10 +245,10 @@ viewFilterSheet place links entries model =
     Sheet.view place
         { title = "Filters"
         , corner =
-            Optional.unless (Filter.equipmentCount filter == 0)
-                (Button.quiet { label = "Clear", onPress = EquipmentCleared })
+            Optional.unless (Filter.choiceCount filter == 0)
+                (Button.quiet { label = "Clear", onPress = Cleared })
         , action =
-            case List.length (found entries model) of
+            case List.length (found entries preferences model) of
                 0 ->
                     Button.disabled (nothingFound model.shown)
 
@@ -228,7 +256,13 @@ viewFilterSheet place links entries model =
                     Button.primary { label = "Show " ++ countName model.shown count, onPress = FilterClosed }
         , onClose = FilterClosed
         }
-        [ Choice.viewTitled (LinkedText.viewTitleOf links (Word.definition Glossary.equipment))
+        [ Choice.view
+            { title = LinkedText.viewTitleOf links (Word.definition Glossary.workoutOfTheDay)
+            , options =
+                Preference.all
+                    |> List.map (\preference -> { label = preferenceName preference, chosen = filter.preference == Just preference, onPress = PreferenceToggled preference })
+            }
+        , Choice.viewTitled (LinkedText.viewTitleOf links (Word.definition Glossary.equipment))
             (Html.div [ Attr.class "flex flex-col gap-2" ]
                 (Html.p [ Attr.class "text-detail text-ink-soft" ] (LinkedText.view links "Shows the exercises that use any of what you choose.")
                     :: CheckList.single { name = "No equipment", isChecked = filter.noEquipment, onCheck = NoEquipmentChosen }
@@ -236,6 +270,16 @@ viewFilterSheet place links entries model =
                 )
             )
         ]
+
+
+preferenceName : Preference -> String
+preferenceName preference =
+    case preference of
+        Favourite ->
+            "Favourites"
+
+        Avoided ->
+            "Avoided"
 
 
 viewEquipment : Filter -> List Entry -> Model -> List (Html Msg)

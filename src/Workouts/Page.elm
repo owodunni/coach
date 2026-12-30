@@ -176,8 +176,8 @@ planBlocks workout { picks } =
     NonEmpty.indexedMap plan workout.blocks
 
 
-inBlock : List Exercise -> Int -> Workout -> Model -> Maybe { place : String, choices : List (Choices Msg), toRoute : Exercise -> Route }
-inBlock exercises blockNumber workout model =
+inBlock : (Msg -> msg) -> List Exercise -> Int -> Workout -> Model -> Maybe { place : String, choices : List (Choices msg), toRoute : Exercise -> Route }
+inBlock toMsg exercises blockNumber workout model =
     planBlocks workout model
         |> NonEmpty.toList
         |> List.drop blockNumber
@@ -185,7 +185,12 @@ inBlock exercises blockNumber workout model =
         |> Maybe.map
             (\({ attempt } as planned) ->
                 { place = Distinct.by identity [ attempt.block.name, workout.name ] |> String.join ", "
-                , choices = choicesOf exercises planned |> List.map (\choices -> { choices | choose = ChangeChosenOnExercisePage workout blockNumber choices.exercise })
+                , choices =
+                    choicesOf exercises planned
+                        |> List.map
+                            (\{ exercise, offered, chosen } ->
+                                { exercise = exercise, offered = offered, chosen = chosen, choose = ChangeChosenOnExercisePage workout blockNumber exercise >> toMsg }
+                            )
                 , toRoute = toRoute planned
                 }
             )
@@ -399,7 +404,7 @@ viewRatings links ratings =
             [ viewRating links Rx, Html.text " as prescribed" ]
 
         ( Scaled, [] ) ->
-            [ viewRating links Scaled, Html.text " with your changes" ]
+            [ viewRating links Scaled, Html.text " with changes" ]
 
         ( first, others ) ->
             let

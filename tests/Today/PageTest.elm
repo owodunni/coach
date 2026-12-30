@@ -56,8 +56,10 @@ pressIn : List Workout -> List Selector -> Page.Model -> Page.Model
 pressIn workouts which model =
     view workouts model
         |> Pressing.press which
-        |> Result.map (\msg -> Page.update msg model)
-        |> Result.withDefault model
+        |> Result.toMaybe
+        |> Maybe.andThen identity
+        |> Maybe.map (\msg -> Page.update msg model)
+        |> Maybe.withDefault model
 
 
 shownOf : List String -> Page.Model -> Maybe String
@@ -77,12 +79,12 @@ airSquats =
     Samples.amrap 60 [ Set.reps 10 Exercises.airSquat ] |> Samples.block "Air squats" (Main Metcon)
 
 
-view : List Workout -> Page.Model -> Query.Single Page.Msg
+view : List Workout -> Page.Model -> Query.Single (Maybe Page.Msg)
 view =
     viewWith History.none
 
 
-viewWith : History -> List Workout -> Page.Model -> Query.Single Page.Msg
+viewWith : History -> List Workout -> Page.Model -> Query.Single (Maybe Page.Msg)
 viewWith history workouts model =
-    Page.view (Links.fromNames []) today { changed = Nothing, filter = Filter.init, recommendations = workouts, history = history, collection = { equipment = [], exercises = [], blocks = [], workouts = [], retired = { equipment = [], exercises = [], blocks = [], workouts = [] } }, viewBriefing = always (Html.text ""), viewStart = always (Html.text ""), viewFilters = always (Html.text ""), toMsg = identity } model
+    Page.view (Links.fromNames []) today { changed = Nothing, filter = Filter.init, recommendations = workouts, history = history, collection = { equipment = [], exercises = [], blocks = [], workouts = [], retired = { equipment = [], exercises = [], blocks = [], workouts = [] } }, avoided = [], onShowAvoided = Nothing, viewBriefing = always (Html.text ""), viewStart = always (Html.text ""), viewFilters = always (Html.text ""), toMsg = Just } model
         |> Query.fromHtml

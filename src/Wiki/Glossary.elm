@@ -1,4 +1,4 @@
-module Wiki.Glossary exposing (abs, amrap, arch, athlete, attempt, benchmark, biceps, block, box, briefing, calves, cap, change, chest, chipper, clock, company, composedWorkout, compoundExercise, coolDown, core, couplet, crossFit, cue, duration, emom, equipment, exercise, favourite, filter, fitness, flow, followAlong, forTime, forearms, format, function, glutes, goal, gymnastics, hamstrings, heavyDay, hiit, hips, history, hollow, hyrox, intensity, intervals, kind, kipping, level, library, load, lowerBack, lowerLegs, mainBlock, measure, metcon, modality, monostructural, muscle, note, obliques, option, ownPace, ownWorkout, pairing, phase, pickingAWorkout, practice, prescription, programming, pull, push, quads, rangeOfMotion, rating, remix, repScheme, rest, result, round, rx, scaled, scaling, score, set, shins, shoulders, skill, skillBlock, source, split, stimulus, strength, stretch, strict, style, substitute, tabata, target, taskPriority, thighs, timePriority, timeline, timer, transition, traps, triceps, triplet, unbroken, upperBack, variance, volume, warmUp, weightlifting, wiki, workCapacity, workout, workoutOfTheDay, zone)
+module Wiki.Glossary exposing (abs, amrap, arch, athlete, attempt, avoidedExercise, benchmark, biceps, block, box, briefing, calves, cap, change, chest, chipper, clock, company, composedWorkout, compoundExercise, coolDown, core, couplet, crossFit, cue, duration, emom, equipment, exercise, favourite, filter, fitness, flow, followAlong, forTime, forearms, format, function, glutes, goal, gymnastics, hamstrings, heavyDay, hiit, hips, history, hollow, hyrox, intensity, intervals, kind, kipping, level, library, load, lowerBack, lowerLegs, mainBlock, measure, metcon, modality, monostructural, muscle, note, obliques, option, ownPace, ownWorkout, pairing, phase, pickingAWorkout, practice, prescription, programming, pull, push, quads, rangeOfMotion, rating, remix, repScheme, rest, result, round, rx, scaled, scaling, score, set, shins, shoulders, skill, skillBlock, source, split, stimulus, strength, stretch, strict, style, substitute, tabata, target, taskPriority, thighs, timePriority, timeline, timer, transition, traps, triceps, triplet, unbroken, upperBack, variance, volume, warmUp, weightlifting, wiki, workCapacity, workout, workoutOfTheDay, zone)
 
 import Clock.Timeline exposing (Cue, Phase, Timeline)
 import Exercises.Equipment exposing (Equipment)
@@ -6,7 +6,7 @@ import Exercises.Exercise exposing (Exercise, Skill, Substitute)
 import Exercises.Muscle exposing (Muscle)
 import Exercises.Source exposing (Source)
 import Exercises.Zones exposing (Zone)
-import Id exposing (BlockId)
+import Id exposing (BlockId, ExerciseId)
 import Timer.Format exposing (Format)
 import Wiki.Word as Word exposing (Word)
 import Workouts.Attempt exposing (Attempt, Change, Rating)
@@ -71,7 +71,7 @@ warmUp =
     Word.define
         { title = "Warm-up"
         , summary = "Easy work that raises your heart rate and loosens you up."
-        , details = [ "It comes first. A workout can have more than one, such as an easy one and then one that prepares you for the main block.", "A general one fits any workout. A good one works your whole body: a stretch, a squat, something for your core, a push and a pull, each through its full range of motion.", "A specific one prepares you for what comes next, such as squats. Its pairings say which blocks those are.", "Neither should tire you out, which makes a warm-up a good place for practice.", "The app puts one in front of the workout of the day when that has none and there is time. Before strength there always is one, on top of your time if need be. Remove it or get another one in the briefing. Neither makes a remix. A remix with other blocks than its original gets none, because you chose those." ]
+        , details = [ "It comes first. A workout can have more than one, such as an easy one and then one that prepares you for the main block.", "A general one fits any workout. A good one works your whole body: a stretch, a squat, something for your core, a push and a pull, each through its full range of motion.", "A specific one prepares you for what comes next, such as squats. Its pairings say which blocks those are.", "Neither should tire you out, which makes a warm-up a good place for practice.", "The app puts one in front of the workout of the day when that has none and there is time. Before strength there always is one, on top of your time if need be. It has no avoided exercise. Remove it or get another one in the briefing. Neither makes a remix. A remix with other blocks than its original gets none, because you chose those." ]
         }
 
 
@@ -323,7 +323,7 @@ exercise =
     Word.define
         { title = "Exercise"
         , summary = "Something you can learn to do, such as a thruster."
-        , details = [ "Its page shows how to do it, with a video if there is one, the equipment it needs, the muscles or zones it works, the skills that prepare for it, its scalings, substitutes and sources, and the workouts with it.", "It can be made of two, such as a burpee pull-up, when you count them as one repetition." ]
+        , details = [ "On its page you can make it a favourite, or an avoided exercise. The page shows how to do it, with a video if there is one, the equipment it needs, the muscles or zones it works, the skills that prepare for it, its scalings, substitutes and sources, and the workouts with it.", "It can be made of two, such as a burpee pull-up, when you count them as one repetition." ]
         }
 
 
@@ -601,8 +601,17 @@ favourite : Word Favourites
 favourite =
     Word.define
         { title = "Favourite"
-        , summary = "Equipment that you like to use."
-        , details = [ "Star it in the filter or the settings, and it counts as equipment you have. The star stays when you do not have the equipment with you.", "A workout that needs it has six times the chance to be the workout of the day. The warm-up does not count, because nearly every workout gets one. It is still by chance, so you also get workouts without your favourite, and it never brings back one like yesterday’s while there is another. The other steps are explained in picking a workout.", "A composed workout normally has half the chance of one from the library. Say you star the dumbbell, and a composed workout has a dumbbell exercise as a substitute. Then it has three times the chance of the workout from the library without it.", "Two favourites in a workout count as one." ]
+        , summary = "Equipment or an exercise that you like to use."
+        , details = [ "Choose an exercise on its own page. Star equipment in the filter or the settings, and it counts as equipment you have. The star stays when you do not have the equipment with you.", "A workout with it has six times the chance to be the workout of the day. The warm-up does not count, because nearly every workout gets one. It is still by chance, so you also get workouts without your favourite, and it never brings back one like yesterday’s while there is another. The other steps are explained in picking a workout.", "A composed workout normally has half the chance of one from the library. Say you star the dumbbell, and a composed workout has a dumbbell exercise as a substitute. Then it has three times the chance of the workout from the library without it.", "Two favourites in a workout count as one." ]
+        }
+
+
+avoidedExercise : Word ExerciseId
+avoidedExercise =
+    Word.define
+        { title = "Avoided exercise"
+        , summary = "An exercise that you do not want in the workout of the day."
+        , details = [ "Choose it on the page of the exercise. It is only this exercise: when you avoid burpees, you still get burpee pull-ups, which are another one. It is left out of every kind of block, also of the warm-up. To find what you avoid again, choose it in the filters of the library.", "A substitute takes its place, as in “Bert with up-downs”. The block is scaled then, because it is not as prescribed. The briefing says what the substitute is instead of, and you can take that back. In a composed workout the substitute is part of the prescription, so that is still Rx.", "Without a substitute that you can do, the workout is left out. That goes for every strength block, which is about its exercise, and for a follow-along, because a video goes on as it is. Where a set has options, one that you do not avoid is enough.", "You still find every workout in the list of workouts, and can start it from there." ]
         }
 
 
@@ -629,7 +638,7 @@ substitute =
     Word.define
         { title = "Substitute"
         , summary = "Another exercise that can take the place of this one."
-        , details = [ "It does a similar job, at best with the same zones. Choose it when you lack the equipment, when the exercise is too hard, or to do something else for once.", "You may have to do more or less of it. “Single-unders (2×)” means two for each double-under, so 30 become 60. A time stays the same. The load is gone, because that of one exercise says nothing about another.", "Choose it in the briefing. It is a change, so the block is scaled then. Only in a composed workout can one be part of the prescription." ]
+        , details = [ "It does a similar job, at best with the same zones. Choose it when you lack the equipment, when the exercise is too hard, or to do something else for once.", "You may have to do more or less of it. “Single-unders (2×)” means two for each double-under, so 30 become 60. A time stays the same. The load is gone, because that of one exercise says nothing about another.", "Choose it in the briefing. It is a change, so the block is scaled then. The app puts one in the workout of the day for an avoided exercise. Only in a composed workout can one be part of the prescription." ]
         }
 
 
@@ -746,7 +755,7 @@ scaled =
     Word.define
         { title = "Scaled"
         , summary = "Done with at least one change."
-        , details = [ "It can be an easier way to do an exercise, or a substitute for it. You still get a score." ]
+        , details = [ "It can be an easier way to do an exercise, or a substitute for it, also one that the app put in for an avoided exercise. You still get a score." ]
         }
 
 
@@ -1025,7 +1034,7 @@ library =
     Word.define
         { title = "Library"
         , summary = "All that everyone gets: workouts, blocks, exercises, equipment and words."
-        , details = [ "The app comes with a copy, and gets what is new by itself. The Library screen lists the exercises and the words, so that you can look one up. It can show only the exercises for a zone, or those with the equipment you choose. The workouts have a screen of their own, and the workout of the day is picked from them, from your own and from composed ones. The wiki explains the words." ]
+        , details = [ "The app comes with a copy, and gets what is new by itself. The Library screen lists the exercises and the words, so that you can look one up. It can show only the exercises for a zone, those with the equipment you choose, your favourites or what you avoid. The workouts have a screen of their own, and the workout of the day is picked from them, from your own and from composed ones. The wiki explains the words." ]
         }
 
 
@@ -1061,7 +1070,7 @@ composedWorkout =
     Word.define
         { title = "Composed workout"
         , summary = "A new workout that the app puts together from blocks."
-        , details = [ "Every block fits your filter. It starts from a main block, and adds a warm-up, the pairings and a cool-down, for as long as there is time.", "For variety, or when you lack the equipment, a metcon can come with a substitute, as in “Annie with single-unders”. The substitute is then part of the prescription: do it as written, and it is Rx. A skill block for the exercise it replaces makes way for one that practises the substitute, if there is one.", "The workout of the day can be one. It has half the chance of one from the library, or of your own, unless it needs a favourite and the other does not. A substitute can bring in that favourite. There is more about that in picking a workout. Today says so when you get one. You do not find it in the list of workouts, only as the workout of the day and in your history. Change an exercise of it, and it is saved as your remix." ]
+        , details = [ "Every block fits your filter. It starts from a main block, and adds a warm-up, the pairings and a cool-down, for as long as there is time.", "For variety, when you lack the equipment or for an avoided exercise, a metcon can come with a substitute, as in “Annie with single-unders”. The substitute is then part of the prescription: do it as written, and it is Rx. A skill block for the exercise it replaces makes way for one that practises the substitute, if there is one.", "The workout of the day can be one. It has half the chance of one from the library, or of your own, unless it needs a favourite and the other does not. A substitute can bring in that favourite. There is more about that in picking a workout. Today says so when you get one. You do not find it in the list of workouts, only as the workout of the day and in your history. Change an exercise of it, and it is saved as your remix." ]
         }
 
 
@@ -1079,7 +1088,7 @@ pickingAWorkout =
     Word.define
         { title = "Picking a workout"
         , summary = "How the app chooses the workout of the day from all that fit your filter."
-        , details = [ "It takes four steps. You can go through them on the wheel below.", "First, it is not like yesterday’s: it has another main block, and of the main zones of the two together, fewer than half are in both. That goes for the workout of the day you got yesterday, also when you skipped it, and for what you did instead.", "Second, it has no main block that you did or were shown in the last seven days.", "Third, it goes for other zones than you trained in the three days before, and a little for another load and duration. The half that differs most stays.", "Fourth, it is picked by chance from what is left. One from the library, or your own, has twice the chance of a composed workout, and a favourite makes it six times as much.", "As long as a workout fits your filter, there is one for today. When they are all from the last seven days, the one from longest ago comes back, and the very one you got yesterday only when nothing else fits.", "Ask for another workout, and you get the others in turn: what else is left after the four steps, then the other half, then what is from the last seven days, and at last what is like yesterday’s.", "The same filter and favourites give the same workout all day. Another workout that you do today counts from tomorrow." ]
+        , details = [ "It takes four steps. You can go through them on the wheel below.", "First, it is not like yesterday’s: it has another main block, and of the main zones of the two together, fewer than half are in both. That goes for the workout of the day you got yesterday, also when you skipped it, and for what you did instead.", "Second, it has no main block that you did or were shown in the last seven days.", "Third, it goes for other zones than you trained in the three days before, and a little for another load and duration. The half that differs most stays.", "Fourth, it is picked by chance from what is left. One from the library, or your own, has twice the chance of a composed workout, and a favourite makes it six times as much.", "Before that, what does not fit your filter is left out, and what has an avoided exercise that no substitute can replace. As long as something is left, there is one for today. When they are all from the last seven days, the one from longest ago comes back, and the very one you got yesterday only when nothing else fits.", "Ask for another workout, and you get the others in turn: what else is left after the four steps, then the other half, then what is from the last seven days, and at last what is like yesterday’s.", "The same filter, favourites and avoided exercises give the same workout all day. Another workout that you do today counts from tomorrow." ]
         }
 
 
@@ -1088,7 +1097,7 @@ workoutOfTheDay =
     Word.define
         { title = "Workout of the day"
         , summary = "The one workout for today, also called the WOD."
-        , details = [ "It is at the heart of CrossFit: a box writes a new one on the board every day, the same for everyone. In this app, it is picked for you. Open the app, and there it is, so that you need not plan anything. It stays all day, also after you did it, unless you choose another filter or favourite. If you want something else, ask for another workout. The history has those of the days before.", "It always fits your filter, which says what suits you today:", "Time: how long you have. With 30 minutes, the workout takes no longer than that, and at least 15. Choose several times, and it fits one of them. Choose none, and any length will do.", "Style: what you feel like: CrossFit, Hyrox, Tabata, HIIT or flow. Choose none, and you can get any of them.", "Equipment: what you have. You never need anything else, and where a set has options, one that you can do is enough. Star a favourite to get it more often. Until you say what you have, you get workouts without equipment.", "Company: whether you train alone or with a partner. With one, you get only workouts for partners.", "What fits is from the library, an own workout, or a composed workout that the app puts together for you. Which of them you get is explained in picking a workout.", "When it has no warm-up, it gets one that fits, if there is time. Before strength it always gets one, on top of your time when it has to be." ]
+        , details = [ "It is at the heart of CrossFit: a box writes a new one on the board every day, the same for everyone. In this app, it is picked for you. Open the app, and there it is, so that you need not plan anything. It stays all day, also after you did it, unless you choose another filter or star other equipment. When you avoid an exercise that it has, it changes too, but not once you did it. If you want something else, ask for another workout. The history has those of the days before.", "It always fits your filter, which says what suits you today:", "Time: how long you have. With 30 minutes, the workout takes no longer than that, and at least 15. Choose several times, and it fits one of them. Choose none, and any length will do.", "Style: what you feel like: CrossFit, Hyrox, Tabata, HIIT or flow. Choose none, and you can get any of them.", "Equipment: what you have. You never need anything else, and where a set has options, one that you can do is enough. Star a favourite to get it more often. Until you say what you have, you get workouts without equipment.", "Company: whether you train alone or with a partner. With one, you get only workouts for partners.", "It never has an avoided exercise. A substitute takes its place, or you get another workout.", "What fits is from the library, an own workout, or a composed workout that the app puts together for you. Which of them you get is explained in picking a workout.", "When it has no warm-up, it gets one that fits, if there is time. Before strength it always gets one, on top of your time when it has to be." ]
         }
 
 

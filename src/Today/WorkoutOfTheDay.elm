@@ -1,8 +1,8 @@
-module Today.WorkoutOfTheDay exposing (Candidate, From, Prepared, Recommendations, Turn, Wait(..), candidate, choose, fittingWithComposed, inOrder, inOrderOfTurn, inTurns, notYet, prepare, recommended, refresh, warmUpsFor, weight)
+module Today.WorkoutOfTheDay exposing (Candidate, From, Prepared, Recommendations, Turn, Wait(..), Wanted, candidate, choose, fittingWithComposed, inOrder, inOrderOfTurn, inTurns, notYet, prepare, recommended, refresh, warmUps, weight)
 
 import Date exposing (Date)
 import Exercises.Exercise exposing (Exercise)
-import Id exposing (WorkoutId)
+import Id exposing (ExerciseId, WorkoutId)
 import Library.Collection exposing (Collection)
 import NonEmpty
 import Random
@@ -16,9 +16,12 @@ import Workouts.Block exposing (Block, Kind(..))
 import Workouts.Composer as Composer
 import Workouts.Favourites as Favourites exposing (Favourites)
 import Workouts.Filter as Filter exposing (Filter)
+import Workouts.Prescription as Prescription
 import Workouts.Results as Results exposing (Results)
+import Workouts.Set exposing (Possible)
 import Workouts.WarmedUp as WarmedUp
-import Workouts.Workout exposing (Workout)
+import Workouts.WithoutAvoided as WithoutAvoided
+import Workouts.Workout as Workout exposing (Workout)
 import Workouts.WorkoutId as WorkoutId
 
 
@@ -29,12 +32,16 @@ a row.
 type Recommendations
     = Recommendations
         { prepared : Remembered PreparedFrom (Maybe Prepared)
-        , recommended : Remembered RecommendedFrom (List Workout)
+        , recommended : Remembered RecommendedFrom Recommended
         }
 
 
+type alias Recommended =
+    { workouts : List Workout, warmUps : WarmedUp.Shelf }
+
+
 type alias From =
-    { date : Maybe Date, choices : Maybe Choices, collection : Collection, results : Maybe Results, history : Maybe History, filter : Filter, favourites : Favourites }
+    { date : Maybe Date, choices : Maybe Choices, collection : Collection, results : Maybe Results, history : Maybe History, filter : Filter, favourites : Favourites, avoided : List ExerciseId }
 
 
 type alias PreparedFrom =
@@ -42,21 +49,33 @@ type alias PreparedFrom =
 
 
 type alias RecommendedFrom =
-    { date : Maybe Date, preparedFrom : PreparedFrom, lastDays : List Day, filter : Filter, favourites : Favourites }
+    { date : Maybe Date, preparedFrom : PreparedFrom, lastDays : List Day, filter : Filter, favourites : Favourites, avoided : List ExerciseId }
 
 
 notYet : Recommendations
 notYet =
-    Recommendations { prepared = Remembered.notYet Nothing, recommended = Remembered.notYet [] }
+    Recommendations { prepared = Remembered.notYet Nothing, recommended = Remembered.notYet nothingYet }
+
+
+nothingYet : Recommended
+nothingYet =
+    { workouts = [], warmUps = { filter = Filter.init, warmUps = [] } }
 
 
 recommended : Recommendations -> List Workout
 recommended (Recommendations recommendations) =
-    Remembered.value recommendations.recommended
+    (Remembered.value recommendations.recommended).workouts
+
+
+{-| Those that you can get instead of the one that Coach put in today's workout.
+-}
+warmUps : Recommendations -> WarmedUp.Shelf
+warmUps (Recommendations recommendations) =
+    (Remembered.value recommendations.recommended).warmUps
 
 
 refresh : From -> Recommendations -> Recommendations
-refresh { date, choices, collection, results, history, filter, favourites } (Recommendations before) =
+refresh { date, choices, collection, results, history, filter, favourites, avoided } (Recommendations before) =
     let
         preparedFrom : PreparedFrom
         preparedFrom =
@@ -75,7 +94,7 @@ refresh { date, choices, collection, results, history, filter, favourites } (Rec
         { prepared = prepared
         , recommended =
             Remembered.refresh (recommend (Remembered.value prepared))
-                { date = date, preparedFrom = preparedFrom, lastDays = lastDays, filter = filter, favourites = favourites }
+                { date = date, preparedFrom = preparedFrom, lastDays = lastDays, filter = filter, favourites = favourites, avoided = avoided }
                 before.recommended
         }
 
@@ -85,10 +104,16 @@ prepareFrom { choices, collection } =
     Maybe.map (Choices.among collection >> prepare) choices
 
 
-recommend : Maybe Prepared -> RecommendedFrom -> List Workout
-recommend prepared { date, lastDays, filter, favourites } =
-    Maybe.map2 (\day -> fittingWithComposed day filter >> inOrder day lastDays favourites) date prepared
-        |> Maybe.withDefault []
+recommend : Maybe Prepared -> RecommendedFrom -> Recommended
+recommend maybePrepared { date, lastDays, filter, favourites, avoided } =
+    let
+        recommendFor : Date -> Prepared -> Recommended
+        recommendFor day prepared =
+            { workouts = fittingWithComposed day { filter = filter, avoided = avoided } prepared |> inOrder day lastDays favourites
+            , warmUps = warmUpsFor day { filter = filter, avoided = avoided } prepared
+            }
+    in
+    Maybe.map2 recommendFor date maybePrepared |> Maybe.withDefault nothingYet
 
 
 {-| Workouts that wait equally long. Those that wait for nothing come first.
@@ -151,45 +176,61 @@ inOrderOfTurn date favourites =
 
 
 type Prepared
-    = Prepared { workouts : List Workout, prescribed : Set (List String), warmUps : List Block, blocks : Composer.Prepared }
+    = Prepared { exercises : List Exercise, workouts : List Workout, prescribed : Set (List String), blocks : Composer.Prepared }
 
 
 prepare : { library | exercises : List Exercise, blocks : List Block, workouts : List Workout } -> Prepared
 prepare library =
     Prepared
-        { workouts = library.workouts
+        { exercises = library.exercises
+        , workouts = library.workouts
         , prescribed = library.workouts |> List.filter (.remix >> (==) Nothing) |> List.map besidesWarmUp |> Set.fromList
-        , warmUps = List.filter (.kind >> (==) WarmUp) library.blocks
         , blocks = Composer.prepare library
         }
 
 
+type alias Wanted =
+    { filter : Filter, avoided : List ExerciseId }
+
+
 {-| The warm-up can come on top of the time, so it is enough that a workout fits without it.
 -}
-fittingWithComposed : Date -> Filter -> Prepared -> List Workout
-fittingWithComposed date filter (Prepared { workouts, prescribed, warmUps, blocks }) =
+fittingWithComposed : Date -> Wanted -> Prepared -> List Workout
+fittingWithComposed date ({ filter, avoided } as wanted) ((Prepared { exercises, workouts, prescribed, blocks }) as prepared) =
     let
+        possible : Possible
+        possible =
+            { equipment = filter.equipment, avoided = avoided }
+
         shelf : WarmedUp.Shelf
         shelf =
-            warmUpsFor filter warmUps
+            warmUpsFor date wanted prepared
 
         warmedUp : Workout -> Workout
         warmedUp workout =
             WarmedUp.add (numberFor date workout.id) shelf workout
     in
-    (List.map (\workout -> ( workout, warmedUp workout )) workouts
+    (workouts
+        |> List.map (WithoutAvoided.substitute exercises possible)
+        |> List.filter (Workout.prescriptions >> List.all (Prescription.isPossible possible))
+        |> List.map (\workout -> ( workout, warmedUp workout ))
         |> List.filter (\( workout, warmed ) -> List.any (Filter.matches filter) [ workout, warmed ])
         |> List.map Tuple.second
     )
-        ++ (Composer.compose (Date.toRataDie date) filter blocks
+        ++ (Composer.compose (composing date wanted) blocks
                 |> List.filter (\composed -> not (Set.member (besidesWarmUp composed) prescribed))
                 |> List.map warmedUp
            )
 
 
-warmUpsFor : Filter -> List Block -> WarmedUp.Shelf
-warmUpsFor filter blocks =
-    { filter = filter, warmUps = List.filter (\block -> block.kind == WarmUp && Filter.fits filter block) blocks }
+warmUpsFor : Date -> Wanted -> Prepared -> WarmedUp.Shelf
+warmUpsFor date wanted (Prepared { blocks }) =
+    { filter = wanted.filter, warmUps = Composer.warmUpsFor (composing date wanted) blocks }
+
+
+composing : Date -> Wanted -> Composer.Wanted
+composing date { filter, avoided } =
+    { number = Date.toRataDie date, filter = filter, avoided = avoided }
 
 
 besidesWarmUp : Workout -> List String
@@ -212,7 +253,7 @@ byChance date favourites =
     let
         place : Workout -> Float
         place workout =
-            -(logBase e (chanceFor date (WarmedUp.idWithout workout.id))) / weight (candidate favourites workout)
+            -(logBase e (chanceFor date (WorkoutId.asSaved workout.id))) / weight (candidate favourites workout)
     in
     List.map (\workout -> ( place workout, workout )) >> List.sortBy Tuple.first >> List.map Tuple.second
 

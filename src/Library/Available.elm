@@ -11,7 +11,7 @@ import Route exposing (Route)
 import Wiki.Contents as Contents exposing (Contents)
 import Wiki.Links exposing (Links)
 import Workouts.Listed as Listed exposing (Listed)
-import Workouts.WarmedUp as WarmedUp
+import Workouts.WorkoutId as WorkoutId
 
 
 {-| Your own exercises stay out of the wiki: one called “Rest” would take over a word of it.
@@ -119,8 +119,8 @@ deletable collection route =
     case Route.item route of
         Just (Route.AWorkout id) ->
             Collection.findWorkout id collection
-                |> Maybe.map (\{ name } -> { name = name, usedBy = [], remove = Own.removeWorkout (WarmedUp.idWithout id), list = Route.Workouts })
-                |> ifOwn (WarmedUp.idWithout id)
+                |> Maybe.map (\{ name } -> { name = name, usedBy = [], remove = Own.removeWorkout (WorkoutId.asSaved id), list = Route.Workouts })
+                |> ifOwn (WorkoutId.asSaved id)
 
         Just (Route.ABlock id) ->
             Collection.findBlock id collection

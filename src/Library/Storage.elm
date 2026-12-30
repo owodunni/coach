@@ -1,9 +1,10 @@
-port module Library.Storage exposing (Saved, decodeSaved, downloads, failures, readDownload, saveChoices, saveFilter, saveHistory, saveLibrary, saveOwn, saveResults)
+port module Library.Storage exposing (Saved, decodeSaved, downloads, failures, readDownload, saveChoices, saveFilter, saveHistory, saveLibrary, saveOwn, savePreferences, saveResults)
 
 {-| `Library/storage.ts` is the other side of these ports.
 -}
 
 import Exercises.Equipment exposing (Equipment)
+import Exercises.Preference as Preference exposing (Preferences)
 import Json.Decode as Decode exposing (Decoder)
 import Json.Encode exposing (Value)
 import Library.Collection exposing (Collection)
@@ -25,6 +26,7 @@ type alias Saved =
     , history : Maybe History
     , results : Maybe Results
     , filter : Maybe SavedFilter
+    , preferences : Maybe Preferences
     }
 
 
@@ -45,6 +47,7 @@ decodeSaved builtInEquipment saved =
     , history = field "history" History.decoder saved
     , results = field "results" Results.decoder saved
     , filter = field "filter" SavedFilter.decoder saved
+    , preferences = field "preferences" Preference.decoder saved
     }
 
 
@@ -108,3 +111,8 @@ saveResults results =
 saveFilter : SavedFilter -> Cmd msg
 saveFilter filter =
     save { name = "filter", content = SavedFilter.encode filter }
+
+
+savePreferences : Preferences -> Cmd msg
+savePreferences preferences =
+    save { name = "preferences", content = Preference.encode preferences }

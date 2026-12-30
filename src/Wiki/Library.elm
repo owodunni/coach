@@ -301,8 +301,12 @@ theExercise =
             |> endRecord
         )
     , Article.about Glossary.favourite
-        (madeWith Favourites.fromIds |> with (anyNumber equipmentById))
+        (madeWith (\equipment exercises -> Favourites.fromIds equipment |> Favourites.withExercises exercises)
+            |> with (anyNumber equipmentById)
+            |> with (anyNumber exerciseById)
+        )
         |> Article.withPicture (Chances Examples.chances)
+    , Article.about Glossary.avoidedExercise exerciseById
     , Article.about Glossary.skill
         (madeWith Skill |> with (one Glossary.exercise))
         |> Article.withPicture (WaysToFit Exercises.toesToBar)

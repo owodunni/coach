@@ -7,14 +7,13 @@ import ById exposing (ById)
 import Dict
 import Distinct
 import Exercises.Exercise as Exercise exposing (Exercise)
-import Id exposing (BlockId, EquipmentId, ExerciseId)
+import Id exposing (BlockId, ExerciseId)
 import NonEmpty
-import Timer.Format as Format
 import Workouts.Block as Block exposing (Block, Kind(..), MainKind(..))
 import Workouts.BlockId as BlockId exposing (Replaced)
 import Workouts.Pairings as Pairings exposing (BlocksByPlace, Pairings)
 import Workouts.Prescription as Prescription exposing (Prescription)
-import Workouts.Set as Set exposing (Set)
+import Workouts.Set as Set exposing (Possible, Set)
 
 
 type alias Replacement =
@@ -47,7 +46,7 @@ type alias Paired =
     { block : Block, pairedPlaces : List Int }
 
 
-{-| What tells which versions of a block you have the equipment for, without making them.
+{-| What tells which versions of a block are possible for you, without making them.
 -}
 type alias Versions =
     { block : Block, paired : BlocksByPlace, replaceable : List Replaceable, setsWithOptions : List Set }
@@ -57,7 +56,7 @@ type alias Replaceable =
     { exercise : Exercise, replacements : List Replacement }
 
 
-{-| Only a metcon has more than one. Strength is about its exercise and its load, and a substitute would lose both.
+{-| Strength is about its exercise and its load, and a substitute would lose both.
 -}
 versions : Index -> Block -> Versions
 versions (Index { exercises, pairings }) block =
@@ -68,7 +67,7 @@ versions (Index { exercises, pairings }) block =
 
         replacements : Exercise -> List Replacement
         replacements =
-            if block.kind == Main Metcon then
+            if block.kind /= Main Strength then
                 replacementsFor (\id -> ById.get id exercises) block
 
             else
@@ -81,12 +80,16 @@ versions (Index { exercises, pairings }) block =
     }
 
 
-{-| One of the versions that you have the equipment for: the number says which.
+{-| One of the versions that are possible for you: the number says which. Only a metcon has them for variety, or when you lack
+the equipment. Another block has one only for what you avoid.
 -}
-version : Index -> { equipment : List EquipmentId, number : Int } -> Versions -> Maybe Paired
-version index { equipment, number } { block, paired, replaceable, setsWithOptions } =
-    if Set.hasEquipmentFor equipment { equipment = Format.equipment block.prescription.format } && List.all (Set.canBeDoneWith equipment) setsWithOptions then
-        replacementsOfEach equipment replaceable
+version : Index -> { possible : Possible, number : Int } -> Versions -> Maybe Paired
+version index { possible, number } { block, paired, replaceable, setsWithOptions } =
+    if
+        Prescription.isPossible possible { format = block.prescription.format, rounds = ( setsWithOptions, [] ) }
+            && (block.kind == Main Metcon || List.all (.exercise >> Set.hasEquipmentFor possible.equipment) replaceable)
+    then
+        replacementsOfEach { possible = possible, forVariety = block.kind == Main Metcon } replaceable
             |> NonEmpty.fromList
             |> Maybe.map (NonEmpty.getCycling number >> replaceWith index block paired)
 
@@ -94,21 +97,25 @@ version index { equipment, number } { block, paired, replaceable, setsWithOption
         Nothing
 
 
-{-| What each version replaces. When you have the equipment, one of them replaces nothing.
+{-| What each version replaces. When you can do the block as it is, one of them replaces nothing.
 -}
-replacementsOfEach : List EquipmentId -> List Replaceable -> List (List Replacement)
-replacementsOfEach equipment replaceable =
+replacementsOfEach : { possible : Possible, forVariety : Bool } -> List Replaceable -> List (List Replacement)
+replacementsOfEach { possible, forVariety } replaceable =
     let
-        possible : Replaceable -> List Replacement
-        possible { replacements } =
-            List.filter (.substitute >> Set.hasEquipmentFor equipment) replacements
+        possibleOf : Replaceable -> List Replacement
+        possibleOf { replacements } =
+            List.filter (.substitute >> Set.isPossible possible) replacements
     in
-    case List.filter (.exercise >> Set.hasEquipmentFor equipment >> not) replaceable of
+    case List.filter (.exercise >> Set.isPossible possible >> not) replaceable of
         [] ->
-            [] :: (List.concatMap possible replaceable |> List.map List.singleton)
+            if forVariety then
+                [] :: (List.concatMap possibleOf replaceable |> List.map List.singleton)
 
-        unequipped ->
-            everyCombination (List.map possible unequipped)
+            else
+                [ [] ]
+
+        impossible ->
+            everyCombination (List.map possibleOf impossible)
                 |> List.filter (\choice -> List.length (Distinct.by (.substitute >> .id) choice) == List.length choice)
 
 

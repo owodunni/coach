@@ -1,4 +1,4 @@
-module Workouts.Remix exposing (Edit, Outcome(..), addBlock, apply, changeExercises, recommendedAgain, removeBlock, set, twin, withoutChangesToOtherOptions)
+module Workouts.Remix exposing (Edit, Outcome(..), addBlock, apply, changeExercises, nameOf, recommendedAgain, removeBlock, set, twin, withoutChangesToOtherOptions)
 
 import Distinct
 import Exercises.Exercise exposing (Exercise)
@@ -134,16 +134,8 @@ apply { newId, findWorkout } { blocks, changes } workout =
             edited : Workout
             edited =
                 { workout
-                    | id =
-                        if workout.remix == Nothing then
-                            newId
-
-                        else
-                            WarmedUp.idWithout workout.id
-                    , name =
-                        List.foldl nameWithout original.name (namesBesides after original.blocks)
-                            |> nameWithChanges changes
-                            |> nameWithBlocks (namesBesides original.blocks after)
+                    | id = Workout.yourRemix workout |> Maybe.withDefault newId
+                    , name = nameOf original changes after
                     , blocks = blocks
                     , remix = Just { original = original, changes = changes }
                 }
@@ -153,6 +145,13 @@ apply { newId, findWorkout } { blocks, changes } workout =
 
         else
             Saved edited
+
+
+nameOf : Original -> Changes -> List Block -> String
+nameOf original changes blocks =
+    List.foldl nameWithout original.name (namesBesides blocks original.blocks)
+        |> nameWithChanges changes
+        |> nameWithBlocks (namesBesides original.blocks blocks)
 
 
 {-| Adding the warm-up again that Coach recommended leads back to that workout, and is not a change of yours.

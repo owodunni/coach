@@ -1,10 +1,10 @@
-module Workouts.Prescription exposing (Overview(..), Prescription, Round, Row, SameRounds, allSets, amountWithLoad, canBeDoneWith, describeRound, describeRow, exercises, inTurn, mapSets, overview, overviewWith, roundRows, rowDetail, startsOver, withoutStrayRest)
+module Workouts.Prescription exposing (Overview(..), Prescription, Round, Row, SameRounds, allSets, amountWithLoad, canBeDoneWith, describeRound, describeRow, exercises, inTurn, isPossible, mapSets, overview, overviewWith, roundRows, rowDetail, startsOver, withoutStrayRest)
 
 import Exercises.Exercise exposing (Exercise)
 import Id exposing (EquipmentId)
 import NonEmpty exposing (NonEmpty)
 import Timer.Format as Format exposing (Format(..))
-import Workouts.Set as Set exposing (Load(..), Set, Target)
+import Workouts.Set as Set exposing (Load(..), Possible, Set, Target)
 
 
 type alias Prescription =
@@ -46,9 +46,17 @@ exercises prescription =
 
 
 canBeDoneWith : List EquipmentId -> Prescription -> Bool
-canBeDoneWith equipment prescription =
-    Set.hasEquipmentFor equipment { equipment = Format.equipment prescription.format }
-        && List.all (Set.canBeDoneWith equipment) (allSets prescription)
+canBeDoneWith equipment =
+    isPossible { equipment = equipment, avoided = [] }
+
+
+{-| Of a set with options, one is enough. A video goes on as it is, so nothing in it can be avoided.
+-}
+isPossible : Possible -> Prescription -> Bool
+isPossible possible prescription =
+    Set.hasEquipmentFor possible.equipment { equipment = Format.equipment prescription.format }
+        && not (List.any (\{ id } -> List.member id possible.avoided) (Format.exercises prescription.format))
+        && List.all (.options >> NonEmpty.toList >> List.any (Set.isPossible possible)) (allSets prescription)
 
 
 mapSets : (Set -> Set) -> Prescription -> Prescription

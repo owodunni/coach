@@ -65,7 +65,7 @@ test("scales a block and ends with its score", async ({ page }) => {
   await page.goto("/workouts/heavy-air");
   await expect(page.getByText("Rx as prescribed")).toBeVisible();
   await chooseChange(page, "Lighter");
-  const rating = page.getByText("Scaled with your changes");
+  const rating = page.getByText("Scaled with changes");
   await expect(rating).toBeVisible();
   await expect(rating.getByRole("link", { name: "Scaled" })).toHaveAttribute(
     "href",

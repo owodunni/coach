@@ -521,7 +521,7 @@ drafts to agree on, and **Open** has no answer yet.
 - **Proposed**: what you say has this order, and the first one wins:
   1. Injuries, exercises to avoid and the filter rule workouts out.
   2. Steering prefers what is not like the last days.
-  3. Favourites make what is left more likely.
+  3. Favourites and your own goal make what is left more likely.
 - **Proposed**: an injury wins over a favourite. The star stays, for when you are well again.
 - **Decided**: a substitute that Coach puts in for what you avoid or an injury is scaled, as when you choose it yourself,
   because Coach changed the workout for you. One in a [composed workout](#composed-workouts) is still Rx.
@@ -568,6 +568,23 @@ drafts to agree on, and **Open** has no answer yet.
   a knee or a wrist is not a zone.
 - **Try**: say that your shoulder hurts, and no workout of the day has a press or a pull-up.
 
+### Your own goal
+
+- **Goal**: It works towards your goals.
+- **Problem**: Coach gives you variety, but does not know what you want to get better at.
+- **Decided**: you choose a goal, such as getting out of breath, stronger or better at gymnastics, and get workouts that suit it better.
+- **Proposed**: it is one good choice a day, not a plan for the weeks ahead, which we [left out](product.md#not-goals-for-now).
+  Like a favourite, it makes workouts more likely and hides none, so you still get variety. What suits each goal:
+  - **Out of breath**: short metcons, HIIT and Tabata, and exercises such as running and jumping rope. Being a metcon is not enough, as nearly every
+    workout has one.
+  - **Stronger**: a strength block. Steering makes a heavy workout a little less likely after a heavy day, and that stays.
+  - **Gymnastics**: skill blocks, and exercises such as pull-ups, handstands and toes-to-bar. Not every exercise without a load, or air squats would count.
+- **Cost**: the library has to have enough for each goal. Of the 386 workouts in it, 28 have a strength block and 2 a skill block. Composed ones add to
+  that. And no exercise says yet that it is gymnastics or monostructural.
+- **Open**: what do we call it? A [goal](../src/Wiki/Glossary.elm) is already what to aim for in a block. Proposed: "focus", in the app and the code.
+- **Open**: are these three all of them, and can you choose several? Proposed: these three, and one at a time, or none.
+- **Try**: choose stronger, and count the days with a strength block in the next two weeks, with and without it.
+
 ### Profile
 
 - **Goal**: It works towards your goals.
@@ -577,7 +594,8 @@ drafts to agree on, and **Open** has no answer yet.
   Those keep light and dark, the themes and the builds.
 - **Proposed**: lately is seven days. It goes by your [results](#results), not by what Today showed you.
 - **Cost**: the settings are one tap further away.
-- **Open**: does it also show what is due? That needs the [goals](product.md#open-questions) you can choose from.
+- **Proposed**: [your own goal](#your-own-goal) has a section in it, where you choose it.
+- **Open**: does it also show what is due for that goal?
 - **Try**: do a workout of squats, and see your thighs coloured in the profile.
 
 ### First launch
@@ -589,5 +607,6 @@ drafts to agree on, and **Open** has no answer yet.
 - **Proposed**: the time and the styles become your first filter, and the rest goes to the
   profile, where you can change it. The exercises are a short list of those people feel most about, as nobody goes through all of them.
   Who already has something saved does not get the questions after an update.
+- **Open**: does it ask for [your own goal](#your-own-goal) too? Proposed: yes, in place of the styles, which are close to it and stay in the filter.
 - **Cost**: it goes against "No planning", where a workout is two taps away, but only once.
 - **Try**: on a new install, say that you have dumbbells and 30 minutes, and the first workout fits that.

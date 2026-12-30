@@ -1,6 +1,7 @@
 module Workouts.PageTest exposing (suite)
 
 import Exercises.Library as Exercises
+import Exercises.Preference as Preference exposing (Preference(..))
 import Expect
 import Fuzzers
 import Id
@@ -65,6 +66,11 @@ suite =
                         , Query.has [ Selector.text "Double-unders" ]
                         , Query.hasNot [ Selector.exactText "Run" ]
                         ]
+        , Test.test "every option in the briefing has a star of its own" <|
+            \() ->
+                [ Exercises.run, Exercises.doubleUnder ]
+                    |> List.map (\{ name } -> Page.init |> pressIn (view runOrRope Page.init) (Pressing.called ("Favourite: " ++ name)) |> Tuple.second)
+                    |> Expect.equal [ TogglePreference Exercises.run.id Favourite, TogglePreference Exercises.doubleUnder.id Favourite ]
         , Test.test "the briefing lists the exercises of a follow-along" <|
             \() ->
                 Page.init
@@ -115,5 +121,5 @@ labelled label =
 
 view : Workout -> Model -> Query.Single Msg
 view workout model =
-    Page.view (Links.fromNames []) Exercises.all { withAnotherWarmUp = Nothing, missesWarmUp = False, removed = Nothing } workout model
+    Page.view (Links.fromNames []) { exercises = Exercises.all, preferences = Preference.none } { withAnotherWarmUp = Nothing, missesWarmUp = False, removed = Nothing } workout model
         |> Query.fromHtml

@@ -602,7 +602,7 @@ favourite =
     Word.define
         { title = "Favourite"
         , summary = "Equipment or an exercise that you like to use."
-        , details = [ "Star an exercise on its own page, in the library or on the page of a block. Star equipment in the filter or the settings, and it counts as equipment you have. The star stays when you do not have the equipment with you.", "A workout with it has six times the chance to be the workout of the day. The warm-up does not count, because nearly every workout gets one. It is still by chance, so you also get workouts without your favourite, and it never brings back one like yesterday’s while there is another. Today’s workout stays when you star an exercise. The other steps are explained in picking a workout.", "A composed workout normally has half the chance of one from the library. Say you star the dumbbell, and a composed workout has a dumbbell exercise as a substitute. Then it has three times the chance of the workout from the library without it.", "Two favourites in a workout count as one." ]
+        , details = [ "Star an exercise on its own page, in the library, on the page of a block or in a briefing. Star equipment in the filter or the settings, and it counts as equipment you have. The star stays when you do not have the equipment with you.", "A workout with it has six times the chance to be the workout of the day. The warm-up does not count, because nearly every workout gets one. It is still by chance, so you also get workouts without your favourite, and it never brings back one like yesterday’s while there is another. Today’s workout stays when you star an exercise. The other steps are explained in picking a workout.", "A composed workout normally has half the chance of one from the library. Say you star the dumbbell, and a composed workout has a dumbbell exercise as a substitute. Then it has three times the chance of the workout from the library without it.", "Two favourites in a workout count as one." ]
         }
 
 
@@ -1115,7 +1115,7 @@ briefing =
     Word.define
         { title = "Briefing"
         , summary = "What explains a workout before the clock starts."
-        , details = [ "It shows every block and what its format means, says whether you do it Rx, and lets you pick options and choose your changes. You can remove a block there, and get another warm-up when the app put one in. Today has that of the workout of the day, and every other workout has it on its own page." ]
+        , details = [ "It shows every block and what its format means, says whether you do it Rx, and lets you pick options, choose your changes and star an exercise. You can remove a block there, and get another warm-up when the app put one in. Today has that of the workout of the day, and every other workout has it on its own page." ]
         }
 
 

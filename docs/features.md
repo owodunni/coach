@@ -142,7 +142,7 @@ What we have decided but not built is at the end, under [Planned](#planned).
 
 - **Goal**: It works towards your goals.
 - **Problem**: some exercises you look forward to, and others you never want to do. You had to change them each time.
-- **How**: a star makes an exercise a favourite: on its page, in the Library and on the page of a block. An icon on its page avoids it. A favourite makes workouts with it more likely. What you
+- **How**: a star makes an exercise a favourite: on its page, in the Library, on the page of a block and in the briefing of a workout, also on Today. An icon on its page avoids it. A favourite makes workouts with it more likely. What you
   avoid is not in the workout of the day: Coach puts in the first substitute you can do, or leaves the workout out. The Library tab
   shows what you chose.
 - **On purpose**: the star is in more places than the icon to avoid, because favourites are chosen readily, and avoiding mostly comes from injuries. In a list, what
@@ -257,7 +257,7 @@ What we have decided but not built is at the end, under [Planned](#planned).
 - **Problem**: with the clock running, it is too late to find out what an exercise is or what
   the format means.
 - **How**: every block before you start, each on a card of its own with its kind as a label, its format explained and every exercise a link to
-  how it is done. Today shows it too, so that you can start from there.
+  how it is done, with a star to make it a favourite. Today shows it too, so that you can start from there.
 - **On purpose**: rounds are written as one, such as 21-15-9, only when nothing but the
   repetitions differs. Starting stays in reach at the bottom, and the tabs stay too, so that
   nothing jumps on the way to it. All blocks used to share one card, with the kind in small text: it was hard

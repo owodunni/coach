@@ -69,18 +69,23 @@ suite =
                     |> sets
                     |> List.map Set.name
                     |> Expect.equal [ "Clean and jerks, lighter", "Toes-to-bar" ]
-        , Test.test "a smaller target takes the place of the target, in the sets that have one" <|
+        , Test.test "a smaller target takes the place of the target, in the sets that have one, and says what each round becomes" <|
             \() ->
                 let
-                    burpees : Set
-                    burpees =
-                        Set.reps 60 Exercises.burpee
+                    burpees : Int -> Maybe Int -> List Set
+                    burpees count smaller =
+                        [ Set.reps count Exercises.burpee |> (\set -> { set | smallerTarget = Maybe.map Reps smaller }) ]
                 in
-                Block.unnamed (Main Metcon) { format = Amrap { seconds = 600 }, rounds = ( [ { burpees | smallerTarget = Just (Reps 45) }, Set.reps 10 Exercises.burpee ], [] ) }
-                    |> Attempt.start (always Nothing) [ ( Exercises.burpee, ScaleTo ( Reps 45, [] ) ) ]
+                Block.unnamed (Main Metcon)
+                    { format = ForTime { rounds = 5, rests = Format.noRest, capSeconds = 600 }
+                    , rounds = ( burpees 21 (Just 15), [ burpees 15 (Just 9), burpees 9 Nothing, burpees 15 (Just 9), burpees 21 (Just 15) ] )
+                    }
+                    |> Attempt.start (always Nothing) [ ( Exercises.burpee, ScaleTo ( Reps 15, [ Reps 9 ] ) ) ]
                     |> Expect.all
                         [ Attempt.rating >> Expect.equal Scaled
-                        , sets >> List.map .target >> Expect.equal [ Reps 45, Reps 10 ]
+                        , sets >> List.map .target >> Expect.equal (List.map Reps [ 15, 9, 9, 9, 15 ])
+                        , .changes >> List.map (Tuple.second >> Attempt.changeName) >> Expect.equal [ "15-9-9-9-15 reps" ]
+                        , Attempt.changesInWords >> Expect.equal [ "Burpees, 21-15-9-15-21 → 15-9-9-9-15" ]
                         ]
         , Test.test "offers a lighter load only where there is one in kilograms" <|
             \() ->
@@ -107,6 +112,7 @@ suite =
                     |> Expect.all
                         [ Attempt.rating >> Expect.equal Scaled
                         , sets >> List.map (\set -> ( Set.name set, set.load )) >> Expect.equal [ ( "Dumbbell snatches, lighter", Just (Kilograms { men = 61, women = 43 }) ) ]
+                        , Attempt.changesInWords >> Expect.equal [ "Dumbbell snatches, 61/43 kg, lighter" ]
                         ]
         , Test.test "a change to an option picks it, until you pick another" <|
             \() ->

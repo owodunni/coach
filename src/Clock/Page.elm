@@ -22,6 +22,7 @@ import Wiki.LinkedText as LinkedText
 import Wiki.Links exposing (Links)
 import Wiki.WordFor as WordFor
 import Workouts.BlockResult as BlockResult exposing (BlockResult)
+import Workouts.ChangesView as ChangesView
 import Workouts.Prescription as Prescription
 import Workouts.Set as Set
 
@@ -344,7 +345,7 @@ viewResults links results =
             |> List.map
                 (\result ->
                     { label = LinkedText.viewWord links (WordFor.kind result.attempt.block.kind) (BlockResult.kindName result)
-                    , content = LinkedText.view links (BlockResult.describe result)
+                    , content = LinkedText.view links (BlockResult.describe result) ++ [ ChangesView.view links result.attempt ]
                     }
                 )
             |> RowList.labelled (Attr.class "text-lead")
@@ -376,7 +377,7 @@ screen model { progress, title, detail, seconds, cap } controls =
             ]
         , progress
         , Html.div [ Attr.class "flex flex-1 flex-col items-center justify-between gap-6 px-4 pt-4 pb-8 lying:flex-row lying:justify-evenly lying:py-2" ]
-            [ Html.div [ Attr.class "flex grow flex-col items-center justify-evenly gap-4 lying:grow-0" ]
+            [ Html.div [ Attr.class "flex grow flex-col items-center justify-evenly gap-4 lying:sticky lying:top-2 lying:bottom-2 lying:grow-0" ]
                 [ Html.div [ Attr.class "flex flex-col items-center gap-1", Attr.attribute "role" "status" ]
                     (Html.h1 [ Attr.class "text-clock-phase" ] [ Html.text title ] :: viewLines detail)
                 , Html.div [ Attr.class "flex flex-col items-center gap-2" ]

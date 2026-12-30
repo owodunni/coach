@@ -19,6 +19,7 @@ import Wiki.WordFor as WordFor
 import Workouts.Attempt as Attempt
 import Workouts.Block as Block exposing (Block, Kind(..))
 import Workouts.BlockResult exposing (BlockResult)
+import Workouts.ChangesView as ChangesView
 import Workouts.Prescription as Prescription exposing (Overview(..), Prescription)
 import Workouts.Score as Score exposing (Measure(..))
 import Workouts.Set as Set exposing (Set)
@@ -454,15 +455,10 @@ viewResult links { attempt, score } =
                    )
             )
         , Optional.unless (List.isEmpty attempt.changes)
-            (Html.p [ Attr.class "text-detail font-strong" ]
-                (LinkedText.view links
-                    ("Changed: "
-                        ++ (attempt.changes
-                                |> List.map (\( exercise, change ) -> exercise.name ++ " → " ++ String.toLower (Attempt.changeName change))
-                                |> String.join ", "
-                           )
-                    )
-                )
+            (Html.div []
+                [ Html.p [ Attr.class "text-detail font-strong" ] (LinkedText.view links "Changed:")
+                , ChangesView.view links attempt
+                ]
             )
         ]
 

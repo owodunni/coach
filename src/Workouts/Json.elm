@@ -303,6 +303,17 @@ remixDecoder exercises blocks =
         exercise : Decoder Exercise
         exercise =
             Exercises.Json.known "exercise" exercises
+
+        -- Older apps saved each smaller target only once.
+        withAllTargets : Int -> ( Exercise, Change ) -> ( Int, ( Exercise, Change ) )
+        withAllTargets number change =
+            ( number
+            , NonEmpty.toList blocks
+                |> List.drop number
+                |> List.head
+                |> Maybe.andThen (Attempt.start (always Nothing) [ change ] >> .changes >> List.head)
+                |> Maybe.withDefault change
+            )
     in
     Decode.map2 Remix
         (Decode.field "original"
@@ -317,7 +328,7 @@ remixDecoder exercises blocks =
         )
         (Decode.field "changes"
             (Decode.list
-                (Decode.map2 Tuple.pair
+                (Decode.map2 withAllTargets
                     (Decode.field "block" Decode.int)
                     (Decode.map2 Tuple.pair (Decode.field "exercise" exercise) (changeDecoder exercise))
                 )

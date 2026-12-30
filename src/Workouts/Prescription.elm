@@ -1,10 +1,10 @@
-module Workouts.Prescription exposing (Overview(..), Prescription, Round, Row, SameRounds, allSets, amountWithLoad, canBeDoneWith, describeRound, describeRow, exercises, mapSets, overview, overviewWith, roundRows, rowDetail, startsOver, withoutStrayRest)
+module Workouts.Prescription exposing (Overview(..), Prescription, Round, Row, SameRounds, allSets, amountWithLoad, canBeDoneWith, describeRound, describeRow, exercises, inTurn, mapSets, overview, overviewWith, roundRows, rowDetail, startsOver, withoutStrayRest)
 
 import Exercises.Exercise exposing (Exercise)
 import Id exposing (EquipmentId)
 import NonEmpty exposing (NonEmpty)
 import Timer.Format as Format exposing (Format(..))
-import Workouts.Set as Set exposing (Load(..), Set)
+import Workouts.Set as Set exposing (Load(..), Set, Target)
 
 
 type alias Prescription =
@@ -165,7 +165,7 @@ row change set inEachRound =
         { load, note, options } =
             change set
     in
-    { amount = inEachRound |> List.map (change >> .target >> Set.targetName) |> inTurn
+    { amount = inEachRound |> List.map (change >> .target) |> inTurn
     , load = load
     , note = note
     , options = options
@@ -178,15 +178,15 @@ row change set inEachRound =
     }
 
 
-inTurn : List String -> String
-inTurn amounts =
-    case amounts of
+inTurn : List Target -> String
+inTurn targets =
+    case List.map Set.targetName targets of
         first :: others ->
             if List.all ((==) first) others then
                 first
 
             else
-                String.join "-" amounts
+                String.join "-" (first :: others)
 
         [] ->
             ""

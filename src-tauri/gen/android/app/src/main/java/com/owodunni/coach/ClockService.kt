@@ -138,7 +138,6 @@ class ClockService : Service() {
       }
     )
     val pauseOrResume = if (isTicking) press("Pause", "pause") else press("Resume", "resume")
-    val roundDone = reading.roundToEnd?.let(::pressRoundDone)
     val content = { layout: Int ->
       RemoteViews(packageName, layout).apply {
         setInt(R.id.clock, "setBackgroundColor", colour)
@@ -159,9 +158,7 @@ class ClockService : Service() {
       .setContentTitle(reading.title)
       .setContentText(reading.detail)
       .setStyle(NotificationCompat.DecoratedCustomViewStyle())
-      .setCustomContentView(
-        content(R.layout.clock_small).apply { roundDone?.let { makeRoomFor(it, reading) } }
-      )
+      .setCustomContentView(content(R.layout.clock_small))
       .setCustomBigContentView(content(R.layout.clock_large))
       .setColor(colour)
       .setColorized(true)
@@ -173,18 +170,8 @@ class ClockService : Service() {
       .setShowWhen(false)
       .addAction(pauseOrResume)
       // After Pause, which then stays in its place when this comes and goes.
-      .apply { roundDone?.let(::addAction) }
+      .apply { reading.roundToEnd?.let { addAction(pressRoundDone(it)) } }
       .build()
-  }
-
-  /** Android shows its own buttons only when the notification is expanded. */
-  private fun RemoteViews.makeRoomFor(roundDone: NotificationCompat.Action, reading: Reading) {
-    setViewVisibility(R.id.round_done, View.VISIBLE)
-    setContentDescription(R.id.round_done, roundDone.title)
-    setOnClickPendingIntent(R.id.round_done, roundDone.actionIntent)
-    setInt(R.id.title, "setMaxLines", 2)
-    setTextViewText(R.id.title, reading.title.replaceFirst(" · ", "\n"))
-    setViewVisibility(R.id.detail, View.GONE)
   }
 
   private fun RemoteViews.showTime(reading: Reading, isTicking: Boolean) {

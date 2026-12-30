@@ -119,9 +119,9 @@ code.
 
 ## Open questions
 
-- **How does Coach work towards a goal?** You choose one, such as getting out of breath, stronger or better at gymnastics. Is it
-  then one good choice a day, or a plan for the weeks ahead, which we left out above? The
-  [feature map](features.md#your-own-goal) has a proposal.
+- **How does Coach work towards a goal?** You choose it, such as getting stronger, and Coach makes one good
+  choice a day, not a plan for the weeks ahead. Which goals there are, and what suits each, is still
+  [open](features.md#your-own-goal).
 - **What does the profile count?** Exercises have zones, and a block is heavy or not. Steering
   needs [no more](results.md#what-an-exercise-needs), but a profile of strength, stamina or
   agility might. Agility cannot be seen in a prescription.

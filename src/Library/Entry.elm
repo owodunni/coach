@@ -1,4 +1,4 @@
-module Library.Entry exposing (Entry, Shown(..), Topic(..), all, everything, isShown, search)
+module Library.Entry exposing (Entry, Shown(..), Topic(..), all, isShown, search)
 
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Filter as Filter exposing (Filter)
@@ -27,11 +27,6 @@ type Shown
     | Words
 
 
-everything : Shown
-everything =
-    Matching Filter.init
-
-
 isShown : Preferences -> Shown -> Entry -> Bool
 isShown preferences shown { topic } =
     case ( shown, topic ) of
@@ -39,7 +34,7 @@ isShown preferences shown { topic } =
             Filter.matches preferences filter exercise
 
         ( Matching _, Word ) ->
-            shown == everything
+            False
 
         ( Words, Exercise _ ) ->
             False

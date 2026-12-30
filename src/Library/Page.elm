@@ -57,7 +57,7 @@ type Effect
 
 init : Model
 init =
-    { search = "", shown = Entry.everything, unfolded = [], rowsDrawn = RowList.rowsAtOnce }
+    { search = "", shown = Matching Filter.init, unfolded = [], rowsDrawn = RowList.rowsAtOnce }
 
 
 update : Msg -> Model -> ( Model, Effect )
@@ -142,13 +142,12 @@ view links { entries, preferences, isFilterOpen } model =
     Screen.viewWithSearch
         { title = LinkedText.viewTitleOf links (Word.definition Glossary.library)
         , search =
-            [ SearchField.view { label = "Search exercises and words", value = model.search, onInput = SearchTyped }
+            [ SearchField.view { label = "Search " ++ (names model.shown).many, value = model.search, onInput = SearchTyped }
             , viewFilterButton { isOpen = isFilterOpen } model
             ]
         }
         [ viewChips model
-        , Optional.when (String.trim model.search == "" && List.member model.shown [ Entry.everything, Words ])
-            viewIntroduction
+        , viewIntroduction
         , Html.Lazy.lazy3 viewFound entries preferences model
         ]
 
@@ -159,19 +158,14 @@ viewFound : List Entry -> Preferences -> Model -> Html Msg
 viewFound entries preferences model =
     case found entries preferences model of
         [] ->
-            Screen.message [ Html.text (nothingFound model.shown) ]
+            viewNothingFound (found entries preferences { model | shown = Words }) model
 
         some ->
             RowList.long
                 { drawn = model.rowsDrawn
                 , onNearEnd = EndNeared
                 , toKey = .route >> Route.toHref
-                , viewItem =
-                    if model.shown == Entry.everything then
-                        viewWithTopic
-
-                    else
-                        viewWithoutTopic
+                , viewItem = viewEntry
                 }
                 some
 
@@ -179,6 +173,20 @@ viewFound entries preferences model =
 found : List Entry -> Preferences -> Model -> List Entry
 found entries preferences { shown, search } =
     List.filter (Entry.isShown preferences shown) entries |> Entry.search search
+
+
+viewNothingFound : List Entry -> Model -> Html Msg
+viewNothingFound words { shown, search } =
+    let
+        count : String
+        count =
+            countName Words (List.length words)
+    in
+    Html.div [ Attr.class "flex flex-col gap-4" ]
+        [ Screen.message [ Html.text (nothingFound shown) ]
+        , Optional.unless (String.trim search == "" || List.isEmpty words)
+            (RowList.view [ RowList.button { title = count, detail = "Explained in the wiki", action = "Show", for = count, onPress = ShownChosen Words } ])
+        ]
 
 
 viewChips : Model -> Html Msg
@@ -319,14 +327,12 @@ countName shown count =
 
 names : Shown -> { one : String, many : String }
 names shown =
-    if shown == Entry.everything then
-        { one = "exercise or word", many = "exercises and words" }
+    case shown of
+        Matching _ ->
+            { one = "exercise", many = "exercises" }
 
-    else if shown == Words then
-        { one = "word", many = "words" }
-
-    else
-        { one = "exercise", many = "exercises" }
+        Words ->
+            { one = "word", many = "words" }
 
 
 viewIntroduction : Html msg
@@ -340,29 +346,9 @@ viewIntroduction =
         ]
 
 
-viewWithTopic : Entry -> Html msg
-viewWithTopic entry =
-    viewEntry (Just (topicName entry.topic)) entry
-
-
-viewWithoutTopic : Entry -> Html msg
-viewWithoutTopic =
-    viewEntry Nothing
-
-
-viewEntry : Maybe String -> Entry -> Html msg
-viewEntry tag { title, summary, route } =
-    RowList.shortLink { title = title, detail = summary, tag = tag, href = Route.toHref route }
-
-
-topicName : Topic -> String
-topicName topic =
-    case topic of
-        Exercise _ ->
-            "Exercise"
-
-        Word ->
-            "Word"
+viewEntry : Entry -> Html msg
+viewEntry { title, summary, route } =
+    RowList.shortLink { title = title, detail = summary, href = Route.toHref route }
 
 
 nothingFound : Shown -> String

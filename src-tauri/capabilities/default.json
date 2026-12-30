@@ -7,6 +7,7 @@
     "core:default",
     "opener:default",
     "deep-link:default",
-    "clock:default"
+    "clock:default",
+    "bars:default"
   ]
 }

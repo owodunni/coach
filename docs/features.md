@@ -487,10 +487,11 @@ What we have decided but not built is at the end, under [Planned](#planned).
 - **Problem**: one look does not suit every room or every taste.
 - **How**: follow the phone, or choose light or dark, and a theme.
 - **On purpose**: a choice counts at once, and the app opens in it without a flash of another
-  colour. Colours that mean something, such as work and rest, are not part of a theme.
+  colour. Colours that mean something, such as work and rest, are not part of a theme. The icons in Android's bars go by
+  what Coach shows, because Android colours them for the phone's own mode, and they were hard to see in the other one.
   On Android the themes are the default scheme of Material Theme Builder, as our own colours looked worse there than on iOS. iOS
   has the same accents on its neutral surfaces.
-- **Check**: `tests/Settings/LookTest.elm`, `e2e/settings.spec.ts`, [design.md](design.md)
+- **Check**: `tests/Settings/LookTest.elm`, `e2e/settings.spec.ts`, `e2e/phone.spec.ts`, [design.md](design.md)
 
 ### The look of iOS
 

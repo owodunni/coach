@@ -1,4 +1,4 @@
-// Writes `src/commands.d.ts`: what the Rust commands and the Kotlin plugin take and return,
+// Writes `src/commands.d.ts`: what the Rust commands and the Kotlin plugins take and return,
 // so that TypeScript checks every call. With `--check` it only tells whether that is up to date.
 import { readFileSync, writeFileSync } from "node:fs";
 import { format } from "prettier";
@@ -7,10 +7,17 @@ const written = "src/commands.d.ts";
 const rust = ["builds/bundle.rs", "builds.rs", "saved.rs"]
   .map((file) => readFileSync(`src-tauri/src/${file}`, "utf8"))
   .join("\n");
-const kotlin = readFileSync(
-  "src-tauri/gen/android/app/src/main/java/com/owodunni/coach/ClockPlugin.kt",
-  "utf8",
-);
+const plugins = [
+  ["clock", "ClockPlugin.kt"],
+  ["bars", "BarsPlugin.kt"],
+].map(([plugin = "", file = ""]) => ({
+  plugin,
+  source: readFileSync(
+    `src-tauri/gen/android/app/src/main/java/com/owodunni/coach/${file}`,
+    "utf8",
+  ),
+}));
+const kotlin = plugins.map(({ source }) => source).join("\n");
 
 type Fields = readonly (readonly [name: string, type: string])[];
 
@@ -150,23 +157,25 @@ const rustCommands = matches(
   return [name, args.length === 0 ? "null" : record(args), fromRust(value)];
 });
 
-const kotlinCommands = matches(
-  kotlin,
-  /@Command\n {2}fun (\w+)\(invoke: Invoke\) \{\n(.*?)\n {2}\}/gs,
-).map(([name = "", body = ""]) => {
-  const [, args] = /parseArgs\((\w+)::class/.exec(body) ?? [];
-  if (/\bresolve(?:Object)?\((?!\))/.test(body)) {
-    throw new Error(`This script cannot read what ${name} returns.`);
-  }
-  if (args === undefined && /\b(?:parse|get|getRaw)Args\b/.test(body)) {
-    throw new Error(`This script cannot read what ${name} takes.`);
-  }
-  return [
-    `"plugin:clock|${name}"`,
-    args === undefined ? "null" : known(args),
-    "null",
-  ];
-});
+const kotlinCommands = plugins.flatMap(({ plugin, source }) =>
+  matches(
+    source,
+    /@Command\n {2}fun (\w+)\(invoke: Invoke\) \{\n(.*?)\n {2}\}/gs,
+  ).map(([name = "", body = ""]) => {
+    const [, args] = /parseArgs\((\w+)::class/.exec(body) ?? [];
+    if (/\bresolve(?:Object)?\((?!\))/.test(body)) {
+      throw new Error(`This script cannot read what ${name} returns.`);
+    }
+    if (args === undefined && /\b(?:parse|get|getRaw)Args\b/.test(body)) {
+      throw new Error(`This script cannot read what ${name} takes.`);
+    }
+    return [
+      `"plugin:${plugin}|${name}"`,
+      args === undefined ? "null" : known(args),
+      "null",
+    ];
+  }),
+);
 
 /** A command that is registered but was not found above would be missing without a word. */
 function checkNothingIsMissing(): void {

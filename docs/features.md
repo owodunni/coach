@@ -308,13 +308,18 @@ What we have decided but not built is at the end, under [Planned](#planned).
 - **Goal**: It coaches.
 - **Problem**: a flow with a macebell or a kettlebell is hard to follow from text, and the best ones are
   on YouTube. A clock beside such a video only distracts.
-- **How**: a block can be a video that leads. It fills the screen in place of the clock, and its end ends the block.
-- **On purpose**: no clock, no beeps, and no list of rounds or exercises, to keep it simple for now. Turning the
+- **How**: a block can be a video that leads. It fills the screen in place of the clock, and its end ends the block. The briefing
+  lists its exercises, to look them up before you start.
+- **On purpose**: during the video there is no clock, no beeps, and no list of rounds or exercises, to keep it simple for now.
+  It stays in the rotation, and the rules hold for it as for any other workout: [steering](#steering) goes by its exercises. They are filled in
+  by hand. One that does not say them counts as training every zone when Coach chooses today's workout, and as none once you
+  have done it. The list has no amounts, as the video says how long you go on.
+  You cannot change its exercises, because the video goes on as it is. Turning the
   phone is up to you. The buttons are in a bar above the video, because YouTube allows nothing on top of its
   player. Going back in the video takes nothing from your result: it keeps the furthest you came. It has no
   notification: a video only plays inside Coach. We do not load YouTube's own script, because in the Android app that could use every
   native command.
-- **Check**: `tests/Clock/PageTest.elm`, `e2e/followAlong.spec.ts`, `src/Clock/followAlong.ts`
+- **Check**: `tests/Clock/PageTest.elm`, `tests/Workouts/PageTest.elm`, `tests/Today/SteeringTest.elm`, `e2e/followAlong.spec.ts`, `src/Clock/followAlong.ts`
 
 ### Clock in the background
 
@@ -547,8 +552,7 @@ drafts to agree on, and **Open** has no answer yet.
 - **Decided**: a substitute that Coach puts in for what you avoid or an injury is scaled, as when you choose it yourself,
   because Coach changed the workout for you. One in a [composed workout](#composed-workouts) is still Rx.
 - **Decided**: when nothing is left, Today says why, and leads to what you can change. Until now there was always a workout.
-- **Decided**: a [follow-along](#follow-along) stays in the rotation, and the rules hold for it as for any other workout. So we first
-  have to say which exercises are in it.
+- **Decided**: a [follow-along](#follow-along) stays in the rotation, and the rules hold for it as for any other workout.
 - **Proposed**: a follow-along gets no substitute, because the video goes on as it is. It is left out when it has what you
   avoid.
 

@@ -65,6 +65,11 @@ suite =
                         , Query.has [ Selector.text "Double-unders" ]
                         , Query.hasNot [ Selector.exactText "Run" ]
                         ]
+        , Test.test "the briefing lists the exercises of a follow-along" <|
+            \() ->
+                Page.init
+                    |> view (Samples.workout "Flow" ( Block.unnamed (Main Flow) (Samples.followAlong [ Exercises.kettlebellSwing ]), [] ))
+                    |> Query.has [ Selector.exactText "Kettlebell swings" ]
         , Test.test "Change asks for the sheet, and Done and tapping beside it to close it" <|
             \() ->
                 Expect.all

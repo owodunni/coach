@@ -24,6 +24,11 @@ import Workouts.Workout as Workout exposing (Workout)
 
 format : Fuzzer Format
 format =
+    formatWith exercise
+
+
+formatWith : Fuzzer Exercise -> Fuzzer Format
+formatWith someExercise =
     Fuzz.oneOf
         ([ Fuzz.map3 (\rounds rests seconds -> ForTime { rounds = rounds, rests = rests, capSeconds = seconds }) roundCount someRests secondCount
          , Fuzz.map (\seconds -> Amrap { seconds = seconds }) secondCount
@@ -31,15 +36,16 @@ format =
          , Fuzz.map2 (\rounds seconds -> Emom { rounds = rounds, everySeconds = seconds }) roundCount secondCount
          , Fuzz.map3 (\rounds work rest -> Intervals { rounds = rounds, workSeconds = work, restSeconds = rest }) roundCount secondCount secondCount
          ]
-            ++ (Video.fromId "82jNjDS19lg" |> Maybe.map (followAlong >> List.singleton) |> Maybe.withDefault [])
+            ++ (Video.fromId "82jNjDS19lg" |> Maybe.map (followAlong someExercise >> List.singleton) |> Maybe.withDefault [])
         )
 
 
-followAlong : Video -> Fuzzer Format
-followAlong video =
-    Fuzz.map2 (\seconds equipment -> FollowAlong { video = video, seconds = seconds, equipment = equipment })
+followAlong : Fuzzer Exercise -> Video -> Fuzzer Format
+followAlong someExercise video =
+    Fuzz.map3 (\seconds equipment exercises -> FollowAlong { video = video, seconds = seconds, equipment = equipment, exercises = exercises })
         secondCount
         (Fuzz.listOfLengthBetween 0 2 (Fuzz.oneOfValues Equipment.all))
+        (Fuzz.listOfLengthBetween 0 1 someExercise)
 
 
 roundCount : Fuzzer Int
@@ -152,7 +158,7 @@ attempt =
 
 prescription : Fuzzer Exercise -> Fuzzer Prescription
 prescription someExercise =
-    Fuzz.map2 Prescription format (nonEmpty (round someExercise))
+    Fuzz.map2 Prescription (formatWith someExercise) (nonEmpty (round someExercise))
         |> Fuzz.filterMap Prescription.withoutStrayRest
 
 

@@ -174,8 +174,13 @@ encodeFormat format =
         Intervals { rounds, workSeconds, restSeconds } ->
             encodeVariant "intervals" [ ( "rounds", Encode.int rounds ), ( "workSeconds", Encode.int workSeconds ), ( "restSeconds", Encode.int restSeconds ) ]
 
-        FollowAlong { video, seconds, equipment } ->
-            encodeVariant "followAlong" [ ( "video", Encode.string (Video.id video) ), ( "seconds", Encode.int seconds ), ( "equipment", Encode.list (.id >> Exercises.Json.encodeId) equipment ) ]
+        FollowAlong { video, seconds, equipment, exercises } ->
+            encodeVariant "followAlong"
+                [ ( "video", Encode.string (Video.id video) )
+                , ( "seconds", Encode.int seconds )
+                , ( "equipment", Encode.list (.id >> Exercises.Json.encodeId) equipment )
+                , ( "exercises", Encode.list (.id >> Exercises.Json.encodeId) exercises )
+                ]
 
 
 {-| Apps from before a set could have options read only the first, as its exercise.
@@ -398,7 +403,7 @@ kindDecoder =
 prescriptionDecoder : Decoder Equipment -> List Exercise -> Decoder Prescription
 prescriptionDecoder equipment exercises =
     Decode.map2 Prescription
-        (Decode.field "format" (formatDecoder equipment))
+        (Decode.field "format" (formatDecoder equipment exercises))
         (Decode.field "rounds" (nonEmptyDecoder (Decode.list (setDecoder exercises))))
         |> Decode.andThen
             (\prescription ->
@@ -410,8 +415,10 @@ prescriptionDecoder equipment exercises =
             )
 
 
-formatDecoder : Decoder Equipment -> Decoder Format
-formatDecoder equipment =
+{-| The first follow-alongs did not say their exercises.
+-}
+formatDecoder : Decoder Equipment -> List Exercise -> Decoder Format
+formatDecoder equipment exercises =
     variant "format"
         [ ( "forTime", Decode.map ForTime (cappedRounds Format.noRest) )
         , ( "amrap", Decode.map (\seconds -> Amrap { seconds = seconds }) (secondsIn "seconds") )
@@ -424,10 +431,11 @@ formatDecoder equipment =
                 (secondsIn "restSeconds")
           )
         , ( "followAlong"
-          , Decode.map3 (\video seconds needed -> FollowAlong { video = video, seconds = seconds, equipment = needed })
+          , Decode.map4 (\video seconds needed shown -> FollowAlong { video = video, seconds = seconds, equipment = needed, exercises = Distinct.byId shown })
                 (Decode.field "video" Exercises.Json.videoIdDecoder)
                 (secondsIn "seconds")
                 (Decode.field "equipment" (Decode.list equipment))
+                (Exercises.Json.fieldOr [] "exercises" (Decode.list (Exercises.Json.known "exercise" exercises)))
           )
         ]
 

@@ -32,9 +32,6 @@ what we decided and what is still open. Answer that before you build one.
 - **Keep the clock upright when the keyboard opens.** On a small phone it leaves less height than width, which
   turns on the layout for a phone on its side: the field for your score and "Done" are cut off at the right.
 - **Hide Android's status and navigation bars** behind the clock.
-- **Let the status bar follow the settings.** Android colours its icons for the
-  phone's own light or dark mode, so they are hard to see when Coach is set to the
-  other one. Needs a native command that `Settings/wear.ts` calls.
 
 ## Coach more
 

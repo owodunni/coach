@@ -62,6 +62,10 @@ export interface Listener {
   readonly presses: Channel<never>;
 }
 
+export interface Worn {
+  readonly dark: boolean;
+}
+
 /** `args` is null for a command that takes nothing. */
 export interface Commands {
   readonly build_status: { readonly args: null; readonly returns: Status };
@@ -93,4 +97,5 @@ export interface Commands {
   };
   readonly "plugin:clock|stop": { readonly args: null; readonly returns: null };
   readonly "plugin:clock|play": { readonly args: Tone; readonly returns: null };
+  readonly "plugin:bars|wear": { readonly args: Worn; readonly returns: null };
 }

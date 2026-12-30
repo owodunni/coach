@@ -1,5 +1,6 @@
 mod builds;
-mod clock;
+#[cfg(target_os = "android")]
+mod phone;
 mod saved;
 
 /// # Panics
@@ -10,12 +11,11 @@ pub fn run() {
     let mut context = tauri::generate_context!();
     let builds = builds::assets::serve_from(&mut context);
 
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_deep_link::init())
         .plugin(builds::assets::load_downloaded(builds.clone()))
         .plugin(saved::open_folder())
-        .plugin(clock::connect_phone())
         .manage(builds)
         .invoke_handler(tauri::generate_handler![
             builds::build_status,
@@ -25,7 +25,11 @@ pub fn run() {
             builds::show_installed,
             saved::load_saved,
             saved::save,
-        ])
-        .run(context)
+        ]);
+    #[cfg(target_os = "android")]
+    let app = app
+        .plugin(phone::connect("clock", "ClockPlugin"))
+        .plugin(phone::connect("bars", "BarsPlugin"));
+    app.run(context)
         .expect("error while running tauri application");
 }

@@ -10,17 +10,22 @@ type ShownClock = Parameters<
 interface Phone {
   readonly shown: () => Promise<ShownClock>;
   readonly tones: () => Promise<unknown[]>;
+  readonly barsAreDark: () => Promise<boolean>;
   readonly press: (
     press: "pause" | "resume" | "roundDone",
     round?: number,
   ) => Promise<void>;
 }
 
-/** Stands in for `ClockPlugin.kt`, which only a phone can run. */
+/** Stands in for `ClockPlugin.kt` and `BarsPlugin.kt`, which only a phone can run. */
 async function openOnPhone(page: Page, address: string): Promise<Phone> {
   await page.clock.install();
   await page.addInitScript(() => {
-    const phone = { shown: null as unknown, tones: [] as unknown[] };
+    const phone = {
+      shown: null as unknown,
+      tones: [] as unknown[],
+      barsAreDark: null as unknown,
+    };
     const callbacks: ((message: unknown) => void)[] = [];
     let presses = 0;
     let onPress: ((message: unknown) => void) | undefined;
@@ -47,6 +52,8 @@ async function openOnPhone(page: Page, address: string): Promise<Phone> {
           } else if (command === "plugin:clock|listen") {
             const { id } = args?.["presses"] as { readonly id: number };
             onPress = callbacks[id];
+          } else if (command === "plugin:bars|wear") {
+            phone.barsAreDark = args?.["dark"];
           } else {
             return Promise.reject(new Error(command));
           }
@@ -59,6 +66,7 @@ async function openOnPhone(page: Page, address: string): Promise<Phone> {
   return {
     shown: () => page.evaluate<ShownClock>("phone.shown"),
     tones: () => page.evaluate<unknown[]>("phone.tones"),
+    barsAreDark: () => page.evaluate<boolean>("phone.barsAreDark"),
     press: (press, round) =>
       page.evaluate(`press(${JSON.stringify([press, round]).slice(1, -1)})`),
   };
@@ -116,4 +124,18 @@ test("asks the phone for the cue of a round that the athlete ends", async ({
   await page.getByRole("button", { name: "Finish" }).click();
   await expect.poll(phone.tones).toEqual([{ hertz: 1320, seconds: 1.5 }]);
   await expect.poll(phone.shown).toBeNull();
+});
+
+test("colours the bars of the phone for what Coach shows", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  const phone = await openOnPhone(page, "/settings");
+  await expect.poll(phone.barsAreDark).toBe(false);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect.poll(phone.barsAreDark).toBe(true);
+  await page.getByRole("button", { name: "Light" }).click();
+  await expect.poll(phone.barsAreDark).toBe(false);
+  await page.reload();
+  await expect.poll(phone.barsAreDark).toBe(false);
+  await page.getByRole("button", { name: "Follow system" }).click();
+  await expect.poll(phone.barsAreDark).toBe(true);
 });

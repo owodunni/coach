@@ -6,7 +6,7 @@ import { keepScreenOn } from "./Clock/screen.ts";
 import { connectSound } from "./Clock/sound.ts";
 import { connectStorage, loadSaved } from "./Library/storage.ts";
 import { Elm } from "./Main.elm";
-import { connectLook, lookAtStart } from "./Settings/wear.ts";
+import { colourBars, connectLook, lookAtStart } from "./Settings/wear.ts";
 import "./style.css";
 import { behaveLikeIos } from "./UI/ios.ts";
 import { tellNearEnd } from "./UI/nearEnd.ts";
@@ -32,6 +32,9 @@ async function start(): Promise<void> {
   }
   behaveLikeIos();
   connectLook(app.ports);
+  if (isOnPhone) {
+    colourBars(app.ports);
+  }
   connectStorage(app.ports);
   keepUpToDate(app.ports);
   keepForOffline(app.ports);

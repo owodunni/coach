@@ -1,9 +1,13 @@
 use tauri_build::{Attributes, DefaultPermissionRule, InlinedPlugin};
 
 fn main() {
-    let clock = InlinedPlugin::new()
-        .commands(&["show", "stop", "play", "listen"])
-        .default_permission(DefaultPermissionRule::AllowAllCommands);
-    tauri_build::try_build(Attributes::new().plugin("clock", clock))
-        .expect("error while building the app");
+    let plugin = |commands| {
+        InlinedPlugin::new()
+            .commands(commands)
+            .default_permission(DefaultPermissionRule::AllowAllCommands)
+    };
+    let attributes = Attributes::new()
+        .plugin("clock", plugin(&["show", "stop", "play", "listen"]))
+        .plugin("bars", plugin(&["wear"]));
+    tauri_build::try_build(attributes).expect("error while building the app");
 }

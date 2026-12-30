@@ -250,7 +250,7 @@ suite =
                                 clock
                                     |> press (Ticked (Time.millisToPosix later))
                                     |> Expect.all
-                                        [ shows [ title, detail, Format.clockTime (secondsAt later zero countsDown) ]
+                                        [ shows (String.split " · " title ++ [ detail, Format.clockTime (secondsAt later zero countsDown) ])
                                         , Clock.notification Nothing >> Expect.equal (Clock.notification Nothing clock)
                                         ]
 
@@ -269,7 +269,7 @@ suite =
                         afterARound twentyOneFifteenNine
                             |> press PausePressed
                             |> Clock.notification Nothing
-                            |> pausedShows [ "Paused · Work", "15 Thrusters · Round 2 of 3", "0:20" ]
+                            |> pausedShows [ "Work · Round 2 of 3", "15 Thrusters", "0:20" ]
                     ]
                     ()
         , Test.test "an EMOM can have rest rounds, and says what the next round is" <|

@@ -13,6 +13,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.text.format.DateUtils
+import android.view.View
 import android.widget.RemoteViews
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
@@ -136,11 +137,19 @@ class ClockService : Service() {
         else -> R.color.get_ready
       }
     )
+    val pauseOrResume = if (isTicking) press("Pause", "pause") else press("Resume", "resume")
     val content = { layout: Int ->
       RemoteViews(packageName, layout).apply {
         setInt(R.id.clock, "setBackgroundColor", colour)
         setTextViewText(R.id.title, reading.title)
         setTextViewText(R.id.detail, reading.detail)
+        setViewVisibility(R.id.detail, if (reading.detail.isEmpty()) View.GONE else View.VISIBLE)
+        setImageViewResource(
+          R.id.pause_or_resume,
+          if (isTicking) R.drawable.ic_pause else R.drawable.ic_resume
+        )
+        setContentDescription(R.id.pause_or_resume, pauseOrResume.title)
+        setOnClickPendingIntent(R.id.pause_or_resume, pauseOrResume.actionIntent)
         showTime(reading, isTicking)
       }
     }
@@ -159,7 +168,7 @@ class ClockService : Service() {
       .setOngoing(true)
       .setOnlyAlertOnce(true)
       .setShowWhen(false)
-      .addAction(if (isTicking) press("Pause", "pause") else press("Resume", "resume"))
+      .addAction(pauseOrResume)
       // After Pause, which then stays in its place when this comes and goes.
       .apply { reading.roundToEnd?.let { addAction(pressRoundDone(it)) } }
       .build()

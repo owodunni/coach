@@ -97,7 +97,7 @@ update msg model =
             ( Clock.stopWithoutVideo model, NoEffect )
 
 
-{-| Only the round that the press was made for, so that pressing twice does not end the next one too.
+{-| Only the round that the press was made for, so that a late press does not end the next one.
 -}
 endRoundOnPhone : { at : Time.Posix, round : Int } -> Model -> ( Model, Effect )
 endRoundOnPhone { at, round } model =

@@ -142,10 +142,12 @@ What we have decided but not built is at the end, under [Planned](#planned).
 
 - **Goal**: It works towards your goals.
 - **Problem**: some exercises you look forward to, and others you never want to do. You had to change them each time.
-- **How**: on its page you make an exercise a favourite, or avoid it. A favourite makes workouts with it more likely. What you
-  avoid is not in the workout of the day: Coach puts in the first substitute you can do, or leaves the workout out. The filters of the Library tab
-  show what you chose.
-- **On purpose**: a favourite hides nothing, weighs as much as [favourite equipment](#favourite-equipment), and does not count in a warm-up.
+- **How**: a star makes an exercise a favourite: on its page, in the Library and on the page of a block. An icon on its page avoids it. A favourite makes workouts with it more likely. What you
+  avoid is not in the workout of the day: Coach puts in the first substitute you can do, or leaves the workout out. The Library tab
+  shows what you chose.
+- **On purpose**: the star is in more places than the icon to avoid, because favourites are chosen readily, and avoiding mostly comes from injuries. In a list, what
+  you avoid has that icon in place of the star, only as a mark: you avoid it, and take that back, on its page. There, choosing one takes
+  the other away, until you take your choice back. Avoiding is only for that exact exercise, not its variations, because you can avoid those the same way: with burpees avoided you still get burpee pull-ups. A favourite hides nothing, weighs as much as [favourite equipment](#favourite-equipment), and does not count in a warm-up.
   Two in a workout, of either kind, count as one. Avoiding counts in every kind of block, the warm-up too. The substitute is scaled, because
   Coach changed the workout for you, and you can take the exercise back in the briefing; in a [composed workout](#composed-workouts) it is
   still Rx, and so it is in the warm-up that Coach adds. Strength gets no substitute, because that has no load, and a [follow-along](#follow-along) none, because the video goes on as it is. One
@@ -156,8 +158,7 @@ What we have decided but not built is at the end, under [Planned](#planned).
   next. "Another workout" always goes by the new choice.
   With an exercise avoided, nothing may be left: Today then says what you can change, without saying
   which of them is to blame, and leads to the exercises you avoid. What is saved can later say why you avoid an exercise.
-- **Proposed**: you avoid only the exercise itself. With burpees avoided you still get burpee pull-ups, which are another exercise.
-- **Check**: `tests/Exercises/PreferenceTest.elm`, `tests/Today/WorkoutOfTheDayTest.elm`, `e2e/exercises.spec.ts`
+- **Check**: `tests/Exercises/PreferenceTest.elm`, `tests/Today/WorkoutOfTheDayTest.elm`, `e2e/exercises.spec.ts`, `e2e/library.spec.ts`
 
 ### History
 
@@ -414,8 +415,8 @@ What we have decided but not built is at the end, under [Planned](#planned).
 - **Goal**: It coaches.
 - **Problem**: you do not know an exercise or a word. And with more and more exercises, a plain list no longer
   shows what there is.
-- **How**: a list of the exercises, with one search. Chips show one zone, or the words instead, and a sheet
-  like that of the workouts chooses equipment. The language of CrossFit is always above the list, as the way in to learn more. An exercise has its steps, muscles or zones, equipment,
+- **How**: a list of the exercises, with one search. Chips show your favourites, what you avoid or one zone, or the words instead, and a sheet
+  like that of the workouts chooses equipment. A star at the end of a row makes the exercise a favourite. The language of CrossFit is always above the list, as the way in to learn more. An exercise has its steps, muscles or zones, equipment,
   video, skills, scalings, substitutes, sources and the workouts with it.
 - **On purpose**: the words are only there when you choose them, because exercises are what you look for in the list. A search that
   finds no exercise but does find words says so, and shows them with one press. A word that also matches an exercise,
@@ -423,7 +424,9 @@ What we have decided but not built is at the end, under [Planned](#planned).
   does not say. The link to look for a video is only there when there is none. Matches in the
   title come first. The workouts are not in this list: they have a screen of their own.
   The list of exercises stays, with filters, instead of going away as it grows: it is where you
-  see what the app has. It also shows your favourites, or what you avoid. Choosing equipment here changes no workout, and an exercise needs only one of the chosen pieces
+  see what the app has. Favourites and avoided are chips, right after "All", because the list has to be able to show only those, and a chip says that it does. When
+  you take back a star there, the row stays until you leave, so that you can put it back and no other row comes under your finger.
+  Choosing equipment here changes no workout, and an exercise needs only one of the chosen pieces
   to be shown. A zone shows only
   the exercises that have it as a main zone.
 - **Check**: `tests/Library/EntryTest.elm`, `tests/Exercises/FilterTest.elm`, `e2e/library.spec.ts`

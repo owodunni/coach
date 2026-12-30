@@ -58,18 +58,33 @@ test("an exercise you avoid is not in the workout of the day until you take that
   const quickPair = page.getByRole("heading", { name: "Quick pair", level: 2 });
   await expect(quickPair).toBeVisible();
   await page.goto("/exercises/burpee");
-  await page.getByRole("button", { name: "Avoid", exact: true }).click();
-  await page.goto("/");
+  const avoid = page.getByRole("button", { name: "Avoid: Burpees" });
+  const star = page.getByRole("button", { name: "Favourite: Burpees" });
+  await avoid.click();
+  await expect(avoid).toHaveAttribute("aria-pressed", "true");
+  await expect(avoid).toBeFocused();
+  await expect(star).toBeHidden();
+
+  const tabs = page.getByRole("navigation");
+  await tabs.getByRole("link", { name: "Library" }).click();
+  await page.getByRole("searchbox").fill("squat");
+  await page.getByRole("button", { name: "Core" }).click();
+  await tabs.getByRole("link", { name: "Today" }).click();
   await expect(page.getByText(/^No workout fits/)).toBeVisible();
   await page.getByRole("button", { name: "Show exercises you avoid" }).click();
+  const chip = page.getByRole("button", { name: "Avoided", exact: true });
+  await expect(chip).toHaveAttribute("aria-pressed", "true");
+  await expect(chip).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("searchbox")).toHaveValue("");
   const avoided = page.getByRole("main").getByRole("listitem");
   await expect(avoided).toHaveCount(1);
+  await expect(
+    avoided.getByRole("img", { name: "Avoided: Burpees" }),
+  ).toBeVisible();
   await avoided.getByRole("link", { name: /^Burpees/ }).click();
-  await page.getByRole("button", { name: "Avoid", exact: true }).click();
-  await page
-    .getByRole("navigation")
-    .getByRole("link", { name: "Today" })
-    .click();
+  await avoid.click();
+  await expect(star).toBeVisible();
+  await tabs.getByRole("link", { name: "Today" }).click();
   await expect(quickPair).toBeVisible();
 });
 
@@ -86,15 +101,10 @@ test("today's workout stays when you star another exercise, and once you did it 
   const shown = (await workout.textContent()) ?? "";
   const tab = (name: string): Promise<void> =>
     page.getByRole("navigation").getByRole("link", { name }).click();
-  const choose = async (exercise: string, choice: string): Promise<void> => {
-    await tab("Library");
-    await page.getByRole("searchbox").fill(exercise);
-    await main.getByRole("link", { name: exercise }).first().click();
-    await page.getByRole("button", { name: choice, exact: true }).click();
-    await tab("Today");
-  };
 
-  await choose("Deadlifts", "Favourite");
+  await tab("Library");
+  await page.getByRole("button", { name: "Favourite: Deadlifts" }).click();
+  await tab("Today");
   await expect(workout).toHaveText(shown);
 
   await page.evaluate(() => {
@@ -107,7 +117,10 @@ test("today's workout stays when you star another exercise, and once you did it 
     );
   });
   await page.reload();
-  await choose("Burpees", "Avoid");
+  await tab("Library");
+  await main.getByRole("link", { name: /^Burpees/ }).click();
+  await page.getByRole("button", { name: "Avoid: Burpees" }).click();
+  await tab("Today");
   await expect(workout).toHaveText(shown);
   await expect(main.getByRole("link", { name: "Burpees" })).toBeVisible();
   await page.getByRole("button", { name: "Another workout" }).click();

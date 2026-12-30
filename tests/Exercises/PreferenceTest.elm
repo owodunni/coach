@@ -12,7 +12,7 @@ import Test exposing (Test)
 suite : Test
 suite =
     Test.describe "Exercises.Preference"
-        [ Test.fuzz (Fuzz.list (Fuzz.pair (Fuzz.oneOfValues (List.take 5 Exercises.all)) (Fuzz.oneOfValues Preference.all))) "each exercise is the same after a restart" <|
+        [ Test.fuzz (Fuzz.list (Fuzz.pair (Fuzz.oneOfValues (List.take 5 Exercises.all)) (Fuzz.oneOfValues [ Preference.Favourite, Preference.Avoided ]))) "each exercise is the same after a restart" <|
             \toggled ->
                 let
                     preferences : Preference.Preferences

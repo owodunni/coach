@@ -1,7 +1,7 @@
 module Exercises.FilterTest exposing (suite)
 
 import Exercises.EquipmentLibrary as Equipment
-import Exercises.Filter as Filter exposing (init)
+import Exercises.Filter as Filter exposing (Among(..), init)
 import Exercises.Library
 import Exercises.Preference as Preference
 import Exercises.Zones exposing (Zone(..))
@@ -18,7 +18,7 @@ suite =
                 , { init | equipment = [ Equipment.pullUpBar.id ] }
                 , { init | noEquipment = True }
                 , { init | equipment = [ Equipment.pullUpBar.id ], noEquipment = True }
-                , { init | zone = Just Core, equipment = [ Equipment.pullUpBar.id ], noEquipment = True }
+                , { init | among = InZone Core, equipment = [ Equipment.pullUpBar.id ], noEquipment = True }
                 ]
                     |> List.map
                         (\filter ->

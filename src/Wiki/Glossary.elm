@@ -323,7 +323,7 @@ exercise =
     Word.define
         { title = "Exercise"
         , summary = "Something you can learn to do, such as a thruster."
-        , details = [ "On its page you can make it a favourite, or an avoided exercise. The page shows how to do it, with a video if there is one, the equipment it needs, the muscles or zones it works, the skills that prepare for it, its scalings, substitutes and sources, and the workouts with it.", "It can be made of two, such as a burpee pull-up, when you count them as one repetition." ]
+        , details = [ "On its page a star makes it a favourite, and the circle with a line through it an avoided exercise. The page shows how to do it, with a video if there is one, the equipment it needs, the muscles or zones it works, the skills that prepare for it, its scalings, substitutes and sources, and the workouts with it.", "It can be made of two, such as a burpee pull-up, when you count them as one repetition." ]
         }
 
 
@@ -602,7 +602,7 @@ favourite =
     Word.define
         { title = "Favourite"
         , summary = "Equipment or an exercise that you like to use."
-        , details = [ "Choose an exercise on its own page. Star equipment in the filter or the settings, and it counts as equipment you have. The star stays when you do not have the equipment with you.", "A workout with it has six times the chance to be the workout of the day. The warm-up does not count, because nearly every workout gets one. It is still by chance, so you also get workouts without your favourite, and it never brings back one like yesterday’s while there is another. The other steps are explained in picking a workout.", "A composed workout normally has half the chance of one from the library. Say you star the dumbbell, and a composed workout has a dumbbell exercise as a substitute. Then it has three times the chance of the workout from the library without it.", "Two favourites in a workout count as one." ]
+        , details = [ "Star an exercise on its own page, in the library or on the page of a block. Star equipment in the filter or the settings, and it counts as equipment you have. The star stays when you do not have the equipment with you.", "A workout with it has six times the chance to be the workout of the day. The warm-up does not count, because nearly every workout gets one. It is still by chance, so you also get workouts without your favourite, and it never brings back one like yesterday’s while there is another. The other steps are explained in picking a workout.", "A composed workout normally has half the chance of one from the library. Say you star the dumbbell, and a composed workout has a dumbbell exercise as a substitute. Then it has three times the chance of the workout from the library without it.", "Two favourites in a workout count as one." ]
         }
 
 
@@ -611,7 +611,7 @@ avoidedExercise =
     Word.define
         { title = "Avoided exercise"
         , summary = "An exercise that you do not want in the workout of the day."
-        , details = [ "Choose it on the page of the exercise. It is only this exercise: when you avoid burpees, you still get burpee pull-ups, which are another one. It is left out of every kind of block, also of the warm-up. To find what you avoid again, choose it in the filters of the library.", "A substitute takes its place, as in “Bert with up-downs”. The block is scaled then, because it is not as prescribed. The briefing says what the substitute is instead of, and you can take that back. In a composed workout the substitute is part of the prescription, so that is still Rx.", "Without a substitute that you can do, the workout is left out. That goes for every strength block, which is about its exercise, and for a follow-along, because a video goes on as it is. Where a set has options, one that you do not avoid is enough.", "You still find every workout in the list of workouts, and can start it from there." ]
+        , details = [ "Press the circle with a line through it on the page of the exercise. It is only this exercise: when you avoid burpees, you still get burpee pull-ups, which are another one. It is left out of every kind of block, also of the warm-up. To find what you avoid again, choose “Avoided” in the library.", "A substitute takes its place, as in “Bert with up-downs”. The block is scaled then, because it is not as prescribed. The briefing says what the substitute is instead of, and you can take that back. In a composed workout the substitute is part of the prescription, so that is still Rx.", "Without a substitute that you can do, the workout is left out. That goes for every strength block, which is about its exercise, and for a follow-along, because a video goes on as it is. Where a set has options, one that you do not avoid is enough.", "You still find every workout in the list of workouts, and can start it from there." ]
         }
 
 

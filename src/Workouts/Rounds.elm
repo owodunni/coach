@@ -55,8 +55,8 @@ viewSameRounds links { first, last, restSeconds } rows =
         ]
 
 
-toRows : (Exercise -> Route) -> Row -> List (AmountLink msg)
-toRows toRoute row =
+toRows : { toRoute : Exercise -> Route, viewAction : Exercise -> Maybe (Html msg) } -> Row -> List (AmountLink msg)
+toRows { toRoute, viewAction } row =
     let
         toLink : String -> Exercise -> AmountLink msg
         toLink amount exercise =
@@ -64,7 +64,7 @@ toRows toRoute row =
             , name = exercise.name
             , detail = Prescription.rowDetail row
             , href = Route.toHref (toRoute exercise)
-            , action = Nothing
+            , action = viewAction exercise
             }
 
         ( first, others ) =

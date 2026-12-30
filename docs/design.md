@@ -8,20 +8,20 @@ place, and give iOS its own look. Views say what a thing is, not how it looks.
 1. **Use a function from `UI/`** if one fits:
    - `Button`: `primary` for the one thing to do next, `secondary` for the running clock, notices and questions,
      `secondaryIcon` for one beside a button or a field, `quiet` for a small one beside a
-     title or a text, `close`, `icon`, `opener` for an icon that opens a sheet or the side panel and shows that it is open (`openerInRow` beside a field, `openerWithText` beside a wide button), `disabled`, and
+     title or a text, `close`, `icon`, `opener` for an icon that opens a sheet or the side panel and shows that it is open (`openerInRow` beside a field, `openerWithText` beside a wide button), `switch` for an icon that is on or off, `star` for the one of a favourite, `disabled`, and
      `externalLink` for a link that looks like a button.
      `DeleteQuestion` asks before something is deleted
    - `Screen`: `view` for a page with its title, `viewWithActions` for one that ends in a
      wide button, which stays at the bottom and rounds the card it cuts off, `viewWithSearch` for a list, whose search takes the place of the title in the bar as you scroll, `viewHeroTitle` for a page of the wiki, which draws the rest
      itself, `section`, `sectionUnlessEmpty`, `card` and `message`. `Frame` puts the way
-     back, alone in the left corner, and the gear beside the title. Both stay at the top, and on the first screen of a tab the title starts large and shrinks into the bar.
+     back, alone in the left corner, and the gear beside the title. A name of any length leaves room for them with `titleBesideAction` when there is one icon before the gear, `titleBesideActions` for two, and `titleBelowActions` for three. Both stay at the top, and on the first screen of a tab the title starts large and shrinks into the bar.
    - `Optional`: `when`, `unless` and `view` for a part that is only sometimes there
    - `RowList`: rows that link somewhere, together in one card. They have no arrow: in a list where every row
      leads somewhere, it only repeats itself. `linkWithArrow` is for a row on its own, or between rows that lead nowhere. `button` is a row that does
      something, with the word for it at its end. `withAction` puts a small button or link beside a row. `adding` is a card that ends in a plus, and leads to where you can add something; `addingButton` looks the same, for when more has to happen than following a link. `shortLink` is for a long
      list: one line for each text. `long` draws a list of any length a part
      at a time, more of it when you come near the end; `keyed` and `nearEnd` are its parts, for one with sections. `amountLinks`,
-     inside a card, puts the amount of each in a badge, all as wide as the widest; each can end in an icon to tap. `card` is a
+     inside a card, puts the amount of each in a badge, all as wide as the widest; each can end in an icon. `card` is a
      row that is a card of its own, highlighted when it is
      done. `view` takes any rows, such as a `fact`: a name and its value.
      `numbered` is for steps, and `labelled` for lines that start with a label
@@ -61,7 +61,8 @@ Every screen has one purpose, and its buttons serve that.
   has one too, the one of the screen turns grey (`primary-beside`), so that one stands out. A sheet has none there:
   the screen beside it changes at once.
 - **What you do with the whole screen** is an icon in the corner, before the gear, such as the
-  pencil, the bin and the plus. `Main.viewScreenAction` says which.
+  bin, the star and the circle with a line that avoids an exercise. `Main.viewScreenActions` says which. The star is beside the gear, where it stays
+  when you press it and the circle before it goes.
 - **What you do with a list**, such as filtering it, goes beside its search or its title: an icon, or a `quiet`
   button when an icon would not be clear.
 - **What leads to another screen** is a row in a `RowList`, not a button.

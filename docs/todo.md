@@ -15,6 +15,7 @@ what we decided and what is still open. Answer that before you build one.
 - **[Favourite exercises, and exercises to avoid](features.md#favourite-exercises-and-exercises-to-avoid).**
 - **[Filter on zones](features.md#filter-on-zones).** Make a prototype first.
 - **[Injuries](features.md#injuries).** Look at how other apps do it first.
+- **[Your own goal](features.md#your-own-goal)**, such as getting stronger. Try the weights in a simulation, as we did for favourites.
 - **[Profile](features.md#profile).** `Exercises/Body.elm` can draw the body.
 - **[Help to set it up on first launch](features.md#first-launch).**
 
@@ -119,10 +120,8 @@ There is no screen for it yet.
 - **Look at the iOS look on an iPhone and an iPad.** It was made in Chromium: check the glass, the large
   titles, the sheet coming up, and the room around the home indicator.
 
-## Look back and ahead
+## Look back
 
-- **Pick today's workout from your goals.** It already steers away from what you trained in the last days. Answer
-  the [open question](product.md#open-questions) about goals first. The profile can then show what is due.
 - **Save your repetitions in an EMOM.** When you do as many as you can in each round, the score is
   now only that you completed it.
 - **Show your changes in the result.** It now says "Scaled", but not what you

@@ -31,7 +31,6 @@ what we decided and what is still open. Answer that before you build one.
   clock with it.
 - **Keep the clock upright when the keyboard opens.** On a small phone it leaves less height than width, which
   turns on the layout for a phone on its side: the field for your score and "Done" are cut off at the right.
-- **Hide Android's status and navigation bars** behind the clock.
 
 ## Coach more
 

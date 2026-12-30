@@ -11,6 +11,7 @@ interface Phone {
   readonly shown: () => Promise<ShownClock>;
   readonly tones: () => Promise<unknown[]>;
   readonly barsAreDark: () => Promise<boolean>;
+  readonly barsAreHidden: () => Promise<boolean>;
   readonly press: (
     press: "pause" | "resume" | "roundDone",
     round?: number,
@@ -25,6 +26,7 @@ async function openOnPhone(page: Page, address: string): Promise<Phone> {
       shown: null as unknown,
       tones: [] as unknown[],
       barsAreDark: null as unknown,
+      barsAreHidden: null as unknown,
     };
     const callbacks: ((message: unknown) => void)[] = [];
     let presses = 0;
@@ -54,6 +56,8 @@ async function openOnPhone(page: Page, address: string): Promise<Phone> {
             onPress = callbacks[id];
           } else if (command === "plugin:bars|wear") {
             phone.barsAreDark = args?.["dark"];
+          } else if (command === "plugin:bars|hide") {
+            phone.barsAreHidden = args?.["hidden"];
           } else {
             return Promise.reject(new Error(command));
           }
@@ -67,6 +71,7 @@ async function openOnPhone(page: Page, address: string): Promise<Phone> {
     shown: () => page.evaluate<ShownClock>("phone.shown"),
     tones: () => page.evaluate<unknown[]>("phone.tones"),
     barsAreDark: () => page.evaluate<boolean>("phone.barsAreDark"),
+    barsAreHidden: () => page.evaluate<boolean>("phone.barsAreHidden"),
     press: (press, round) =>
       page.evaluate(`press(${JSON.stringify([press, round]).slice(1, -1)})`),
   };
@@ -138,4 +143,20 @@ test("colours the bars of the phone for what Coach shows", async ({ page }) => {
   await expect.poll(phone.barsAreDark).toBe(false);
   await page.getByRole("button", { name: "Follow system" }).click();
   await expect.poll(phone.barsAreDark).toBe(true);
+});
+
+test("hides the bars of the phone only while the screen of the clock is shown", async ({
+  page,
+}) => {
+  const phone = await openOnPhone(page, "/workouts/cindy");
+  await expect.poll(phone.barsAreHidden).toBe(false);
+  await startWorkout(page);
+  await expect.poll(phone.barsAreHidden).toBe(true);
+  await page.goBack();
+  await expect.poll(phone.barsAreHidden).toBe(false);
+  const bar = page.getByRole("region", { name: "Clock" });
+  await bar.getByRole("link").click();
+  await expect.poll(phone.barsAreHidden).toBe(true);
+  await page.getByRole("button", { name: "Stop" }).click();
+  await expect.poll(phone.barsAreHidden).toBe(false);
 });

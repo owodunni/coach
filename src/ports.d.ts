@@ -4,6 +4,7 @@ declare module "*.elm" {
     readonly acceptUpdate: FromElm<null>;
     readonly closePreview: FromElm<null>;
     readonly forgetPreview: FromElm<string>;
+    readonly hideBars: FromElm<boolean>;
     readonly ids: FromElm<{
       readonly kinds: readonly string[];
       readonly styles: readonly string[];

@@ -14,17 +14,13 @@ import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import androidx.activity.OnBackPressedCallback
-import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 
 /** From this height on, `isWide` in `Main.elm` shows two pages on a screen on its side. */
 private const val TWO_PAGES_MIN_HEIGHT_DP = 480
 
 /** Lets a video fill the screen. Tauri's client refuses that, and does everything else. */
 class FullscreenChromeClient(
-  private val activity: AppCompatActivity,
+  private val activity: MainActivity,
   private val tauri: RustWebChromeClient,
 ) : WebChromeClient() {
   private class Fullscreen(
@@ -34,9 +30,6 @@ class FullscreenChromeClient(
   )
 
   private var fullscreen: Fullscreen? = null
-
-  private val systemBars
-    get() = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
 
   override fun onShowCustomView(view: View, callback: CustomViewCallback) {
     if (fullscreen != null) return callback.onCustomViewHidden()
@@ -57,9 +50,7 @@ class FullscreenChromeClient(
     )
     // With the activity, or Tauri's own callback comes first once you leave the app and return.
     activity.onBackPressedDispatcher.addCallback(activity, onBack)
-    systemBars.systemBarsBehavior =
-      WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-    systemBars.hide(WindowInsetsCompat.Type.systemBars())
+    activity.systemBars.areHiddenByVideo = true
     // On a tablet, turning the screen can move the page to the other pane, which reloads the video.
     if (activity.resources.configuration.smallestScreenWidthDp < TWO_PAGES_MIN_HEIGHT_DP) {
       activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
@@ -71,7 +62,7 @@ class FullscreenChromeClient(
     fullscreen = null
     shown.onBack.remove()
     (activity.window.decorView as ViewGroup).removeView(shown.view)
-    systemBars.show(WindowInsetsCompat.Type.systemBars())
+    activity.systemBars.areHiddenByVideo = false
     activity.requestedOrientation = shown.orientationBefore
   }
 

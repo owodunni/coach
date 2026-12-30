@@ -35,8 +35,9 @@ export function connectPhone(ports: Ports): void {
     }
   };
 
-  // The page before this one may have left its clock.
+  // The page before this one may have left its clock, over the whole screen.
   inTurn(() => call("plugin:clock|stop"));
+  inTurn(() => call("plugin:bars|hide", { hidden: false }));
   inTurn(() =>
     call("plugin:clock|listen", {
       presses: new Channel<Press>(receive),
@@ -48,6 +49,9 @@ export function connectPhone(ports: Ports): void {
         ? call("plugin:clock|stop")
         : call("plugin:clock|show", clock),
     );
+  });
+  ports.hideBars.subscribe((hidden) => {
+    inTurn(() => call("plugin:bars|hide", { hidden }));
   });
   ports.playTone.subscribe((tone) => {
     inTurn(() => call("plugin:clock|play", tone));

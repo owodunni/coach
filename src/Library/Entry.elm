@@ -1,8 +1,8 @@
-module Library.Entry exposing (Entry, Shown(..), Topic(..), all, isShown, search)
+module Library.Entry exposing (Entry, Shown(..), Topic(..), all, favouritesFirst, isShown, search)
 
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Filter as Filter exposing (Filter)
-import Exercises.Preference exposing (Preferences)
+import Exercises.Preference as Preference exposing (Preference(..), Preferences)
 import Library.Own as Own
 import Route exposing (Route)
 import Wiki.Article as Article exposing (Article)
@@ -60,6 +60,17 @@ fromExercise ({ id, name, summary } as exercise) =
 fromArticle : Article -> Entry
 fromArticle { definition } =
     { title = definition.title, summary = definition.summary, topic = Word, route = Article.route definition }
+
+
+{-| Otherwise they stay in order.
+-}
+favouritesFirst : Preferences -> List Entry -> List Entry
+favouritesFirst preferences entries =
+    let
+        ( starred, others ) =
+            List.partition (\{ route } -> Maybe.andThen (\id -> Preference.chosenFor id preferences) (Route.exerciseId route) == Just Favourite) entries
+    in
+    starred ++ others
 
 
 {-| The entries with a match in their title come first. Otherwise they stay in order.

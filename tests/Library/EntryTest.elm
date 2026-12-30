@@ -1,11 +1,13 @@
 module Library.EntryTest exposing (suite)
 
-import Exercises.Library
+import Exercises.Library as Exercises
+import Exercises.Preference as Preference exposing (Preference(..), Preferences)
 import Expect
 import Fuzz exposing (Fuzzer)
 import Library.Entry as Entry exposing (Entry, Topic(..))
 import Route
 import Test exposing (Test)
+import Wiki.Contents exposing (Contents)
 import Wiki.Library
 
 
@@ -29,12 +31,34 @@ suite =
                     |> Entry.search "jump"
                     |> List.map .title
                     |> Expect.equal [ "Jumping jacks", "Box jumps", "Burpees" ]
+        , Test.test "favourites come first, but after a better match, and what you avoid stays in its place" <|
+            \() ->
+                let
+                    wiki : Contents
+                    wiki =
+                        Wiki.Library.contents
+
+                    preferences : Preferences
+                    preferences =
+                        Preference.none
+                            |> Preference.toggle Exercises.thruster.id Favourite
+                            |> Preference.toggle Exercises.gobletSquat.id Favourite
+                            |> Preference.toggle Exercises.airSquat.id Avoided
+
+                    ordered : List Entry
+                    ordered =
+                        Entry.all [ Exercises.airSquat, Exercises.burpee, Exercises.gobletSquat, Exercises.thruster ] { wiki | sections = [] }
+                            |> Entry.favouritesFirst preferences
+                in
+                [ ordered, Entry.search "squat" ordered ]
+                    |> List.map (List.map .title)
+                    |> Expect.equal [ [ "Goblet squats", "Thrusters", "Air squats", "Burpees" ], [ "Goblet squats", "Air squats", "Thrusters" ] ]
         ]
 
 
 entries : List Entry
 entries =
-    Entry.all Exercises.Library.all Wiki.Library.contents
+    Entry.all Exercises.all Wiki.Library.contents
 
 
 entry : String -> String -> Entry

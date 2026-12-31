@@ -60,6 +60,7 @@ pnpm run format              # fix formatting
 ```
 
 CI runs only what a change can affect: `lint.yml` always, `web.yml` unless only Rust
-or Markdown changed, and `rust.yml` and `android.yml` when the native code did.
+or Markdown changed, and `rust.yml` and `android.yml` when the native code did. On main,
+`android.yml` builds an APK for new web code too.
 
 [AGENTS.md](AGENTS.md) describes the architecture and conventions.

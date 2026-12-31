@@ -36,9 +36,10 @@ Each address also has two files for the app:
 - `bundle.signed` is the whole web app: a signature on the first line, then a zip of
   every file.
 
-GitHub builds the APKs (`.github/workflows/android.yml`), only when the native code
-changed. A new install may therefore start with older screens, and shows the newest at
-its second start.
+GitHub builds the APKs (`.github/workflows/android.yml`): for main when the native or the
+web code changed, and for a pull request only when the native code did. A new install
+has to start with the newest screens, because the
+[introduction](features.md#introduction-on-first-launch) comes only on the first launch.
 
 ## Updates
 

@@ -62,14 +62,22 @@ chips { chosen, onChoose } =
     [ chip "Favourites" Icon.star Favourite, chip "Avoided" Icon.avoid Avoided ]
 
 
-explainNone : { one : String, article : String } -> Preference -> String
-explainNone { one, article } preference =
+explainNone : { one : String, article : String, canAvoidHere : Bool } -> Preference -> String
+explainNone { one, article, canAvoidHere } preference =
     case preference of
         Favourite ->
             "You have no favourites yet: press the star of " ++ article ++ " " ++ one ++ "."
 
         Avoided ->
-            "You avoid no " ++ one ++ " yet: press the circle with a line through it on the page of one."
+            "You avoid no "
+                ++ one
+                ++ " yet: press the circle with a line through it"
+                ++ (if canAvoidHere then
+                        "."
+
+                    else
+                        " on the page of one."
+                   )
 
 
 {-| Beside what a preference does is the icon you know from its button.

@@ -1,4 +1,4 @@
-module UI.Screen exposing (besideActions, card, message, section, sectionTitle, sectionUnlessEmpty, stepTitleId, titleBelowActions, titleBesideActions, view, viewHeroTitle, viewStep, viewWithActions, viewWithSearch)
+module UI.Screen exposing (besideActions, card, message, section, sectionTitle, sectionUnlessEmpty, stepTitleId, titleBelowActions, titleBesideActions, view, viewHeroTitle, viewStep, viewStepSearch, viewWithActions, viewWithSearch)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -25,9 +25,10 @@ viewAboveActions actions content =
 
 {-| One of a few screens that you go through. How far you are in the questions takes the place of the title in the bar, because a
 question is too long for it. A screen that asks nothing has its title in the middle. The focus moves to the title, so that a screen reader says it.
+What is within reach of your thumb is just above the action. Not for what grows or shrinks, as the title would move.
 -}
-viewStep : { progress : Maybe { number : Int, of_ : Int }, title : String, action : Html msg } -> List (Html msg) -> Html msg
-viewStep { progress, title, action } content =
+viewStep : { progress : Maybe { number : Int, of_ : Int }, title : String, isWithinReach : Bool, action : Html msg } -> List (Html msg) -> Html msg
+viewStep { progress, title, isWithinReach, action } content =
     let
         part : Int -> Int -> Html msg
         part number index =
@@ -56,6 +57,7 @@ viewStep { progress, title, action } content =
                             (List.range 1 of_ |> List.map (part number))
                     )
             ]
+            :: Optional.when isWithinReach (Html.div [ Attr.class "grow" ] [])
             :: Html.h1
                 [ Attr.id stepTitleId
                 , Attr.tabindex -1
@@ -82,7 +84,19 @@ stepTitleId =
 -}
 viewWithSearch : { title : Html msg, search : List (Html msg) } -> List (Html msg) -> Html msg
 viewWithSearch { title, search } content =
-    view title (Html.node "search-bar" [ Attr.class "flex gap-2 stays-at-top screen-search" ] search :: content)
+    view title (viewSearchBar (Attr.class "flex gap-2 screen-search") search :: content)
+
+
+{-| Stays below how far you are.
+-}
+viewStepSearch : Html msg -> Html msg
+viewStepSearch search =
+    viewSearchBar (Attr.class "-mx-4 -my-2 top-13 px-4 py-2") [ search ]
+
+
+viewSearchBar : Html.Attribute msg -> List (Html msg) -> Html msg
+viewSearchBar place =
+    Html.node "search-bar" [ Attr.class "stays-at-top search-place", place ]
 
 
 viewTitle : Html msg -> Html msg

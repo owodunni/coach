@@ -38,7 +38,10 @@ What we have decided but not built is at the end, under [Planned](#planned).
   workout that fits. The time is your first [filter](#filter), and the rest is in your [profile](#profile), where you can change it.
 - **On purpose**: the first screen asks nothing and has no more than those lines: the product owner wanted "just 3 short bullets with what coach is and why they should use it and how we personalize it". The introduction goes against "No planning", so it is quick, and comes only once. You can skip each question, or close it all with the cross. Without
   equipment the button says "No equipment", because that is an answer too.
-  The exercises are a short list of those people feel most about, as nobody goes through all of them. It leaves out those that need equipment you did not check;
+  The length is chosen just above the button, because the product owner said: "For the time question its hard to reach the top. To solve we want to get the options lower on the screen."
+  The other questions start at the top: their lists unfold or grow, and would move the title.
+  The exercises look and work like the [Exercises tab](#exercises-and-words), with its search and chips, "so they can search for more". Those people feel most about are in a section "Popular", "and then the others below",
+  each only once. A search or a chip shows one list. Both icons are in every row, because no row leads to a page where you could avoid it. There are no words and no filter on equipment here, as the question before asked about that: the list leaves out those that need equipment you did not check;
   what you chose for one of those stays in your profile.
   Each answer is saved at once, so closing it half-way keeps what you chose. When the app is closed half-way, it starts again if you had
   answered nothing, and is over if you had.

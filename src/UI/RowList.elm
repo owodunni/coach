@@ -1,4 +1,4 @@
-module UI.RowList exposing (AmountLink, adding, addingButton, amountLinks, button, buttonWithArrow, card, doneTag, fact, keyed, labelled, link, linkWithArrow, links, long, nearEnd, numbered, plain, plainWithTag, rowsAtOnce, shortLink, view, withAction)
+module UI.RowList exposing (AmountLink, adding, addingButton, amountLinks, button, buttonWithArrow, card, doneTag, fact, keyed, labelled, link, linkWithArrow, links, long, nearEnd, numbered, plain, plainWithTag, rowsAtOnce, shortLink, shortPlain, view, withAction)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -61,11 +61,21 @@ viewAdding element attributes title detail =
 -}
 shortLink : { title : String, detail : String, href : String } -> Html msg
 shortLink { title, detail, href } =
-    viewLinkRow href
-        [ Html.span [ Attr.class "truncate font-strong" ] [ Html.text title ]
-        , Html.span [ Attr.class "truncate text-detail text-ink-soft" ] [ Html.text detail ]
-        ]
-        []
+    viewLinkRow href (viewShort title detail) []
+
+
+{-| Looks the same, for when it leads nowhere.
+-}
+shortPlain : { title : String, detail : String } -> Html msg
+shortPlain { title, detail } =
+    Html.div [ rowPlace ] [ viewTexts (viewShort title detail) ]
+
+
+viewShort : String -> String -> List (Html msg)
+viewShort title detail =
+    [ Html.span [ Attr.class "truncate font-strong" ] [ Html.text title ]
+    , Html.span [ Attr.class "truncate text-detail text-ink-soft" ] [ Html.text detail ]
+    ]
 
 
 {-| The results go between its title and its detail, a line for each.

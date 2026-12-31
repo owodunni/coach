@@ -234,7 +234,7 @@ explainNothingFound preferences blocks { shown } =
                 nothingMatches
 
             else
-                PreferenceView.explainNone { one = "block", article = "a" } preference
+                PreferenceView.explainNone { one = "block", article = "a", canAvoidHere = False } preference
 
         Everything ->
             nothingMatches

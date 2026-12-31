@@ -28,12 +28,12 @@ import Frame
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Id exposing (ExerciseId, Id, WorkoutId)
-import Introduction.Library
 import Introduction.Page as Introduction
 import Introduction.Step as Step exposing (Step)
 import Json.Encode exposing (Value)
 import Library.Available as Available exposing (Available)
 import Library.Collection as Collection exposing (Collection)
+import Library.EntryList as EntryList
 import Library.Own exposing (Own)
 import Library.Page as Library
 import Library.Replacing as Replacing exposing (Replacing)
@@ -113,6 +113,7 @@ type alias Model =
     , timer : Timer.Model
     , wiki : Wiki.Model
     , library : Library.Model
+    , introducedExercises : EntryList.Model
     , clock : Maybe Clock
     , stoppedClock : Maybe Clock
     , nextClock : Maybe Clock
@@ -194,6 +195,8 @@ type Msg
     | ProfilePressed
     | Focused
     | IntroductionStepDone Step
+    | IntroducedExercisesMsg EntryList.Msg
+    | PreferenceToggledInList WhenTakenBack Choosable Preference
     | IntroductionClosed
     | LibraryDownloaded Value
     | SaveFailed
@@ -271,6 +274,7 @@ init flags url key =
       , timer = Timer.init
       , wiki = Wiki.init
       , library = Library.init
+      , introducedExercises = EntryList.init
       , clock = Nothing
       , stoppedClock = Nothing
       , nextClock = Nothing
@@ -473,6 +477,12 @@ update msg model =
 
         IntroductionStepDone step ->
             go (Step.after step |> Maybe.map (Route.Introduction >> Navigation.follow) |> Maybe.withDefault Navigation.endIntroduction) model
+
+        IntroducedExercisesMsg listMsg ->
+            ( { model | introducedExercises = EntryList.update listMsg model.introducedExercises }, Cmd.none )
+
+        PreferenceToggledInList whenTakenBack choosable preference ->
+            togglePreferenceInList whenTakenBack choosable preference model
 
         IntroductionClosed ->
             go Navigation.endIntroduction model
@@ -1656,8 +1666,11 @@ viewScreen model route =
                 { filterSheet = model.filterSheet
                 , onFilter = FilterMsg
                 , equipment = model.available.collection.equipment
-                , exercises = Introduction.Library.exercises |> List.filterMap (\{ id } -> Collection.findExercise id model.available.collection)
-                , choosing = choosing model
+                , entries = model.available.entries
+                , preferences = model.preferences
+                , exerciseList = model.introducedExercises
+                , onExerciseList = IntroducedExercisesMsg
+                , onTogglePreference = PreferenceToggledInList
                 , onDone = IntroductionStepDone
                 }
                 step

@@ -5,6 +5,7 @@ import Html.Attributes as Attr
 import Id exposing (WorkoutId)
 import NonEmpty
 import Preferences.Preference exposing (Choosable, Preference)
+import Preferences.PreferenceView as PreferenceView
 import Route exposing (Route)
 import Timer.Format as Format exposing (Format)
 import UI.Button as Button
@@ -24,7 +25,7 @@ import Wiki.Parts exposing (Name(..), Part, Quantity(..))
 import Wiki.Picture exposing (Picture(..))
 import Wiki.Wheel as Wheel exposing (Wheel)
 import Wiki.WheelDrawing as WheelDrawing
-import Wiki.Word as Word exposing (Definition)
+import Wiki.Word as Word exposing (Definition, Passage(..))
 import Workouts.Score as Score exposing (Measure(..))
 import Workouts.Workout exposing (Workout)
 
@@ -357,7 +358,7 @@ viewArticle contents model { definition, parts, picture } =
         [ Screen.viewHeroTitle (Html.text definition.title)
         , viewHero [ Html.p [ Attr.class "text-lead" ] (LinkedText.view links definition.summary) ]
         , Html.div [ Attr.class "mx-auto flex max-w-page flex-col gap-4 px-4 py-5" ]
-            (List.map (paragraph links) definition.details
+            (List.map (viewPassage links) definition.details
                 ++ [ Optional.when (definition == Word.definition Glossary.pickingAWorkout) (viewPicking links model)
                    , viewWhereToGo contents.introduction definition
                    , picture |> Optional.view (viewPicture links contents)
@@ -374,6 +375,21 @@ viewArticle contents model { definition, parts, picture } =
                    ]
             )
         ]
+
+
+viewPassage : Links Route -> Passage -> Html msg
+viewPassage links passage =
+    let
+        viewTexts : List String -> Html msg
+        viewTexts =
+            List.map (paragraph links) >> Html.div [ Attr.class "flex flex-col gap-4" ]
+    in
+    case passage of
+        General texts ->
+            viewTexts texts
+
+        About preference texts ->
+            PreferenceView.viewAbout preference (viewTexts texts)
 
 
 viewPicking : Links Route -> Model -> Html Msg

@@ -1,4 +1,4 @@
-module Preferences.PreferenceView exposing (Choosing, Options, chips, explainNone, forSubject, sayTakenBack, viewBelowFavourites, viewInCorner, viewInRow)
+module Preferences.PreferenceView exposing (Choosing, Options, chips, explainNone, forSubject, sayTakenBack, viewAbout, viewBelowFavourites, viewInCorner, viewInRow)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -70,6 +70,23 @@ explainNone { one, article } preference =
 
         Avoided ->
             "You avoid no " ++ one ++ " yet: press the circle with a line through it on the page of one."
+
+
+{-| Beside what a preference does is the icon you know from its button.
+-}
+viewAbout : Preference -> Html msg -> Html msg
+viewAbout preference explanation =
+    Html.div [ Attr.class "flex gap-4" ]
+        [ Html.span [ Attr.class "shrink-0 text-accent" ]
+            [ case preference of
+                Favourite ->
+                    Icon.starred
+
+                Avoided ->
+                    Icon.avoided
+            ]
+        , explanation
+        ]
 
 
 {-| Without "is" or "are", as a name can be one or many.

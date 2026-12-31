@@ -3,9 +3,10 @@ module Preferences.ExplanationView exposing (view)
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Preferences.Explanation exposing (Explanation(..))
+import Preferences.Preference exposing (Preference(..))
+import Preferences.PreferenceView as PreferenceView
 import Route
 import UI.Button as Button
-import UI.Icon as Icon
 import UI.Link as Link
 import UI.Optional as Optional
 import UI.Sheet as Sheet
@@ -34,21 +35,20 @@ view { onClose } explanation =
                     ]
             , onClose = onClose
             }
-            [ viewRow Icon.starred "Favourite" star
-            , avoid |> Optional.view (viewRow Icon.avoided "Avoid")
+            [ viewRow Favourite "Favourite" star
+            , avoid |> Optional.view (viewRow Avoided "Avoid")
             ]
         ]
 
 
-viewRow : Html msg -> String -> String -> Html msg
-viewRow icon title text =
-    Html.div [ Attr.class "flex gap-4" ]
-        [ Html.span [ Attr.class "shrink-0 text-accent" ] [ icon ]
-        , Html.div [ Attr.class "flex flex-col gap-1" ]
+viewRow : Preference -> String -> String -> Html msg
+viewRow preference title text =
+    PreferenceView.viewAbout preference
+        (Html.div [ Attr.class "flex flex-col gap-1" ]
             [ Html.h3 [ Attr.class "font-strong" ] [ Html.text title ]
             , Html.p [ Attr.class "text-ink-soft" ] [ Html.text text ]
             ]
-        ]
+        )
 
 
 textsOf : Explanation -> { article : Definition, star : String, avoid : Maybe String }

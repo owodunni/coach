@@ -10,6 +10,7 @@ import Wiki.Examples as Examples
 import Wiki.Library as Library
 import Wiki.Links as Links exposing (Links, Piece(..))
 import Wiki.Parts exposing (Name(..))
+import Wiki.Word as Word
 
 
 suite : Test
@@ -84,7 +85,7 @@ linksFrom { definition } =
         links =
             Library.all |> List.map (\article -> ( article.definition.title, article.id )) |> Links.fromNames
     in
-    (definition.summary :: definition.details)
+    (definition.summary :: List.concatMap Word.paragraphs definition.details)
         |> List.concatMap (\text -> Links.addTo text links)
         |> List.filterMap
             (\piece ->

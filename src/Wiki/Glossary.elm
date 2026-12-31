@@ -7,9 +7,9 @@ import Exercises.Muscle exposing (Muscle)
 import Exercises.Source exposing (Source)
 import Exercises.Zones exposing (Zone)
 import Id exposing (BlockId)
-import Preferences.Preference exposing (Chosen)
+import Preferences.Preference exposing (Chosen, Preference(..))
 import Timer.Format exposing (Format)
-import Wiki.Word as Word exposing (Word)
+import Wiki.Word as Word exposing (Passage(..), Word)
 import Workouts.Attempt exposing (Attempt, Change, Rating)
 import Workouts.Block exposing (Block, Company, Kind, MainKind)
 import Workouts.BlockResult exposing (BlockResult)
@@ -600,55 +600,105 @@ equipment =
 
 favourite : Word Favourites
 favourite =
-    Word.define
+    Word.defineInPassages
         { title = "Favourite"
         , summary = "Equipment, an exercise, a block or a workout that you like."
-        , details = [ "Star an exercise, a block or a workout on its own page or in a list. Your favourites are above the lists of exercises, blocks and workouts, and in the list as well. There is more about each: star or avoid an exercise, star or avoid a block, star or avoid a workout, and star equipment.", "A favourite workout, or one with something you starred, has six times the chance in the last step of picking a workout. It is still by chance, so you also get workouts without your favourite, and it never brings back one like yesterday’s while there is another. Today’s workout stays when you star something other than equipment.", "Two favourites in a workout count as one." ]
+        , details =
+            [ About Favourite
+                [ "Star an exercise, a block or a workout on its own page or in a list. Your favourites are above the lists of exercises, blocks and workouts, and in the list as well. There is more about each: star or avoid an exercise, star or avoid a block, star or avoid a workout, and star equipment."
+                , "A favourite workout, or one with something you starred, has six times the chance in the last step of picking a workout. It is still by chance, so you also get workouts without your favourite, and it never brings back one like yesterday’s while there is another. Today’s workout stays when you star something other than equipment."
+                , "Two favourites in a workout count as one."
+                ]
+            ]
         }
 
 
 avoided : Word Chosen
 avoided =
-    Word.define
+    Word.defineInPassages
         { title = "Avoided"
         , summary = "An exercise, a block or a workout that you do not want in the workout of the day."
-        , details = [ "Press the circle with a line through it on its page. To find what you avoid again, choose “Avoided” in the list of exercises, blocks or workouts. Press the circle in any list to stop avoiding it.", "The same thing cannot be a favourite too: take one back before you choose the other.", "What you get instead is different for each. It is in star or avoid an exercise, star or avoid a block and star or avoid a workout. How the workout of the day is chosen from what is left is explained in picking a workout.", "You still find every workout in the list of workouts, and can start it from there." ]
+        , details =
+            [ About Avoided
+                [ "Press the circle with a line through it on its page. To find what you avoid again, choose “Avoided” in the list of exercises, blocks or workouts. Press the circle in any list to stop avoiding it."
+                , "The same thing cannot be a favourite too: take one back before you choose the other."
+                , "What you get instead is different for each. It is in star or avoid an exercise, star or avoid a block and star or avoid a workout. How the workout of the day is chosen from what is left is explained in picking a workout."
+                , "You still find every workout in the list of workouts, and can start it from there."
+                ]
+            ]
         }
 
 
 starEquipment : Word Never
 starEquipment =
-    Word.define
+    Word.defineInPassages
         { title = "Star equipment"
         , summary = "How to use equipment you like more often in the workout of the day."
-        , details = [ "Star it in the filter or in the list that your profile leads to, and it is a favourite: every workout that needs it has six times the chance in the last step of picking a workout. In a warm-up it does not count.", "It then counts as equipment you have. Uncheck it when you do not have it with you, and the star stays.", "A composed workout normally has half the chance of one from the library. Say you star the dumbbell, and a composed workout has a dumbbell exercise as a substitute. Then it has three times the chance of the workout from the library without it.", "Equipment has no icon to avoid it: uncheck it, and you get no workout that needs it." ]
+        , details =
+            [ About Favourite
+                [ "Star it in the filter or in the list that your profile leads to, and it is a favourite: every workout that needs it has six times the chance in the last step of picking a workout. In a warm-up it does not count."
+                , "It then counts as equipment you have. Uncheck it when you do not have it with you, and the star stays."
+                , "A composed workout normally has half the chance of one from the library. Say you star the dumbbell, and a composed workout has a dumbbell exercise as a substitute. Then it has three times the chance of the workout from the library without it."
+                ]
+            , General
+                [ "Equipment has no icon to avoid it: uncheck it, and you get no workout that needs it."
+                ]
+            ]
         }
 
 
 starOrAvoidExercise : Word Never
 starOrAvoidExercise =
-    Word.define
+    Word.defineInPassages
         { title = "Star or avoid an exercise"
         , summary = "How to get an exercise more often in the workout of the day, or never."
-        , details = [ "Star it, and it is a favourite: every workout with it has six times the chance in the last step of picking a workout. It also has a star in a briefing. In a warm-up it does not count, because nearly every workout gets one.", "An avoided exercise is only this exercise: when you avoid burpees, you still get burpee pull-ups, which are another one. It is left out of every kind of block, also of the warm-up. A substitute takes its place, as in “Bert with up-downs”. The block is scaled then, because it is not as prescribed. The briefing says what the substitute is instead of, and you can take that back. In a composed workout the substitute is part of the prescription, so that is still Rx. Only one that you starred is changed like any other.", "Without a substitute that you can do, the workout is left out before the first step. That goes for every strength block, which is about its exercise, and for a follow-along, because a video goes on as it is. Where a set has options, one that you do not avoid is enough.", "Your profile leads to the exercises you starred, and to those you avoid." ]
+        , details =
+            [ About Favourite
+                [ "Star it, and it is a favourite: every workout with it has six times the chance in the last step of picking a workout. It also has a star in a briefing. In a warm-up it does not count, because nearly every workout gets one."
+                ]
+            , About Avoided
+                [ "An avoided exercise is only this exercise: when you avoid burpees, you still get burpee pull-ups, which are another one. It is left out of every kind of block, also of the warm-up. A substitute takes its place, as in “Bert with up-downs”. The block is scaled then, because it is not as prescribed. The briefing says what the substitute is instead of, and you can take that back. In a composed workout the substitute is part of the prescription, so that is still Rx. Only one that you starred is changed like any other."
+                , "Without a substitute that you can do, the workout is left out before the first step. That goes for every strength block, which is about its exercise, and for a follow-along, because a video goes on as it is. Where a set has options, one that you do not avoid is enough."
+                ]
+            , General
+                [ "Your profile leads to the exercises you starred, and to those you avoid."
+                ]
+            ]
         }
 
 
 starOrAvoidBlock : Word Never
 starOrAvoidBlock =
-    Word.define
+    Word.defineInPassages
         { title = "Star or avoid a block"
         , summary = "How to get a block more often in the workout of the day, or never."
-        , details = [ "Star it, and it is a favourite: every workout with it has six times the chance in the last step of picking a workout. A warm-up that you starred counts too.", "A main block still waits its turn: once you did it or were shown it, you get others for seven days, as long as others are left.", "What happens to an avoided block depends on its kind. A workout with a main block that you avoid is left out before the first step. For a warm-up or a cool-down, the workout stays and gets another one, and for a skill block other practice that goes with it. When none fits, it goes without." ]
+        , details =
+            [ About Favourite
+                [ "Star it, and it is a favourite: every workout with it has six times the chance in the last step of picking a workout. A warm-up that you starred counts too."
+                , "A main block still waits its turn: once you did it or were shown it, you get others for seven days, as long as others are left."
+                ]
+            , About Avoided
+                [ "What happens to an avoided block depends on its kind. A workout with a main block that you avoid is left out before the first step. For a warm-up or a cool-down, the workout stays and gets another one, and for a skill block other practice that goes with it. When none fits, it goes without."
+                ]
+            ]
         }
 
 
 starOrAvoidWorkout : Word Never
 starOrAvoidWorkout =
-    Word.define
+    Word.defineInPassages
         { title = "Star or avoid a workout"
         , summary = "How to get a workout more often as the workout of the day, or never."
-        , details = [ "Star it, and it is a favourite: it has six times the chance in the last step of picking a workout. When it is the workout of the day, it also has a star beside its name. The star is for that workout alone, not for your remix of it, which has a star of its own.", "It still waits its turn: once you did it or were shown it, you get others for seven days, as long as others are left.", "The star of a composed workout keeps it: you find it in the list of workouts, and it can be the workout of the day again on any day, until you take the star away or one of its blocks is gone.", "An avoided workout is left out before the first step. So it is never the workout of the day, but its blocks can still be in others, and so can your remix of it. A composed workout cannot be avoided, only its blocks." ]
+        , details =
+            [ About Favourite
+                [ "Star it, and it is a favourite: it has six times the chance in the last step of picking a workout. When it is the workout of the day, it also has a star beside its name. The star is for that workout alone, not for your remix of it, which has a star of its own."
+                , "It still waits its turn: once you did it or were shown it, you get others for seven days, as long as others are left."
+                , "The star of a composed workout keeps it: you find it in the list of workouts, and it can be the workout of the day again on any day, until you take the star away or one of its blocks is gone."
+                ]
+            , About Avoided
+                [ "An avoided workout is left out before the first step. So it is never the workout of the day, but its blocks can still be in others, and so can your remix of it. A composed workout cannot be avoided, only its blocks."
+                ]
+            ]
         }
 
 
@@ -1122,10 +1172,31 @@ filter =
 
 pickingAWorkout : Word Never
 pickingAWorkout =
-    Word.define
+    Word.defineInPassages
         { title = "Picking a workout"
         , summary = "How the app chooses the workout of the day from all that fit your filter."
-        , details = [ "It takes four steps. You can go through them on the wheel below, and star or avoid something to see what happens.", "What you avoid counts before the steps, just like your filter. A workout that does not fit the filter is left out. So is one that you avoid, and one with a main block that you avoid. An avoided warm-up, cool-down or skill block makes way for another, and the workout stays. A substitute takes the place of an avoided exercise. Without a substitute that you can do, the workout is left out too.", "First, it is not like yesterday’s: it has another main block, and of the main zones of the two together, fewer than half are in both. That goes for the workout of the day you got yesterday, also when you skipped it, and for what you did instead.", "Second, it has no main block that you did or were shown in the last seven days.", "Third, it goes for other zones than you trained in the three days before, and a little for another load and duration. The half that differs most stays.", "Fourth, it is picked by chance from what is left. One from the library, or your own, has twice the chance of a composed workout.", "Your favourites count only in this last step. A favourite workout has six times the chance, and so has every workout with a favourite block, exercise or equipment in it. Two in a workout count as one. The exercises and the equipment of the warm-up do not count, but a warm-up that you starred does. In the steps before, a favourite waits like any other workout, so that you do not get the same one every day.", "As long as something is left, there is one for today. When they are all from the last seven days, the one from longest ago comes back, and the very one you got yesterday only when nothing else fits.", "Ask for another workout, and you get the others in turn: what else is left after the four steps, then the other half, then what is from the last seven days, and at last what is like yesterday’s.", "The same filter, favourites and what you avoid give the same workout all day. Another workout that you do today counts from tomorrow." ]
+        , details =
+            [ General
+                [ "It takes four steps. You can go through them on the wheel below, and star or avoid something to see what happens."
+                ]
+            , About Avoided
+                [ "What you avoid counts before the steps, just like your filter. A workout that does not fit the filter is left out. So is one that you avoid, and one with a main block that you avoid. An avoided warm-up, cool-down or skill block makes way for another, and the workout stays. A substitute takes the place of an avoided exercise. Without a substitute that you can do, the workout is left out too."
+                ]
+            , General
+                [ "First, it is not like yesterday’s: it has another main block, and of the main zones of the two together, fewer than half are in both. That goes for the workout of the day you got yesterday, also when you skipped it, and for what you did instead."
+                , "Second, it has no main block that you did or were shown in the last seven days."
+                , "Third, it goes for other zones than you trained in the three days before, and a little for another load and duration. The half that differs most stays."
+                , "Fourth, it is picked by chance from what is left. One from the library, or your own, has twice the chance of a composed workout."
+                ]
+            , About Favourite
+                [ "Your favourites count only in this last step. A favourite workout has six times the chance, and so has every workout with a favourite block, exercise or equipment in it. Two in a workout count as one. The exercises and the equipment of the warm-up do not count, but a warm-up that you starred does. In the steps before, a favourite waits like any other workout, so that you do not get the same one every day."
+                ]
+            , General
+                [ "As long as something is left, there is one for today. When they are all from the last seven days, the one from longest ago comes back, and the very one you got yesterday only when nothing else fits."
+                , "Ask for another workout, and you get the others in turn: what else is left after the four steps, then the other half, then what is from the last seven days, and at last what is like yesterday’s."
+                , "The same filter, favourites and what you avoid give the same workout all day. Another workout that you do today counts from tomorrow."
+                ]
+            ]
         }
 
 

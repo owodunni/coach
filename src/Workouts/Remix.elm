@@ -6,7 +6,8 @@ import Id exposing (BlockId, WorkoutId)
 import List.Extra as List
 import NonEmpty exposing (NonEmpty)
 import Workouts.Attempt as Attempt exposing (Change(..))
-import Workouts.Block exposing (Block)
+import Workouts.Block as Block exposing (Block)
+import Workouts.NameAfterChanges as NameAfterChanges
 import Workouts.Set as Set
 import Workouts.WarmedUp as WarmedUp
 import Workouts.Workout as Workout exposing (Changes, Original, Workout)
@@ -149,9 +150,71 @@ apply { newId, findWorkout } { blocks, changes } workout =
 
 nameOf : Original -> Changes -> List Block -> String
 nameOf original changes blocks =
-    List.foldl nameWithout original.name (namesBesides blocks original.blocks)
-        |> nameWithChanges changes
-        |> nameWithBlocks (namesBesides original.blocks blocks)
+    let
+        numbered : List ( Int, Block )
+        numbered =
+            List.indexedMap Tuple.pair blocks
+
+        added : List ( Int, Block )
+        added =
+            besides (Tuple.second >> .id) original.blocks numbered
+
+        mainKept : List ( Int, Block )
+        mainKept =
+            List.filter (\each -> Block.isMain (Tuple.second each) && not (List.member each added)) numbered
+
+        ( name, removed ) =
+            besides .id blocks original.blocks |> List.map .name |> List.foldl leaveOut ( original.name, [] )
+
+        renamed : Renamed
+        renamed =
+            rename name (List.filter (isInAll mainKept changes) changes)
+
+        addedNames : List Renamed
+        addedNames =
+            if List.length added > 2 then
+                [ { name = String.fromInt (List.length added) ++ " blocks", inName = [] } ]
+
+            else
+                List.map (\( number, block ) -> rename block.name (List.filter (Tuple.first >> (==) number) changes)) added
+
+        isInName : ( Int, ( Exercise, Change ) ) -> Bool
+        isInName (( _, change ) as each) =
+            List.any (Tuple.second >> (==) change) renamed.inName || List.any (.inName >> List.member each) addedNames
+
+        others : List String
+        others =
+            List.filter (isInName >> not) changes |> List.map (Tuple.second >> describe) |> Distinct.by identity
+    in
+    NameAfterChanges.with others (String.join " without " (renamed.name :: removed))
+        :: List.map .name addedNames
+        |> String.join " + "
+
+
+type alias Renamed =
+    { name : String, inName : Changes }
+
+
+rename : String -> Changes -> Renamed
+rename before changes =
+    let
+        { name, inName } =
+            changes
+                |> List.filterMap
+                    (\(( _, ( exercise, how ) ) as change) ->
+                        Attempt.substituteIn how |> Maybe.map (\substitute -> { exercise = exercise, substitute = substitute, change = change })
+                    )
+                |> NameAfterChanges.replaceIn before
+    in
+    { name = name, inName = List.map .change inName }
+
+
+{-| When another block still has the exercise as prescribed, its name has to stay.
+-}
+isInAll : List ( Int, Block ) -> Changes -> ( Int, ( Exercise, Change ) ) -> Bool
+isInAll blocks changes ( _, ( exercise, change ) ) =
+    List.filter (Tuple.second >> Block.uses exercise.id) blocks
+        |> List.all (\( number, _ ) -> List.member ( number, ( exercise, change ) ) changes)
 
 
 {-| Adding the warm-up again that Coach recommended leads back to that workout, and is not a change of yours.
@@ -164,55 +227,23 @@ recommendedAgain recommendations { blocks, changes } workout =
 
 {-| A workout can have the same block twice.
 -}
-namesBesides : List { a | id : BlockId } -> List { b | id : BlockId, name : String } -> List String
-namesBesides others blocks =
-    List.foldl (\{ id } left -> List.removeAt (List.numberOfFirst (\block -> block.id == id) left) left) blocks others
-        |> List.map .name
+besides : (item -> BlockId) -> List { other | id : BlockId } -> List item -> List item
+besides toId others items =
+    List.foldl (\{ id } left -> List.removeAt (List.numberOfFirst (toId >> (==) id) left) left) items others
 
 
-{-| A composed workout is named after its main blocks.
+{-| A composed workout is named after its main blocks. The others that were removed are not in its name.
 -}
-nameWithout : String -> String -> String
-nameWithout removed name =
+leaveOut : String -> ( String, List String ) -> ( String, List String )
+leaveOut removed ( name, others ) =
     if String.startsWith (removed ++ " and ") name then
-        String.dropLeft (String.length removed + 5) name
+        ( String.dropLeft (String.length removed + 5) name, others )
 
     else if String.endsWith (" and " ++ removed) name then
-        String.dropRight (String.length removed + 5) name
+        ( String.dropRight (String.length removed + 5) name, others )
 
     else
-        name ++ " without " ++ removed
-
-
-nameWithBlocks : List String -> String -> String
-nameWithBlocks added name =
-    if List.length added > 2 then
-        name ++ " + " ++ String.fromInt (List.length added) ++ " blocks"
-
-    else
-        String.join " + " (name :: added)
-
-
-nameWithChanges : Changes -> String -> String
-nameWithChanges changed name =
-    let
-        joint : String
-        joint =
-            if String.contains " with " name then
-                ", "
-
-            else
-                " with "
-    in
-    case List.map (Tuple.second >> describe) changed |> Distinct.by identity |> List.reverse of
-        [] ->
-            name
-
-        [ only ] ->
-            name ++ joint ++ only
-
-        final :: others ->
-            name ++ joint ++ String.join ", " (List.reverse others) ++ " and " ++ final
+        ( name, others ++ [ removed ] )
 
 
 describe : ( Exercise, Change ) -> String
@@ -235,9 +266,10 @@ describe ( { name }, change ) =
             String.toLower substitute.name
 
 
-{-| So that making the same change again does not fill your list.
+{-| So that making the same change again does not fill your list. One that was saved long ago can have another name than it
+would get now.
 -}
 twin : List Workout -> Workout -> Maybe Workout
 twin workouts workout =
     workouts
-        |> List.find (\other -> workout.remix /= Nothing && other.id /= workout.id && { other | id = workout.id } == workout)
+        |> List.find (\other -> workout.remix /= Nothing && other.id /= workout.id && { other | id = workout.id, name = workout.name } == workout)

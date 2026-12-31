@@ -10,10 +10,11 @@ import NonEmpty
 import Samples exposing (cindy)
 import Test exposing (Test)
 import Workouts.Attempt exposing (Change(..))
-import Workouts.Block exposing (Block)
+import Workouts.Block exposing (Block, Kind(..), MainKind(..))
 import Workouts.Composer as Composer
 import Workouts.Library
 import Workouts.Remix as Remix exposing (Outcome(..))
+import Workouts.Set as Set
 import Workouts.Workout as Workout exposing (Workout)
 
 
@@ -41,6 +42,62 @@ suite =
                 ]
                     |> List.map .name
                     |> Expect.equal [ "Cindy with burpees", "Cindy with burpees and push-ups on your knees" ]
+        , Test.test "a substitute takes the place of its exercise in the name, once every main block of that name has it" <|
+            \() ->
+                let
+                    metcon : String -> Block
+                    metcon name =
+                        Samples.block name (Main Metcon) (Samples.amrap 60 [ Set.reps 10 Exercises.pushUp, Set.reps 10 Exercises.sitUp ])
+
+                    warmUp : Block
+                    warmUp =
+                        Samples.block "Warm-up" WarmUp (Samples.amrap 60 [ Set.reps 10 Exercises.pushUp ])
+
+                    pushUpsWith : Change -> Int -> ( Int, ( Exercise, Change ) )
+                    pushUpsWith how number =
+                        ( number, ( Exercises.pushUp, how ) )
+
+                    nameWith : List Block -> List ( Int, ( Exercise, Change ) ) -> String
+                    nameWith blocks changes =
+                        Remix.nameOf (Workout.original (Samples.workout "Push-ups and sit-ups" ( warmUp, [ metcon "one", metcon "other" ] ))) changes blocks
+
+                    prescribed : List Block
+                    prescribed =
+                        [ warmUp, metcon "one", metcon "other" ]
+
+                    burpees : Change
+                    burpees =
+                        SubstituteWith 1 Exercises.burpee
+                in
+                [ nameWith prescribed (List.map (pushUpsWith burpees) [ 1, 2 ])
+                , nameWith prescribed [ pushUpsWith burpees 1 ]
+                , nameWith prescribed [ pushUpsWith burpees 0 ]
+                , nameWith prescribed (List.map (pushUpsWith (Scale "slowly")) [ 1, 2 ])
+                , nameWith prescribed (( 1, ( Exercises.sitUp, Lighter ) ) :: List.map (pushUpsWith burpees) [ 1, 2 ])
+                , nameWith (prescribed ++ [ metcon "Sit-ups, then push-ups" ]) [ pushUpsWith burpees 3 ]
+                , nameWith (List.drop 1 prescribed) (List.map (pushUpsWith burpees) [ 0, 1 ])
+                ]
+                    |> Expect.equal
+                        [ "Burpees and sit-ups"
+                        , "Push-ups and sit-ups with burpees"
+                        , "Push-ups and sit-ups with burpees"
+                        , "Push-ups and sit-ups with push-ups slowly"
+                        , "Burpees and sit-ups with lighter sit-ups"
+                        , "Push-ups and sit-ups + Sit-ups, then burpees"
+                        , "Burpees and sit-ups without Warm-up"
+                        ]
+        , Test.test "finds a remix with the same changes, also under the name it got long ago" <|
+            \() ->
+                let
+                    remix : Workout
+                    remix =
+                        change ( Exercises.pullUp, Just (SubstituteWith 1 Exercises.burpee) ) cindy
+
+                    old : Workout
+                    old =
+                        { remix | id = Id.fromString "own-old", name = "Old name" }
+                in
+                Remix.twin [ change ( Exercises.pushUp, Just Lighter ) cindy, old, remix ] remix |> Expect.equal (Just old)
         , Test.fuzz (Fuzz.pair (Fuzz.listOfLengthBetween 0 3 someChange) (Fuzz.oneOfValues Workouts.Library.blocks)) "adding a block and removing it changes nothing, and the changes stay with their block" <|
             \( steps, block ) ->
                 let

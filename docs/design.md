@@ -13,7 +13,7 @@ place, and give iOS its own look. Views say what a thing is, not how it looks.
      `DeleteQuestion` asks before something is deleted
    - `Screen`: `view` for a page with its title, `viewWithActions` for one that ends in a
      wide button, which stays at the bottom and rounds the card it cuts off, `viewWithSearch` for a list, whose search takes the place of the title in the bar as you scroll, `viewHeroTitle` for a page of the wiki, which draws the rest
-     itself, `viewStep` for one of a few screens in a row, with how far you are in the bar once the questions begin, its title at the top and a big icon below it, which shrinks on a low screen and then goes (`step-icon`), `viewStepSearch` for the search of one, which stays below that bar, `section`, `sectionUnlessEmpty`, `card` and `message`. `Frame` puts the way
+     itself, `viewStep` for one of a few screens in a row, with how far you are in the bar once the questions begin, its title at the top and, when it has little to show, a big icon below it, which shrinks on a low screen and then goes (`step-icon`), `viewStepSearch` for the search of one, which stays below that bar, `section`, `sectionUnlessEmpty`, `card` and `message`. `Frame` puts the way
      back, alone in the left corner, and the profile beside the title. A name of any length leaves room for them with `titleBesideAction` when there is one icon before the profile, `titleBesideActions` for two, and `titleBelowActions` for three. Both stay at the top, and on the first screen of a tab the title starts large and shrinks into the bar.
    - `Optional`: `when`, `unless` and `view` for a part that is only sometimes there
    - `RowList`: rows that link somewhere, together in one card. They have no arrow: in a list where every row

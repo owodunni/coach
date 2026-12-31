@@ -37,7 +37,7 @@ type alias Parts msg =
 
 
 type alias Content msg =
-    { title : String, icon : Html msg, button : String, content : List (Html msg) }
+    { title : String, icon : Maybe (Html msg), button : String, content : List (Html msg) }
 
 
 {-| Its words are no links, as one would lead away from the questions.
@@ -71,7 +71,7 @@ contentOf ({ filterSheet, onFilter, equipment } as parts) step =
     case step of
         Step.Welcome ->
             { title = "Welcome to Coach"
-            , icon = Icon.logo
+            , icon = Just Icon.logo
             , button = "Get started"
             , content =
                 [ Html.ul [ Attr.class "flex flex-col gap-4" ]
@@ -84,7 +84,7 @@ contentOf ({ filterSheet, onFilter, equipment } as parts) step =
 
         Step.Time ->
             { title = "How much time do you have?"
-            , icon = Icon.stopwatch
+            , icon = Just Icon.stopwatch
             , button = nextUnlessNone "Skip" filter.times
             , content =
                 [ Html.div [ Attr.class "flex grow flex-col justify-end" ]
@@ -94,14 +94,14 @@ contentOf ({ filterSheet, onFilter, equipment } as parts) step =
 
         Step.Equipment ->
             { title = "What equipment do you have?"
-            , icon = Icon.dumbbell
+            , icon = Nothing
             , button = nextUnlessNone "No equipment" filter.equipment
             , content = [ FilterSheet.viewEquipment Links.none equipment filterSheet |> Html.map onFilter ]
             }
 
         Step.Exercises ->
             { title = "Which exercises do you love or avoid?"
-            , icon = Icon.lifting
+            , icon = Nothing
             , button = "Show today’s workout"
             , content =
                 [ Html.div [ Attr.class "flex flex-col gap-1" ]

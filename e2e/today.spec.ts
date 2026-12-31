@@ -298,10 +298,10 @@ test("a composed workout is still there the day after, also after a reload", asy
   await star.click();
   await expect(star).toHaveAttribute("aria-pressed", "true");
   await page.goto("/workouts");
-  await star.click();
-  await expect(star).toBeHidden();
+  await star.last().click();
+  await expect(star).toHaveCount(0);
   await page.getByRole("button", { name: "Undo" }).click();
-  await expect(star).toBeVisible();
+  await expect(star).toHaveCount(2);
 });
 
 testAccessibility("today", async (page) => {

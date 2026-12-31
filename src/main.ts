@@ -6,6 +6,7 @@ import { keepScreenOn } from "./Clock/screen.ts";
 import { connectSound } from "./Clock/sound.ts";
 import { connectStorage, loadSaved } from "./Library/storage.ts";
 import { Elm } from "./Main.elm";
+import { defineHoldsPlace } from "./Preferences/holdPlace.ts";
 import { colourBars, connectLook, lookAtStart } from "./Settings/wear.ts";
 import "./style.css";
 import { behaveLikeIos } from "./UI/ios.ts";
@@ -16,6 +17,7 @@ async function start(): Promise<void> {
   tellNearEnd();
   followVideos();
   defineSearchBar();
+  defineHoldsPlace();
   const app = Elm.Main.init({
     flags: {
       look: lookAtStart(),

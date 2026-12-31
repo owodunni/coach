@@ -104,26 +104,27 @@ viewChips model =
         chip : String -> Shown -> Choice.Chip Msg
         chip label shown =
             { label = label, icon = Nothing, chosen = model.shown == shown, onPress = ShownChosen shown }
-
-        preference : Maybe Preference
-        preference =
-            case model.shown of
-                Chosen chosen ->
-                    Just chosen
-
-                Everything ->
-                    Nothing
-
-                OfKind _ ->
-                    Nothing
     in
     Choice.viewChips
         { label = "Show"
         , chips =
             chip "All" Everything
-                :: PreferenceView.chips { chosen = preference, onChoose = Chosen >> ShownChosen }
+                :: PreferenceView.chips { chosen = chosenAmong model, onChoose = Chosen >> ShownChosen }
                 ++ List.map (\kind -> chip (Block.kindName kind) (OfKind kind)) Block.allKinds
         }
+
+
+chosenAmong : Model -> Maybe Preference
+chosenAmong { shown } =
+    case shown of
+        Chosen preference ->
+            Just preference
+
+        Everything ->
+            Nothing
+
+        OfKind _ ->
+            Nothing
 
 
 found : Preferences -> List Block -> Model -> List Block
@@ -151,7 +152,6 @@ found preferences blocks { search, shown } =
                     block.kind == kind
     in
     List.filter (\block -> isShown block && isFound block) blocks
-        |> Preference.favouritesFirst preferences (.id >> Preference.forBlock >> Just)
 
 
 preferenceFor : Preferences -> Block -> Maybe Preference
@@ -185,21 +185,25 @@ viewKinds links blocks preferences model =
 
     else
         let
+            among : Maybe Preference
+            among =
+                chosenAmong model
+
+            ordered : List Block
+            ordered =
+                List.concatMap (ofKind shown) Block.allKinds
+
             drawn : List Block
             drawn =
-                List.concatMap (ofKind shown) Block.allKinds |> List.take model.rowsDrawn
+                List.take model.rowsDrawn ordered
 
             whenTakenBack : WhenTakenBack
             whenTakenBack =
-                case model.shown of
-                    Chosen _ ->
-                        Leaves
+                if among == Nothing then
+                    Stays
 
-                    Everything ->
-                        Stays
-
-                    OfKind _ ->
-                        Stays
+                else
+                    Leaves
         in
         Html.div [ Attr.class "flex flex-col gap-4" ]
             (List.map (\kind -> viewKind links whenTakenBack preferences kind (ofKind drawn kind)) Block.allKinds
@@ -210,6 +214,11 @@ viewKinds links blocks preferences model =
                         Html.text ""
                    ]
             )
+            |> PreferenceView.viewBelowFavourites links
+                { favourites = Preference.favouritesOnTop { search = model.search, among = among } (preferenceFor preferences) ordered
+                , viewFavourites = viewRows Leaves preferences
+                , title = Nothing
+                }
 
 
 explainNothingFound : Preferences -> List Block -> Model -> String
@@ -237,7 +246,12 @@ explainNothingFound preferences blocks { shown } =
 viewKind : Links Route -> WhenTakenBack -> Preferences -> Kind -> List Block -> Html Msg
 viewKind links whenTakenBack preferences kind =
     Screen.sectionUnlessEmpty (LinkedText.viewTitle links (WordFor.kind kind) (Block.kindName kind))
-        (RowList.keyed { toKey = .id >> Id.toString, viewItem = \block -> Html.Lazy.lazy3 viewRow whenTakenBack (preferenceFor preferences block) block })
+        (viewRows whenTakenBack preferences)
+
+
+viewRows : WhenTakenBack -> Preferences -> List Block -> Html Msg
+viewRows whenTakenBack preferences =
+    RowList.keyed { toKey = .id >> Id.toString, viewItem = \block -> Html.Lazy.lazy3 viewRow whenTakenBack (preferenceFor preferences block) block }
 
 
 viewRow : WhenTakenBack -> Maybe Preference -> Block -> Html Msg

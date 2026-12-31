@@ -1,4 +1,4 @@
-module Preferences.Preference exposing (Choosable, Chosen, Preference(..), Preferences, Subject, WhenTakenBack(..), avoided, canAvoid, chosenFor, decoder, encode, favourites, favouritesFirst, forBlock, forExercise, forWorkout, none, nothing, toggle)
+module Preferences.Preference exposing (Choosable, Chosen, Preference(..), Preferences, Subject, WhenTakenBack(..), avoided, canAvoid, chosenFor, decoder, encode, favourites, favouritesOnTop, forBlock, forExercise, forWorkout, none, nothing, toggle)
 
 import Exercises.Json
 import Id exposing (BlockId, ExerciseId, Id, WorkoutId)
@@ -116,15 +116,15 @@ avoided =
     with Avoided
 
 
-{-| Otherwise they stay in order.
+{-| Only above the whole list: a search or a chip already shows few, and there each comes once.
 -}
-favouritesFirst : Preferences -> (item -> Maybe Subject) -> List item -> List item
-favouritesFirst preferences toSubject items =
-    let
-        ( starred, others ) =
-            List.partition (toSubject >> Maybe.andThen (\subject -> chosenFor subject preferences) >> (==) (Just Favourite)) items
-    in
-    starred ++ others
+favouritesOnTop : { search : String, among : Maybe Preference } -> (item -> Maybe Preference) -> List item -> Maybe (List item)
+favouritesOnTop { search, among } toPreference items =
+    if String.trim search == "" && among == Nothing then
+        Just (List.filter (toPreference >> (==) (Just Favourite)) items)
+
+    else
+        Nothing
 
 
 with : Preference -> Preferences -> Chosen

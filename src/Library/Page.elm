@@ -137,42 +137,57 @@ view links { entries, preferences, isFilterOpen } model =
         }
         [ viewChips model
         , viewIntroduction
-        , Html.Lazy.lazy3 viewFound entries preferences model
+        , Html.Lazy.lazy4 viewFound links entries preferences model
         ]
 
 
 {-| Lazy, as Main draws the screen again when you have scrolled.
 -}
-viewFound : List Entry -> Preferences -> Model -> Html Msg
-viewFound entries preferences model =
+viewFound : Links Route -> List Entry -> Preferences -> Model -> Html Msg
+viewFound links entries preferences model =
     case found entries preferences model of
         [] ->
             viewNothingFound preferences (found entries preferences { model | shown = Words }) model
 
         some ->
             let
-                whenTakenBack : WhenTakenBack
-                whenTakenBack =
-                    if chosenAmong model == Nothing then
-                        Stays
+                among : Maybe Preference
+                among =
+                    chosenAmong model
 
-                    else
-                        Leaves
+                toKey : Entry -> String
+                toKey =
+                    .route >> Route.toHref
+
+                viewItem : WhenTakenBack -> Entry -> Html Msg
+                viewItem whenTakenBack entry =
+                    Html.Lazy.lazy3 viewEntry whenTakenBack (preferenceFor preferences entry) entry
             in
             RowList.long
                 { drawn = model.rowsDrawn
                 , onNearEnd = EndNeared
-                , toKey = .route >> Route.toHref
-                , viewItem = \entry -> Html.Lazy.lazy3 viewEntry whenTakenBack (preferenceFor entry preferences) entry
+                , toKey = toKey
+                , viewItem =
+                    viewItem
+                        (if among == Nothing then
+                            Stays
+
+                         else
+                            Leaves
+                        )
                 }
                 some
+                |> PreferenceView.viewBelowFavourites links
+                    { favourites = Preference.favouritesOnTop { search = model.search, among = among } (preferenceFor preferences) some
+                    , viewFavourites = RowList.keyed { toKey = toKey, viewItem = viewItem Leaves }
+                    , title = Just "Exercises"
+                    }
 
 
 found : List Entry -> Preferences -> Model -> List Entry
 found entries preferences { shown, search } =
     entries
         |> List.filter (Entry.isShown preferences shown)
-        |> Preference.favouritesFirst preferences Entry.subject
         |> Entry.search search
 
 
@@ -335,8 +350,8 @@ viewIntroduction =
         ]
 
 
-preferenceFor : Entry -> Preferences -> Maybe Preference
-preferenceFor entry preferences =
+preferenceFor : Preferences -> Entry -> Maybe Preference
+preferenceFor preferences entry =
     Entry.subject entry |> Maybe.andThen (\subject -> Preference.chosenFor subject preferences)
 
 

@@ -44,6 +44,12 @@ what we decided and what is still open. Answer that before you build one.
   shown. The server cannot know, as your own workouts are only on your phone.
 - **More blocks and pairings.** Composed workouts are only as good as these. Most metcons have no skill block, and most partner
   metcons are not paired with anything.
+- **Name a block after its substitute when its name lists its exercises.** “Sit-ups, then handstand push-ups” becomes “Sit-ups, then
+  handstand push-ups with push-ups”, and should be “Sit-ups, then push-ups”. Where the name of the block has the name of the exercise, put
+  the substitute in its place. A name such as “Annie” keeps “with”. `WithSubstitutes.replaceIn` makes these names, and `Remix.nameWithChanges`
+  those of a remix.
+- **Compare our exercises with [SetLift’s library](https://setlift.app/exercises)**, which has 638: which ones we lack, and which
+  substitutes it recommends, closest match first. Decide for each whether it suits us, and write our own texts.
 - **More substitutes.** The more of them, the more a composed metcon can vary. Strength
   blocks stay as they are, as a substitute has no load.
 - **Fill in the exercises of the one follow-along**, "Steel Mace Flow for Beginners". It can say them now, but someone has to watch the

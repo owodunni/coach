@@ -167,13 +167,13 @@ test("shows what was beside the screen in full when the tablet is turned", async
   await page.goto("/library");
   await page.getByRole("link", { name: "Burpees" }).click();
   const title = page.getByRole("heading", { level: 1 });
-  await expect(title).toHaveText(["Library", "Burpees"]);
+  await expect(title).toHaveText(["Exercises", "Burpees"]);
   await page.setViewportSize({ width: 600, height: 1000 });
   await expect(title).toHaveText(["Burpees"]);
   await page.setViewportSize({ width: 930, height: 420 });
   await expect(title).toHaveText(["Burpees"]);
   await page.getByRole("button", { name: "Back" }).click();
-  await expect(title).toHaveText(["Library"]);
+  await expect(title).toHaveText(["Exercises"]);
 });
 
 test("the keyboard of the tablet does not close the side panel", async ({
@@ -184,7 +184,7 @@ test("the keyboard of the tablet does not close the side panel", async ({
   const title = page.getByRole("heading", { level: 1 });
   await page.setViewportSize({ width: 1280, height: 420 });
   await expect(page.locator("#screen")).toHaveJSProperty("clientHeight", 420);
-  await expect(title).toHaveText(["Library", "Burpees"]);
+  await expect(title).toHaveText(["Exercises", "Burpees"]);
 });
 
 testAccessibility("a workout beside Today", async (page) => {

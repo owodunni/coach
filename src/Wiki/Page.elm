@@ -474,7 +474,7 @@ viewWhereToGo { fromLibrary } definition =
     , ( Word.definition Glossary.briefing, "Open the briefing of " ++ fromLibrary.name, Route.Workout fromLibrary.id )
     , ( Word.definition Glossary.exercise, "See all exercises", Route.Library )
     , ( Word.definition Glossary.library, "See all exercises", Route.Library )
-    , ( Word.definition Glossary.wiki, "See the library", Route.Library )
+    , ( Word.definition Glossary.wiki, "See all exercises and words", Route.Library )
     , ( Word.definition Glossary.timer, "Open the timer", Route.Timer )
     , ( Word.definition Glossary.push, "Read about pull", Article.route (Word.definition Glossary.pull) )
     , ( Word.definition Glossary.pull, "Read about push", Article.route (Word.definition Glossary.push) )

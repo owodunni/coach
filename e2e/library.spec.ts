@@ -50,6 +50,6 @@ test("keeps long rows inside a narrow phone", async ({ page }) => {
   await expectNoSidewaysScroll(main);
 });
 
-testAccessibility("the library", async (page) => {
+testAccessibility("the exercises", async (page) => {
   await page.goto("/library");
 });

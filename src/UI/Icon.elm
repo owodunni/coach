@@ -1,4 +1,4 @@
-module UI.Icon exposing (another, avoid, avoided, back, book, calendar, check, clipboard, close, delete, down, filter, fold, forward, gear, less, lifting, more, pause, planking, play, pressing, profile, pullingUp, running, shuffle, squatting, star, starred, stopwatch, undo, unfold)
+module UI.Icon exposing (another, avoid, avoided, back, book, calendar, check, clipboard, close, delete, down, dumbbell, filter, fold, forward, gear, less, lifting, more, pause, planking, play, pressing, profile, pullingUp, running, shuffle, squatting, star, starred, stopwatch, undo, unfold)
 
 import Html exposing (Html)
 import Html.Attributes as Attributes
@@ -104,6 +104,15 @@ stopwatch =
     view "stopwatch"
         [ Svg.circle [ Attr.cx "12", Attr.cy "14", Attr.r "7.5" ] []
         , line "M12 14v-4M10 2.5h4M12 2.5v4M18 7l1.5-1.5"
+        ]
+
+
+dumbbell : Html msg
+dumbbell =
+    view "dumbbell"
+        [ Svg.rect [ Attr.x "5", Attr.y "5.5", Attr.width "4", Attr.height "13", Attr.rx "1" ] []
+        , Svg.rect [ Attr.x "15", Attr.y "5.5", Attr.width "4", Attr.height "13", Attr.rx "1" ] []
+        , line "M2 12h3M9 12h6M19 12h3"
         ]
 
 

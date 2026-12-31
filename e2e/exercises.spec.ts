@@ -69,7 +69,7 @@ test("what you avoid is not in the workout of the day until you take that back, 
   await expect(avoid).toHaveAttribute("aria-pressed", "true");
 
   const tabs = page.getByRole("navigation");
-  await tabs.getByRole("link", { name: "Library" }).click();
+  await tabs.getByRole("link", { name: "Exercises" }).click();
   await page.getByRole("searchbox").fill("squat");
   await page.getByRole("button", { name: "Core" }).click();
   await tabs.getByRole("link", { name: "Today" }).click();
@@ -114,7 +114,7 @@ test("today's workout stays when you star another exercise, and once you did it 
   const tab = (name: string): Promise<void> =>
     page.getByRole("navigation").getByRole("link", { name }).click();
 
-  await tab("Library");
+  await tab("Exercises");
   await page.getByRole("button", { name: "Favourite: Deadlifts" }).click();
   await tab("Today");
   await expect(workout).toHaveText(shown);
@@ -129,7 +129,7 @@ test("today's workout stays when you star another exercise, and once you did it 
     );
   });
   await page.reload();
-  await tab("Library");
+  await tab("Exercises");
   await main.getByRole("link", { name: /^Burpees/ }).click();
   await page.getByRole("button", { name: "Avoid: Burpees" }).click();
   await tab("Today");

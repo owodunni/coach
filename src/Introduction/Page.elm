@@ -37,7 +37,7 @@ type alias Parts msg =
 
 
 type alias Content msg =
-    { title : String, isWithinReach : Bool, button : String, content : List (Html msg) }
+    { title : String, icon : Html msg, button : String, content : List (Html msg) }
 
 
 {-| Its words are no links, as one would lead away from the questions.
@@ -45,13 +45,13 @@ type alias Content msg =
 view : Parts msg -> Step -> Html msg
 view parts step =
     let
-        { title, isWithinReach, button, content } =
+        { title, icon, button, content } =
             contentOf parts step
     in
     Screen.viewStep
         { progress = Step.questionNumber step |> Maybe.map (\number -> { number = number, of_ = List.length Step.questions })
         , title = title
-        , isWithinReach = isWithinReach
+        , icon = icon
         , action =
             Html.div [ Attr.class "grid ignores-double-tap" ]
                 [ Button.primary
@@ -71,11 +71,10 @@ contentOf ({ filterSheet, onFilter, equipment } as parts) step =
     case step of
         Step.Welcome ->
             { title = "Welcome to Coach"
-            , isWithinReach = False
+            , icon = Icon.logo
             , button = "Get started"
             , content =
-                [ Html.div [ Attr.class "self-center py-4" ] [ Icon.logo ]
-                , Html.ul [ Attr.class "flex flex-col gap-4" ]
+                [ Html.ul [ Attr.class "flex flex-col gap-4" ]
                     [ viewPoint Icon.dumbbell "CrossFit workouts at home"
                     , viewPoint Icon.calendar "A new workout every day"
                     , viewPoint Icon.starred "Fits your time, equipment and taste"
@@ -85,23 +84,24 @@ contentOf ({ filterSheet, onFilter, equipment } as parts) step =
 
         Step.Time ->
             { title = "How much time do you have?"
-            , isWithinReach = True
+            , icon = Icon.stopwatch
             , button = nextUnlessNone "Skip" filter.times
             , content =
-                [ FilterSheet.viewTimes Links.none filter.times |> Html.map onFilter
+                [ Html.div [ Attr.class "flex grow flex-col justify-end" ]
+                    [ FilterSheet.viewTimes Links.none filter.times |> Html.map onFilter ]
                 ]
             }
 
         Step.Equipment ->
             { title = "What equipment do you have?"
-            , isWithinReach = False
+            , icon = Icon.dumbbell
             , button = nextUnlessNone "No equipment" filter.equipment
             , content = [ FilterSheet.viewEquipment Links.none equipment filterSheet |> Html.map onFilter ]
             }
 
         Step.Exercises ->
             { title = "Which exercises do you love or avoid?"
-            , isWithinReach = False
+            , icon = Icon.lifting
             , button = "Show today’s workout"
             , content =
                 [ Html.div [ Attr.class "flex flex-col gap-1" ]

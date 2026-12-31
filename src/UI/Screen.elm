@@ -24,11 +24,10 @@ viewAboveActions actions content =
 
 
 {-| One of a few screens that you go through. How far you are in the questions takes the place of the title in the bar, because a
-question is too long for it. A screen that asks nothing has its title in the middle. The focus moves to the title, so that a screen reader says it.
-What is within reach of your thumb is just above the action. Not for what grows or shrinks, as the title would move.
+question is too long for it. The focus moves to the title, so that a screen reader says it.
 -}
-viewStep : { progress : Maybe { number : Int, of_ : Int }, title : String, isWithinReach : Bool, action : Html msg } -> List (Html msg) -> Html msg
-viewStep { progress, title, isWithinReach, action } content =
+viewStep : { progress : Maybe { number : Int, of_ : Int }, title : String, icon : Html msg, action : Html msg } -> List (Html msg) -> Html msg
+viewStep { progress, title, icon, action } content =
     let
         part : Int -> Int -> Html msg
         part number index =
@@ -57,20 +56,13 @@ viewStep { progress, title, isWithinReach, action } content =
                             (List.range 1 of_ |> List.map (part number))
                     )
             ]
-            :: Optional.when isWithinReach (Html.div [ Attr.class "grow" ] [])
             :: Html.h1
                 [ Attr.id stepTitleId
                 , Attr.tabindex -1
-                , Attr.class "text-heading"
-                , Attr.class
-                    (if progress == Nothing then
-                        "text-center"
-
-                     else
-                        ""
-                    )
+                , Attr.class "text-center text-heading"
                 ]
                 [ Html.text title ]
+            :: Html.div [ Attr.class "my-4 self-center rounded-card bg-accent text-on-accent step-icon" ] [ icon ]
             :: content
         )
 

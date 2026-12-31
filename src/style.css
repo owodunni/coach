@@ -885,6 +885,22 @@
   --spacing-icon: 1.125rem;
 }
 
+/* Shrinks on a low screen, and makes way for the choices where there is no height for it. */
+@utility step-icon {
+  --step-icon-size: min(7rem, 100cqh - 32rem);
+  --spacing-icon: calc(0.6 * var(--step-icon-size));
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--step-icon-size);
+  height: var(--step-icon-size);
+
+  @container pane (max-height: 35rem) {
+    display: none;
+  }
+}
+
 /* Browsers that do not know this start at the first. */
 @utility starts-at-chosen {
   & > [aria-pressed="true"] {

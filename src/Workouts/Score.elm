@@ -1,4 +1,4 @@
-module Workouts.Score exposing (Measure(..), Progress, Score(..), describe, measure, measureFormat, secondsUntilStopped)
+module Workouts.Score exposing (Measure(..), Progress, Score(..), describe, measure, measureFormat, rank, secondsUntilStopped)
 
 import Timer.Format as Format exposing (Format(..))
 import Workouts.Block exposing (Block, Kind(..), MainKind(..))
@@ -118,6 +118,39 @@ describeProgress { rounds, extraReps } =
             else
                 " + " ++ String.fromInt extraReps
            )
+
+
+{-| Higher is better, for scores of the same work. Finishing beats the cap. None when there is nothing to beat.
+-}
+rank : Score -> Maybe (List Float)
+rank score =
+    case score of
+        Time seconds ->
+            Just [ 1, toFloat -seconds ]
+
+        StoppedByCap progress ->
+            rankProgress progress
+
+        StoppedEarly _ ->
+            Nothing
+
+        RoundsAndReps progress ->
+            rankProgress progress
+
+        HeaviestLoad kilograms ->
+            Just [ kilograms ]
+
+        Completed ->
+            Nothing
+
+
+rankProgress : Progress -> Maybe (List Float)
+rankProgress { rounds, extraReps } =
+    if rounds == 0 && extraReps == 0 then
+        Nothing
+
+    else
+        Just [ 0, toFloat rounds, toFloat extraReps ]
 
 
 {-| Nothing unless the athlete stopped before the end.

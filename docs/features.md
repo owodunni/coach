@@ -261,12 +261,14 @@ What we have decided but not built is at the end, under [Planned](#planned).
 - **Goal**: It works towards your goals.
 - **Problem**: you want to see what you did, and what the days before had for you.
 - **How**: below today's workout, what you did today, and then each day before with its workout of the day.
-  Those you did are highlighted, and so is today's workout itself once you did it.
+  Those you did are highlighted, and so is today's workout itself once you did it. Below the name is how it went, in the words of the clock.
 - **On purpose**: today is there only once you did a workout, whether that is the workout of the day or another. The filter changes only today. A workout is done when the clock ends its last
-  block, not when you start it or stop early. A day keeps the last workout you got and all you
+  block, not when you start it or stop early. It belongs to the day you started it, also when you train past midnight. A day keeps the last workout you got and all you
   did, and asking for another does not replace one you did. A day on which you did not open the
   app is not there. It saves names too, so that a workout that is gone can still be shown, and
-  the main blocks, so that it still steers. What
+  the main blocks, so that it still steers. Only main blocks say how they went, each with its name when there are more, because a warm-up is only
+  completed. A workout that you stopped says how far you got, without being done: it is what you did that day. A block that you stopped within two minutes
+  says nothing, as in the [profile](#profile). What
   Today showed you also [steers](#steering) the next workouts of the day, together with the [results](#results).
 - **Check**: `tests/Today/HistoryTest.elm`, `e2e/today.spec.ts`
 
@@ -358,6 +360,7 @@ What we have decided but not built is at the end, under [Planned](#planned).
   the format means.
 - **How**: every block before you start, each on a card of its own with its kind as a label, its format explained and every exercise a link to
   how it is done, with a star to make it a favourite. Today shows it too, so that you can start from there.
+  A main block that you did before has [your best](#your-best) in it.
 - **On purpose**: rounds are written as one, such as 21-15-9, only when nothing but the
   repetitions differs. Starting stays in reach at the bottom, and the tabs stay too, so that
   nothing jumps on the way to it. All blocks used to share one card, with the kind in small text: it was hard
@@ -496,9 +499,23 @@ What we have decided but not built is at the end, under [Planned](#planned).
 - **On purpose**: it saves the facts and works out the rest, such as the zones, when it is
   needed. Then a correction counts for older results too. A block that you stop halfway has a
   result; one that you skip before its work begins has none. What cannot be read is kept, and
-  never saved over. You cannot see them later yet, only what you trained, in your [profile](#profile).
+  never saved over. You see them in the [history](#history), in the briefing as [your best](#your-best), and on the page of the block. What you trained is in your [profile](#profile).
 - **Check**: `src/Workouts/Results.tla`, `tests/Workouts/ResultsTest.elm`,
   [results.md](results.md)
+
+### Your best
+
+- **Goal**: It works towards your goals.
+- **Problem**: you did Cindy two months ago and do it again today, and nothing could tell you what to go for.
+- **How**: a line in the briefing, at each main block you did before, says your best and when. The page of the block has your results, the newest first, with the best marked.
+- **On purpose**: a result belongs to the block, so it counts in any workout. It is one line, and there is none for a block you never did, so that the exercises stay in
+  sight. Only the same work is compared. Rx and scaled are not: the best Rx result is your best, and only without one the best scaled one, which says so. When you
+  are about to do the block with changes, your best with those same changes comes first and says so, because a score with a band is no use to someone who does it on
+  their knees. A substitute of a [composed workout](#composed-workouts) is part of its prescription, so its score is never the best of the block as prescribed. It does count for the
+  same block with that substitute from the library, where it is called scaled. A block that you stopped is never your best, but is on the page of the block, unless
+  you stopped within two minutes. Without a best, it says when you last did it, as with a block that you only complete, or when you counted no rounds:
+  “0 rounds” is nothing to go for. Of results that are as good, the newest counts.
+- **Check**: `tests/Workouts/EarlierResultsTest.elm`, `e2e/workouts.spec.ts`, [results.md](results.md#how-they-are-shown)
 
 ### Timer
 

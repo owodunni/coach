@@ -878,7 +878,7 @@ result =
     Word.define
         { title = "Result"
         , summary = "An attempt and its score."
-        , details = [ "Its rating says whether it was Rx or scaled, and below it you see what you changed. Stop a block halfway, and the result says how far you were. A block that you skip has none. Your results are saved on your phone. You cannot look them up yet, but your profile shows what you trained in the last seven days, and the app goes by them in picking a workout." ]
+        , details = [ "Its rating says whether it was Rx or scaled, and below it you see what you changed. Stop a block halfway, and the result says how far you were. A block that you skip has none. Your results are saved on your phone. Your history says how each workout went, and your profile shows what you trained in the last seven days. The app also goes by them in picking a workout.", "When you did a main block before, the briefing says what your best was, and when. Your best is the shortest time, the most rounds and repetitions or the heaviest load, and finishing beats the cap. Only the same work counts, also when you did it in another workout. Rx and scaled are not the same: your best is Rx if you ever did it so, and scaled if not. When you make the same changes as before, it is your best with these changes. Of a block that you only complete, it says when you last did it.", "The page of a main block has all your results of it, but not when you stopped within two minutes. A block that you stopped is never your best." ]
         }
 
 
@@ -1148,7 +1148,7 @@ benchmark =
     Word.define
         { title = "Benchmark"
         , summary = "A well-known workout that you do again months later, to see whether you have got better."
-        , details = [ "Fran, Cindy, Helen, Annie, Angie, Grace and Chelsea are some of them. Boxes all over the world do these, and call them the Girls.", "Do it Rx, and you can compare your score with that of anyone else, and with your own of last time. When you scale it, do it the same way the next time.", "In this app, a benchmark is a workout like any other, and you find it by its name in the list of workouts. The app does not show your earlier results yet, so write your score down." ]
+        , details = [ "Fran, Cindy, Helen, Annie, Angie, Grace and Chelsea are some of them. Boxes all over the world do these, and call them the Girls.", "Do it Rx, and you can compare your score with that of anyone else, and with your own of last time. When you scale it, do it the same way the next time.", "In this app, a benchmark is a workout like any other, and you find it by its name in the list of workouts. Do it again, and the briefing says what your best result was." ]
         }
 
 
@@ -1214,7 +1214,7 @@ history =
     Word.define
         { title = "History"
         , summary = "The workout of the day on each day before, and the workouts you did."
-        , details = [ "It is below the workout of the day. Today is in it once you did a workout, with all you did today. Those you did stand out: a workout is done when the clock ends its last block. If you asked for another workout, the history has the last one you got. Another filter counts only for today. A day on which you did not open the app is not there. The history shows what you did, but not your results. The next workouts of the day go by it, so that you get something else: that is explained in picking a workout." ]
+        , details = [ "It is below the workout of the day. Today is in it once you did a workout, with all you did today. Those you did stand out: a workout is done when the clock ends its last block, and belongs to the day you started it. If you asked for another workout, the history has the last one you got. Another filter counts only for today. A day on which you did not open the app is not there. Below the name of a workout is the result of each main block, unless you stopped that within two minutes. A workout that you stopped has its results too, but does not stand out. The next workouts of the day go by it, so that you get something else: that is explained in picking a workout." ]
         }
 
 

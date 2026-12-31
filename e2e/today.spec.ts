@@ -81,34 +81,52 @@ test("remembers your equipment and favourites, which come first", async ({
   ).toHaveAttribute("aria-pressed", "true");
 });
 
-test("undoing the star of equipment gives today's workout back, also in what is saved", async ({
+test("undoing that you no longer avoid something gives today's workout back, also in what is saved", async ({
   page,
 }) => {
   await page.clock.setFixedTime(new Date("2026-01-01T12:00:00"));
-  await page.goto("/");
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "saved-filter",
+      JSON.stringify({
+        filter: {
+          equipment: ["dumbbell", "kettlebell", "pull-up-bar", "jump-rope"],
+          company: "solo",
+        },
+        favourites: [],
+      }),
+    );
+  });
+  await page.goto("/exercises/double-under");
+  const avoid = page.getByRole("button", { name: "Avoid: Double-unders" });
+  await avoid.click();
+  const tab = (name: string): Promise<void> =>
+    page.getByRole("navigation").getByRole("link", { name }).click();
+  await tab("Today");
   const workout = page
     .getByRole("main")
     .getByRole("heading", { level: 2 })
     .first();
-  const first = (await workout.textContent()) ?? "";
-  await page.getByRole("button", { name: "Another workout" }).click();
-  await expect(workout).not.toHaveText(first);
-  const shown = (await workout.textContent()) ?? "";
-  await openFilters(page);
-  await unfoldGroup(page, "Free weights");
-  await page
-    .getByRole("button", { name: "Favourite: Kettlebell", exact: true })
-    .click();
-  await expect(workout).not.toHaveText(shown);
+  await expect(async () => {
+    await page.getByRole("button", { name: "Another workout" }).click();
+    await expect(workout).toHaveText("Bar and rope with single-unders", {
+      timeout: 100,
+    });
+  }).toPass();
+
+  await tab("Library");
+  await page.getByRole("button", { name: "Avoided", exact: true }).click();
+  await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(1);
+  await avoid.click();
+  await expect(avoid).toBeHidden();
   await page.getByRole("button", { name: "Undo" }).click();
-  await expect(workout).toHaveText(shown);
-  await expect(
-    page.getByRole("checkbox", { name: "Kettlebell" }),
-  ).not.toBeChecked();
+  await expect(avoid).toBeVisible();
+  await tab("Today");
+  await expect(workout).toHaveText("Bar and rope with single-unders");
   const saved = await page.evaluate(() =>
     localStorage.getItem("saved-history"),
   );
-  expect(saved).toContain(`"name":"${shown}"`);
+  expect(saved).toContain('"name":"Bar and rope with single-unders"');
 });
 
 /** The times are part of the touches, so that a busy computer does not turn a slow swipe into a fling. */

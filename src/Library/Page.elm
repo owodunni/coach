@@ -9,7 +9,7 @@ import Html exposing (Html)
 import Html.Attributes as Attr
 import Html.Lazy
 import Library.Entry as Entry exposing (Entry, Shown(..), Topic(..))
-import Preferences.Preference as Preference exposing (Choosable, Preference(..), Preferences)
+import Preferences.Preference as Preference exposing (Choosable, Preference(..), Preferences, WhenTakenBack(..))
 import Preferences.PreferenceView as PreferenceView
 import Route exposing (Route)
 import UI.Button as Button
@@ -45,7 +45,7 @@ type Msg
     | FilterClosed
     | EquipmentChosen (List Equipment) Bool
     | NoEquipmentChosen Bool
-    | PreferencePressed Choosable Preference
+    | PreferencePressed WhenTakenBack Choosable Preference
     | Cleared
     | GroupToggled Group
 
@@ -54,7 +54,7 @@ type Effect
     = NoEffect
     | OpenFilterSheet
     | CloseFilterSheet
-    | TogglePreference Choosable Preference
+    | TogglePreference WhenTakenBack Choosable Preference
 
 
 init : Model
@@ -86,8 +86,8 @@ update msg model =
         NoEquipmentChosen isChosen ->
             ( changeFilter (\filter -> { filter | noEquipment = isChosen }) model, NoEffect )
 
-        PreferencePressed choosable preference ->
-            ( model, TogglePreference choosable preference )
+        PreferencePressed whenTakenBack choosable preference ->
+            ( model, TogglePreference whenTakenBack choosable preference )
 
         Cleared ->
             ( changeFilter (\filter -> { filter | equipment = [], noEquipment = False }) model, NoEffect )
@@ -150,11 +150,20 @@ viewFound entries preferences model =
             viewNothingFound preferences (found entries preferences { model | shown = Words }) model
 
         some ->
+            let
+                whenTakenBack : WhenTakenBack
+                whenTakenBack =
+                    if chosenAmong model == Nothing then
+                        Stays
+
+                    else
+                        Leaves
+            in
             RowList.long
                 { drawn = model.rowsDrawn
                 , onNearEnd = EndNeared
                 , toKey = .route >> Route.toHref
-                , viewItem = \entry -> Html.Lazy.lazy2 viewEntry (preferenceFor entry preferences) entry
+                , viewItem = \entry -> Html.Lazy.lazy3 viewEntry whenTakenBack (preferenceFor entry preferences) entry
                 }
                 some
 
@@ -331,8 +340,8 @@ preferenceFor entry preferences =
     Entry.subject entry |> Maybe.andThen (\subject -> Preference.chosenFor subject preferences)
 
 
-viewEntry : Maybe Preference -> Entry -> Html Msg
-viewEntry chosen { title, summary, topic, route } =
+viewEntry : WhenTakenBack -> Maybe Preference -> Entry -> Html Msg
+viewEntry whenTakenBack chosen { title, summary, topic, route } =
     let
         row : Html Msg
         row =
@@ -340,7 +349,7 @@ viewEntry chosen { title, summary, topic, route } =
     in
     case topic of
         Exercise exercise ->
-            row |> RowList.withAction (PreferenceView.viewInRow { name = exercise.name, chosen = chosen, onToggle = PreferencePressed { subject = Preference.forExercise exercise.id, name = exercise.name } })
+            row |> RowList.withAction (PreferenceView.viewInRow { name = exercise.name, chosen = chosen, onToggle = PreferencePressed whenTakenBack { subject = Preference.forExercise exercise.id, name = exercise.name } })
 
         Word ->
             row

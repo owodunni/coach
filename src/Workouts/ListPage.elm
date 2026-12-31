@@ -7,7 +7,7 @@ import Html.Lazy
 import Id
 import Library.Own as Own
 import NonEmpty exposing (NonEmpty)
-import Preferences.Preference as Preference exposing (Choosable, Preference(..), Preferences, Subject)
+import Preferences.Preference as Preference exposing (Choosable, Preference(..), Preferences, Subject, WhenTakenBack(..))
 import Preferences.PreferenceView as PreferenceView
 import Route exposing (Route)
 import UI.Button as Button
@@ -24,6 +24,7 @@ import Wiki.Word as Word
 import Workouts.Filter as Filter exposing (Filter)
 import Workouts.Listed as Listed exposing (Listed)
 import Workouts.Workout as Workout exposing (Workout)
+import Workouts.WorkoutId as WorkoutId
 
 
 type alias Model =
@@ -35,7 +36,7 @@ type Msg
     | PickPressed (NonEmpty Workout)
     | ShowAllPressed
     | AmongChosen (Maybe Preference)
-    | PreferencePressed Choosable Preference
+    | PreferencePressed WhenTakenBack Choosable Preference
     | EndNeared
 
 
@@ -43,7 +44,7 @@ type Effect
     = NoEffect
     | OpenOneOf (NonEmpty Workout)
     | ClearFilter
-    | TogglePreference Choosable Preference
+    | TogglePreference WhenTakenBack Choosable Preference
 
 
 init : Model
@@ -71,8 +72,8 @@ update msg model =
         AmongChosen among ->
             ( { model | among = among, rowsDrawn = RowList.rowsAtOnce }, NoEffect )
 
-        PreferencePressed choosable preference ->
-            ( model, TogglePreference choosable preference )
+        PreferencePressed whenTakenBack choosable preference ->
+            ( model, TogglePreference whenTakenBack choosable preference )
 
         EndNeared ->
             ( { model | rowsDrawn = model.rowsDrawn + RowList.rowsAtOnce }, NoEffect )
@@ -139,6 +140,15 @@ viewFound links equipment filter workouts preferences model =
         shown : List Listed
         shown =
             found preferences filter workouts model
+
+        whenTakenBack : Listed -> WhenTakenBack
+        whenTakenBack { workout } =
+            -- A composed workout is only in the list for as long as it has its star.
+            if model.among == Nothing && not (WorkoutId.isComposed workout.id) then
+                Stays
+
+            else
+                Leaves
     in
     Html.div [ Attr.class "flex flex-col gap-4" ]
         [ viewSummary links equipment filter (List.map .workout shown)
@@ -146,14 +156,14 @@ viewFound links equipment filter workouts preferences model =
             Screen.message (LinkedText.view links (explainNothingFound preferences filter workouts model))
 
           else
-            RowList.long { drawn = model.rowsDrawn, onNearEnd = EndNeared, toKey = .workout >> .id >> Id.toString, viewItem = \listed -> Html.Lazy.lazy2 viewRow (preferenceFor preferences listed) listed } shown
+            RowList.long { drawn = model.rowsDrawn, onNearEnd = EndNeared, toKey = .workout >> .id >> Id.toString, viewItem = \listed -> Html.Lazy.lazy3 viewRow (whenTakenBack listed) (preferenceFor preferences listed) listed } shown
         ]
 
 
-viewRow : Maybe Preference -> Listed -> Html Msg
-viewRow chosen ({ workout } as listed) =
+viewRow : WhenTakenBack -> Maybe Preference -> Listed -> Html Msg
+viewRow whenTakenBack chosen ({ workout } as listed) =
     RowList.link { title = workout.name, detail = Own.describeWorkout workout, href = Route.toHref (Route.Workout workout.id) }
-        |> RowList.withAction (PreferenceView.viewInRow { name = workout.name, chosen = chosen, onToggle = PreferencePressed { subject = subjectOf listed, name = workout.name } })
+        |> RowList.withAction (PreferenceView.viewInRow { name = workout.name, chosen = chosen, onToggle = PreferencePressed whenTakenBack { subject = subjectOf listed, name = workout.name } })
 
 
 viewChips : Model -> Html Msg

@@ -35,10 +35,9 @@ import Library.Own exposing (Own)
 import Library.Page as Library
 import Library.Replacing as Replacing exposing (Replacing)
 import Library.Storage as Storage
-import List.Extra as List
 import Navigation exposing (Navigation, Pane)
 import NonEmpty
-import Preferences.Preference as Preference exposing (Choosable, Preference(..), Preferences, Subject)
+import Preferences.Preference as Preference exposing (Choosable, Preference(..), Preferences, WhenTakenBack(..))
 import Preferences.PreferenceView as PreferenceView exposing (Choosing)
 import Profile.Page as Profile
 import Random
@@ -73,7 +72,6 @@ import Workouts.ListPage as WorkoutList
 import Workouts.Page as Briefing
 import Workouts.Remix as Remix
 import Workouts.Results as Results exposing (Results)
-import Workouts.SavedFilter exposing (SavedFilter)
 import Workouts.WarmedUp as WarmedUp
 import Workouts.Workout as Workout exposing (Workout)
 import Workouts.WorkoutView as WorkoutView
@@ -113,7 +111,7 @@ type alias Model =
 
 type Undo
     = UndoRemoval { ownBefore : Own, back : Replacing }
-    | UndoPreference { preferences : Preferences, filter : SavedFilter, choices : Maybe Choices, today : Today.Model }
+    | UndoPreference { preferences : Preferences, choices : Maybe Choices, today : Today.Model }
 
 
 {-| Only a preview can go to the days ahead. Nothing of them is saved, because on a phone a preview shares its files with Coach.
@@ -143,7 +141,7 @@ type Msg
     | DateMayHaveChanged
     | DateRead Date
     | FilterMsg FilterSheet.Msg
-    | PreferenceToggled Subject Preference
+    | PreferenceToggled Choosable Preference
     | UndoPressed Undo
     | ToastEnded
     | ExercisesPressed Among
@@ -413,8 +411,8 @@ update msg model =
         BackPressed ->
             ( model, Nav.back model.key 1 )
 
-        PreferenceToggled subject preference ->
-            togglePreference subject preference model
+        PreferenceToggled choosable preference ->
+            choosePreferenceOnPage choosable preference model
 
         UndoPressed undo ->
             takeBack undo { model | toasts = Toast.close model.toasts }
@@ -721,13 +719,6 @@ updateFilter msg model =
      else
         performFilter effect { model | filterSheet = filterSheet, toasts = Toast.close model.toasts }
             |> startTodayAgain
-            |> (case List.find (\item -> msg == FilterSheet.FavouriteToggled item) model.available.collection.equipment of
-                    Just { id, name } ->
-                        offerUndo (PreferenceView.sayChange name Favourite { isChosen = Favourites.has id filterSheet.favourites }) (undoPreference { before = model })
-
-                    Nothing ->
-                        identity
-               )
     )
         |> recordToday
 
@@ -752,8 +743,8 @@ runClock open clock model =
         |> (model.clock |> Maybe.map saveResult |> Maybe.withDefault identity)
 
 
-togglePreference : Subject -> Preference -> Model -> ( Model, Cmd Msg )
-togglePreference subject preference model =
+togglePreference : Choosable -> Preference -> Model -> ( Model, Cmd Msg )
+togglePreference { subject } preference model =
     let
         preferences : Preferences
         preferences =
@@ -781,50 +772,65 @@ togglePreference subject preference model =
         |> recordToday
 
 
+{-| An icon alone does not say what it does to the workout of the day.
+-}
+choosePreferenceOnPage : Choosable -> Preference -> Model -> ( Model, Cmd Msg )
+choosePreferenceOnPage ({ subject, name } as choosable) preference before =
+    let
+        explain : Model -> Model
+        explain model =
+            if Preference.chosenFor subject model.preferences == Just preference then
+                showToast (PreferenceView.sayChosen name preference) Nothing model
+
+            else
+                model
+    in
+    togglePreference choosable preference before |> Tuple.mapFirst explain
+
+
+togglePreferenceInList : WhenTakenBack -> Choosable -> Preference -> Model -> ( Model, Cmd Msg )
+togglePreferenceInList whenTakenBack =
+    case whenTakenBack of
+        Stays ->
+            togglePreference
+
+        Leaves ->
+            takeBackPreference
+
+
+{-| On a slow phone, the second tap of two can still be on the row that leaves.
+-}
+takeBackPreference : Choosable -> Preference -> Model -> ( Model, Cmd Msg )
+takeBackPreference ({ subject, name } as choosable) preference before =
+    if Preference.chosenFor subject before.preferences == Just preference then
+        togglePreference choosable preference before
+            |> Tuple.mapFirst
+                (showToast { text = PreferenceView.sayTakenBack name preference, detail = "" }
+                    (Just (UndoPreference { preferences = before.preferences, choices = before.choices, today = before.today }))
+                )
+
+    else
+        ( before, Cmd.none )
+
+
 withPreferences : Preferences -> Model -> Model
 withPreferences preferences model =
     { model | preferences = preferences, available = Available.withStarred preferences model.available }
 
 
-{-| In a list, another row can come under your finger.
--}
-togglePreferenceInList : Choosable -> Preference -> Model -> ( Model, Cmd Msg )
-togglePreferenceInList { subject, name } preference model =
-    togglePreference subject preference model
-        |> offerUndo
-            (PreferenceView.sayChange name preference { isChosen = Preference.chosenFor subject model.preferences /= Just preference })
-            (undoPreference { before = model })
-
-
-undoPreference : { before : Model } -> Undo
-undoPreference { before } =
-    UndoPreference
-        { preferences = before.preferences
-        , filter = { setting = before.filterSheet.setting, favourites = before.filterSheet.favourites }
-        , choices = before.choices
-        , today = before.today
-        }
-
-
-offerUndo : String -> Undo -> ( Model, Cmd Msg ) -> ( Model, Cmd Msg )
-offerUndo text undo =
-    Tuple.mapFirst (\model -> { model | toasts = Toast.show { text = text, undo = undo } model.toasts })
+showToast : { text : String, detail : String } -> Maybe Undo -> Model -> Model
+showToast { text, detail } undo model =
+    { model | toasts = Toast.show { text = text, detail = detail, undo = undo } model.toasts }
 
 
 takeBack : Undo -> Model -> ( Model, Cmd Msg )
-takeBack undo ({ filterSheet } as model) =
+takeBack undo model =
     case undo of
         UndoRemoval { ownBefore, back } ->
             unlessClosing model (putInPlace [ back ] ownBefore model |> andThen (stayWith [ back ]))
 
-        UndoPreference { preferences, filter, choices, today } ->
-            ( withPreferences preferences
-                { model
-                    | filterSheet = { filterSheet | setting = filter.setting, favourites = filter.favourites }
-                    , today = today
-                }
-            , Cmd.batch [ Storage.savePreferences preferences, Storage.saveFilter filter ]
-            )
+        UndoPreference { preferences, choices, today } ->
+            ( withPreferences preferences { model | today = today }, Storage.savePreferences preferences )
                 |> changeChoices (\now -> Maybe.withDefault now choices)
                 |> recordToday
 
@@ -857,8 +863,8 @@ performLibrary effect model =
         Library.CloseFilterSheet ->
             go Navigation.closeWhatIsOpen model
 
-        Library.TogglePreference choosable preference ->
-            togglePreferenceInList choosable preference model
+        Library.TogglePreference whenTakenBack choosable preference ->
+            togglePreferenceInList whenTakenBack choosable preference model
 
 
 performWorkoutList : WorkoutList.Effect -> Model -> ( Model, Cmd Msg )
@@ -873,8 +879,8 @@ performWorkoutList effect model =
         WorkoutList.ClearFilter ->
             updateFilter FilterSheet.Cleared model
 
-        WorkoutList.TogglePreference choosable preference ->
-            togglePreferenceInList choosable preference model
+        WorkoutList.TogglePreference whenTakenBack choosable preference ->
+            togglePreferenceInList whenTakenBack choosable preference model
 
 
 performBlockList : BlockList.Effect -> Model -> ( Model, Cmd Msg )
@@ -883,8 +889,8 @@ performBlockList effect model =
         BlockList.NoEffect ->
             ( model, Cmd.none )
 
-        BlockList.TogglePreference choosable preference ->
-            togglePreferenceInList choosable preference model
+        BlockList.TogglePreference whenTakenBack choosable preference ->
+            togglePreferenceInList whenTakenBack choosable preference model
 
 
 changeToday : AddToToday.Msg -> Model -> ( Model, Cmd Msg )
@@ -911,12 +917,12 @@ removeBlock workout number before =
     let
         remember : WorkoutId -> Model -> ( Model, Cmd Msg )
         remember remixed model =
-            ( model, Cmd.none )
-                |> (Maybe.map2 (\own { name } -> offerUndo (name ++ " removed") (UndoRemoval { ownBefore = own, back = { from = remixed, to = workout.id, renumber = numberBefore } }))
-                        before.available.own
-                        (NonEmpty.toList workout.blocks |> List.drop number |> List.head)
-                        |> Maybe.withDefault identity
-                   )
+            ( Maybe.map2 (\own { name } -> showToast { text = name ++ " removed", detail = "" } (Just (UndoRemoval { ownBefore = own, back = { from = remixed, to = workout.id, renumber = numberBefore } })) model)
+                before.available.own
+                (NonEmpty.toList workout.blocks |> List.drop number |> List.head)
+                |> Maybe.withDefault model
+            , Cmd.none
+            )
 
         numberBefore : Int -> Maybe Int
         numberBefore left =
@@ -1000,8 +1006,8 @@ performBriefing effect model =
                 in
                 saved |> andThen (leaveExercise remixed)
 
-        Briefing.TogglePreference subject preference ->
-            togglePreference subject preference model
+        Briefing.TogglePreference choosable preference ->
+            choosePreferenceOnPage choosable preference model
 
         Briefing.StartClock workout attempts ->
             startClock (Clock.runBlocks workout attempts) model

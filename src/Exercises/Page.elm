@@ -8,8 +8,7 @@ import Html exposing (Html)
 import Html.Attributes as Attr
 import Library.Own as Own
 import List.Extra as List
-import Preferences.Preference as Preference
-import Preferences.PreferenceView as PreferenceView exposing (Choosing)
+import Preferences.PreferenceView exposing (Choosing)
 import Route exposing (Route)
 import UI.Icon as Icon
 import UI.Link as Link
@@ -69,7 +68,7 @@ view links choosing inWorkout { exercises, workouts } exercise =
     in
     Screen.view (viewTitle exercise.name)
         [ inWorkout |> Optional.view (viewInWorkout exercise)
-        , Html.div [] [ PreferenceView.viewEffect links (Attr.class "-mt-3 justify-end pb-2") (Preference.chosenFor (Preference.forExercise exercise.id) choosing.preferences), Html.p [] [ Html.text exercise.summary ] ]
+        , Html.p [] [ Html.text exercise.summary ]
         , VideoView.view exercise
         , RowList.numbered (List.map Html.text exercise.steps)
         , RowList.view (viewEquipment links exercise :: videoSearchUnlessVideo exercise)

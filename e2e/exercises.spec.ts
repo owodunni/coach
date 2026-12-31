@@ -64,7 +64,7 @@ test("what you avoid is not in the workout of the day until you take that back, 
   await expect(avoid).toHaveAttribute("aria-pressed", "true");
   await expect(avoid).toBeFocused();
   await expect(star).toBeHidden();
-  await expect(page.getByText("Workout of the day: never")).toBeVisible();
+  await expect(page.getByText("Never in the workout of the day")).toBeVisible();
 
   const tabs = page.getByRole("navigation");
   await tabs.getByRole("link", { name: "Library" }).click();
@@ -187,6 +187,8 @@ test("a toast undoes the last tap in a list, and has a time of its own", async (
   const undo = page.getByRole("button", { name: "Undo" });
   for (const name of names) await star(name).click();
   await page.getByRole("button", { name: "Favourites", exact: true }).click();
+  const rows = page.getByRole("main").getByRole("listitem");
+  await expect(rows).toHaveCount(2);
 
   await star("Burpees").click();
   await expect(page.getByText("Burpees removed from favourites")).toBeVisible();
@@ -208,7 +210,11 @@ test("a toast undoes the last tap in a list, and has a time of its own", async (
   await expect(undo).toBeHidden();
   await page.reload();
   await expect(star("Deadlifts")).toHaveAttribute("aria-pressed", "true");
-  await expect(star("Burpees")).toHaveAttribute("aria-pressed", "false");
+  await star("Burpees").click();
+  await expect(star("Burpees")).toHaveAttribute("aria-pressed", "true");
+  await expect(undo).toBeHidden();
+  await page.getByRole("button", { name: "Favourites", exact: true }).click();
+  await expect(rows).toHaveCount(2);
   await star("Burpees").click();
   await expect(undo).toBeVisible();
   await passTime(5000);

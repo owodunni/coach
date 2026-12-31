@@ -1,4 +1,4 @@
-module Wiki.Wheel exposing (Place, Step(..), Wheel, afterThis, anotherWorkout, chosen, day, goTo, hasStar, nextDay, places, start, step, steps, toggleStar, waitsAt, yesterdays)
+module Wiki.Wheel exposing (Changed, Place, Step(..), Wheel, afterThis, anotherWorkout, changedByAvoiding, chosen, day, goTo, hasStar, nextDay, places, preferences, start, step, steps, toggle, toggleStar, waitsAt, yesterdays)
 
 {-| An example of how the workout of the day is picked, by the same rules as on Today. It has the library that the app comes with,
 so that it is the same for everyone, and nothing of your own changes.
@@ -7,22 +7,25 @@ so that it is the same for everyone, and nothing of your own changes.
 import Date exposing (Date)
 import Exercises.EquipmentLibrary as Equipment
 import Exercises.Library as Exercises
-import Id exposing (WorkoutId)
+import Id exposing (BlockId, WorkoutId)
 import Library.Collection exposing (Collection)
 import List.Extra as List
-import Preferences.Preference as Preference
+import NonEmpty
+import Preferences.Preference as Preference exposing (Chosen, Preference, Preferences, Subject)
 import Time
 import Today.History as History exposing (History)
 import Today.LastDays as LastDays exposing (Day)
 import Today.WorkoutOfTheDay as WorkoutOfTheDay exposing (Prepared, Turn, Wait(..))
 import Workouts.Attempt as Attempt
 import Workouts.Block exposing (Company(..))
+import Workouts.BlockId as BlockId
 import Workouts.Favourites as Favourites exposing (Favourites)
 import Workouts.Filter as Filter exposing (Filter)
 import Workouts.Library
 import Workouts.Results as Results exposing (Results)
 import Workouts.Score exposing (Score(..))
 import Workouts.Workout as Workout exposing (Workout)
+import Workouts.WorkoutId as WorkoutId
 
 
 type Wheel
@@ -34,12 +37,18 @@ type alias OneDay =
     , day : Int
     , history : History
     , results : Results
-    , hasStar : Bool
+    , starred : Favourites
+    , preferences : Preferences
     , step : Step
     , skipped : Int
     , fitting : List Workout
+    , changed : List Changed
     , turns : List Turn
     }
+
+
+type alias Changed =
+    { before : Workout, after : Maybe Workout }
 
 
 type Step
@@ -77,10 +86,12 @@ start () =
                 , day = -6
                 , history = History.none
                 , results = Results.none
-                , hasStar = False
+                , starred = Favourites.none
+                , preferences = Preference.none
                 , step = WhatFits
                 , skipped = 0
                 , fitting = []
+                , changed = []
                 , turns = []
                 }
             )
@@ -105,13 +116,9 @@ filter =
     }
 
 
-favourites : Bool -> Favourites
-favourites isStarred =
-    if isStarred then
-        Favourites.fromIds [ Equipment.dumbbells.id ]
-
-    else
-        Favourites.none
+favourites : OneDay -> Favourites
+favourites wheel =
+    Favourites.withChosen (Preference.favourites wheel.preferences) wheel.starred
 
 
 dateOf : Int -> Date
@@ -131,7 +138,12 @@ step (Wheel wheel) =
 
 hasStar : Wheel -> Bool
 hasStar (Wheel wheel) =
-    wheel.hasStar
+    Favourites.has Equipment.dumbbells.id wheel.starred
+
+
+preferences : Wheel -> Preferences
+preferences (Wheel wheel) =
+    wheel.preferences
 
 
 {-| What fits depends on the day too, because composed workouts change.
@@ -145,9 +157,54 @@ pickFor wheel =
 
         fitting : List Workout
         fitting =
-            WorkoutOfTheDay.fittingWithComposed (dateOf wheel.day) { filter = filter, avoided = Preference.nothing } wheel.prepared
+            fittingWithout (Preference.avoided wheel.preferences) wheel
     in
-    Wheel { wheel | fitting = fitting, turns = WorkoutOfTheDay.inTurns lastDays fitting }
+    Wheel { wheel | fitting = fitting, changed = changedFrom wheel fitting, turns = WorkoutOfTheDay.inTurns lastDays fitting }
+
+
+fittingWithout : Chosen -> OneDay -> List Workout
+fittingWithout avoided wheel =
+    WorkoutOfTheDay.fittingWithComposed (dateOf wheel.day) { filter = filter, avoided = avoided } wheel.prepared
+
+
+{-| Each workout that had something you avoid, with what is there now.
+-}
+changedByAvoiding : Wheel -> List Changed
+changedByAvoiding (Wheel wheel) =
+    wheel.changed
+
+
+changedFrom : OneDay -> List Workout -> List Changed
+changedFrom wheel fitting =
+    let
+        avoided : Chosen
+        avoided =
+            Preference.avoided wheel.preferences
+    in
+    if avoided == Preference.nothing then
+        []
+
+    else
+        let
+            -- With a substitute, a composed workout has another id.
+            isStill : Workout -> Workout -> Bool
+            isStill before after =
+                WorkoutId.isComposed before.id == WorkoutId.isComposed after.id && mainIds before == mainIds after
+
+            mainIds : Workout -> List BlockId
+            mainIds =
+                Workout.mainBlocks >> List.map (.id >> BlockId.withoutSubstitutes)
+        in
+        fittingWithout Preference.nothing wheel
+            |> List.filter (has avoided)
+            |> List.map (\before -> { before = before, after = List.find (isStill before) fitting })
+
+
+has : Chosen -> Workout -> Bool
+has { exercises, blocks, workouts } workout =
+    List.member (WorkoutId.asSaved workout.id) workouts
+        || List.any (\{ id } -> List.member (BlockId.withoutSubstitutes id) blocks) (NonEmpty.toList workout.blocks)
+        || List.any (\{ id } -> List.member id exercises) (Workout.exercises workout)
 
 
 goTo : Step -> Wheel -> Wheel
@@ -162,7 +219,12 @@ afterThis (Wheel wheel) =
 
 toggleStar : Wheel -> Wheel
 toggleStar (Wheel wheel) =
-    Wheel { wheel | hasStar = not wheel.hasStar, skipped = 0 }
+    Wheel { wheel | starred = Favourites.toggle Equipment.dumbbells.id wheel.starred, skipped = 0 }
+
+
+toggle : Subject -> Preference -> Wheel -> Wheel
+toggle subject preference (Wheel wheel) =
+    pickFor { wheel | preferences = Preference.toggle subject preference wheel.preferences, skipped = 0 }
 
 
 anotherWorkout : Wheel -> Wheel
@@ -214,7 +276,7 @@ saveAll date workout results =
 picked : OneDay -> Maybe Workout
 picked wheel =
     wheel.turns
-        |> List.concatMap (.workouts >> WorkoutOfTheDay.inOrderOfTurn (dateOf wheel.day) (favourites wheel.hasStar))
+        |> List.concatMap (.workouts >> WorkoutOfTheDay.inOrderOfTurn (dateOf wheel.day) (favourites wheel))
         |> WorkoutOfTheDay.choose { skipped = wheel.skipped }
 
 
@@ -253,38 +315,34 @@ places (Wheel wheel) =
         landsOn =
             chosen (Wheel wheel)
 
-        has : WorkoutId -> Turn -> Bool
-        has id =
+        isIn : WorkoutId -> Turn -> Bool
+        isIn id =
             .workouts >> List.any (.id >> (==) id)
 
         isOnWheel : Workout -> Bool
         isOnWheel workout =
             landsOn
-                |> Maybe.andThen (\{ id } -> List.find (has id) wheel.turns)
-                |> Maybe.map (has workout.id)
+                |> Maybe.andThen (\{ id } -> List.find (isIn id) wheel.turns)
+                |> Maybe.map (isIn workout.id)
                 |> Maybe.withDefault True
 
         weighed : List ( WorkoutOfTheDay.Candidate, Workout )
         weighed =
             wheel.fitting
                 |> List.filter isOnWheel
-                |> List.map (\workout -> ( WorkoutOfTheDay.candidate (favourites True) workout, workout ))
-
-        weight : WorkoutOfTheDay.Candidate -> Float
-        weight candidate =
-            WorkoutOfTheDay.weight { candidate | needsFavourite = candidate.needsFavourite && wheel.hasStar }
+                |> List.map (\workout -> ( WorkoutOfTheDay.candidate (favourites wheel) workout, workout ))
 
         total : Float
         total =
-            List.map (Tuple.first >> weight) weighed |> List.sum
+            List.map (Tuple.first >> WorkoutOfTheDay.weight) weighed |> List.sum
     in
     List.map
         (\( candidate, workout ) ->
             { workout = workout
-            , part = weight candidate / total
+            , part = WorkoutOfTheDay.weight candidate / total
             , isComposed = candidate.isComposed
             , hasFavourite = candidate.needsFavourite
-            , waits = List.find (has workout.id) wheel.turns |> Maybe.andThen .waits
+            , waits = List.find (isIn workout.id) wheel.turns |> Maybe.andThen .waits
             }
         )
         weighed

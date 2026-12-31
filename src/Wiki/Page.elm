@@ -4,6 +4,7 @@ import Html exposing (Html)
 import Html.Attributes as Attr
 import Id exposing (WorkoutId)
 import NonEmpty
+import Preferences.Preference exposing (Choosable, Preference)
 import Route exposing (Route)
 import Timer.Format as Format exposing (Format)
 import UI.Button as Button
@@ -38,6 +39,7 @@ type Msg
     = WheelAskedFor
     | StepChosen Wheel.Step
     | StarPressed
+    | PreferenceToggled Choosable Preference
     | AnotherPressed
     | NextDayPressed
     | PlaceTapped WorkoutId
@@ -64,6 +66,9 @@ update msg model =
 
         StarPressed ->
             turned Wheel.toggleStar
+
+        PreferenceToggled { subject } preference ->
+            turned (Wheel.toggle subject preference)
 
         AnotherPressed ->
             turned Wheel.anotherWorkout
@@ -377,7 +382,7 @@ viewPicking links { wheel, tapped } =
         (case wheel of
             Just started ->
                 WheelDrawing.view links
-                    { onStep = StepChosen, onStar = StarPressed, onAnother = AnotherPressed, onNextDay = NextDayPressed, onTap = PlaceTapped }
+                    { onStep = StepChosen, onStar = StarPressed, onToggle = PreferenceToggled, onAnother = AnotherPressed, onNextDay = NextDayPressed, onTap = PlaceTapped }
                     { tapped = tapped }
                     started
 

@@ -37,6 +37,8 @@ import Library.Replacing as Replacing exposing (Replacing)
 import Library.Storage as Storage
 import Navigation exposing (Navigation, Pane)
 import NonEmpty
+import Preferences.Explanation as Explanation exposing (Explanation)
+import Preferences.ExplanationView as ExplanationView
 import Preferences.Preference as Preference exposing (Choosable, Preference(..), Preferences, WhenTakenBack(..))
 import Preferences.PreferenceView as PreferenceView exposing (Choosing)
 import Profile.Page as Profile
@@ -92,6 +94,7 @@ type alias Model =
     , today : Today.Model
     , filterSheet : FilterSheet.Model
     , preferences : Preferences
+    , explained : Explanation.Seen
     , workoutList : WorkoutList.Model
     , blockList : BlockList.Model
     , briefing : Briefing.Model
@@ -171,6 +174,7 @@ type Msg
     | LookChosen Look
     | BackPressed
     | ClosePressed
+    | ExplanationClosed
     | ProfilePressed
     | SidePanelFocused
     | LibraryDownloaded Value
@@ -237,6 +241,7 @@ init flags url key =
       , today = Today.init
       , filterSheet = FilterSheet.init saved.filter
       , preferences = preferences
+      , explained = saved.explained |> Maybe.withDefault Explanation.none
       , workoutList = WorkoutList.init
       , blockList = BlockList.init
       , toasts = Toast.none
@@ -318,7 +323,7 @@ update msg model =
             comeBackToToday model
 
         FilterMsg filterMsg ->
-            updateFilter filterMsg model
+            unlessExplaining model (updateFilter filterMsg model)
 
         WorkoutListMsg listMsg ->
             WorkoutList.update listMsg model.workoutList |> performWith performWorkoutList (\workoutList -> { model | workoutList = workoutList })
@@ -412,7 +417,7 @@ update msg model =
             ( model, Nav.back model.key 1 )
 
         PreferenceToggled choosable preference ->
-            choosePreferenceOnPage choosable preference model
+            togglePreference choosable preference model
 
         UndoPressed undo ->
             takeBack undo { model | toasts = Toast.close model.toasts }
@@ -431,6 +436,14 @@ update msg model =
 
         ClosePressed ->
             go Navigation.closeWhatIsOpen model
+
+        -- A swipe reports it more than once, and the second time must not close the filter below.
+        ExplanationClosed ->
+            if isExplaining model then
+                go Navigation.closeWhatIsOpen model
+
+            else
+                ( model, Cmd.none )
 
         SidePanelFocused ->
             ( model, Cmd.none )
@@ -744,7 +757,21 @@ runClock open clock model =
 
 
 togglePreference : Choosable -> Preference -> Model -> ( Model, Cmd Msg )
-togglePreference { subject } preference model =
+togglePreference ({ subject } as choosable) preference model =
+    let
+        explain : Model -> ( Model, Cmd Msg )
+        explain changed =
+            if Preference.chosenFor subject changed.preferences == Just preference then
+                explainOnce (Explanation.forSubject subject) changed
+
+            else
+                ( changed, Cmd.none )
+    in
+    unlessExplaining model (changePreference choosable preference model |> andThen explain)
+
+
+changePreference : Choosable -> Preference -> Model -> ( Model, Cmd Msg )
+changePreference { subject } preference model =
     let
         preferences : Preferences
         preferences =
@@ -774,18 +801,35 @@ togglePreference { subject } preference model =
 
 {-| An icon alone does not say what it does to the workout of the day.
 -}
-choosePreferenceOnPage : Choosable -> Preference -> Model -> ( Model, Cmd Msg )
-choosePreferenceOnPage ({ subject, name } as choosable) preference before =
-    let
-        explain : Model -> Model
-        explain model =
-            if Preference.chosenFor subject model.preferences == Just preference then
-                showToast (PreferenceView.sayChosen name preference) Nothing model
+explainOnce : Explanation -> Model -> ( Model, Cmd Msg )
+explainOnce explanation model =
+    if Explanation.isSeen explanation model.explained then
+        ( model, Cmd.none )
 
-            else
-                model
-    in
-    togglePreference choosable preference before |> Tuple.mapFirst explain
+    else
+        let
+            explained : Explanation.Seen
+            explained =
+                Explanation.see explanation model.explained
+        in
+        ( { model | explained = explained }, Storage.saveExplained explained )
+            |> andThen (go (Navigation.explain explanation))
+
+
+{-| The second tap of an accidental double tap lands on the same star, under what explains the first.
+-}
+unlessExplaining : Model -> ( Model, Cmd Msg ) -> ( Model, Cmd Msg )
+unlessExplaining model changed =
+    if isExplaining model then
+        ( model, Cmd.none )
+
+    else
+        changed
+
+
+isExplaining : Model -> Bool
+isExplaining { navigation } =
+    (Navigation.address navigation).explanation /= Nothing
 
 
 togglePreferenceInList : WhenTakenBack -> Choosable -> Preference -> Model -> ( Model, Cmd Msg )
@@ -802,10 +846,10 @@ togglePreferenceInList whenTakenBack =
 -}
 takeBackPreference : Choosable -> Preference -> Model -> ( Model, Cmd Msg )
 takeBackPreference ({ subject, name } as choosable) preference before =
-    if Preference.chosenFor subject before.preferences == Just preference then
+    if Preference.chosenFor subject before.preferences == Just preference && not (isExplaining before) then
         togglePreference choosable preference before
             |> Tuple.mapFirst
-                (showToast { text = PreferenceView.sayTakenBack name preference, detail = "" }
+                (showToast (PreferenceView.sayTakenBack name preference)
                     (Just (UndoPreference { preferences = before.preferences, choices = before.choices, today = before.today }))
                 )
 
@@ -818,9 +862,9 @@ withPreferences preferences model =
     { model | preferences = preferences, available = Available.withStarred preferences model.available }
 
 
-showToast : { text : String, detail : String } -> Maybe Undo -> Model -> Model
-showToast { text, detail } undo model =
-    { model | toasts = Toast.show { text = text, detail = detail, undo = undo } model.toasts }
+showToast : String -> Maybe Undo -> Model -> Model
+showToast text undo model =
+    { model | toasts = Toast.show { text = text, undo = undo } model.toasts }
 
 
 takeBack : Undo -> Model -> ( Model, Cmd Msg )
@@ -849,6 +893,9 @@ performFilter effect model =
 
         FilterSheet.Save filter ->
             ( model, Storage.saveFilter filter )
+
+        FilterSheet.SaveNewFavourite filter ->
+            ( model, Storage.saveFilter filter ) |> andThen (explainOnce Explanation.OfEquipment)
 
 
 performLibrary : Library.Effect -> Model -> ( Model, Cmd Msg )
@@ -917,7 +964,7 @@ removeBlock workout number before =
     let
         remember : WorkoutId -> Model -> ( Model, Cmd Msg )
         remember remixed model =
-            ( Maybe.map2 (\own { name } -> showToast { text = name ++ " removed", detail = "" } (Just (UndoRemoval { ownBefore = own, back = { from = remixed, to = workout.id, renumber = numberBefore } })) model)
+            ( Maybe.map2 (\own { name } -> showToast (name ++ " removed") (Just (UndoRemoval { ownBefore = own, back = { from = remixed, to = workout.id, renumber = numberBefore } })) model)
                 before.available.own
                 (NonEmpty.toList workout.blocks |> List.drop number |> List.head)
                 |> Maybe.withDefault model
@@ -1007,7 +1054,7 @@ performBriefing effect model =
                 saved |> andThen (leaveExercise remixed)
 
         Briefing.TogglePreference choosable preference ->
-            choosePreferenceOnPage choosable preference model
+            togglePreference choosable preference model
 
         Briefing.StartClock workout attempts ->
             startClock (Clock.runBlocks workout attempts) model
@@ -1221,6 +1268,7 @@ view model =
             , viewScreen = viewScreen model
             , viewActions = viewScreenActions model
             , viewSheet = \place -> viewSheet place model
+            , explanation = (Navigation.address model.navigation).explanation |> Optional.view (ExplanationView.view { onClose = ExplanationClosed })
             , toast = Toast.view { onUndo = UndoPressed, onEnd = ToastEnded } model.toasts
             , aboveTabs =
                 [ viewSaveProblem model.saveProblem

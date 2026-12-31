@@ -49,6 +49,7 @@ type Effect
     | OpenSheet
     | CloseSheet
     | Save SavedFilter
+    | SaveNewFavourite SavedFilter
 
 
 init : Maybe SavedFilter -> Model
@@ -86,6 +87,7 @@ update msg model =
             if Favourites.has item.id changed.favourites then
                 -- What you like to use, you have. It can still be your favourite when you leave it at home.
                 choose (Equipment.choose [ item ] True) changed
+                    |> (\( starred, _ ) -> ( starred, SaveNewFavourite (toSave starred) ))
 
             else
                 save changed
@@ -107,7 +109,12 @@ choose change model =
 
 save : Model -> ( Model, Effect )
 save model =
-    ( model, Save { setting = model.setting, favourites = model.favourites } )
+    ( model, Save (toSave model) )
+
+
+toSave : Model -> SavedFilter
+toSave { setting, favourites } =
+    { setting = setting, favourites = favourites }
 
 
 {-| Shows your time, as that is what changes from day to day. It is wide when changing the filter is all there is to do.

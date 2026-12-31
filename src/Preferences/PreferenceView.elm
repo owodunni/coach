@@ -1,4 +1,4 @@
-module Preferences.PreferenceView exposing (Choosing, Options, chips, explainNone, forSubject, sayChosen, sayTakenBack, viewBelowFavourites, viewInCorner, viewInRow)
+module Preferences.PreferenceView exposing (Choosing, Options, chips, explainNone, forSubject, sayTakenBack, viewBelowFavourites, viewInCorner, viewInRow)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -66,16 +66,6 @@ explainNone { one, article } preference =
 
         Avoided ->
             "You avoid no " ++ one ++ " yet: press the circle with a line through it on the page of one."
-
-
-sayChosen : String -> Preference -> { text : String, detail : String }
-sayChosen name preference =
-    case preference of
-        Favourite ->
-            { text = name ++ " added to favourites", detail = "More often in the workout of the day" }
-
-        Avoided ->
-            { text = "You avoid " ++ name, detail = "Never in the workout of the day" }
 
 
 {-| Without "is" or "are", as a name can be one or many.

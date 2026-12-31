@@ -1,15 +1,16 @@
 import { expect, type Locator, test } from "@playwright/test";
 import { testAccessibility } from "./accessibility.ts";
-import { openFilters } from "./actions.ts";
+import { openFilters, skipExplanations } from "./actions.ts";
 
-test.beforeEach(({ page }) =>
-  page.route("https://www.youtube-nocookie.com/**", (route) =>
+test.beforeEach(async ({ page }) => {
+  await skipExplanations(page);
+  await page.route("https://www.youtube-nocookie.com/**", (route) =>
     route.fulfill({
       contentType: "text/html",
       body: '<!doctype html><html lang="en"><title>Player</title><p>Player</p></html>',
     }),
-  ),
-);
+  );
+});
 
 testAccessibility("an exercise", async (page) => {
   await page.goto("/exercises/double-under");
@@ -64,7 +65,6 @@ test("what you avoid is not in the workout of the day until you take that back, 
   await expect(avoid).toHaveAttribute("aria-pressed", "true");
   await expect(avoid).toBeFocused();
   await expect(star).toBeHidden();
-  await expect(page.getByText("Never in the workout of the day")).toBeVisible();
 
   const tabs = page.getByRole("navigation");
   await tabs.getByRole("link", { name: "Library" }).click();

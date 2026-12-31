@@ -16,6 +16,20 @@ export async function startWorkout(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Start workout" }).click();
 }
 
+/** Its spec is preferences.spec.ts. Elsewhere it would lie over what comes next. */
+export async function skipExplanations(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "saved-explained",
+      JSON.stringify(
+        ["exercise", "block", "workout", "equipment"].map(
+          (kind) => `explain-${kind}`,
+        ),
+      ),
+    );
+  });
+}
+
 export async function expectNoSidewaysScroll(part: Locator): Promise<void> {
   expect(await part.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
     true,

@@ -1,4 +1,4 @@
-module Wiki.Glossary exposing (abs, amrap, arch, athlete, attempt, avoided, benchmark, biceps, block, box, briefing, calves, cap, change, chest, chipper, clock, company, composedWorkout, compoundExercise, coolDown, core, couplet, crossFit, cue, duration, emom, equipment, exercise, favourite, filter, fitness, flow, followAlong, forTime, forearms, format, function, glutes, goal, gymnastics, hamstrings, heavyDay, hiit, hips, history, hollow, hyrox, intensity, intervals, kind, kipping, level, library, load, lowerBack, lowerLegs, mainBlock, measure, metcon, modality, monostructural, muscle, note, obliques, option, ownPace, ownWorkout, pairing, phase, pickingAWorkout, practice, prescription, programming, pull, push, quads, rangeOfMotion, rating, remix, repScheme, rest, result, round, rx, scaled, scaling, score, set, shins, shoulders, skill, skillBlock, source, split, stimulus, strength, stretch, strict, style, substitute, tabata, target, taskPriority, thighs, timePriority, timeline, timer, transition, traps, triceps, triplet, unbroken, upperBack, variance, volume, warmUp, weightlifting, wiki, workCapacity, workout, workoutOfTheDay, zone)
+module Wiki.Glossary exposing (abs, amrap, arch, athlete, attempt, avoided, benchmark, biceps, block, box, briefing, calves, cap, change, chest, chipper, clock, company, composedWorkout, compoundExercise, coolDown, core, couplet, crossFit, cue, duration, emom, equipment, exercise, favourite, filter, fitness, flow, followAlong, forTime, forearms, format, function, glutes, goal, gymnastics, hamstrings, heavyDay, hiit, hips, history, hollow, hyrox, intensity, intervals, kind, kipping, level, library, load, lowerBack, lowerLegs, mainBlock, measure, metcon, modality, monostructural, muscle, note, obliques, option, ownPace, ownWorkout, pairing, phase, pickingAWorkout, practice, prescription, programming, pull, push, quads, rangeOfMotion, rating, remix, repScheme, rest, result, round, rx, scaled, scaling, score, set, shins, shoulders, skill, skillBlock, source, split, starEquipment, starOrAvoidBlock, starOrAvoidExercise, starOrAvoidWorkout, stimulus, strength, stretch, strict, style, substitute, tabata, target, taskPriority, thighs, timePriority, timeline, timer, transition, traps, triceps, triplet, unbroken, upperBack, variance, volume, warmUp, weightlifting, wiki, workCapacity, workout, workoutOfTheDay, zone)
 
 import Clock.Timeline exposing (Cue, Phase, Timeline)
 import Exercises.Equipment exposing (Equipment)
@@ -603,7 +603,7 @@ favourite =
     Word.define
         { title = "Favourite"
         , summary = "Equipment, an exercise, a block or a workout that you like."
-        , details = [ "Star an exercise, a block or a workout on its own page or in a list. An exercise also has a star in a briefing, and a workout beside its name when it is the workout of the day. Your favourites are above the lists of exercises, blocks and workouts, and in the list as well. Star equipment in the filter or in the list that your profile leads to, and it counts as equipment you have. The star stays when you do not have the equipment with you.", "The star of a workout is for that workout alone, not for your remix of it, which has a star of its own. The star of a composed workout keeps it: you find it in the list of workouts, and it can be the workout of the day again on any day, until you take the star away or one of its blocks is gone.", "A favourite workout, or one with something you starred, has six times the chance to be the workout of the day. The exercises of the warm-up do not count, because nearly every workout gets one. A warm-up that you starred does. It is still by chance, so you also get workouts without your favourite, and it never brings back one like yesterday’s while there is another. Today’s workout stays when you star something other than equipment. The other steps are explained in picking a workout.", "A composed workout normally has half the chance of one from the library. Say you star the dumbbell, and a composed workout has a dumbbell exercise as a substitute. Then it has three times the chance of the workout from the library without it.", "Two favourites in a workout count as one." ]
+        , details = [ "Star an exercise, a block or a workout on its own page or in a list. Your favourites are above the lists of exercises, blocks and workouts, and in the list as well. There is more about each: star or avoid an exercise, star or avoid a block, star or avoid a workout, and star equipment.", "A favourite workout, or one with something you starred, has six times the chance to be the workout of the day. It is still by chance, so you also get workouts without your favourite, and it never brings back one like yesterday’s while there is another. Today’s workout stays when you star something other than equipment. The other steps are explained in picking a workout.", "Two favourites in a workout count as one." ]
         }
 
 
@@ -612,7 +612,43 @@ avoided =
     Word.define
         { title = "Avoided"
         , summary = "An exercise, a block or a workout that you do not want in the workout of the day."
-        , details = [ "Press the circle with a line through it on its page. To find what you avoid again, choose “Avoided” in the list of exercises, blocks or workouts. Your profile leads to the exercises. Press the circle in any list to stop avoiding it.", "An avoided exercise is only this exercise: when you avoid burpees, you still get burpee pull-ups, which are another one. It is left out of every kind of block, also of the warm-up. A substitute takes its place, as in “Bert with up-downs”. The block is scaled then, because it is not as prescribed. The briefing says what the substitute is instead of, and you can take that back. In a composed workout the substitute is part of the prescription, so that is still Rx. Only one that you starred is changed like any other.", "Without a substitute that you can do, the workout is left out. That goes for every strength block, which is about its exercise, and for a follow-along, because a video goes on as it is. Where a set has options, one that you do not avoid is enough.", "A workout with a main block that you avoid is left out. For a warm-up or a cool-down, the workout stays and gets another one, and for a skill block other practice that goes with it. When none fits, it goes without.", "A workout that you avoid is never the workout of the day, but its blocks can still be in others, and so can your remix of it. A composed workout cannot be avoided, only its blocks.", "You still find every workout in the list of workouts, and can start it from there." ]
+        , details = [ "Press the circle with a line through it on its page. To find what you avoid again, choose “Avoided” in the list of exercises, blocks or workouts. Press the circle in any list to stop avoiding it.", "What you get instead is different for each. It is in star or avoid an exercise, star or avoid a block and star or avoid a workout.", "You still find every workout in the list of workouts, and can start it from there." ]
+        }
+
+
+starEquipment : Word Never
+starEquipment =
+    Word.define
+        { title = "Star equipment"
+        , summary = "How to use equipment you like more often in the workout of the day."
+        , details = [ "Star it in the filter or in the list that your profile leads to, and it is a favourite: workouts that need it come more often. In a warm-up it does not count.", "It then counts as equipment you have. Uncheck it when you do not have it with you, and the star stays.", "A composed workout normally has half the chance of one from the library. Say you star the dumbbell, and a composed workout has a dumbbell exercise as a substitute. Then it has three times the chance of the workout from the library without it.", "Equipment has no icon to avoid it: uncheck it, and you get no workout that needs it." ]
+        }
+
+
+starOrAvoidExercise : Word Never
+starOrAvoidExercise =
+    Word.define
+        { title = "Star or avoid an exercise"
+        , summary = "How to get an exercise more often in the workout of the day, or never."
+        , details = [ "Star it, and it is a favourite: workouts with it come more often. It also has a star in a briefing. In a warm-up it does not count, because nearly every workout gets one.", "An avoided exercise is only this exercise: when you avoid burpees, you still get burpee pull-ups, which are another one. It is left out of every kind of block, also of the warm-up. A substitute takes its place, as in “Bert with up-downs”. The block is scaled then, because it is not as prescribed. The briefing says what the substitute is instead of, and you can take that back. In a composed workout the substitute is part of the prescription, so that is still Rx. Only one that you starred is changed like any other.", "Without a substitute that you can do, the workout is left out. That goes for every strength block, which is about its exercise, and for a follow-along, because a video goes on as it is. Where a set has options, one that you do not avoid is enough.", "Your profile leads to the exercises you starred, and to those you avoid." ]
+        }
+
+
+starOrAvoidBlock : Word Never
+starOrAvoidBlock =
+    Word.define
+        { title = "Star or avoid a block"
+        , summary = "How to get a block more often in the workout of the day, or never."
+        , details = [ "Star it, and it is a favourite: every workout with it comes more often. A warm-up that you starred counts too.", "What happens to an avoided block depends on its kind. A workout with a main block that you avoid is left out. For a warm-up or a cool-down, the workout stays and gets another one, and for a skill block other practice that goes with it. When none fits, it goes without." ]
+        }
+
+
+starOrAvoidWorkout : Word Never
+starOrAvoidWorkout =
+    Word.define
+        { title = "Star or avoid a workout"
+        , summary = "How to get a workout more often as the workout of the day, or never."
+        , details = [ "Star it, and it is a favourite that comes more often. When it is the workout of the day, it also has a star beside its name. The star is for that workout alone, not for your remix of it, which has a star of its own.", "The star of a composed workout keeps it: you find it in the list of workouts, and it can be the workout of the day again on any day, until you take the star away or one of its blocks is gone.", "An avoided workout is never the workout of the day, but its blocks can still be in others, and so can your remix of it. A composed workout cannot be avoided, only its blocks." ]
         }
 
 

@@ -17,6 +17,7 @@ declare module "*.elm" {
     readonly results: unknown;
     readonly filter: unknown;
     readonly preferences: unknown;
+    readonly explained: unknown;
   }
 
   type PortsOfServer = Pick<ElmPorts, "libraries" | "problems" | "ids">;

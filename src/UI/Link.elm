@@ -1,4 +1,4 @@
-module UI.Link exposing (external, icon, name)
+module UI.Link exposing (external, icon, name, quiet)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -14,6 +14,17 @@ external { label, href } =
         , Attr.target "_blank"
         , Attr.rel "noreferrer"
         , Attr.class "flex min-h-11 items-center link-action"
+        ]
+        [ Html.text label ]
+
+
+{-| Looks like `Button.quiet`, beside a wide button.
+-}
+quiet : { label : String, href : String } -> Html msg
+quiet { label, href } =
+    Html.a
+        [ Attr.href href
+        , Attr.class "flex min-h-control shrink-0 items-center rounded-button px-4 text-button text-accent"
         ]
         [ Html.text label ]
 

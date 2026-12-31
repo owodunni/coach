@@ -266,7 +266,7 @@ and when you come back to it, and saves that. An item that this version of the a
 cannot read is left out, with what is made of it. An APK built on a computer keeps the
 library of its own code.
 
-Rust saves seven files (`src-tauri/src/saved.rs`), and a browser uses its local storage:
+Rust saves eight files (`src-tauri/src/saved.rs`), and a browser uses its local storage:
 
 - `library`: the library as it was after the last download, which server it came from, and the series and number of its last
   change.
@@ -282,6 +282,7 @@ Rust saves seven files (`src-tauri/src/saved.rs`), and a browser uses its local 
   server never sees them.
 - `preferences`: your favourite exercises, and those you avoid. An older app would drop them from `filter`, so they
   have a file of their own.
+- `explained`: which explanations of a star you have seen.
 
 Your own ids start with `own-`, and the server refuses those.
 

@@ -26,7 +26,7 @@ viewAboveActions actions content =
 {-| One of a few screens that you go through. How far you are in the questions takes the place of the title in the bar, because a
 question is too long for it. The focus moves to the title, so that a screen reader says it.
 -}
-viewStep : { progress : Maybe { number : Int, of_ : Int }, title : String, icon : Maybe (Html msg), action : Html msg } -> List (Html msg) -> Html msg
+viewStep : { progress : Maybe { number : Int, of_ : Int }, title : String, icon : Html msg, action : Html msg } -> List (Html msg) -> Html msg
 viewStep { progress, title, icon, action } content =
     let
         part : Int -> Int -> Html msg
@@ -62,7 +62,7 @@ viewStep { progress, title, icon, action } content =
                 , Attr.class "text-center text-heading"
                 ]
                 [ Html.text title ]
-            :: Optional.view (List.singleton >> Html.div [ Attr.class "my-4 self-center rounded-card bg-accent text-on-accent step-icon" ]) icon
+            :: Html.div [ Attr.class "my-4 self-center rounded-card bg-accent text-on-accent step-icon" ] [ icon ]
             :: content
         )
 

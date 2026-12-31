@@ -1121,7 +1121,7 @@ library =
     Word.define
         { title = "Library"
         , summary = "All that everyone gets: workouts, blocks, exercises, equipment and words."
-        , details = [ "The app comes with a copy, and gets what is new by itself. The Library screen lists the exercises, so that you can look one up, and the words when you choose those. Your favourites are above the list, and in it as well. It can show only the exercises for a zone, those with the equipment you choose, your favourites or what you avoid. The workouts have a screen of their own, and the workout of the day is picked from them, from your own and from composed ones. The wiki explains the words." ]
+        , details = [ "The app comes with a copy, and gets what is new by itself. The Exercises screen lists the exercises, so that you can look one up, and the words when you choose those. Your favourites are above the list, and in it as well. It can show only the exercises for a zone, those with the equipment you choose, your favourites or what you avoid. The workouts have a screen of their own, and the workout of the day is picked from them, from your own and from composed ones. The wiki explains the words." ]
         }
 
 
@@ -1166,7 +1166,7 @@ filter =
     Word.define
         { title = "Filter"
         , summary = "What a workout must fit to suit you."
-        , details = [ "The time you have, your equipment, your company and the styles you want. With a partner, only workouts for partners fit, and alone, none of those. The workout of the day, the workouts composed for you and the list of workouts share one filter. It stays until you choose something else. The filters of the library are its own.", "A workout takes no longer than the minutes you have, but the workout of the day can have a warm-up on top. It takes at least half of them, so that you do not get four minutes of work when you have half an hour. With ≤15, it can be as short as it likes, and with an hour or more, it takes longer than 45 minutes. Choose several times, and a workout has to fit only one of them. Choose them all, and any length will do, as when you choose none.", "Your equipment leaves out less than you may think: when you lack it for an exercise, a substitute that you can do takes its place, as in “Annie with jumping jacks”. When there is none, or the workout needs more than two, it does not fit. Strength never gets one.", "Clear it, and the list shows every workout as prescribed. Your equipment stays, and the workout of the day still goes by it.", "Usually many workouts fit. Which of them you get is explained in picking a workout." ]
+        , details = [ "The time you have, your equipment, your company and the styles you want. With a partner, only workouts for partners fit, and alone, none of those. The workout of the day, the workouts composed for you and the list of workouts share one filter. It stays until you choose something else. The Exercises screen has filters of its own.", "A workout takes no longer than the minutes you have, but the workout of the day can have a warm-up on top. It takes at least half of them, so that you do not get four minutes of work when you have half an hour. With ≤15, it can be as short as it likes, and with an hour or more, it takes longer than 45 minutes. Choose several times, and a workout has to fit only one of them. Choose them all, and any length will do, as when you choose none.", "Your equipment leaves out less than you may think: when you lack it for an exercise, a substitute that you can do takes its place, as in “Annie with jumping jacks”. When there is none, or the workout needs more than two, it does not fit. Strength never gets one.", "Clear it, and the list shows every workout as prescribed. Your equipment stays, and the workout of the day still goes by it.", "Usually many workouts fit. Which of them you get is explained in picking a workout." ]
         }
 
 
@@ -1232,5 +1232,5 @@ wiki =
     Word.define
         { title = "Wiki"
         , summary = "The words of training, explained in the app."
-        , details = [ "Start with workout, and follow the links. The library lists every word beside the exercises." ]
+        , details = [ "Start with workout, and follow the links. The Exercises screen lists them all when you choose the words." ]
         }

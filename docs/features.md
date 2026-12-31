@@ -100,7 +100,7 @@ What we have decided but not built is at the end, under [Planned](#planned).
   beside the search field: inside it, it seemed to work only while you search. It is not in the top left corner,
   where you expect the way back and a thumb hardly reaches, nor a row of chips above the workout, which takes room
   to repeat what you know.
-  The checkbox of a group of equipment checks all of it, or none, as in the library: in a gym you have whole groups, and
+  The checkbox of a group of equipment checks all of it, or none, as in the filters of the Exercises tab: in a gym you have whole groups, and
   one tap for each piece is too much. A tap on the name of a group only unfolds it. The names of what you chose are not
   below it: that line came and went as you chose, and moved everything under it. The checkbox says whether you have all, some or none. With a
   partner you get only workouts for partners. Of a set with options, the equipment for one is
@@ -167,8 +167,8 @@ What we have decided but not built is at the end, under [Planned](#planned).
 
 - **Goal**: It works towards your goals.
 - **Problem**: some exercises, blocks and workouts you look forward to, and others you never want to do. You had to change them or ask for another each time.
-- **How**: a star makes an exercise a favourite: on its page, in the Library, on the page of a block and in the briefing of a workout, also on Today. A block and a workout have one on their pages and in every list of them, and Today beside the name of its workout. An icon on its page avoids it. A favourite makes workouts with it more likely. What you
-  avoid is not in the workout of the day: Coach puts in a [substitute](#substitutes-for-what-you-cannot-do), or leaves the workout out. The Library tab, the list of workouts and that of the blocks
+- **How**: a star makes an exercise a favourite: on its page, in the Exercises tab, on the page of a block and in the briefing of a workout, also on Today. A block and a workout have one on their pages and in every list of them, and Today beside the name of its workout. An icon on its page avoids it. A favourite makes workouts with it more likely. What you
+  avoid is not in the workout of the day: Coach puts in a [substitute](#substitutes-for-what-you-cannot-do), or leaves the workout out. The Exercises tab, the list of workouts and that of the blocks
   show what you chose.
 - **On purpose**: the star is in more places than the icon to avoid, because favourites are chosen readily, and avoiding mostly comes from injuries. In a list, what
   you avoid has that icon in place of the star, and a press takes that back, because you expect to press it where you see it. You start to avoid one only on its page. There, both icons are always in the corner, and
@@ -260,7 +260,7 @@ What we have decided but not built is at the end, under [Planned](#planned).
   Chips show only your [favourites or what you avoid](#favourites-and-what-you-avoid), and favourites are above the list as well as in it.
 - **On purpose**: the search and the filter count together, and the search is still there when
   you come back. Only the first rows are drawn, and more as you scroll, so that the list is as
-  fast in a large library; the lists of blocks and the Library tab do the same. In all three the search takes the
+  fast in a large library; the lists of blocks and the Exercises tab do the same. In all three the search takes the
   place of the title in the bar as you scroll, so that it and the filters are always there. When you type, the list goes back to its start,
   or you would be in the middle of what you find.
 - **Check**: `tests/Workouts/ListPageTest.elm`, `e2e/workouts.spec.ts`, `e2e/coach.spec.ts`
@@ -492,7 +492,7 @@ What we have decided but not built is at the end, under [Planned](#planned).
 
 ## Learning
 
-### Library and exercises
+### Exercises and words
 
 - **Goal**: It coaches.
 - **Problem**: you do not know an exercise or a word. And with more and more exercises, a plain list no longer
@@ -500,7 +500,9 @@ What we have decided but not built is at the end, under [Planned](#planned).
 - **How**: a list of the exercises, with one search. Chips show your favourites, what you avoid or one zone, or the words instead, and a sheet
   like that of the workouts chooses equipment. A star at the end of a row makes the exercise a favourite. The language of CrossFit is always above the list, as the way in to learn more. An exercise has its steps, muscles or zones, equipment,
   video, skills, scalings, substitutes, sources and the workouts with it.
-- **On purpose**: the words are only there when you choose them, because exercises are what you look for in the list. A search that
+- **On purpose**: the tab and its screen are called Exercises, with a dumbbell, because the product owner asked for it: "Library should be called exercises and have a different title and icon." It was the Library, with a book.
+  What it does stayed the same, and so did its address, `/library`. The library is still all that everyone gets. The heading between your favourites and the list says how many
+  exercises there are, so that it does not repeat the title. The words are only there when you choose them, because exercises are what you look for in the list. A search that
   finds no exercise but does find words says so, and shows them with one press. A word that also matches an exercise,
   such as “round”, is only there when you choose the words. A stretch has no zones and says so, which is not the same as an exercise that
   does not say. The link to look for a video is only there when there is none. Your [favourites](#favourites-and-what-you-avoid) are above the list and in it.
@@ -541,7 +543,7 @@ What we have decided but not built is at the end, under [Planned](#planned).
   what you just did. What was a main zone or muscle in any of those workouts has the strong colour, and what only helped the paler one, so it does not say how
   often or how hard. As for a workout, warm-ups, skill blocks and cool-downs are left out, and as in steering, so is a block that
   you stopped within two minutes. A result keeps its block, so a workout that is gone still counts, but an exercise that is gone does not, as nothing says its zones.
-  Of many exercises there are three names and how many more, as the library lists them. Equipment is all there, because its own list folds it into groups.
+  Of many exercises there are three names and how many more, as the Exercises tab lists them. Equipment is all there, because its own list folds it into groups.
   With no exercise chosen, the row leads to all of them, because you cannot choose from an empty list.
   The settings are one tap further away, and keep light and dark, the themes and the builds.
 - **Check**: `tests/Profile/PageTest.elm`, `src/Today/LastDays.elm`, `e2e/profile.spec.ts`

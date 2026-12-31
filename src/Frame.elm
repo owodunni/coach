@@ -311,7 +311,7 @@ tabs =
     [ { route = Route.Today, label = "Today", icon = Icon.calendar }
     , { route = Route.Workouts, label = "Workouts", icon = Icon.clipboard }
     , { route = Route.Timer, label = "Timer", icon = Icon.stopwatch }
-    , { route = Route.Library, label = "Library", icon = Icon.book }
+    , { route = Route.Library, label = "Exercises", icon = Icon.dumbbell }
     ]
 
 

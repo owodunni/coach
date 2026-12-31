@@ -32,7 +32,7 @@ test("the clock goes on while you look around, and waits in a bar above the tabs
     page.getByRole("heading", { name: "Cindy", level: 1 }),
   ).toBeVisible();
 
-  await page.getByRole("link", { name: "Library" }).click();
+  await page.getByRole("link", { name: "Exercises" }).click();
   const bar = page.getByRole("region", { name: "Clock" });
   await skip(page, 60_000);
   await expect(bar.getByRole("link")).toHaveText(
@@ -49,7 +49,7 @@ test("the clock goes on while you look around, and waits in a bar above the tabs
   await expect(page.getByText("Round 2")).toBeVisible();
   await expect(bar).toBeHidden();
   await page.getByRole("button", { name: "Stop" }).click();
-  await expect(page.getByRole("heading", { name: "Library" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Exercises" })).toBeVisible();
   await expect(bar).toBeHidden();
 });
 
@@ -91,14 +91,14 @@ test("the tabs show where you are", async ({ page }) => {
   await page.goto("/exercises/thruster");
   const tabs = page.getByRole("navigation");
   const current = tabs.locator("[aria-current=page]");
-  await expect(current).toHaveAccessibleName("Library");
+  await expect(current).toHaveAccessibleName("Exercises");
   const highlight = await current.locator("> *").boundingBox();
   expect(highlight?.width).toBeGreaterThan(highlight?.height ?? Infinity);
   await tabs.getByRole("link", { name: "Timer" }).click();
   await expect(current).toHaveAccessibleName("Timer");
   for (const address of ["/library", "/wiki", "/wiki/round"]) {
     await page.goto(address);
-    await expect(current).toHaveAccessibleName("Library");
+    await expect(current).toHaveAccessibleName("Exercises");
   }
   await page.goto("/settings");
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
@@ -151,7 +151,7 @@ for (const { address, open, name } of [
   { address: "/", open: "Filters", name: "Workout of the day" },
   { address: "/", open: "Change", name: "Workout of the day" },
   { address: "/workouts", open: "Filters", name: "Workouts" },
-  { address: "/library", open: "Filters", name: "Library" },
+  { address: "/library", open: "Filters", name: "Exercises" },
   { address: "/workouts/cindy", open: "Change", name: "Cindy" },
 ]) {
   test(`going back closes “${open}” on ${address}, then leaves`, async ({
@@ -233,7 +233,7 @@ for (const { address, links } of [
   },
   { address: "/workouts/cindy", links: { Rx: "rx", rounds: "round" } },
   { address: "/workouts/quick-pair", links: { "With a partner": "company" } },
-  { address: "/library", links: { Library: "library" } },
+  { address: "/library", links: { Exercises: "exercise" } },
   {
     address: "/exercises/toes-to-bar",
     links: {

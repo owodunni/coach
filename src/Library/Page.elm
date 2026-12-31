@@ -129,7 +129,7 @@ filterOf { shown } =
 view : Links Route -> { entries : List Entry, preferences : Preferences, isFilterOpen : Bool } -> Model -> Html Msg
 view links { entries, preferences, isFilterOpen } model =
     Screen.viewWithSearch
-        { title = LinkedText.viewTitleOf links (Word.definition Glossary.library)
+        { title = LinkedText.viewTitle links (Word.definition Glossary.exercise) "Exercises"
         , search =
             [ SearchField.view { label = "Search " ++ (names model.shown).many, value = model.search, onInput = SearchTyped }
             , viewFilterButton { isOpen = isFilterOpen } model
@@ -180,7 +180,7 @@ viewFound links entries preferences model =
                 |> PreferenceView.viewBelowFavourites links
                     { favourites = Preference.favouritesOnTop { search = model.search, among = among } (preferenceFor preferences) some
                     , viewFavourites = RowList.keyed { toKey = toKey, viewItem = viewItem Leaves }
-                    , title = Just "Exercises"
+                    , title = Just (countName model.shown (List.length some))
                     }
 
 

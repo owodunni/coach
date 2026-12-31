@@ -226,7 +226,7 @@ A role that only repeats another is worth adding if a platform might tell them a
 - **An icon**: draw it in `UI/Icon.elm` with `view`, on a 24 by 24 grid of lines, and add it
   to that module's `exposing`. The lines take the colour of the text. An icon that is a
   character instead gets a role such as `--icon-close`. Give it an image for iOS too, in
-  `UI/ios-icons.css`. A `person` keeps ours, as Framework7 has none who trains. Screen readers skip icons, so label
+  `UI/ios-icons.css`. A `person` keeps ours, as Framework7 has none who trains, and what else it lacks goes in `UI/ios-icons/`, such as the dumbbell. Screen readers skip icons, so label
   what it is in.
 - **A kind of button**, say one that deletes: add its colours, a `material-danger` with its
   own values, modelled on `material-primary`, and a function in `UI/Button.elm`.
@@ -264,7 +264,7 @@ On an iPhone or an iPad, in Safari or in the web view of another app, `index.htm
   the padding of a view. It also reports two utilities that do the same, unless a platform
   styles both.
 
-- **`src/UI/ios-icons.css`** has the icons, from Framework7: Apple does not let websites use
+- **`src/UI/ios-icons.css`** has the icons, from Framework7 and our own in `UI/ios-icons/`: Apple does not let websites use
   its own. Every icon has its name in `UI/Icon.elm` as `data-icon`, and a mask puts another
   image in its place, in the colour of the text. When you add an icon, add its image here too.
 - **`src/UI/ios.ts`** does what CSS cannot: it measures the bar at the bottom, so that the

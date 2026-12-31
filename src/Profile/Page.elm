@@ -73,7 +73,7 @@ viewTrained links date collection results =
         (done |> List.concatMap (.attempt >> Attempt.prescriptionToDo >> Prescription.exercises))
 
 
-{-| Those that the Library lists, in the same order.
+{-| Those that the Exercises screen lists, in the same order.
 -}
 chosen : List ExerciseId -> Collection -> List Exercise
 chosen ids { exercises } =

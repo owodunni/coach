@@ -86,7 +86,7 @@ src/
                     own gets its own, such as Workouts/ListPage.elm
     <Concept>.elm   its rules, free of Html, Cmd and JSON
     Library.elm     the workouts, exercises or wiki articles the app comes with
-  Library/          the Library tab: lists and searches the exercises and words
+  Library/          the Exercises tab: lists and searches the exercises and words
   Clock/Sound.elm   a port, played by Clock/sound.ts in a browser, where
                     screen.ts keeps the screen on
   Clock/followAlong.ts  the video that takes the place of the clock, and tells it where it is

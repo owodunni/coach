@@ -141,7 +141,7 @@ test("undoing that you no longer avoid something gives today's workout back, als
     });
   }).toPass();
 
-  await tab("Library");
+  await tab("Exercises");
   await page.getByRole("button", { name: "Avoided", exact: true }).click();
   await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(1);
   await avoid.click();

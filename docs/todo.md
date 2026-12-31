@@ -9,9 +9,6 @@ the app's wiki explains the words used here. Remove a task when it is done.
 What we focus on now, in the order to build it: each uses what comes before. The [feature map](features.md#planned) has
 what we decided and what is still open. Answer that before you build one.
 
-- **Call the Library tab “Exercises”**, in the tabs and as the title of its screen, with another icon than the book. What it does stays as it is, also the
-  words you find there and the link to “The language of CrossFit”. In the wiki, “library” stays the word for all that everyone gets, so only change what it
-  says about the screen.
 - **[Filter on zones](features.md#filter-on-zones).** Make a prototype first, which also shows that it is only for today.
 - **[Injuries](features.md#injuries).** They choose exercises to avoid, so they come after those. They wait for the list of injuries: the product owner is finding out how other apps do it.
 - **[Your own goal](features.md#your-own-goal)**, such as getting stronger. Work out the goals first. Then try the weights in a simulation, as we did for favourites.

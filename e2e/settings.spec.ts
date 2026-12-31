@@ -147,7 +147,7 @@ for (const theme of themes) {
     await page.getByRole("heading", { name: "Web app" }).waitFor();
   });
 
-  testAccessibility(`the library in ${theme}`, async (page) => {
+  testAccessibility(`the exercises in ${theme}`, async (page) => {
     await saveLook(page, { theme });
     await page.goto("/library");
   });

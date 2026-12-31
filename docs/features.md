@@ -150,7 +150,7 @@ What we have decided but not built is at the end, under [Planned](#planned).
   the other away, until you take your choice back, and a line below the icons says what it does to the workout of the day, because an icon alone does not. Avoiding is only for that exact exercise, not its variations, because you can avoid those the same way: with burpees avoided you still get burpee pull-ups. A favourite hides nothing, weighs as much as [favourite equipment](#favourite-equipment), and does not count in a warm-up.
   Two in a workout, of either kind, count as one. Avoiding counts in every kind of block, the warm-up too. The substitute is scaled, because
   Coach changed the workout for you, and you can take the exercise back in the briefing; in a [composed workout](#composed-workouts) it is
-  still Rx, and so it is in the warm-up that Coach adds. Strength gets no substitute, because that has no load, and a [follow-along](#follow-along) none, because the video goes on as it is. One
+  still Rx, unless you starred that before, and so it is in the warm-up that Coach adds. Strength gets no substitute, because that has no load, and a [follow-along](#follow-along) none, because the video goes on as it is. One
   that does not say its exercises stays. Where a set has options, one that you do not avoid is enough. A workout with what you avoid is still in the
   list, and you can start it. Something is a favourite or avoided, not both. Choosing one keeps today's workout, with your changes: you
   look up any exercise, and a star on it should not throw away what you did. Only when you avoid one that today's workout has, or no longer avoid
@@ -164,10 +164,14 @@ What we have decided but not built is at the end, under [Planned](#planned).
   goes well with the workout. When none fits, or a warm-up is left, it goes without. The new one follows the same rules as a [warm-up for today](#warm-up-for-today), so it can be
   exchanged with one tap. That makes no remix, as it is not your change. When you avoid one of these in today's workout, only that block changes: your own changes and the main blocks stay.
   A block has no star in the briefing: it is on the page of the block, one tap away.
-  A composed workout has no star and cannot be avoided, because it may never come back. You choose its blocks instead. The star of a workout is for that one, also when Coach put
-  a substitute or a warm-up in it, but not for your remix of it, which has its own.
+  A [composed workout](#composed-workouts) has a star too, because the product owner said: "It should be possible to favorite composed workouts."
+  At first it had none, as it may never come back. Now the star brings it back: it is in the list of workouts, on top, and can be the workout of the day on every day that it
+  fits, by the same rules as any favourite. One in the library can have the same name, so its line in the list starts with "Composed". Without
+  one of its blocks it leaves the list. It cannot be avoided, because without a star it does not come back: you avoid its blocks.
+  The star of a workout is for that one, also when Coach put
+  a substitute or another warm-up in it, but not for your remix of it, which has its own.
   Under "Avoided", the [filter](#filter) does not count in the list of workouts: Today leads there when nothing fits that filter, and then you have to see all that you avoid.
-- **Check**: `tests/Preferences/PreferenceTest.elm`, `tests/Today/WorkoutOfTheDayTest.elm`, `tests/Workouts/ListPageTest.elm`,
+- **Check**: `tests/Preferences/PreferenceTest.elm`, `tests/Today/WorkoutOfTheDayTest.elm`, `tests/Workouts/ListPageTest.elm`, `tests/Library/CollectionTest.elm`,
   `e2e/exercises.spec.ts`, `e2e/library.spec.ts`
 
 ### Undo in a toast
@@ -204,7 +208,7 @@ What we have decided but not built is at the end, under [Planned](#planned).
 - **Goal**: It fits your situation.
 - **Problem**: sometimes you know what you want, or want to choose for yourself.
 - **How**: every workout, to search by name, format, equipment or exercise. "Pick one for me"
-  opens one of those shown, for when you cannot decide.
+  opens one of those shown, for when you cannot decide. A [composed workout](#composed-workouts) is there once you star it.
   Chips show only your [favourites or what you avoid](#favourites-and-what-you-avoid), and favourites come first.
 - **On purpose**: the search and the filter count together, and the search is still there when
   you come back. Only the first rows are drawn, and more as you scroll, so that the list is as
@@ -271,7 +275,8 @@ What we have decided but not built is at the end, under [Planned](#planned).
   from a main block, then adds a warm-up, another main block, skills and a cool-down while there is time.
 - **On purpose**: it follows the pairings and is not random; only a warm-up or a cool-down that has no
   pairings at all can do without one. Its id says what it is made of, so that it need not be
-  saved to be found again. A metcon has a substitute on some days, for variety, and always when
+  saved to be found again. That is also all that a [star](#favourites-and-what-you-avoid) saves of it. When Coach composes
+  the same one that day, or the library has it, it comes only once. A metcon has a substitute on some days, for variety, and always when
   you lack the equipment. Another block has one only for what you [avoid](#favourites-and-what-you-avoid). That substitute is part of the prescription, so it is Rx. Strength
   never gets one, because a substitute has no load. Today and the page of the workout say that it is composed, with a link to
   the wiki, or you could not tell.

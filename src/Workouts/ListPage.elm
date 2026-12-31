@@ -91,7 +91,7 @@ found preferences chosenFilter workouts ({ search, among } as model) =
     in
     Listed.matches search workouts
         |> List.filter (\listed -> isAmong listed && fits listed)
-        |> Preference.favouritesFirst preferences subjectOf
+        |> Preference.favouritesFirst preferences (subjectOf >> Just)
 
 
 {-| Not for what you avoid: Today leads there when nothing fits the filter, and then all of it has to be there.
@@ -105,14 +105,14 @@ filterFor { among } filter =
         filter
 
 
-subjectOf : Listed -> Maybe Subject
+subjectOf : Listed -> Subject
 subjectOf { workout } =
     Preference.forWorkout workout.id
 
 
 preferenceFor : Preferences -> Listed -> Maybe Preference
 preferenceFor preferences =
-    subjectOf >> Maybe.andThen (\subject -> Preference.chosenFor subject preferences)
+    subjectOf >> (\subject -> Preference.chosenFor subject preferences)
 
 
 view : Links Route -> { equipment : List Equipment, filter : Maybe Filter, workouts : List Listed, preferences : Preferences, viewFilters : Html msg, toMsg : Msg -> msg } -> Model -> Html msg
@@ -152,13 +152,8 @@ viewFound links equipment filter workouts preferences model =
 
 viewRow : Maybe Preference -> Listed -> Html Msg
 viewRow chosen ({ workout } as listed) =
-    let
-        viewPreference : Subject -> Html Msg
-        viewPreference subject =
-            PreferenceView.viewInRow { name = workout.name, chosen = chosen, onToggle = PreferencePressed { subject = subject, name = workout.name } }
-    in
     RowList.link { title = workout.name, detail = Own.describeWorkout workout, href = Route.toHref (Route.Workout workout.id) }
-        |> RowList.withAction (subjectOf listed |> Optional.view viewPreference)
+        |> RowList.withAction (PreferenceView.viewInRow { name = workout.name, chosen = chosen, onToggle = PreferencePressed { subject = subjectOf listed, name = workout.name } })
 
 
 viewChips : Model -> Html Msg

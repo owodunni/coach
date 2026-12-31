@@ -28,11 +28,9 @@ viewList choosing =
         >> RowList.view
 
 
-{-| Nothing for a composed workout.
--}
 viewPreference : Choosing msg -> Workout -> Html msg
 viewPreference choosing { id, name } =
-    Preference.forWorkout id |> Optional.view (\subject -> PreferenceView.viewInRow (PreferenceView.forSubject choosing subject name))
+    PreferenceView.viewInRow (PreferenceView.forSubject choosing (Preference.forWorkout id) name)
 
 
 viewSummary : Links Route -> List (Html.Attribute msg) -> Workout -> Html msg
@@ -60,22 +58,23 @@ viewOrigin links ({ id, remix } as workout) =
     if Workout.yourRemix workout /= Nothing then
         viewLine [ LinkedText.viewWord links (Word.definition Glossary.remix) "Remix", Html.text " of ", viewOriginal original.id ]
 
-    else if remix /= Nothing || hasReplacedBlocks id then
-        viewLine
-            [ viewOriginal
-                (if hasReplacedBlocks id then
-                    WorkoutId.asSaved id
-
-                 else
-                    original.id
-                )
-            , Html.text " without what you "
-            , LinkedText.viewWord links (Word.definition Glossary.avoided) "avoid"
-            ]
+    else if WorkoutId.isComposed id then
+        viewLine [ LinkedText.viewWord links (Word.definition Glossary.composedWorkout) "Composed workout" ]
 
     else
-        Optional.when (WorkoutId.isComposed id)
-            (viewLine [ LinkedText.viewWord links (Word.definition Glossary.composedWorkout) "Composed workout" ])
+        Optional.when (remix /= Nothing || hasReplacedBlocks id)
+            (viewLine
+                [ viewOriginal
+                    (if hasReplacedBlocks id then
+                        WorkoutId.asSaved id
+
+                     else
+                        original.id
+                    )
+                , Html.text " without what you "
+                , LinkedText.viewWord links (Word.definition Glossary.avoided) "avoid"
+                ]
+            )
 
 
 hasReplacedBlocks : WorkoutId -> Bool

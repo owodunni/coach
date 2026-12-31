@@ -191,7 +191,7 @@ without { before, after } original =
             original
 
 
-{-| A composed workout can have one too, and is found by the blocks that are left.
+{-| A composed workout can start with one too. It says that this one is left out, so that it is still the same workout.
 -}
 chosenByCoach : List Block -> WorkoutId -> Maybe { warmUp : BlockId, cold : WorkoutId }
 chosenByCoach blocks id =
@@ -203,16 +203,20 @@ chosenByCoach blocks id =
 
             else
                 Nothing
+
+        ifComposed : Maybe { warmUp : BlockId, cold : WorkoutId }
+        ifComposed =
+            WorkoutId.firstComposed id |> Maybe.andThen (\first -> ifWarmUp first (WorkoutId.withBlock { block = first, by = Nothing } id))
     in
     case WorkoutId.read id of
         WarmedUp { warmUp, workout } ->
             ifWarmUp warmUp workout
 
-        Composed ( first, others ) ->
-            NonEmpty.fromList others |> Maybe.andThen (WorkoutId.composed >> ifWarmUp first)
+        Composed _ ->
+            ifComposed
 
         WithoutAvoided _ ->
-            Nothing
+            ifComposed
 
         AsSaved ->
             Nothing

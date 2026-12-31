@@ -1,4 +1,4 @@
-module Preferences.Preference exposing (Choosable, Chosen, Preference(..), Preferences, Subject, avoided, chosenFor, decoder, encode, favourites, favouritesFirst, forBlock, forExercise, forWorkout, none, nothing, toggle)
+module Preferences.Preference exposing (Choosable, Chosen, Preference(..), Preferences, Subject, avoided, canAvoid, chosenFor, decoder, encode, favourites, favouritesFirst, forBlock, forExercise, forWorkout, none, nothing, toggle)
 
 import Exercises.Json
 import Id exposing (BlockId, ExerciseId, Id, WorkoutId)
@@ -56,16 +56,26 @@ forBlock =
     BlockId.withoutSubstitutes >> Block
 
 
-{-| It is for the workout without what Coach changed for today. A composed one may never come back, so there the blocks are
-what you can choose.
+{-| It is for the workout without what Coach changed for today.
 -}
-forWorkout : WorkoutId -> Maybe Subject
-forWorkout id =
-    if WorkoutId.isComposed id then
-        Nothing
+forWorkout : WorkoutId -> Subject
+forWorkout =
+    WorkoutId.asSaved >> Workout
 
-    else
-        Just (Workout (WorkoutId.asSaved id))
+
+{-| A composed workout only comes back when you star it, so there you avoid its blocks.
+-}
+canAvoid : Subject -> Bool
+canAvoid subject =
+    case subject of
+        Exercise _ ->
+            True
+
+        Block _ ->
+            True
+
+        Workout id ->
+            not (WorkoutId.isComposed id)
 
 
 chosenFor : Subject -> Preferences -> Maybe Preference

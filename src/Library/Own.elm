@@ -13,6 +13,7 @@ import Library.Collection exposing (Items)
 import Workouts.Block exposing (Block)
 import Workouts.Json
 import Workouts.Workout as Workout exposing (Workout)
+import Workouts.WorkoutId as WorkoutId
 
 
 {-| The last id is never given again, or your history would mean another workout.
@@ -153,7 +154,10 @@ sayWhenOwn { id } detail =
 
 describeWorkout : Workout -> String
 describeWorkout workout =
-    if workout.remix == Nothing then
+    if WorkoutId.isComposed workout.id then
+        "Composed · " ++ Workout.describeWithNeeds workout
+
+    else if workout.remix == Nothing then
         sayWhenOwn workout (Workout.describeWithNeeds workout)
 
     else

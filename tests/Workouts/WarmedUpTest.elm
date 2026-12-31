@@ -6,12 +6,12 @@ import Expect
 import Fuzz
 import Fuzzers
 import Id exposing (WorkoutId)
+import Library.Collection as Collection
 import NonEmpty
 import Samples exposing (cindy, heavyFives)
 import Test exposing (Test)
 import Workouts.Attempt exposing (Change(..))
 import Workouts.Block exposing (Block, Kind(..), MainKind(..))
-import Workouts.Composer as Composer
 import Workouts.Filter as Filter exposing (Filter, Time(..))
 import Workouts.Library as Library
 import Workouts.Remix as Remix exposing (Outcome(..))
@@ -99,7 +99,7 @@ suite =
                 Expect.all
                     [ \_ -> List.sortBy (Maybe.withDefault "") warmUps |> Expect.equal (List.map (.id >> Id.toString >> Just) shelf.blocks |> List.sortBy (Maybe.withDefault ""))
                     , \_ -> List.drop (List.length warmUps - 1) warmUps |> Expect.equal [ Just "squat-and-climb" ]
-                    , \_ -> next start |> Maybe.andThen (removeFirst findComposed) |> Expect.equal (Just (BackTo { original = Id.fromString "_burpee-engine" }))
+                    , \_ -> next start |> Maybe.andThen (removeFirst findComposed) |> Expect.equal (Just (BackTo { original = Id.fromString "_squat-and-climb_burpee-engine!squat-and-climb!" }))
                     , \_ -> another heavyFives |> Expect.equal Nothing
                     ]
                     ()
@@ -122,7 +122,7 @@ suite =
             \() ->
                 findComposed (Id.fromString "_squat-and-climb_burpee-engine")
                     |> Maybe.andThen (removeFirst findComposed)
-                    |> Expect.equal (Just (BackTo { original = Id.fromString "_burpee-engine" }))
+                    |> Expect.equal (Just (BackTo { original = Id.fromString "_squat-and-climb_burpee-engine!squat-and-climb!" }))
         , Test.test "it does not come back when you chose the blocks" <|
             \() ->
                 case removeFirst (always (Just heavyFives)) heavyFives of
@@ -136,7 +136,7 @@ suite =
 
 findComposed : WorkoutId -> Maybe Workout
 findComposed id =
-    Composer.find id { exercises = Exercises.all, blocks = Library.blocks }
+    Collection.findWorkout id { equipment = [], exercises = Exercises.all, blocks = Library.blocks, workouts = [], retired = { equipment = [], exercises = [], blocks = [], workouts = [] } }
 
 
 removeFirst : (WorkoutId -> Maybe Workout) -> Workout -> Maybe Outcome

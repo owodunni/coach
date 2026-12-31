@@ -1,4 +1,4 @@
-module Workouts.WorkoutId exposing (Made(..), Replaced, ReplacedBlock, asSaved, composed, isComposed, read, replacedBlocksIn, replacedIn, withBlock, withSubstitutes, withWarmUp)
+module Workouts.WorkoutId exposing (Made(..), Replaced, ReplacedBlock, asSaved, composed, firstComposed, isComposed, read, replacedBlocksIn, replacedIn, withBlock, withSubstitutes, withWarmUp)
 
 {-| The id of a workout that Coach made says what it is made of, so that it can be made again.
 -}
@@ -71,41 +71,19 @@ withBlock ({ block } as replaced) id =
 
 withBlockBesidesWarmUp : ReplacedBlock -> WorkoutId -> WorkoutId
 withBlockBesidesWarmUp { block, by } id =
-    let
-        added : () -> WorkoutId
-        added () =
-            String.join blocksSeparator [ Id.toString id, Id.toString block, by |> Maybe.map Id.toString |> Maybe.withDefault "" ] |> Id.fromString
-    in
-    case read id of
-        Composed blocks ->
-            NonEmpty.toList blocks
-                |> List.filterMap
-                    (\each ->
-                        if each == block then
-                            by
-
-                        else
-                            Just each
-                    )
-                |> NonEmpty.fromList
-                |> Maybe.map composed
-                |> Maybe.withDefault id
-
-        WarmedUp _ ->
-            added ()
-
-        WithoutAvoided _ ->
-            added ()
-
-        AsSaved ->
-            added ()
+    String.join blocksSeparator [ Id.toString id, Id.toString block, by |> Maybe.map Id.toString |> Maybe.withDefault "" ] |> Id.fromString
 
 
 read : WorkoutId -> Made
 read id =
     case String.split separator (Id.toString id) of
         "" :: first :: others ->
-            Composed ( Id.fromString first, List.map Id.fromString others )
+            case readWithoutAvoided id of
+                AsSaved ->
+                    Composed ( Id.fromString first, List.map Id.fromString others )
+
+                made ->
+                    made
 
         warmUp :: first :: others ->
             WarmedUp { warmUp = Id.fromString warmUp, workout = Id.fromString (String.join separator (first :: others)) }
@@ -118,16 +96,20 @@ readWithoutAvoided : WorkoutId -> Made
 readWithoutAvoided id =
     case String.split blocksSeparator (Id.toString id) of
         first :: blocks ->
-            case String.split substitutesSeparator first of
-                workout :: exercises ->
-                    if List.isEmpty exercises && List.isEmpty blocks then
-                        AsSaved
+            let
+                -- The blocks of a composed workout can have substitutes of their own, without a number.
+                ( exercises, workout ) =
+                    String.split substitutesSeparator first |> List.partition (toReplaced >> (/=) Nothing)
+            in
+            if List.isEmpty exercises && List.isEmpty blocks then
+                AsSaved
 
-                    else
-                        WithoutAvoided { workout = Id.fromString workout, exercises = List.filterMap toReplaced exercises, blocks = toReplacedBlocks [] blocks }
-
-                [] ->
-                    AsSaved
+            else
+                WithoutAvoided
+                    { workout = Id.fromString (String.join substitutesSeparator workout)
+                    , exercises = List.filterMap toReplaced exercises
+                    , blocks = toReplacedBlocks [] blocks
+                    }
 
         [] ->
             AsSaved
@@ -196,8 +178,8 @@ replacedBesides others id =
         WarmedUp { warmUp, workout } ->
             replacedBesides (others ++ replacedInBlock warmUp) workout
 
-        WithoutAvoided { exercises, blocks } ->
-            others ++ List.map .exercise exercises ++ List.concatMap (.by >> Maybe.map replacedInBlock >> Maybe.withDefault []) blocks
+        WithoutAvoided { workout, exercises, blocks } ->
+            replacedBesides (others ++ List.map .exercise exercises ++ List.concatMap (.by >> Maybe.map replacedInBlock >> Maybe.withDefault []) blocks) workout
 
         Composed blocks ->
             others ++ List.concatMap replacedInBlock (NonEmpty.toList blocks)
@@ -231,18 +213,25 @@ replacedBlocksIn id =
 
 isComposed : WorkoutId -> Bool
 isComposed id =
+    firstComposed id /= Nothing
+
+
+{-| The first block of a composed workout.
+-}
+firstComposed : WorkoutId -> Maybe BlockId
+firstComposed id =
     case read id of
-        Composed _ ->
-            True
+        Composed ( first, _ ) ->
+            Just first
 
         WarmedUp { workout } ->
-            isComposed workout
+            firstComposed workout
 
-        WithoutAvoided _ ->
-            False
+        WithoutAvoided { workout } ->
+            firstComposed workout
 
         AsSaved ->
-            False
+            Nothing
 
 
 {-| The server allows it in no id, and leaves it as it is in an address, unlike a plus.

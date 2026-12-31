@@ -2,7 +2,7 @@ module Preferences.ExplanationView exposing (view)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
-import Preferences.Explanation exposing (Explanation(..))
+import Preferences.Explanation exposing (Explanation(..), Pressed)
 import Preferences.Preference exposing (Preference(..))
 import Preferences.PreferenceView as PreferenceView
 import Route
@@ -16,13 +16,13 @@ import Wiki.Word as Word exposing (Definition)
 
 
 {-| Its words are no links, so that there are only two things to do. The second tap of an accidental double tap would
-close it, or press what comes up under the finger.
+close it, or press what comes up under the finger. After a reload, going forward can bring it back without what was pressed.
 -}
-view : { onClose : msg } -> Explanation -> Html msg
-view { onClose } explanation =
+view : { onClose : msg, pressed : Maybe Pressed } -> Explanation -> Html msg
+view { onClose, pressed } explanation =
     let
         { article, star, avoid } =
-            textsOf explanation
+            textsOf explanation pressed
     in
     Html.div [ Attr.class "ignores-double-tap" ]
         [ Sheet.view Sheet.OverScreen
@@ -51,29 +51,45 @@ viewRow preference title text =
         )
 
 
-textsOf : Explanation -> { article : Definition, star : String, avoid : Maybe String }
-textsOf explanation =
+textsOf : Explanation -> Maybe Pressed -> { article : Definition, star : String, avoid : Maybe String }
+textsOf explanation pressed =
+    let
+        nameOr : String -> String
+        nameOr general =
+            pressed |> Maybe.map .name |> Maybe.withDefault general
+    in
     case explanation of
         OfExercise ->
             { article = Word.definition Glossary.starOrAvoidExercise
-            , star = "Workouts with it are the workout of the day more often."
-            , avoid = Just "It is never in the workout of the day. A substitute takes its place, or you get another workout."
+            , star = workoutsWith (nameOr "this exercise")
+            , avoid = Just ("You never get " ++ nameOr "this exercise" ++ " in the workout of the day. You get a substitute instead, or another workout.")
             }
 
         OfBlock ->
             { article = Word.definition Glossary.starOrAvoidBlock
-            , star = "Workouts with it are the workout of the day more often."
-            , avoid = Just "Workouts with it as a main block are never the workout of the day. A warm-up, skill block or cool-down makes way for another, and the workout stays."
+            , star = workoutsWith (nameOr "this block")
+            , avoid = Just ("You never get " ++ nameOr "this block" ++ " in the workout of the day. For a main block you get another workout. A warm-up, skill block or cool-down makes way for another one, and the workout stays.")
             }
 
         OfWorkout ->
             { article = Word.definition Glossary.starOrAvoidWorkout
-            , star = "It is the workout of the day more often."
-            , avoid = Just "It is never the workout of the day, but its blocks can still be in others. A composed workout cannot be avoided, only its blocks."
+            , star = "You get " ++ nameOr "this workout" ++ " as the workout of the day more often."
+            , avoid =
+                pressed
+                    |> Maybe.andThen .whyNeverAvoid
+                    |> Maybe.withDefault ("You never get " ++ nameOr "this workout" ++ " as the workout of the day, but its blocks can still be in others.")
+                    |> Just
             }
 
         OfEquipment ->
             { article = Word.definition Glossary.starEquipment
-            , star = "Workouts that need it are the workout of the day more often. The star also says that you have it. Uncheck it when you train somewhere else: the star stays."
+            , star = workoutsWith (nameOr "this equipment") ++ " The star also says that you have this equipment. Uncheck it when you train somewhere else: the star stays."
             , avoid = Nothing
             }
+
+
+{-| The verb never goes with the name, as that can be one or many: "Fran" and "Burpees".
+-}
+workoutsWith : String -> String
+workoutsWith name =
+    "Workouts with " ++ name ++ " are the workout of the day more often."

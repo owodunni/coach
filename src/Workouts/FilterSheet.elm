@@ -49,7 +49,7 @@ type Effect
     | OpenSheet
     | CloseSheet
     | Save SavedFilter
-    | SaveNewFavourite SavedFilter
+    | SaveNewFavourite Equipment SavedFilter
 
 
 init : Maybe SavedFilter -> Model
@@ -87,7 +87,7 @@ update msg model =
             if Favourites.has item.id changed.favourites then
                 -- What you like to use, you have. It can still be your favourite when you leave it at home.
                 choose (Equipment.choose [ item ] True) changed
-                    |> (\( starred, _ ) -> ( starred, SaveNewFavourite (toSave starred) ))
+                    |> (\( starred, _ ) -> ( starred, SaveNewFavourite item (toSave starred) ))
 
             else
                 save changed

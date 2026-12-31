@@ -1,4 +1,4 @@
-module Preferences.Preference exposing (Choosable, Chosen, Preference(..), Preferences, Subject, WhenTakenBack(..), avoided, byKind, chosenFor, decoder, encode, favourites, favouritesOnTop, forBlock, forExercise, forWorkout, none, nothing, toggle, whyNotChoose, whyNotDelete)
+module Preferences.Preference exposing (Choosable, Chosen, Preference(..), Preferences, Subject, WhenTakenBack(..), avoided, byKind, chosenFor, decoder, encode, favourites, favouritesOnTop, forBlock, forExercise, forWorkout, none, nothing, toggle, whyNeverAvoid, whyNotChoose, whyNotDelete)
 
 import Exercises.Json
 import Id exposing (BlockId, ExerciseId, Id, WorkoutId)

@@ -1,4 +1,4 @@
-module Preferences.Preference exposing (Chosen, Preference(..), Preferences, Subject, avoided, chosenFor, decoder, encode, favourites, favouritesFirst, forBlock, forExercise, forWorkout, none, nothing, toggle)
+module Preferences.Preference exposing (Choosable, Chosen, Preference(..), Preferences, Subject, avoided, chosenFor, decoder, encode, favourites, favouritesFirst, forBlock, forExercise, forWorkout, none, nothing, toggle)
 
 import Exercises.Json
 import Id exposing (BlockId, ExerciseId, Id, WorkoutId)
@@ -24,6 +24,10 @@ type Subject
 -}
 type Preferences
     = Preferences (List ( Subject, Preference ))
+
+
+type alias Choosable =
+    { subject : Subject, name : String }
 
 
 type alias Chosen =

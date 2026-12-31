@@ -43,6 +43,7 @@
     inset 0 0 0 0.5px light-dark(rgb(255 255 255 / 80%), rgb(255 255 255 / 18%)),
     0 0 0 0.5px light-dark(rgb(0 0 0 / 6%), transparent),
     0 6px 24px light-dark(rgb(0 0 0 / 14%), rgb(0 0 0 / 50%));
+  --toast-shadow: var(--floating-shadow);
   --side-panel-border: none;
   --side-panel-shadow:
     0 0 0 0.5px var(--color-line),

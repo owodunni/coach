@@ -170,6 +170,21 @@ What we have decided but not built is at the end, under [Planned](#planned).
 - **Check**: `tests/Preferences/PreferenceTest.elm`, `tests/Today/WorkoutOfTheDayTest.elm`, `tests/Workouts/ListPageTest.elm`,
   `e2e/exercises.spec.ts`, `e2e/library.spec.ts`
 
+### Undo in a toast
+
+- **Goal**: It works towards your goals.
+- **Problem**: in a list, a row leaves or moves as soon as you tap its star or the icon to avoid it. An accidental double tap then changed the row that
+  took its place, and you did not see which.
+- **How**: a toast at the bottom says what changed, with "Undo", for five seconds. It comes after a star or the icon to avoid in the lists of exercises, blocks and
+  workouts, after a star in the list of equipment, and after [removing a block](#adding-and-removing-blocks).
+- **On purpose**: the toast is there to fix the accidental double tap, so taps are not slower and none is ignored. There is only one at a time: a new one takes the place of
+  the old, so after a double tap "Undo" takes back the second tap, the accidental one. It puts back everything as it was before that tap, also today's workout and,
+  for a star of equipment, whether you have it. On Today and on a page a star has no toast: there it stays under
+  your finger, and one more tap takes it back.
+  It lies over the screen, so that no row moves, and above the wide button, so that you can still press that. It is only as wide as what it says, so that it hides little.
+  It goes when you open another screen or change something else, and it stays while you are on it with a keyboard.
+- **Check**: `e2e/exercises.spec.ts`, `e2e/today.spec.ts`, `e2e/remix.spec.ts`
+
 ### History
 
 - **Goal**: It works towards your goals.
@@ -233,10 +248,11 @@ What we have decided but not built is at the end, under [Planned](#planned).
 - **Problem**: today's workout can miss something you want to do, or have a block too many.
 - **How**: add a block to today's workout on its page, which then takes you to Today. It can be taken
   out there again. Today ends with a way to the list of blocks, which has a search and a choice of kind. The cross on a block in the briefing removes it, and
-  "Undo" in its place brings it back, for two and a half seconds. The blocks below move up. Either makes a [remix](#remixes).
+  "Undo" in a [toast](#undo-in-a-toast) brings it back. The blocks below move up at once. Either makes a [remix](#remixes).
   When you changed today's workout and it has no warm-up, such as when you removed it, "Add a warm-up" is in its place, and leads to the warm-ups in the list of blocks.
-- **On purpose**: the cross needs no question first, because of the undo. That fades away by itself, so
-  that it does not stay in the way: five seconds was too long. The list of blocks only leads to them: a plus on every row was too much, and you see what a block is before you
+- **On purpose**: the cross needs no question first, because of the undo. That was in the place of the block at first, where it was in the way,
+  so it went after two and a half seconds. Now every undo that goes away by itself is the same toast. "Add a warm-up" does nothing in the first moment, as a double tap on the cross
+  would press it. The list of blocks only leads to them: a plus on every row was too much, and you see what a block is before you
   add it. You come back to Today to see it in its place. The list has a search and kinds because the cool-downs came after hundreds of metcons. A block goes where it belongs, so there is nothing to move. Only blocks can be
   added, not a whole workout: in a workout, the name of a block leads to its page, which has the button.
   A button on each block there seemed too much. It stays Rx, because every block is still done as written. The

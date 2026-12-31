@@ -1,4 +1,4 @@
-module Main exposing (Ahead, Flags, Model, Msg, RemovedBlock, SaveProblem, main)
+module Main exposing (Ahead, Flags, Model, Msg, SaveProblem, Undo, main)
 
 import Address exposing (Address, Beside(..))
 import Blocks.AddToToday as AddToToday
@@ -35,9 +35,10 @@ import Library.Own exposing (Own)
 import Library.Page as Library
 import Library.Replacing as Replacing exposing (Replacing)
 import Library.Storage as Storage
+import List.Extra as List
 import Navigation exposing (Navigation, Pane)
 import NonEmpty
-import Preferences.Preference as Preference exposing (Preference(..), Preferences, Subject)
+import Preferences.Preference as Preference exposing (Choosable, Preference(..), Preferences, Subject)
 import Preferences.PreferenceView as PreferenceView exposing (Choosing)
 import Profile.Page as Profile
 import Random
@@ -59,6 +60,7 @@ import UI.Link as Link
 import UI.Optional as Optional
 import UI.Screen as Screen
 import UI.Sheet as Sheet
+import UI.Toast as Toast exposing (Toasts)
 import Url exposing (Url)
 import Wiki.Library
 import Wiki.Page as Wiki
@@ -71,6 +73,7 @@ import Workouts.ListPage as WorkoutList
 import Workouts.Page as Briefing
 import Workouts.Remix as Remix
 import Workouts.Results as Results exposing (Results)
+import Workouts.SavedFilter exposing (SavedFilter)
 import Workouts.WarmedUp as WarmedUp
 import Workouts.Workout as Workout exposing (Workout)
 import Workouts.WorkoutView as WorkoutView
@@ -94,7 +97,7 @@ type alias Model =
     , workoutList : WorkoutList.Model
     , blockList : BlockList.Model
     , briefing : Briefing.Model
-    , removedBlock : Maybe RemovedBlock
+    , toasts : Toasts Undo
     , timer : Timer.Model
     , wiki : Wiki.Model
     , library : Library.Model
@@ -108,10 +111,9 @@ type alias Model =
     }
 
 
-{-| Until you change something else or leave the screen, you can have it back.
--}
-type alias RemovedBlock =
-    { number : Int, block : Block, ownBefore : Own, undo : Replacing }
+type Undo
+    = UndoRemoval { ownBefore : Own, back : Replacing }
+    | UndoPreference { preferences : Preferences, filter : SavedFilter, choices : Maybe Choices, today : Today.Model }
 
 
 {-| Only a preview can go to the days ahead. Nothing of them is saved, because on a phone a preview shares its files with Coach.
@@ -142,6 +144,8 @@ type Msg
     | DateRead Date
     | FilterMsg FilterSheet.Msg
     | PreferenceToggled Subject Preference
+    | UndoPressed Undo
+    | ToastEnded
     | ExercisesPressed Among
     | AvoidedBlocksPressed
     | AvoidedWorkoutsPressed
@@ -233,7 +237,7 @@ init flags url key =
       , preferences = saved.preferences |> Maybe.withDefault Preference.none
       , workoutList = WorkoutList.init
       , blockList = BlockList.init
-      , removedBlock = Nothing
+      , toasts = Toast.none
       , briefing = Briefing.init
       , timer = Timer.init
       , wiki = Wiki.init
@@ -407,6 +411,12 @@ update msg model =
 
         PreferenceToggled subject preference ->
             togglePreference subject preference model
+
+        UndoPressed undo ->
+            takeBack undo { model | toasts = Toast.close model.toasts }
+
+        ToastEnded ->
+            ( { model | toasts = Toast.close model.toasts }, Cmd.none )
 
         ExercisesPressed among ->
             go (Navigation.follow Route.Library) { model | library = Library.showOnly among model.library }
@@ -669,7 +679,7 @@ perform key step =
 changeAddress : Address -> Model -> ( Model, Cmd Msg )
 changeAddress address model =
     if Navigation.isLeaving { next = address } model.navigation then
-        { model | removedBlock = Nothing }
+        { model | toasts = Toast.close model.toasts }
             |> mergeTwinOnClosing { next = address }
             |> andThen (arrive address)
 
@@ -705,7 +715,15 @@ updateFilter msg model =
         performFilter effect { model | filterSheet = filterSheet }
 
      else
-        performFilter effect { model | filterSheet = filterSheet } |> startTodayAgain
+        performFilter effect { model | filterSheet = filterSheet, toasts = Toast.close model.toasts }
+            |> startTodayAgain
+            |> (case List.find (\item -> msg == FilterSheet.FavouriteToggled item) model.available.collection.equipment of
+                    Just { id, name } ->
+                        offerUndo (PreferenceView.sayChange name Favourite { isChosen = Favourites.has id filterSheet.favourites }) (undoPreference { before = model })
+
+                    Nothing ->
+                        identity
+               )
     )
         |> recordToday
 
@@ -745,7 +763,7 @@ togglePreference subject preference model =
             else
                 WorkoutOfTheDay.keepToday { before = Preference.avoided model.preferences, after = Preference.avoided preferences } date model.recommendations shown
     in
-    ( { model | preferences = preferences }, Storage.savePreferences preferences )
+    ( { model | preferences = preferences, toasts = Toast.close model.toasts }, Storage.savePreferences preferences )
         |> (case Maybe.map2 keepToday model.date (recommendedToday model) of
                 Just (Just kept) ->
                     changeChoices (Choices.showChanged { workout = kept.id })
@@ -757,6 +775,49 @@ togglePreference subject preference model =
                     identity
            )
         |> recordToday
+
+
+{-| In a list, another row can come under your finger.
+-}
+togglePreferenceInList : Choosable -> Preference -> Model -> ( Model, Cmd Msg )
+togglePreferenceInList { subject, name } preference model =
+    togglePreference subject preference model
+        |> offerUndo
+            (PreferenceView.sayChange name preference { isChosen = Preference.chosenFor subject model.preferences /= Just preference })
+            (undoPreference { before = model })
+
+
+undoPreference : { before : Model } -> Undo
+undoPreference { before } =
+    UndoPreference
+        { preferences = before.preferences
+        , filter = { setting = before.filterSheet.setting, favourites = before.filterSheet.favourites }
+        , choices = before.choices
+        , today = before.today
+        }
+
+
+offerUndo : String -> Undo -> ( Model, Cmd Msg ) -> ( Model, Cmd Msg )
+offerUndo text undo =
+    Tuple.mapFirst (\model -> { model | toasts = Toast.show { text = text, undo = undo } model.toasts })
+
+
+takeBack : Undo -> Model -> ( Model, Cmd Msg )
+takeBack undo ({ filterSheet } as model) =
+    case undo of
+        UndoRemoval { ownBefore, back } ->
+            unlessClosing model (putInPlace [ back ] ownBefore model |> andThen (stayWith [ back ]))
+
+        UndoPreference { preferences, filter, choices, today } ->
+            ( { model
+                | preferences = preferences
+                , filterSheet = { filterSheet | setting = filter.setting, favourites = filter.favourites }
+                , today = today
+              }
+            , Cmd.batch [ Storage.savePreferences preferences, Storage.saveFilter filter ]
+            )
+                |> changeChoices (\now -> Maybe.withDefault now choices)
+                |> recordToday
 
 
 performFilter : FilterSheet.Effect -> Model -> ( Model, Cmd Msg )
@@ -787,8 +848,8 @@ performLibrary effect model =
         Library.CloseFilterSheet ->
             go Navigation.closeWhatIsOpen model
 
-        Library.TogglePreference subject preference ->
-            togglePreference subject preference model
+        Library.TogglePreference choosable preference ->
+            togglePreferenceInList choosable preference model
 
 
 performWorkoutList : WorkoutList.Effect -> Model -> ( Model, Cmd Msg )
@@ -803,8 +864,8 @@ performWorkoutList effect model =
         WorkoutList.ClearFilter ->
             updateFilter FilterSheet.Cleared model
 
-        WorkoutList.TogglePreference subject preference ->
-            togglePreference subject preference model
+        WorkoutList.TogglePreference choosable preference ->
+            togglePreferenceInList choosable preference model
 
 
 performBlockList : BlockList.Effect -> Model -> ( Model, Cmd Msg )
@@ -813,8 +874,8 @@ performBlockList effect model =
         BlockList.NoEffect ->
             ( model, Cmd.none )
 
-        BlockList.TogglePreference subject preference ->
-            togglePreference subject preference model
+        BlockList.TogglePreference choosable preference ->
+            togglePreferenceInList choosable preference model
 
 
 changeToday : AddToToday.Msg -> Model -> ( Model, Cmd Msg )
@@ -841,43 +902,22 @@ removeBlock workout number before =
     let
         remember : WorkoutId -> Model -> ( Model, Cmd Msg )
         remember remixed model =
-            ( { model
-                | removedBlock =
-                    Maybe.map2
-                        (\own block ->
-                            { number = number
-                            , block = block
-                            , ownBefore = own
-                            , undo =
-                                { from = remixed
-                                , to = workout.id
-                                , renumber =
-                                    \left ->
-                                        if left < number then
-                                            Just left
-
-                                        else
-                                            Just (left + 1)
-                                }
-                            }
-                        )
+            ( model, Cmd.none )
+                |> (Maybe.map2 (\own { name } -> offerUndo (name ++ " removed") (UndoRemoval { ownBefore = own, back = { from = remixed, to = workout.id, renumber = numberBefore } }))
                         before.available.own
                         (NonEmpty.toList workout.blocks |> List.drop number |> List.head)
-              }
-            , Cmd.none
-            )
+                        |> Maybe.withDefault identity
+                   )
+
+        numberBefore : Int -> Maybe Int
+        numberBefore left =
+            if left < number then
+                Just left
+
+            else
+                Just (left + 1)
     in
     saveBlocks remember workout (Remix.removeBlock number workout) before
-
-
-putBlockBack : Model -> ( Model, Cmd Msg )
-putBlockBack model =
-    case model.removedBlock of
-        Just { ownBefore, undo } ->
-            unlessClosing model (putInPlace [ undo ] ownBefore model |> andThen (stayWith [ undo ]))
-
-        Nothing ->
-            ( model, Cmd.none )
 
 
 saveBlocks : (WorkoutId -> Model -> ( Model, Cmd Msg )) -> Workout -> Maybe Remix.Edit -> Model -> ( Model, Cmd Msg )
@@ -931,12 +971,6 @@ performBriefing effect model =
 
         Briefing.RemoveBlock workout number ->
             removeBlock workout number model
-
-        Briefing.UndoRemoval ->
-            putBlockBack model
-
-        Briefing.ForgetRemoval ->
-            ( { model | removedBlock = Nothing }, Cmd.none )
 
         Briefing.ChooseWarmUp ->
             go (Navigation.follow Route.Blocks) { model | blockList = BlockList.showOnly WarmUp }
@@ -1034,7 +1068,7 @@ replacing changes save model =
         { model
             | navigation = Navigation.rename (Replacing.inRoute changes) model.navigation
             , briefing = List.foldl Briefing.movePicks model.briefing changes
-            , removedBlock = Nothing
+            , toasts = Toast.close model.toasts
         }
         |> (case List.filter (\{ from } -> isTodays from model) changes of
                 { to } :: _ ->
@@ -1121,7 +1155,7 @@ deleteOwn route model =
 
 withSaved : Own -> Model -> Model
 withSaved own model =
-    { model | available = Available.withOwn own model.available, saveProblem = Nothing, removedBlock = Nothing }
+    { model | available = Available.withOwn own model.available, saveProblem = Nothing, toasts = Toast.close model.toasts }
 
 
 performTimer : Timer.Effect -> Model -> ( Model, Cmd Msg )
@@ -1172,6 +1206,7 @@ view model =
             , viewScreen = viewScreen model
             , viewActions = viewScreenActions model
             , viewSheet = \place -> viewSheet place model
+            , toast = Toast.view { onUndo = UndoPressed, onEnd = ToastEnded } model.toasts
             , aboveTabs =
                 [ viewSaveProblem model.saveProblem
                 , model.askingToDelete |> Maybe.andThen (viewDeleteQuestion model.available.collection) |> Maybe.withDefault (Html.text "")
@@ -1462,16 +1497,6 @@ todaysChanges model workout =
         else
             Nothing
     , missesWarmUp = Maybe.map .id (changedToday model) == Just workout.id && not (WarmedUp.hasWarmUp workout)
-    , removed =
-        model.removedBlock
-            |> Maybe.andThen
-                (\{ number, block, undo } ->
-                    if undo.from == workout.id then
-                        Just { number = number, block = block }
-
-                    else
-                        Nothing
-                )
     }
 
 

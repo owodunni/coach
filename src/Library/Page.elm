@@ -9,7 +9,7 @@ import Html exposing (Html)
 import Html.Attributes as Attr
 import Html.Lazy
 import Library.Entry as Entry exposing (Entry, Shown(..), Topic(..))
-import Preferences.Preference as Preference exposing (Preference(..), Preferences, Subject)
+import Preferences.Preference as Preference exposing (Choosable, Preference(..), Preferences)
 import Preferences.PreferenceView as PreferenceView
 import Route exposing (Route)
 import UI.Button as Button
@@ -45,7 +45,7 @@ type Msg
     | FilterClosed
     | EquipmentChosen (List Equipment) Bool
     | NoEquipmentChosen Bool
-    | PreferencePressed Subject Preference
+    | PreferencePressed Choosable Preference
     | Cleared
     | GroupToggled Group
 
@@ -54,7 +54,7 @@ type Effect
     = NoEffect
     | OpenFilterSheet
     | CloseFilterSheet
-    | TogglePreference Subject Preference
+    | TogglePreference Choosable Preference
 
 
 init : Model
@@ -86,8 +86,8 @@ update msg model =
         NoEquipmentChosen isChosen ->
             ( changeFilter (\filter -> { filter | noEquipment = isChosen }) model, NoEffect )
 
-        PreferencePressed subject preference ->
-            ( model, TogglePreference subject preference )
+        PreferencePressed choosable preference ->
+            ( model, TogglePreference choosable preference )
 
         Cleared ->
             ( changeFilter (\filter -> { filter | equipment = [], noEquipment = False }) model, NoEffect )
@@ -340,7 +340,7 @@ viewEntry chosen { title, summary, topic, route } =
     in
     case topic of
         Exercise exercise ->
-            row |> RowList.withAction (PreferenceView.viewInRow { name = exercise.name, chosen = chosen, onToggle = PreferencePressed (Preference.forExercise exercise.id) })
+            row |> RowList.withAction (PreferenceView.viewInRow { name = exercise.name, chosen = chosen, onToggle = PreferencePressed { subject = Preference.forExercise exercise.id, name = exercise.name } })
 
         Word ->
             row

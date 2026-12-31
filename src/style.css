@@ -273,6 +273,8 @@
     --floating-shadow: none;
     --floating-backdrop: none;
 
+    --toast-shadow: 0 2px 8px rgb(0 0 0 / 25%);
+
     --side-panel-fill: var(--color-surface);
     --side-panel-border: 1px solid var(--color-line);
     --side-panel-shadow: none;
@@ -376,6 +378,67 @@
   backdrop-filter: var(--floating-backdrop);
 }
 
+/* Takes no room, so that nothing moves when it comes or goes. */
+@utility toast-place {
+  --toast-lift: 0rem;
+
+  position: relative;
+  z-index: 30;
+
+  & > * {
+    position: absolute;
+    right: 0;
+    bottom: calc(var(--bar-overlap) + var(--toast-lift) + 0.5rem);
+    left: 0;
+    width: fit-content;
+    max-width: calc(min(100%, var(--container-page)) - 1.5rem);
+    margin-inline: auto;
+  }
+
+  /* Above the wide button of a screen or a sheet, which you may want to press next. */
+  body:has(.screen-actions, [aria-modal]) & {
+    --toast-lift: 4rem;
+  }
+}
+
+@utility material-toast {
+  background: var(--color-accent-soft);
+  box-shadow: var(--toast-shadow);
+}
+
+/* Waits for someone who gets to it with the keyboard. */
+@utility shows-for-a-while {
+  animation: shows-for-a-while 5s both;
+
+  &:has(:focus-visible) {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes shows-for-a-while {
+  from,
+  to {
+    opacity: 0;
+  }
+
+  4%,
+  95% {
+    opacity: 1;
+  }
+}
+
+/* For what comes under the finger that just tapped. */
+@utility ignores-double-tap {
+  animation: ignores-double-tap 0.4s;
+}
+
+@keyframes ignores-double-tap {
+  from,
+  to {
+    pointer-events: none;
+  }
+}
+
 @utility material-side-panel {
   color: var(--color-ink);
   border-left: var(--side-panel-border);
@@ -398,36 +461,6 @@
   }
 }
 
-/* For someone who gets to the undo with the keyboard. */
-@utility waits-for-undo {
-  &:has(:focus-visible),
-  &:has(:focus-visible) * {
-    animation-play-state: paused;
-  }
-}
-
-/* As high as the removed block at first, and then only as the undo that is in the same cell. */
-@utility makes-way {
-  display: grid;
-  overflow: hidden;
-  grid-template-rows: 0fr;
-  animation: makes-way 0.3s ease-out;
-
-  & > * {
-    grid-area: 1 / 1;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
-}
-
-@keyframes makes-way {
-  from {
-    grid-template-rows: 1fr;
-  }
-}
-
 /* It ends as it is drawn, so that what it lands on is at the top. */
 @utility wheel-spins {
   animation: wheel-spins 2.4s cubic-bezier(0.15, 0.7, 0.2, 1);
@@ -444,55 +477,16 @@
 }
 
 @utility comes-after-spin {
-  animation: comes-after-undo 0.3s 2.1s both;
+  animation: comes-after-spin 0.3s 2.1s both;
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;
   }
 }
 
-@utility leaves {
-  animation: fades-away 0.3s ease-out both;
-}
-
-@utility fades-away {
-  animation: fades-away 0.75s 2s both;
-}
-
-@utility comes-after-undo {
-  animation: comes-after-undo 0.5s 2s both;
-}
-
-@keyframes comes-after-undo {
+@keyframes comes-after-spin {
   from {
     opacity: 0;
-  }
-}
-
-/* Ends later than it looks, so that the undo is there until the gap has closed. */
-@keyframes fades-away {
-  67%,
-  to {
-    visibility: hidden;
-    opacity: 0;
-  }
-}
-
-/* Takes the gap between the blocks with it, which is gap-3. */
-@utility closes-after-undo {
-  display: grid;
-  grid-template-rows: 1fr;
-  animation: closes-after-undo 0.25s 2.5s ease-out both;
-
-  @media (prefers-reduced-motion: reduce) {
-    animation-duration: 1ms;
-  }
-}
-
-@keyframes closes-after-undo {
-  to {
-    grid-template-rows: 0fr;
-    margin-bottom: -0.75rem;
   }
 }
 

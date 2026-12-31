@@ -1,4 +1,4 @@
-module Library.Available exposing (Available, Choosable, Deletable, choosable, deletable, from, isGone, withDownloaded, withOwn)
+module Library.Available exposing (Available, Deletable, choosable, deletable, from, isGone, withDownloaded, withOwn)
 
 {-| The library with your own in it, and what the lists and the links make of them.
 -}
@@ -7,7 +7,7 @@ import Id exposing (ExerciseId, Id)
 import Library.Collection as Collection exposing (Collection)
 import Library.Entry as Entry exposing (Entry)
 import Library.Own as Own exposing (Own)
-import Preferences.Preference as Preference exposing (Subject)
+import Preferences.Preference as Preference exposing (Choosable)
 import Route exposing (Route)
 import Wiki.Contents as Contents exposing (Contents)
 import Wiki.Links exposing (Links)
@@ -100,10 +100,6 @@ isGone { own, collection } route =
 
         Nothing ->
             False
-
-
-type alias Choosable =
-    { subject : Subject, name : String }
 
 
 {-| What a screen is about, when that can be a favourite or avoided.

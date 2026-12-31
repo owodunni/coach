@@ -5,7 +5,7 @@ import Html.Attributes as Attr
 import Html.Lazy
 import Id
 import Library.Own as Own
-import Preferences.Preference as Preference exposing (Preference(..), Preferences, Subject)
+import Preferences.Preference as Preference exposing (Choosable, Preference(..), Preferences)
 import Preferences.PreferenceView as PreferenceView
 import Route exposing (Route)
 import UI.Choice as Choice
@@ -36,13 +36,13 @@ type Shown
 type Msg
     = SearchTyped String
     | ShownChosen Shown
-    | PreferencePressed Subject Preference
+    | PreferencePressed Choosable Preference
     | EndNeared
 
 
 type Effect
     = NoEffect
-    | TogglePreference Subject Preference
+    | TogglePreference Choosable Preference
 
 
 init : Model
@@ -79,8 +79,8 @@ update msg model =
         ShownChosen shown ->
             ( show shown model, NoEffect )
 
-        PreferencePressed subject preference ->
-            ( model, TogglePreference subject preference )
+        PreferencePressed choosable preference ->
+            ( model, TogglePreference choosable preference )
 
         EndNeared ->
             ( { model | rowsDrawn = model.rowsDrawn + RowList.rowsAtOnce }, NoEffect )
@@ -231,4 +231,4 @@ viewKind links preferences kind =
 viewRow : Maybe Preference -> Block -> Html Msg
 viewRow chosen block =
     RowList.link { title = block.name, detail = Own.sayWhenOwn block (Block.describeWork block), href = Route.toHref (Route.Block block.id) }
-        |> RowList.withAction (PreferenceView.viewInRow { name = block.name, chosen = chosen, onToggle = PreferencePressed (Preference.forBlock block.id) })
+        |> RowList.withAction (PreferenceView.viewInRow { name = block.name, chosen = chosen, onToggle = PreferencePressed { subject = Preference.forBlock block.id, name = block.name } })

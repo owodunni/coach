@@ -7,10 +7,8 @@ import Exercises.VideoView as VideoView
 import Exercises.ZonesView as ZonesView
 import Html exposing (Html)
 import Html.Attributes as Attr
-import Html.Events as Events
 import Html.Keyed as Keyed
 import Id exposing (ExerciseId, WorkoutId)
-import Json.Decode as Decode
 import Library.Own as Own
 import NonEmpty exposing (NonEmpty)
 import Preferences.Preference as Preference exposing (Preference, Preferences, Subject)
@@ -27,7 +25,7 @@ import Wiki.LinkedText as LinkedText
 import Wiki.Links exposing (Links)
 import Wiki.Word as Word
 import Workouts.Attempt as Attempt exposing (Attempt, Change, Choices, Rating(..))
-import Workouts.Block as Block exposing (Block, Kind(..))
+import Workouts.Block as Block exposing (Block)
 import Workouts.BlockView as BlockView
 import Workouts.Prescription as Prescription exposing (Row)
 import Workouts.Remix as Remix
@@ -59,8 +57,6 @@ type Msg
     | ChangePressed Workout
     | ChangingDone
     | RemovePressed Workout Int
-    | UndoPressed
-    | RemovalEnded
     | AddWarmUpPressed
     | AnotherWarmUpPressed Workout Workout
     | PreferencePressed Subject Preference
@@ -74,19 +70,17 @@ type Effect
     | SaveChanges Workout Workout.Changes
     | SaveChangesAndLeaveExercise Workout Workout.Changes
     | RemoveBlock Workout Int
-    | UndoRemoval
-    | ForgetRemoval
     | ChooseWarmUp
     | ReplaceWith Workout Workout
     | TogglePreference Subject Preference
     | StartClock Workout (NonEmpty Attempt)
 
 
-{-| What Main knows of the blocks: this workout with another warm-up, whether you changed today's workout and it has
-no warm-up, and the block you just removed from it.
+{-| What Main knows of the blocks: this workout with another warm-up, and whether you changed today's workout and it
+has no warm-up.
 -}
 type alias TodaysChanges =
-    { withAnotherWarmUp : Maybe Workout, missesWarmUp : Bool, removed : Maybe { number : Int, block : Block } }
+    { withAnotherWarmUp : Maybe Workout, missesWarmUp : Bool }
 
 
 init : Model
@@ -116,12 +110,6 @@ update msg model =
 
         RemovePressed workout number ->
             ( model, RemoveBlock workout number )
-
-        UndoPressed ->
-            ( model, UndoRemoval )
-
-        RemovalEnded ->
-            ( model, ForgetRemoval )
 
         AddWarmUpPressed ->
             ( model, ChooseWarmUp )
@@ -255,7 +243,7 @@ view links known changes workout model =
 {-| What you need to know and choose before the clock starts. Today has it too.
 -}
 viewBriefing : Links Route -> BlockView.Heading Msg -> { exercises : List Exercise, preferences : Preferences } -> TodaysChanges -> Workout -> Model -> Html Msg
-viewBriefing links heading { exercises, preferences } { withAnotherWarmUp, missesWarmUp, removed } workout model =
+viewBriefing links heading { exercises, preferences } { withAnotherWarmUp, missesWarmUp } workout model =
     let
         planned : NonEmpty Planned
         planned =
@@ -287,72 +275,16 @@ viewBriefing links heading { exercises, preferences } { withAnotherWarmUp, misse
 
             else
                 []
-
-        withRemoved : List ( String, Html Msg )
-        withRemoved =
-            case removed of
-                Just { number, block } ->
-                    let
-                        viewGone : Maybe (Html Msg) -> ( String, Html Msg )
-                        viewGone replacement =
-                            -- Every removal gets one of its own, so that it is there as long as the others.
-                            ( "without " ++ block.name ++ ", " ++ String.fromInt (List.length cards)
-                            , viewRemoved
-                                { name = block.name
-                                , card = viewPlanned { attempt = Attempt.start (always Nothing) [] block, workout = workout, number = number }
-                                , replacement = replacement
-                                }
-                            )
-                    in
-                    if missesWarmUp && block.kind == WarmUp then
-                        viewGone (Just viewAddWarmUp) :: cards
-
-                    else
-                        addWarmUp ++ List.take number cards ++ viewGone Nothing :: List.drop number cards
-
-                Nothing ->
-                    addWarmUp ++ cards
     in
     Keyed.node "div"
         [ Attr.class "flex flex-col gap-3" ]
-        (( "ratings", viewRatingRow links exercises workout (NonEmpty.map .attempt planned) ) :: withRemoved)
+        (( "ratings", viewRatingRow links exercises workout (NonEmpty.map .attempt planned) ) :: addWarmUp ++ cards)
 
 
 viewAddWarmUp : Html Msg
 viewAddWarmUp =
-    RowList.addingButton { title = "Add a warm-up", detail = "Before the rest of the workout", onPress = AddWarmUpPressed }
-
-
-{-| The undo of a warm-up gives way to what adds another one, so nothing below moves again.
--}
-viewRemoved : { name : String, card : Html Msg, replacement : Maybe (Html Msg) } -> Html Msg
-viewRemoved { name, card, replacement } =
-    let
-        cardAndUndo : List (Html Msg)
-        cardAndUndo =
-            [ Html.div [ Attr.class "leaves min-h-0", inert ] [ card ], viewUndo name ]
-    in
-    case replacement of
-        Just instead ->
-            Html.div [ Attr.class "waits-for-undo makes-way" ]
-                (Html.div [ Attr.class "comes-after-undo", inert ] [ instead ] :: cardAndUndo)
-
-        Nothing ->
-            Html.div [ Attr.class "waits-for-undo closes-after-undo" ]
-                [ Html.div [ Attr.class "makes-way" ] cardAndUndo ]
-
-
-inert : Html.Attribute msg
-inert =
-    Attr.attribute "inert" ""
-
-
-viewUndo : String -> Html Msg
-viewUndo name =
-    Html.div [ Events.on "animationend" (Decode.succeed RemovalEnded), Attr.class "flex fades-away self-start min-h-14 items-center justify-between gap-2 rounded-card bg-accent-soft pr-2 pl-4", Attr.attribute "role" "status" ]
-        [ Html.span [] [ Html.text (name ++ " is removed") ]
-        , Button.quiet { label = "Undo", onPress = UndoPressed }
-        ]
+    Html.div [ Attr.class "ignores-double-tap" ]
+        [ RowList.addingButton { title = "Add a warm-up", detail = "Before the rest of the workout", onPress = AddWarmUpPressed } ]
 
 
 viewStart : Workout -> Model -> Html Msg

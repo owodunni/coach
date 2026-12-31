@@ -7,7 +7,7 @@ import Html.Lazy
 import Id
 import Library.Own as Own
 import NonEmpty exposing (NonEmpty)
-import Preferences.Preference as Preference exposing (Preference(..), Preferences, Subject)
+import Preferences.Preference as Preference exposing (Choosable, Preference(..), Preferences, Subject)
 import Preferences.PreferenceView as PreferenceView
 import Route exposing (Route)
 import UI.Button as Button
@@ -35,7 +35,7 @@ type Msg
     | PickPressed (NonEmpty Workout)
     | ShowAllPressed
     | AmongChosen (Maybe Preference)
-    | PreferencePressed Subject Preference
+    | PreferencePressed Choosable Preference
     | EndNeared
 
 
@@ -43,7 +43,7 @@ type Effect
     = NoEffect
     | OpenOneOf (NonEmpty Workout)
     | ClearFilter
-    | TogglePreference Subject Preference
+    | TogglePreference Choosable Preference
 
 
 init : Model
@@ -71,8 +71,8 @@ update msg model =
         AmongChosen among ->
             ( { model | among = among, rowsDrawn = RowList.rowsAtOnce }, NoEffect )
 
-        PreferencePressed subject preference ->
-            ( model, TogglePreference subject preference )
+        PreferencePressed choosable preference ->
+            ( model, TogglePreference choosable preference )
 
         EndNeared ->
             ( { model | rowsDrawn = model.rowsDrawn + RowList.rowsAtOnce }, NoEffect )
@@ -155,7 +155,7 @@ viewRow chosen ({ workout } as listed) =
     let
         viewPreference : Subject -> Html Msg
         viewPreference subject =
-            PreferenceView.viewInRow { name = workout.name, chosen = chosen, onToggle = PreferencePressed subject }
+            PreferenceView.viewInRow { name = workout.name, chosen = chosen, onToggle = PreferencePressed { subject = subject, name = workout.name } }
     in
     RowList.link { title = workout.name, detail = Own.describeWorkout workout, href = Route.toHref (Route.Workout workout.id) }
         |> RowList.withAction (subjectOf listed |> Optional.view viewPreference)

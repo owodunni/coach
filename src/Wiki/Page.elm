@@ -443,11 +443,8 @@ viewWhereToGo : Introduction -> Definition -> Html msg
 viewWhereToGo { fromLibrary } definition =
     [ ( Word.definition Glossary.workoutOfTheDay, "See today’s workout", Route.Today )
     , ( Word.definition Glossary.workoutOfTheDay, "Read about composed workouts", Article.route (Word.definition Glossary.composedWorkout) )
-    , ( Word.definition Glossary.workoutOfTheDay, "Read about picking a workout", Article.route (Word.definition Glossary.pickingAWorkout) )
-    , ( Word.definition Glossary.composedWorkout, "Read about picking a workout", Article.route (Word.definition Glossary.pickingAWorkout) )
     , ( Word.definition Glossary.pickingAWorkout, "See today’s workout", Route.Today )
     , ( Word.definition Glossary.favourite, "Choose your equipment", Route.Equipment )
-    , ( Word.definition Glossary.favourite, "Read about picking a workout", Article.route (Word.definition Glossary.pickingAWorkout) )
     , ( Word.definition Glossary.starEquipment, "Choose your equipment", Route.Equipment )
     , ( Word.definition Glossary.equipment, "Choose your equipment", Route.Equipment )
     , ( Word.definition Glossary.history, "See your history", Route.Today )
@@ -466,6 +463,16 @@ viewWhereToGo { fromLibrary } definition =
     , ( Word.definition Glossary.push, "Read about pull", Article.route (Word.definition Glossary.pull) )
     , ( Word.definition Glossary.pull, "Read about push", Article.route (Word.definition Glossary.push) )
     ]
+        ++ List.map (\shownOn -> ( shownOn, "Read about picking a workout", Article.route (Word.definition Glossary.pickingAWorkout) ))
+            [ Word.definition Glossary.workoutOfTheDay
+            , Word.definition Glossary.composedWorkout
+            , Word.definition Glossary.favourite
+            , Word.definition Glossary.avoided
+            , Word.definition Glossary.starEquipment
+            , Word.definition Glossary.starOrAvoidExercise
+            , Word.definition Glossary.starOrAvoidBlock
+            , Word.definition Glossary.starOrAvoidWorkout
+            ]
         |> List.filter (\( shownOn, _, _ ) -> shownOn == definition)
         |> List.map (\( _, label, route ) -> { title = label, detail = "", href = Route.toHref route })
         |> (\rows ->

@@ -186,10 +186,11 @@ What we have decided but not built is at the end, under [Planned](#planned).
 - **Goal**: It works towards your goals.
 - **Problem**: a star and a circle with a line do not say what they do to the workout of the day.
 - **How**: the first time you star or avoid an exercise, a block or a workout, or star equipment, a sheet shows the icons and says what each does. "Got it", a tap beside the sheet,
-  a swipe and Android's back close it, and "Read more" leads to its article in the wiki.
+  a swipe and Android's back close it, and "Read more" leads to its article in the wiki. That leads on to the one about [picking a workout](#wiki), which says in which step a favourite and what you avoid count: the product owner expected "a link to how workouts are picked" there.
 - **On purpose**: at first a toast said it at every press on a page, and before that a line below the title, which moved all that is under it when it came. The product owner said: "Tested 100 rather than having the
   toast to explain favourite and unfavorit popup everyone its pressed have a modal pop up the first time." And: "If one have been seen the others can still be shown when they interact with that
   feature." So each of the four comes once, because they do different things, and the phone remembers which you saw as soon as it shows. "Equipment stars also get a modal first time", with only the star, as you do not avoid equipment.
+  The heading beside the circle is only "Avoid". At first it also said that you find it on its page, but "it's too much".
   Your press counts at once: the sheet only explains it, so taking a choice back never opens it. A second tap right after the first does nothing, because an accidental double tap would close the sheet or take the star back.
   It lies over the whole screen on a tablet too, where other sheets are in the side panel, because there is no "outside" to tap there. What is under it stays as it was, also the filter with the star you pressed, and going back from the article leads there too.
   Its words are no links, so that there are only two things to do. The stars on the [wheel in the wiki](#wiki) do not open it.

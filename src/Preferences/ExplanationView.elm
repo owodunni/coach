@@ -35,7 +35,7 @@ view { onClose } explanation =
             , onClose = onClose
             }
             [ viewRow Icon.starred "Favourite" star
-            , avoid |> Optional.view (viewRow Icon.avoided "Avoid, on its page")
+            , avoid |> Optional.view (viewRow Icon.avoided "Avoid")
             ]
         ]
 

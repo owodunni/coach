@@ -175,6 +175,8 @@ test("another warm-up takes the place of one you avoid, and the lists of blocks 
   await page.getByRole("button", { name: "Favourite: Fran" }).click();
   await expect(page.getByText(/^You have no favourites yet/)).toBeVisible();
   await main.getByRole("link", { name: "All blocks" }).click();
+  // The list of workouts has a chip with that name too.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Blocks");
   await page.getByRole("button", { name: "Avoided", exact: true }).click();
   await expect(rows).toHaveCount(1);
   await expect(rows).toContainText(warmUp);

@@ -14,6 +14,7 @@ test("the first star of an exercise, a block or a workout explains what it does,
   await page.goto("/exercises");
   await star("Burpees").dblclick();
   await expect(explanation).toHaveAccessibleName("Star or avoid an exercise");
+  await expect(explanation).toContainText("Workouts with Burpees");
   await isStarred("Burpees");
   // For a moment, it ignores a second tap.
   await page.getByRole("button", { name: "Got it" }).click({ trial: true });
@@ -31,6 +32,7 @@ test("the first star of an exercise, a block or a workout explains what it does,
   await page.goto("/blocks/fran");
   await page.getByRole("button", { name: "Avoid: Fran" }).click();
   await expect(explanation).toHaveAccessibleName("Star or avoid a block");
+  await expect(explanation).toContainText("Workouts with Fran");
   await page.goBack();
   await expect(explanation).toBeHidden();
 
@@ -60,7 +62,7 @@ test("the first star of equipment is explained over the filter, which stays as i
   const place = await star.boundingBox();
   const opened = page.url();
   await star.dblclick();
-  await expect(explanation).toBeVisible();
+  await expect(explanation).toContainText("Workouts with Kettlebell");
   await page.goBack();
   await expect(explanation).toBeHidden();
   await expect(page).toHaveURL(opened);

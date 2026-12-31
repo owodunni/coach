@@ -1,4 +1,4 @@
-module Preferences.Explanation exposing (Explanation(..), Seen, all, decoder, encode, forSubject, fromMark, isSeen, mark, none, see)
+module Preferences.Explanation exposing (Explanation(..), Pressed, Seen, all, decoder, encode, forSubject, fromMark, isSeen, mark, none, see)
 
 {-| What a star does, and avoiding, is explained once for each: the first time you choose an exercise, a block or a workout,
 or star equipment.
@@ -15,6 +15,12 @@ type Explanation
     | OfBlock
     | OfWorkout
     | OfEquipment
+
+
+{-| Its star or its circle was. The reason is there for what you can only star.
+-}
+type alias Pressed =
+    { name : String, whyNeverAvoid : Maybe String }
 
 
 type Seen

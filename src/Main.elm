@@ -95,6 +95,7 @@ type alias Model =
     , filterSheet : FilterSheet.Model
     , preferences : Preferences
     , explained : Explanation.Seen
+    , pressedFirst : Maybe Explanation.Pressed
     , workoutList : WorkoutList.Model
     , blockList : BlockList.Model
     , briefing : Briefing.Model
@@ -242,6 +243,7 @@ init flags url key =
       , filterSheet = FilterSheet.init saved.filter
       , preferences = preferences
       , explained = saved.explained |> Maybe.withDefault Explanation.none
+      , pressedFirst = Nothing
       , workoutList = WorkoutList.init
       , blockList = BlockList.init
       , toasts = Toast.none
@@ -764,12 +766,12 @@ runClock open clock model =
 
 
 togglePreference : Choosable -> Preference -> Model -> ( Model, Cmd Msg )
-togglePreference ({ subject } as choosable) preference model =
+togglePreference ({ subject, name } as choosable) preference model =
     let
         explain : Model -> ( Model, Cmd Msg )
         explain changed =
             if Preference.chosenFor subject changed.preferences == Just preference then
-                explainOnce (Explanation.forSubject subject) changed
+                explainOnce (Explanation.forSubject subject) { name = name, whyNeverAvoid = Preference.whyNeverAvoid subject } changed
 
             else
                 ( changed, Cmd.none )
@@ -814,8 +816,8 @@ changePreference { subject } preference model =
 
 {-| An icon alone does not say what it does to the workout of the day.
 -}
-explainOnce : Explanation -> Model -> ( Model, Cmd Msg )
-explainOnce explanation model =
+explainOnce : Explanation -> Explanation.Pressed -> Model -> ( Model, Cmd Msg )
+explainOnce explanation pressed model =
     if Explanation.isSeen explanation model.explained then
         ( model, Cmd.none )
 
@@ -825,7 +827,7 @@ explainOnce explanation model =
             explained =
                 Explanation.see explanation model.explained
         in
-        ( { model | explained = explained }, Storage.saveExplained explained )
+        ( { model | explained = explained, pressedFirst = Just pressed }, Storage.saveExplained explained )
             |> andThen (go (Navigation.explain explanation))
 
 
@@ -913,8 +915,8 @@ performFilter effect model =
         FilterSheet.Save filter ->
             ( model, Storage.saveFilter filter )
 
-        FilterSheet.SaveNewFavourite filter ->
-            ( model, Storage.saveFilter filter ) |> andThen (explainOnce Explanation.OfEquipment)
+        FilterSheet.SaveNewFavourite { name } filter ->
+            ( model, Storage.saveFilter filter ) |> andThen (explainOnce Explanation.OfEquipment { name = name, whyNeverAvoid = Nothing })
 
 
 performLibrary : Library.Effect -> Model -> ( Model, Cmd Msg )
@@ -1287,7 +1289,7 @@ view model =
             , viewScreen = viewScreen model
             , viewActions = viewScreenActions model
             , viewSheet = \place -> viewSheet place model
-            , explanation = (Navigation.address model.navigation).explanation |> Optional.view (ExplanationView.view { onClose = ExplanationClosed })
+            , explanation = (Navigation.address model.navigation).explanation |> Optional.view (ExplanationView.view { onClose = ExplanationClosed, pressed = model.pressedFirst })
             , toast = Toast.view { onUndo = UndoPressed, onEnd = ToastEnded } model.toasts
             , aboveTabs =
                 [ viewSaveProblem model.saveProblem

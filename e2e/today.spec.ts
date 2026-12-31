@@ -67,7 +67,9 @@ test("remembers your equipment and favourites, which come first", async ({
   await openFilters(page);
   await unfoldGroup(page, "Free weights");
   await page.getByRole("checkbox", { name: "Dumbbells" }).click();
-  await page.getByRole("button", { name: "Favourite: Kettlebell" }).click();
+  await page
+    .getByRole("button", { name: "Favourite: Kettlebell", exact: true })
+    .click();
   await page.goto("/");
   await expect(page.getByRole("button", { name: "Filters" })).toBeVisible();
   await openFilters(page);
@@ -75,7 +77,7 @@ test("remembers your equipment and favourites, which come first", async ({
   for (const name of ["Dumbbells", "Kettlebell"])
     await expect(page.getByRole("checkbox", { name })).toBeChecked();
   await expect(
-    page.getByRole("button", { name: "Favourite: Kettlebell" }),
+    page.getByRole("button", { name: "Favourite: Kettlebell", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
 });
 

@@ -76,6 +76,21 @@ test("the same change again leads to the remix that you have", async ({
   }
 });
 
+test("the same exercise chosen again leaves one remix, also after a restart", async ({
+  page,
+}) => {
+  const remixes = page.getByRole("link", { name: /^Cindy with/ });
+  for (const time of ["first", "again"]) {
+    await test.step(time, async () => {
+      await page.goto("/workouts/cindy");
+      await page.getByRole("link", { name: /Push-ups$/ }).click();
+      await chooseAnother(page);
+      await page.goto("/workouts");
+      await expect(remixes).toHaveCount(1);
+    });
+  }
+});
+
 test("asks about the clock before the same change again leads to the remix that you have", async ({
   page,
 }) => {

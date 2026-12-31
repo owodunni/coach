@@ -5,7 +5,7 @@ import Html.Attributes as Attr
 import Html.Lazy
 import Id
 import Library.Own as Own
-import Preferences.Preference as Preference exposing (Choosable, Preference(..), Preferences)
+import Preferences.Preference as Preference exposing (Choosable, Preference(..), Preferences, WhenTakenBack(..))
 import Preferences.PreferenceView as PreferenceView
 import Route exposing (Route)
 import UI.Choice as Choice
@@ -36,13 +36,13 @@ type Shown
 type Msg
     = SearchTyped String
     | ShownChosen Shown
-    | PreferencePressed Choosable Preference
+    | PreferencePressed WhenTakenBack Choosable Preference
     | EndNeared
 
 
 type Effect
     = NoEffect
-    | TogglePreference Choosable Preference
+    | TogglePreference WhenTakenBack Choosable Preference
 
 
 init : Model
@@ -79,8 +79,8 @@ update msg model =
         ShownChosen shown ->
             ( show shown model, NoEffect )
 
-        PreferencePressed choosable preference ->
-            ( model, TogglePreference choosable preference )
+        PreferencePressed whenTakenBack choosable preference ->
+            ( model, TogglePreference whenTakenBack choosable preference )
 
         EndNeared ->
             ( { model | rowsDrawn = model.rowsDrawn + RowList.rowsAtOnce }, NoEffect )
@@ -188,9 +188,21 @@ viewKinds links blocks preferences model =
             drawn : List Block
             drawn =
                 List.concatMap (ofKind shown) Block.allKinds |> List.take model.rowsDrawn
+
+            whenTakenBack : WhenTakenBack
+            whenTakenBack =
+                case model.shown of
+                    Chosen _ ->
+                        Leaves
+
+                    Everything ->
+                        Stays
+
+                    OfKind _ ->
+                        Stays
         in
         Html.div [ Attr.class "flex flex-col gap-4" ]
-            (List.map (\kind -> viewKind links preferences kind (ofKind drawn kind)) Block.allKinds
+            (List.map (\kind -> viewKind links whenTakenBack preferences kind (ofKind drawn kind)) Block.allKinds
                 ++ [ if List.length shown > model.rowsDrawn then
                         RowList.nearEnd { drawn = model.rowsDrawn, onNear = EndNeared }
 
@@ -222,13 +234,13 @@ explainNothingFound preferences blocks { shown } =
             nothingMatches
 
 
-viewKind : Links Route -> Preferences -> Kind -> List Block -> Html Msg
-viewKind links preferences kind =
+viewKind : Links Route -> WhenTakenBack -> Preferences -> Kind -> List Block -> Html Msg
+viewKind links whenTakenBack preferences kind =
     Screen.sectionUnlessEmpty (LinkedText.viewTitle links (WordFor.kind kind) (Block.kindName kind))
-        (RowList.keyed { toKey = .id >> Id.toString, viewItem = \block -> Html.Lazy.lazy2 viewRow (preferenceFor preferences block) block })
+        (RowList.keyed { toKey = .id >> Id.toString, viewItem = \block -> Html.Lazy.lazy3 viewRow whenTakenBack (preferenceFor preferences block) block })
 
 
-viewRow : Maybe Preference -> Block -> Html Msg
-viewRow chosen block =
+viewRow : WhenTakenBack -> Maybe Preference -> Block -> Html Msg
+viewRow whenTakenBack chosen block =
     RowList.link { title = block.name, detail = Own.sayWhenOwn block (Block.describeWork block), href = Route.toHref (Route.Block block.id) }
-        |> RowList.withAction (PreferenceView.viewInRow { name = block.name, chosen = chosen, onToggle = PreferencePressed { subject = Preference.forBlock block.id, name = block.name } })
+        |> RowList.withAction (PreferenceView.viewInRow { name = block.name, chosen = chosen, onToggle = PreferencePressed whenTakenBack { subject = Preference.forBlock block.id, name = block.name } })

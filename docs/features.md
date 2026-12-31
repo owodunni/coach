@@ -147,7 +147,7 @@ What we have decided but not built is at the end, under [Planned](#planned).
   show what you chose.
 - **On purpose**: the star is in more places than the icon to avoid, because favourites are chosen readily, and avoiding mostly comes from injuries. In a list, what
   you avoid has that icon in place of the star, and a press takes that back, because you expect to press it where you see it. You start to avoid one only on its page. There, choosing one takes
-  the other away, until you take your choice back, and a line below the icons says what it does to the workout of the day, because an icon alone does not. Avoiding is only for that exact exercise, not its variations, because you can avoid those the same way: with burpees avoided you still get burpee pull-ups. A favourite hides nothing, weighs as much as [favourite equipment](#favourite-equipment), and does not count in a warm-up.
+  the other away, until you take your choice back, and a [toast](#undo-in-a-toast) says what it does to the workout of the day, because an icon alone does not. Nothing on the page moves when you choose. Avoiding is only for that exact exercise, not its variations, because you can avoid those the same way: with burpees avoided you still get burpee pull-ups. A favourite hides nothing, weighs as much as [favourite equipment](#favourite-equipment), and does not count in a warm-up.
   Two in a workout, of either kind, count as one. Avoiding counts in every kind of block, the warm-up too. The substitute is scaled, because
   Coach changed the workout for you, and you can take the exercise back in the briefing; in a [composed workout](#composed-workouts) it is
   still Rx, unless you starred that before, and so it is in the warm-up that Coach adds. Strength gets no substitute, because that has no load, and a [follow-along](#follow-along) none, because the video goes on as it is. One
@@ -177,14 +177,15 @@ What we have decided but not built is at the end, under [Planned](#planned).
 ### Undo in a toast
 
 - **Goal**: It works towards your goals.
-- **Problem**: in a list, a row leaves or moves as soon as you tap its star or the icon to avoid it. An accidental double tap then changed the row that
-  took its place, and you did not see which.
-- **How**: a toast at the bottom says what changed, with "Undo", for five seconds. It comes after a star or the icon to avoid in the lists of exercises, blocks and
-  workouts, after a star in the list of equipment, and after [removing a block](#adding-and-removing-blocks).
-- **On purpose**: the toast is there to fix the accidental double tap, so taps are not slower and none is ignored. There is only one at a time: a new one takes the place of
-  the old, so after a double tap "Undo" takes back the second tap, the accidental one. It puts back everything as it was before that tap, also today's workout and,
-  for a star of equipment, whether you have it. On Today and on a page a star has no toast: there it stays under
-  your finger, and one more tap takes it back.
+- **Problem**: when you take back a star or what you avoid, the row can leave the list, and another comes under your finger. An accidental double tap then changed that one too, and you
+  did not see which.
+- **How**: a toast at the bottom says for five seconds what changed. It has "Undo" when what you tapped is gone from the screen: a row that left its list, or
+  [a block that you removed](#adding-and-removing-blocks). On a page, it says instead what your choice does to the workout of the day.
+- **On purpose**: choosing a favourite has no "Undo", because nothing leaves: undo is there to get back in what left, such as after a double tap in the list of your favourites. In
+  the whole list the row stays under your finger, so there is no toast at all, and neither is there for the star of equipment. At first both had one. On a page the effect was a line
+  below the title, which moved all that is under it when it came.
+  Taps are not slower and none is ignored. There is only one toast at a time: a new one takes the place of
+  the old, so after a double tap "Undo" takes back the second tap, the accidental one. It puts back everything as it was before that tap, also today's workout.
   It lies over the screen, so that no row moves, and above the wide button, so that you can still press that. It is only as wide as what it says, so that it hides little.
   It goes when you open another screen or change something else, and it stays while you are on it with a keyboard.
 - **Check**: `e2e/exercises.spec.ts`, `e2e/today.spec.ts`, `e2e/remix.spec.ts`

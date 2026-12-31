@@ -1,23 +1,18 @@
-module Preferences.PreferenceView exposing (Choosing, Options, chips, explainNone, forSubject, sayChange, viewEffect, viewInCorner, viewInRow, viewWithEffect)
+module Preferences.PreferenceView exposing (Choosing, Options, chips, explainNone, forSubject, sayChosen, sayTakenBack, viewInCorner, viewInRow)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
-import Preferences.Preference as Preference exposing (Preference(..), Preferences, Subject)
-import Route exposing (Route)
+import Preferences.Preference as Preference exposing (Choosable, Preference(..), Preferences, Subject)
 import UI.Button as Button
 import UI.Choice as Choice
 import UI.Icon as Icon
 import UI.Optional as Optional
-import Wiki.Glossary as Glossary
-import Wiki.LinkedText as LinkedText
-import Wiki.Links exposing (Links)
-import Wiki.Word as Word
 
 
 {-| For a page that shows several things you can choose.
 -}
 type alias Choosing msg =
-    { preferences : Preferences, onToggle : Subject -> Preference -> msg }
+    { preferences : Preferences, onToggle : Choosable -> Preference -> msg }
 
 
 type alias Options msg =
@@ -26,10 +21,10 @@ type alias Options msg =
 
 forSubject : Choosing msg -> Subject -> String -> Options msg
 forSubject { preferences, onToggle } subject name =
-    { name = name, chosen = Preference.chosenFor subject preferences, onToggle = onToggle subject }
+    { name = name, chosen = Preference.chosenFor subject preferences, onToggle = onToggle { subject = subject, name = name } }
 
 
-{-| The star is last, so that it stays under your finger when the other goes.
+{-| The star is last, and keeps its place when it goes, so that neither moves from under your finger.
 -}
 viewInCorner : Choosing msg -> Subject -> String -> List (Html msg)
 viewInCorner choosing subject name =
@@ -39,33 +34,12 @@ viewInCorner choosing subject name =
             forSubject choosing subject name
     in
     [ Optional.when (Preference.canAvoid subject && options.chosen /= Just Favourite) (viewAvoid options)
-    , Optional.unless (options.chosen == Just Avoided) (viewStar options)
+    , if options.chosen == Just Avoided then
+        Html.div [ Attr.class "size-11" ] []
+
+      else
+        viewStar options
     ]
-
-
-{-| Always there, because a screen reader only tells what changes inside it.
--}
-viewEffect : Links Route -> Html.Attribute msg -> Maybe Preference -> Html msg
-viewEffect links place chosen =
-    let
-        viewLine : Html msg -> String -> Html msg
-        viewLine icon effect =
-            Html.p [ Attr.class "flex items-center gap-1 whitespace-nowrap text-detail text-ink-soft small-icons", place ]
-                [ Html.span [ Attr.class "text-accent" ] [ icon ]
-                , Html.span [] [ LinkedText.viewWord links (Word.definition Glossary.workoutOfTheDay) "Workout of the day", Html.text (": " ++ effect) ]
-                ]
-    in
-    Html.div [ Attr.attribute "aria-live" "polite" ]
-        [ case chosen of
-            Just Favourite ->
-                viewLine Icon.starred "more often"
-
-            Just Avoided ->
-                viewLine Icon.avoided "never"
-
-            Nothing ->
-                Html.text ""
-        ]
 
 
 chips : { chosen : Maybe Preference, onChoose : Preference -> msg } -> List (Choice.Chip msg)
@@ -88,32 +62,26 @@ explainNone { one, article } preference =
             "You avoid no " ++ one ++ " yet: press the circle with a line through it on the page of one."
 
 
+sayChosen : String -> Preference -> { text : String, detail : String }
+sayChosen name preference =
+    case preference of
+        Favourite ->
+            { text = name ++ " added to favourites", detail = "More often in the workout of the day" }
+
+        Avoided ->
+            { text = "You avoid " ++ name, detail = "Never in the workout of the day" }
+
+
 {-| Without "is" or "are", as a name can be one or many.
 -}
-sayChange : String -> Preference -> { isChosen : Bool } -> String
-sayChange name preference { isChosen } =
-    case ( preference, isChosen ) of
-        ( Favourite, True ) ->
-            name ++ " added to favourites"
-
-        ( Favourite, False ) ->
+sayTakenBack : String -> Preference -> String
+sayTakenBack name preference =
+    case preference of
+        Favourite ->
             name ++ " removed from favourites"
 
-        ( Avoided, True ) ->
-            "You avoid " ++ name
-
-        ( Avoided, False ) ->
+        Avoided ->
             "You no longer avoid " ++ name
-
-
-{-| For the line below a title, which stays where it is when you choose.
--}
-viewWithEffect : Links Route -> Html.Attribute msg -> Maybe Preference -> Html msg -> Html msg
-viewWithEffect links place chosen line =
-    Html.div [ Attr.class "-mt-3" ]
-        [ line
-        , Html.div [ place ] [ viewEffect links (Attr.class "mx-auto w-fit") chosen ]
-        ]
 
 
 {-| You start to avoid something only on its page.

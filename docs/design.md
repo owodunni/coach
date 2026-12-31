@@ -30,7 +30,7 @@ place, and give iOS its own look. Views say what a thing is, not how it looks.
      button, and a swipe on it closes the sheet once it is at its top. `Main` opens it with
      an address of its own, so that Android's back button closes it. On a wide screen it lies in
      the side panel instead, with a cross to close it
-   - `Toast`: says for a moment, over the bottom of the screen or of a sheet, what just changed, with "Undo". `Main` has the only one
+   - `Toast`: says for a moment, over the bottom of the screen or of a sheet, what just changed, with "Undo" when that left the screen. `Main` has the only one
    - `CheckList`: a card with groups that unfold to rows you can check and star. The checkbox in the title of a group
      checks them all. `single` is a checkbox without a group
    - `Choice`: `view` for a few, joined together when they fit on a line, and otherwise chips; `viewExplained` also says beside

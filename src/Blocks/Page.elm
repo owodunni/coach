@@ -59,13 +59,12 @@ viewBlock links { today, paired, workouts, choosing, toMsg } block =
                 ( Screen.titleBesideActions block.name, Screen.besideActions )
     in
     viewScreen title
-        [ Html.p [ Attr.class "text-center text-ink-soft", needsPlace ]
+        [ Html.p [ Attr.class "-mt-3 text-center text-ink-soft", needsPlace ]
             (Format.timeNeeded (Format.totalSeconds block.prescription.format)
                 :: Block.needs { prescriptions = [ block.prescription ], company = block.company }
                 |> String.join " · "
                 |> LinkedText.view links
             )
-            |> PreferenceView.viewWithEffect links needsPlace (Preference.chosenFor (Preference.forBlock block.id) choosing.preferences)
         , BlockView.view links (Rounds.view links (Rounds.toRows { toRoute = .id >> Route.Exercise, undo = Nothing, choosing = choosing }) (Prescription.overview block.prescription)) block
         , ZonesView.view links (Prescription.exercises block.prescription)
         , VideoView.view block

@@ -1,4 +1,4 @@
-module Preferences.Preference exposing (Choosable, Chosen, Preference(..), Preferences, Subject, avoided, canAvoid, chosenFor, decoder, encode, favourites, favouritesFirst, forBlock, forExercise, forWorkout, none, nothing, toggle)
+module Preferences.Preference exposing (Choosable, Chosen, Preference(..), Preferences, Subject, WhenTakenBack(..), avoided, canAvoid, chosenFor, decoder, encode, favourites, favouritesFirst, forBlock, forExercise, forWorkout, none, nothing, toggle)
 
 import Exercises.Json
 import Id exposing (BlockId, ExerciseId, Id, WorkoutId)
@@ -28,6 +28,13 @@ type Preferences
 
 type alias Choosable =
     { subject : Subject, name : String }
+
+
+{-| What the row in a list does, once you take back what you chose.
+-}
+type WhenTakenBack
+    = Stays
+    | Leaves
 
 
 type alias Chosen =

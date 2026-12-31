@@ -11,8 +11,7 @@ import Html.Keyed as Keyed
 import Id exposing (ExerciseId, WorkoutId)
 import Library.Own as Own
 import NonEmpty exposing (NonEmpty)
-import Preferences.Preference as Preference exposing (Preference, Preferences, Subject)
-import Preferences.PreferenceView as PreferenceView
+import Preferences.Preference exposing (Choosable, Preference, Preferences)
 import Route exposing (Route)
 import UI.Button as Button
 import UI.Choice as Choice
@@ -59,7 +58,7 @@ type Msg
     | RemovePressed Workout Int
     | AddWarmUpPressed
     | AnotherWarmUpPressed Workout Workout
-    | PreferencePressed Subject Preference
+    | PreferencePressed Choosable Preference
     | StartPressed Workout (NonEmpty Attempt)
 
 
@@ -72,7 +71,7 @@ type Effect
     | RemoveBlock Workout Int
     | ChooseWarmUp
     | ReplaceWith Workout Workout
-    | TogglePreference Subject Preference
+    | TogglePreference Choosable Preference
     | StartClock Workout (NonEmpty Attempt)
 
 
@@ -117,8 +116,8 @@ update msg model =
         AnotherWarmUpPressed workout next ->
             ( model, ReplaceWith workout next )
 
-        PreferencePressed subject preference ->
-            ( model, TogglePreference subject preference )
+        PreferencePressed choosable preference ->
+            ( model, TogglePreference choosable preference )
 
         StartPressed workout attempts ->
             ( model, StartClock workout attempts )
@@ -223,8 +222,7 @@ view links known changes workout model =
     in
     Screen.viewWithActions [ viewStart workout model ]
         title
-        [ WorkoutView.viewSummary links [ Attr.class "text-center text-ink-soft", summaryPlace ] workout
-            |> PreferenceView.viewWithEffect links summaryPlace (Preference.chosenFor (Preference.forWorkout workout.id) known.preferences)
+        [ WorkoutView.viewSummary links [ Attr.class "-mt-3 text-center text-ink-soft", summaryPlace ] workout
         , viewBriefing links Html.h2 known changes workout model
         , planBlocks workout model
             |> NonEmpty.toList

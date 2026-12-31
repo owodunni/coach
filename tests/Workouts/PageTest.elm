@@ -70,7 +70,7 @@ suite =
             \() ->
                 [ Exercises.run, Exercises.doubleUnder ]
                     |> List.map (\{ name } -> Page.init |> pressIn (view runOrRope Page.init) (Pressing.called ("Favourite: " ++ name)) |> Tuple.second)
-                    |> Expect.equal [ TogglePreference (Preference.forExercise Exercises.run.id) Favourite, TogglePreference (Preference.forExercise Exercises.doubleUnder.id) Favourite ]
+                    |> Expect.equal (List.map (\{ id, name } -> TogglePreference { subject = Preference.forExercise id, name = name } Favourite) [ Exercises.run, Exercises.doubleUnder ])
         , Test.test "the briefing lists the exercises of a follow-along" <|
             \() ->
                 Page.init

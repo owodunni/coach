@@ -13,6 +13,7 @@ import Today.History as History exposing (History)
 import Today.Page as Page
 import Wiki.Links as Links
 import Workouts.Block exposing (Block, Kind(..), MainKind(..))
+import Workouts.EarlierResults as EarlierResults
 import Workouts.Filter as Filter
 import Workouts.Set as Set
 import Workouts.Workout exposing (Workout)
@@ -86,5 +87,5 @@ view =
 
 viewWith : History -> List Workout -> Page.Model -> Query.Single (Maybe Page.Msg)
 viewWith history workouts model =
-    Page.view (Links.fromNames []) today { changed = Nothing, filter = Filter.init, possible = { equipment = [], avoided = [] }, recommendations = workouts, history = history, collection = { equipment = [], exercises = [], blocks = [], workouts = [], retired = { equipment = [], exercises = [], blocks = [], workouts = [] } }, avoided = [], viewPreference = always (Html.text ""), viewBriefing = always (Html.text ""), viewStart = always (Html.text ""), viewFilters = always (Html.text ""), toMsg = Just } model
+    Page.view (Links.fromNames []) today { changed = Nothing, filter = Filter.init, possible = { equipment = [], avoided = [] }, recommendations = workouts, history = history, earlier = EarlierResults.none, collection = { equipment = [], exercises = [], blocks = [], workouts = [], retired = { equipment = [], exercises = [], blocks = [], workouts = [] } }, avoided = [], viewPreference = always (Html.text ""), viewBriefing = always (Html.text ""), viewStart = always (Html.text ""), viewFilters = always (Html.text ""), toMsg = Just } model
         |> Query.fromHtml

@@ -1,15 +1,16 @@
-module Workouts.Results exposing (DoneBlock, Results, blockDecoder, decoder, encode, none, on, save)
+module Workouts.Results exposing (DoneBlock, Results, SavedResult, blockDecoder, decoder, encode, none, on, read, save)
 
 {-| What you did, one result for each block. `Results.tla` models how they are saved. They are kept as
 they were saved, so that one this version of the app cannot read is still there for the next.
 -}
 
+import ById exposing (ById)
 import Date exposing (Date)
 import Dict
 import Exercises.Equipment exposing (Equipment)
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Json
-import Id
+import Id exposing (WorkoutId)
 import Json.Decode as Decode exposing (Decoder)
 import Json.Encode as Encode exposing (Value)
 import NonEmpty exposing (NonEmpty)
@@ -42,6 +43,12 @@ type alias DoneBlock =
     , result : BlockResult
     , splits : List Int
     }
+
+
+{-| As it can be read again.
+-}
+type alias SavedResult =
+    { startedAt : Int, date : Date, workout : WorkoutId, result : BlockResult }
 
 
 none : Results
@@ -88,27 +95,60 @@ decoder =
         |> Decode.map Results
 
 
-{-| What you did on a day, the newest first. An exercise that is gone still has its name, and nothing
-else. A result that this version cannot read is left out.
+{-| What you did on a day, the newest first.
 -}
 on : Date -> List Exercise -> Results -> List BlockResult
 on date exercises (Results results) =
     results
         |> List.filter (.about >> Maybe.map .date >> (==) (Just date))
-        |> List.filterMap (.content >> Decode.decodeValue (resultDecoder exercises) >> Result.toMaybe)
+        |> Results
+        |> read exercises
+        |> List.map .result
 
 
-resultDecoder : List Exercise -> Decoder BlockResult
-resultDecoder exercises =
-    Decode.map2 BlockResult
-        (Decode.field "exerciseNames" (Decode.dict Decode.string)
-            |> Decode.andThen (Dict.toList >> List.map goneExercise >> List.append exercises >> attemptDecoder)
+{-| An exercise that is gone still has its name, and nothing else. A result that this version cannot read is left out.
+-}
+read : List Exercise -> Results -> List SavedResult
+read exercises (Results results) =
+    let
+        decodeResult : Decoder SavedResult
+        decodeResult =
+            resultDecoder { exercises = exercises, byId = ById.from exercises }
+    in
+    List.filterMap (.content >> Decode.decodeValue decodeResult >> Result.toMaybe) results
+
+
+{-| Looking first among the exercises that it names keeps this fast for years of results.
+-}
+resultDecoder : { exercises : List Exercise, byId : ById Id.Exercise Exercise } -> Decoder SavedResult
+resultDecoder { exercises, byId } =
+    let
+        findOrMake : ( String, String ) -> Exercise
+        findOrMake ( id, name ) =
+            ById.get (Id.fromString id) byId |> Maybe.withDefault (goneExercise id name)
+    in
+    Decode.map4 SavedResult
+        (Decode.field "startedAt" Decode.int)
+        (Decode.field "date" DateJson.decoder)
+        (Decode.field "workout" (Decode.map .id Exercises.Json.namedDecoder))
+        (Decode.map2 BlockResult
+            (Decode.field "exerciseNames" (Decode.dict Decode.string)
+                |> Decode.andThen
+                    (\names ->
+                        let
+                            named : List Exercise
+                            named =
+                                Dict.toList names |> List.map findOrMake
+                        in
+                        Decode.oneOf [ attemptDecoder named, Decode.lazy (\_ -> attemptDecoder (named ++ exercises)) ]
+                    )
+            )
+            (Decode.field "score" scoreDecoder)
         )
-        (Decode.field "score" scoreDecoder)
 
 
-goneExercise : ( String, String ) -> Exercise
-goneExercise ( id, name ) =
+goneExercise : String -> String -> Exercise
+goneExercise id name =
     { id = Id.fromString id, name = name, equipment = [], summary = "", steps = [], skills = [], scalings = [], substitutes = [], video = Nothing, sources = [], zones = Nothing }
 
 

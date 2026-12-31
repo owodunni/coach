@@ -1,13 +1,15 @@
 module Today.Page exposing (Avoided, Model, Msg, Today, init, recommended, update, view)
 
 import Date exposing (Date)
+import Distinct
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Html.Lazy
-import Id exposing (WorkoutId)
+import Id exposing (BlockId, WorkoutId)
 import Library.Collection as Collection exposing (Collection)
 import Route exposing (Route)
 import Sentence
+import Today.DayName as DayName
 import Today.History as History exposing (Day, History)
 import Today.WorkoutOfTheDay as WorkoutOfTheDay
 import UI.Button as Button
@@ -20,6 +22,8 @@ import Wiki.Glossary as Glossary
 import Wiki.LinkedText as LinkedText
 import Wiki.Links exposing (Links)
 import Wiki.Word as Word
+import Workouts.BlockResult as BlockResult
+import Workouts.EarlierResults as EarlierResults exposing (EarlierResult, EarlierResults)
 import Workouts.Filter as Filter exposing (Filter)
 import Workouts.Set exposing (Possible)
 import Workouts.WarmedUp as WarmedUp
@@ -65,6 +69,7 @@ type alias Today msg =
     , possible : Possible
     , avoided : List (Avoided msg)
     , history : History
+    , earlier : EarlierResults
     , collection : Collection
     , viewPreference : Workout -> Html msg
     , viewBriefing : Workout -> Html msg
@@ -81,7 +86,7 @@ type alias Avoided msg =
 
 
 view : Links Route -> Date -> Today msg -> Model -> Html msg
-view links date ({ recommendations, changed, filter, possible, history, collection, viewPreference, viewBriefing, viewStart, viewFilters, toMsg } as today) model =
+view links date ({ recommendations, changed, filter, possible, history, earlier, collection, viewPreference, viewBriefing, viewStart, viewFilters, toMsg } as today) model =
     let
         title : Html msg
         title =
@@ -93,7 +98,7 @@ view links date ({ recommendations, changed, filter, possible, history, collecti
                 []
 
             else
-                [ Html.Lazy.lazy3 viewDays date collection history ]
+                [ Html.Lazy.lazy4 viewDays date collection earlier history ]
     in
     case recommended today model of
         Nothing ->
@@ -133,9 +138,9 @@ viewNothingFits links { avoided } =
         ]
 
 
-viewDays : Date -> Collection -> History -> Html msg
-viewDays date collection history =
-    Html.div [ Attr.class "flex flex-col gap-4" ] (daysToShow date history |> List.map (viewDay date collection))
+viewDays : Date -> Collection -> EarlierResults -> History -> Html msg
+viewDays date collection earlier history =
+    Html.div [ Attr.class "flex flex-col gap-4" ] (daysToShow date history |> List.map (viewDay date collection earlier))
 
 
 {-| What you did not do today is no history yet.
@@ -146,36 +151,38 @@ daysToShow today history =
         |> List.filter (.workouts >> List.isEmpty >> not)
 
 
-viewDay : Date -> Collection -> Day -> Html msg
-viewDay today collection { date, workouts } =
-    Screen.section (Html.text (dayName today date))
-        (Html.div [ Attr.class "flex flex-col gap-2" ] (List.map (\{ id, name, isDone } -> Html.Lazy.lazy4 viewEntry collection id name isDone) workouts))
+viewDay : Date -> Collection -> EarlierResults -> Day -> Html msg
+viewDay today collection earlier { date, workouts } =
+    Screen.section (Html.text (DayName.title today date))
+        (Html.div [ Attr.class "flex flex-col gap-2" ] (List.map (\{ id, name, isDone } -> Html.Lazy.lazy5 viewEntry collection id name isDone (EarlierResults.ofWorkout date id earlier)) workouts))
 
 
-dayName : Date -> Date -> String
-dayName today date =
-    if date == today then
-        "Today"
+viewEntry : Collection -> WorkoutId -> String -> Bool -> List EarlierResult -> Html msg
+viewEntry collection id name isDone earlier =
+    let
+        inWorkout : Maybe Workout
+        inWorkout =
+            Collection.findWorkout id collection
 
-    else if Date.diff Date.Days date today == 1 then
-        "Yesterday"
+        blocks : List BlockId
+        blocks =
+            List.map (.result >> .attempt >> .block >> .id) earlier ++ (inWorkout |> Maybe.map (Workout.mainBlocks >> List.map .id) |> Maybe.withDefault [])
 
-    else if Date.year date == Date.year today then
-        Date.format "EEEE d MMMM" date
+        describe : EarlierResult -> String
+        describe { result } =
+            if List.length (Distinct.by identity blocks) > 1 then
+                result.attempt.block.name ++ ": " ++ BlockResult.describe result
 
-    else
-        Date.format "EEEE d MMMM y" date
-
-
-viewEntry : Collection -> WorkoutId -> String -> Bool -> Html msg
-viewEntry collection id name isDone =
+            else
+                BlockResult.describe result
+    in
     RowList.card
-        (case Collection.findWorkout id collection of
+        (case inWorkout of
             Just workout ->
-                { title = workout.name, detail = Workout.describeWithNeeds workout, isDone = isDone, href = Just (Route.toHref (Route.Workout id)) }
+                { title = workout.name, results = List.map describe earlier, detail = Workout.describeWithNeeds workout, isDone = isDone, href = Just (Route.toHref (Route.Workout id)) }
 
             Nothing ->
-                { title = name, detail = "Not in the app any more", isDone = isDone, href = Nothing }
+                { title = name, results = List.map describe earlier, detail = "Not in the app any more", isDone = isDone, href = Nothing }
         )
 
 

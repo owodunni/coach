@@ -1,4 +1,4 @@
-module UI.RowList exposing (AmountLink, adding, addingButton, amountLinks, button, buttonWithArrow, card, doneTag, fact, keyed, labelled, link, linkWithArrow, links, long, nearEnd, numbered, plain, rowsAtOnce, shortLink, view, withAction)
+module UI.RowList exposing (AmountLink, adding, addingButton, amountLinks, button, buttonWithArrow, card, doneTag, fact, keyed, labelled, link, linkWithArrow, links, long, nearEnd, numbered, plain, plainWithTag, rowsAtOnce, shortLink, view, withAction)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -68,9 +68,17 @@ shortLink { title, detail, href } =
         []
 
 
-card : { title : String, detail : String, isDone : Bool, href : Maybe String } -> Html msg
-card { title, detail, isDone, href } =
+{-| The results go between its title and its detail, a line for each.
+-}
+card : { title : String, results : List String, detail : String, isDone : Bool, href : Maybe String } -> Html msg
+card { title, results, detail, isDone, href } =
     let
+        texts : List (Html msg)
+        texts =
+            Html.span [ Attr.class "font-strong" ] [ Html.text title ]
+                :: List.map (\result -> Html.span [] [ Html.text result ]) results
+                ++ [ viewDetail detail ]
+
         ( look, tag ) =
             if isDone then
                 ( Attr.class "bg-accent-soft", [ doneTag ] )
@@ -81,10 +89,10 @@ card { title, detail, isDone, href } =
     Html.div [ Attr.class "rounded-card", look ]
         [ case href of
             Just address ->
-                viewLinkRow address [ viewName title detail ] tag
+                viewLinkRow address texts tag
 
             Nothing ->
-                Html.div [ rowPlace, Attr.class "pr-4" ] (viewTexts [ viewName title detail ] :: tag)
+                Html.div [ rowPlace, Attr.class "pr-4" ] (viewTexts texts :: tag)
         ]
 
 
@@ -97,7 +105,20 @@ plain { title, detail } =
 
 doneTag : Html msg
 doneTag =
-    Html.span [ Attr.class "flex shrink-0 items-center text-detail font-strong text-accent" ] [ Icon.check, Html.text "Done" ]
+    viewTag [ Icon.check, Html.text "Done" ]
+
+
+{-| It leads nowhere and has no action. The tag is for one that stands out, and says why.
+-}
+plainWithTag : Maybe String -> { title : String, detail : String } -> Html msg
+plainWithTag tag row =
+    Html.div [ Attr.class "flex items-center gap-2 pr-4" ]
+        [ Html.div [ Attr.class "min-w-0 flex-1" ] [ plain row ], tag |> Optional.view (\text -> viewTag [ Html.text text ]) ]
+
+
+viewTag : List (Html msg) -> Html msg
+viewTag =
+    Html.span [ Attr.class "flex shrink-0 items-center text-detail font-strong text-accent" ]
 
 
 viewLinkRow : String -> List (Html msg) -> List (Html msg) -> Html msg
@@ -240,9 +261,13 @@ viewName : String -> String -> Html msg
 viewName name detail =
     Html.span [ Attr.class "flex min-w-0 flex-col" ]
         [ Html.span [ Attr.class "font-strong" ] [ Html.text name ]
-        , Optional.unless (detail == "")
-            (Html.span [ Attr.class "text-detail text-ink-soft" ] [ Html.text detail ])
+        , Optional.unless (detail == "") (viewDetail detail)
         ]
+
+
+viewDetail : String -> Html msg
+viewDetail detail =
+    Html.span [ Attr.class "text-detail text-ink-soft" ] [ Html.text detail ]
 
 
 numbered : List (Html msg) -> Html msg

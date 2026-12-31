@@ -11,9 +11,8 @@ import NonEmpty
 import Today.History as History exposing (History)
 import Workouts.Block as Block exposing (Block)
 import Workouts.BlockId as BlockId
-import Workouts.BlockResult exposing (BlockResult)
+import Workouts.BlockResult as BlockResult exposing (BlockResult)
 import Workouts.Results as Results exposing (Results)
-import Workouts.Score as Score
 import Workouts.Workout as Workout exposing (Workout)
 
 
@@ -71,17 +70,12 @@ doneLately today { collection, results } =
 
 doneOn : Date -> List Exercise -> Results -> List BlockResult
 doneOn date exercises =
-    Results.on date exercises >> List.filter countsAsDone
+    Results.on date exercises >> List.filter BlockResult.countsAsDone
 
 
 originalId : Block -> BlockId
 originalId =
     .id >> BlockId.withoutSubstitutes
-
-
-countsAsDone : BlockResult -> Bool
-countsAsDone { attempt, score } =
-    Block.isMain attempt.block && (Score.secondsUntilStopped score |> Maybe.map (\seconds -> seconds >= 120) |> Maybe.withDefault True)
 
 
 {-| Those without a main block of the last days come first, and then the others, the longest ago first. At the very end are

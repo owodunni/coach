@@ -70,6 +70,7 @@ import Url exposing (Url)
 import Wiki.Library
 import Wiki.Page as Wiki
 import Workouts.Block as Block exposing (Block, Kind(..))
+import Workouts.EarlierResults as EarlierResults exposing (EarlierResults)
 import Workouts.Favourites as Favourites
 import Workouts.Filter as Filter exposing (Filter)
 import Workouts.FilterSheet as FilterSheet
@@ -97,6 +98,7 @@ type alias Model =
     , choices : Maybe Choices
     , history : Maybe History
     , results : Maybe Results
+    , earlier : Remembered { results : Maybe Results, exercises : List Exercise, retired : List Exercise } EarlierResults
     , recommendations : Recommendations
     , today : Today.Model
     , filterSheet : FilterSheet.Model
@@ -114,6 +116,7 @@ type alias Model =
     , clock : Maybe Clock
     , stoppedClock : Maybe Clock
     , nextClock : Maybe Clock
+    , clockDate : Maybe Date
     , onPhone : Maybe Notification
     , notice : Maybe Notice
     , running : Maybe Running
@@ -203,8 +206,8 @@ type Msg
 main : Program Flags Model Msg
 main =
     Browser.application
-        { init = \flags url key -> init flags url key |> Tuple.mapFirst refreshWorkoutList
-        , update = \msg model -> update msg model |> Tuple.mapFirst refreshWorkoutList |> saveOnce |> tellPhone |> hideBarsBehindClock { before = model }
+        { init = \flags url key -> init flags url key |> Tuple.mapFirst (refreshWorkoutList >> refreshEarlier)
+        , update = \msg model -> update msg model |> Tuple.mapFirst (refreshWorkoutList >> refreshEarlier) |> saveOnce |> tellPhone |> hideBarsBehindClock { before = model }
         , view = view
         , subscriptions = subscriptions
         , onUrlRequest = LinkClicked
@@ -253,6 +256,7 @@ init flags url key =
       , choices = saved.choices
       , history = saved.history
       , results = saved.results
+      , earlier = Remembered.notYet EarlierResults.none
       , recommendations = WorkoutOfTheDay.notYet
       , today = Today.init
       , filterSheet = FilterSheet.init saved.filter
@@ -270,6 +274,7 @@ init flags url key =
       , clock = Nothing
       , stoppedClock = Nothing
       , nextClock = Nothing
+      , clockDate = Nothing
       , onPhone = Nothing
       , notice = Nothing
       , running = Nothing
@@ -568,6 +573,26 @@ refreshWorkoutList ({ navigation, available } as model) =
         model
 
 
+{-| Not while a clock runs, which saves a result at every round, nor behind it, where every key of your score does.
+-}
+refreshEarlier : Model -> Model
+refreshEarlier ({ results, available, clock } as model) =
+    if isOnClock model || (clock |> Maybe.map Clock.needsTicks |> Maybe.withDefault False) then
+        model
+
+    else
+        let
+            { collection } =
+                available
+        in
+        { model
+            | earlier =
+                Remembered.refresh (\_ -> EarlierResults.from (Collection.known collection).exercises (Maybe.withDefault Results.none results))
+                    { results = results, exercises = collection.exercises, retired = collection.retired.exercises }
+                    model.earlier
+        }
+
+
 hideBarsBehindClock : { before : Model } -> ( Model, Cmd Msg ) -> ( Model, Cmd Msg )
 hideBarsBehindClock { before } ( model, cmd ) =
     if isOnClock before == isOnClock model then
@@ -693,23 +718,23 @@ recordToday ( model, cmd ) =
             }
     in
     ( refreshed, cmd )
-        |> record History.recommend (recommendedToday refreshed)
+        |> record History.recommend refreshed.date (recommendedToday refreshed)
 
 
-{-| Only at the moment it ends: the clock can stay open until the next day.
+{-| A workout belongs to the day that you started it, also when you train past midnight.
 -}
 recordFinished : Maybe Clock -> ( Model, Cmd Msg ) -> ( Model, Cmd Msg )
 recordFinished before (( model, _ ) as updated) =
     if Maybe.andThen Clock.finishedWorkout before == Nothing then
-        updated |> record History.finish (Maybe.andThen Clock.finishedWorkout model.clock)
+        updated |> record History.finish model.clockDate (Maybe.andThen Clock.finishedWorkout model.clock)
 
     else
         updated
 
 
-record : (Date -> Workout -> History -> History) -> Maybe Workout -> ( Model, Cmd Msg ) -> ( Model, Cmd Msg )
-record change workout ( model, cmd ) =
-    case Maybe.map3 change model.date workout model.history of
+record : (Date -> Workout -> History -> History) -> Maybe Date -> Maybe Workout -> ( Model, Cmd Msg ) -> ( Model, Cmd Msg )
+record change date workout ( model, cmd ) =
+    case Maybe.map3 change date workout model.history of
         Just history ->
             if model.history == Just history then
                 ( model, cmd )
@@ -723,7 +748,7 @@ record change workout ( model, cmd ) =
 
 saveResult : Clock -> ( Model, Cmd Msg ) -> ( Model, Cmd Msg )
 saveResult clock ( model, cmd ) =
-    case Maybe.map3 Results.save model.date (Clock.doneBlock clock) model.results of
+    case Maybe.map3 Results.save model.clockDate (Clock.doneBlock clock) model.results of
         Just results ->
             ( { model | results = Just results } |> toSaveUnlessAhead (Storage.saveResults results), cmd )
 
@@ -834,8 +859,9 @@ startClock clock model =
 
 runClock : (Navigation -> Navigation.Going) -> Clock -> Model -> ( Model, Cmd Msg )
 runClock open clock model =
-    go open { model | clock = Just clock }
+    ( model, Cmd.none )
         |> (model.clock |> Maybe.map saveResult |> Maybe.withDefault identity)
+        |> andThen (\saved -> go open { saved | clock = Just clock, clockDate = saved.date })
 
 
 togglePreference : Choosable -> Preference -> Model -> ( Model, Cmd Msg )
@@ -1517,10 +1543,11 @@ viewScreen model route =
                             , avoided = avoidedByKind model
                             , viewPreference = WorkoutView.viewPreference (choosing model)
                             , history = Maybe.withDefault History.none model.history
+                            , earlier = Remembered.value model.earlier
                             , collection = model.available.collection
                             , viewBriefing =
                                 \workout ->
-                                    Briefing.viewBriefing model.available.links Html.h3 { exercises = model.available.collection.exercises, preferences = model.preferences } (todaysChanges model workout) workout model.briefing
+                                    Briefing.viewBriefing model.available.links Html.h3 { exercises = model.available.collection.exercises, preferences = model.preferences, today = model.date, earlier = Remembered.value model.earlier } (todaysChanges model workout) workout model.briefing
                                         |> Html.map BriefingMsg
                             , viewStart = \workout -> Briefing.viewStart workout model.briefing |> Html.map BriefingMsg
                             , viewFilters =
@@ -1547,7 +1574,7 @@ viewScreen model route =
             Collection.findWorkout id model.available.collection
                 |> Maybe.map
                     (\workout ->
-                        Briefing.view model.available.links { exercises = model.available.collection.exercises, preferences = model.preferences, possible = possibleNow model } (todaysChanges model workout) workout model.briefing
+                        Briefing.view model.available.links { exercises = model.available.collection.exercises, preferences = model.preferences, today = model.date, earlier = Remembered.value model.earlier, possible = possibleNow model } (todaysChanges model workout) workout model.briefing
                             |> Html.map BriefingMsg
                     )
                 |> Maybe.withDefault viewNotFound
@@ -1700,6 +1727,8 @@ viewBlock ({ available } as model) block =
         , paired = List.filter (Block.arePaired block) available.collection.blocks
         , workouts = Collection.blockUsers block.id available.collection
         , choosing = choosing model
+        , date = model.date
+        , earlier = EarlierResults.ofBlock block.id (Remembered.value model.earlier)
         , toMsg = AddToTodayMsg
         }
         block

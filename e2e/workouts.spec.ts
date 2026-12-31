@@ -60,6 +60,37 @@ test("saves what you did of a block when you stop halfway, beside what was saved
     .toEqual([["heavy-air", { type: "completed" }], cindy]);
 });
 
+test("shows your result in the history, the briefing and on the page of the block, also past midnight and after a restart", async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date("2026-01-01T23:50:00") });
+  await page.goto("/workouts/cindy");
+  await expect(page.getByText("Your best")).toBeHidden();
+  await startWorkout(page);
+  await skip(page, 40_000);
+  await page.getByRole("button", { name: "Round done" }).click();
+  await skip(page, 1_200_000);
+  await expect(page.getByText("1 round, Rx")).toBeVisible();
+
+  await page.clock.setFixedTime(new Date("2026-01-02T12:00:00"));
+  await page.goto("/");
+  await expect(
+    page
+      .locator("section", {
+        has: page.getByRole("heading", { name: "Yesterday" }),
+      })
+      .getByRole("link", { name: /^Cindy 1 round, Rx.*Done$/ }),
+  ).toBeVisible();
+  await page.goto("/workouts/cindy");
+  await expect(
+    page.getByText("Your best: 1 round, Rx, yesterday"),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Cindy", exact: true }).click();
+  await expect(
+    page.getByRole("listitem").filter({ hasText: "1 round, Rx" }),
+  ).toContainText("Your best");
+});
+
 test("scales a block and ends with its score", async ({ page }) => {
   await page.clock.install();
   await page.goto("/workouts/heavy-air");

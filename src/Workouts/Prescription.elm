@@ -1,7 +1,7 @@
-module Workouts.Prescription exposing (Overview(..), Prescription, Round, Row, SameRounds, allSets, amountWithLoad, canBeDoneWith, describeRound, describeRow, exercises, inTurn, isPossible, mapSets, overview, overviewWith, roundRows, rowDetail, startsOver, withoutStrayRest)
+module Workouts.Prescription exposing (Overview(..), Prescription, Round, Row, SameRounds, Work, allSets, amountWithLoad, canBeDoneWith, describeRound, describeRow, exercises, inTurn, isPossible, mapSets, overview, overviewWith, roundRows, rowDetail, startsOver, withoutStrayRest, work)
 
 import Exercises.Exercise exposing (Exercise)
-import Id exposing (EquipmentId)
+import Id exposing (EquipmentId, ExerciseId)
 import NonEmpty exposing (NonEmpty)
 import Timer.Format as Format exposing (Format(..))
 import Workouts.Set as Set exposing (Load(..), Possible, Set, Target)
@@ -27,6 +27,20 @@ type alias Row =
     , note : Maybe String
     , options : NonEmpty Exercise
     , insteadOf : Maybe Exercise
+    }
+
+
+{-| What tells whether two prescriptions ask for the same. The rest of an exercise, such as its name, can be corrected later.
+-}
+type alias Work =
+    { format : String, rests : List Int, rounds : List (List { target : Target, load : Maybe Load, note : Maybe String, options : NonEmpty ExerciseId }) }
+
+
+work : Prescription -> Work
+work { format, rounds } =
+    { format = Format.describe format
+    , rests = Format.restsBetweenRounds format
+    , rounds = NonEmpty.toList rounds |> List.map (List.map (\set -> { target = set.target, load = set.load, note = set.note, options = NonEmpty.map .id set.options }))
     }
 
 

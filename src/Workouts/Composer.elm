@@ -7,10 +7,11 @@ import Array exposing (Array)
 import ById
 import Distinct
 import Exercises.Exercise exposing (Exercise)
-import Id exposing (WorkoutId)
+import Id exposing (ExerciseId, WorkoutId)
 import NonEmpty
 import Preferences.Preference exposing (Chosen)
 import Workouts.Block as Block exposing (Block, Kind(..), MainKind(..))
+import Workouts.BlockId as BlockId
 import Workouts.Filter as Filter exposing (Filter)
 import Workouts.WithSubstitutes as WithSubstitutes exposing (Paired)
 import Workouts.Workout as Workout exposing (Workout)
@@ -113,8 +114,18 @@ composeAround main number filter { byPlace, warmUps, coolDowns } =
 
         pickWithTime : List Block -> List Paired -> Maybe Paired
         pickWithTime chosen =
-            List.filter (\{ block } -> Filter.hasTimeFor filter (block :: chosen) && not (List.any (\{ id } -> id == block.id) chosen))
-                >> pick number
+            let
+                replaced : List ExerciseId
+                replaced =
+                    List.concatMap (.id >> BlockId.replacedIn) chosen
+
+                canCome : Block -> Bool
+                canCome block =
+                    Filter.hasTimeFor filter (block :: chosen)
+                        && not (List.any (\{ id } -> id == block.id) chosen)
+                        && WithSubstitutes.canJoin replaced block
+            in
+            List.filter (.block >> canCome) >> pick number
 
         addSkill : Paired -> List Block -> List Block
         addSkill mainBlock chosen =

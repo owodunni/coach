@@ -85,6 +85,11 @@ suite =
                 List.range 0 2
                     |> List.concatMap (composedFrom [ annie ] [])
                     |> Expect.equal (List.repeat 3 [ "Annie with jumping jacks" ])
+        , Test.test "leaves out a metcon that needs substitutes for more than two exercises" <|
+            \() ->
+                [ [ Exercises.doubleUnder, Exercises.gobletSquat ], [ Exercises.doubleUnder, Exercises.gobletSquat, Exercises.devilsPress ] ]
+                    |> List.map (\exercises -> composedFrom [ { annie | prescription = Samples.amrap 600 (List.map (Set.reps 10) exercises) } ] [] 0)
+                    |> Expect.equal [ [ [ "Annie with jumping jacks and air squats" ] ], [] ]
         , Test.test "leaves strength as it is" <|
             \() ->
                 List.range 0 2

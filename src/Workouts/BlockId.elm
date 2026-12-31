@@ -1,4 +1,4 @@
-module Workouts.BlockId exposing (Replaced, isVersionOf, read, withSubstitutes, withoutSubstitutes)
+module Workouts.BlockId exposing (Replaced, isVersionOf, read, replacedIn, withSubstitutes, withoutSubstitutes)
 
 {-| The id of a block with substitutes says which exercises they replace.
 -}
@@ -36,6 +36,11 @@ read id =
 
         [] ->
             Nothing
+
+
+replacedIn : BlockId -> List ExerciseId
+replacedIn =
+    read >> Maybe.map .replaced >> Maybe.withDefault [] >> List.map .exercise
 
 
 toReplaced : String -> Maybe Replaced

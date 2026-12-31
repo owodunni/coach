@@ -118,11 +118,15 @@ What we have decided but not built is at the end, under [Planned](#planned).
 
 - **Goal**: It fits your situation.
 - **Problem**: with little equipment you never see most of the library, although you could do much of it with another exercise.
-- **How**: when you lack the equipment for an exercise, or [avoid](#favourites-and-what-you-avoid) it, Coach puts in the first substitute that you can do. Only
-  without one is the workout left out. The name says what came in, a line below it why, and the briefing what it is instead of. One tap takes it back.
+- **How**: when you lack the equipment for an exercise, or [avoid](#favourites-and-what-you-avoid) it, Coach puts in the first substitute that you can do. Without
+  one, or when it needs more than two, the workout is left out. The name says what came in, a line below it why, and the briefing what it is instead of. One tap takes it back.
 - **On purpose**: it is one rule for both, so that they work the same. The block is scaled, because it is not as prescribed. A load stays only where the exercise does.
   Strength gets no substitute, because that has no load, and a [follow-along](#follow-along) none, because the video goes on as it is. Of a set with options one is enough,
   so it gets a substitute only when you can do none of them. When the first substitute is the only one for another exercise of the block too, the next one comes.
+  A workout gets two at most, because with more it no longer feels like the same one: “Fran with dumbbell thrusters and bent-over dumbbell rows” is still Fran, but Wes with
+  four substitutes is not Wes. An exercise that comes more than once counts as one, and what you chose in your remix does not count. A composed workout has the same limit, or one
+  that was left out would come back like that. A block that comes for one you avoid counts too, but not a warm-up that Coach adds, because the limit is about the workout itself.
+  A composed workout that you starred before there was a limit stays as it is.
   Such a workout is half as likely as one from the library as prescribed, like a [composed](#composed-workouts) one: with the same chance, someone with dumbbells had one on more than half
   of the days, and those that fit as prescribed were crowded out. When the same
   main blocks can also be composed with the same substitutes, only the one from the library comes, because it is the same to you and would have twice the chance.

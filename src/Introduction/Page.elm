@@ -7,11 +7,11 @@ import Html.Lazy
 import Id exposing (EquipmentId)
 import Introduction.Library
 import Introduction.Step as Step exposing (Step)
-import Library.Entry as Entry exposing (Entry, Topic(..))
+import Library.Entry as Entry exposing (Entry, Shown, Topic(..))
 import Library.EntryList as EntryList
 import List.Extra as List
 import Preferences.Preference exposing (Choosable, Preference(..), Preferences, WhenTakenBack(..))
-import Preferences.PreferenceView as PreferenceView exposing (Choosing)
+import Preferences.PreferenceView as PreferenceView
 import Route
 import UI.Button as Button
 import UI.Icon as Icon
@@ -152,26 +152,9 @@ viewExercises onList onToggle equipment entries preferences list =
         Screen.message [ Html.text (EntryList.explainNothingFound { canAvoidHere = True } preferences list) ]
 
     else
-        let
-            choosing : Choosing msg
-            choosing =
-                { preferences = preferences
-                , onToggle =
-                    \choosable preference ->
-                        onToggle
-                            (if EntryList.chosenAmong list == Just preference then
-                                Leaves
-
-                             else
-                                Stays
-                            )
-                            choosable
-                            preference
-                }
-        in
         possible
             |> viewBelowPopular list
-                (EntryList.viewRows { onNearEnd = onList EntryList.EndNeared, viewEntry = viewEntry choosing } list)
+                (EntryList.viewRows { onNearEnd = onList EntryList.EndNeared, viewEntry = Html.Lazy.lazy4 viewEntry onToggle list.shown preferences } list)
 
 
 {-| Only above the whole list: a search or a chip already shows few.
@@ -205,13 +188,26 @@ hasEquipmentFor equipment { topic } =
             False
 
 
-viewEntry : Choosing msg -> Entry -> Html msg
-viewEntry choosing entry =
+viewEntry : (WhenTakenBack -> Choosable -> Preference -> msg) -> Shown -> Preferences -> Entry -> Html msg
+viewEntry onToggle shown preferences entry =
+    let
+        toggle : Choosable -> Preference -> msg
+        toggle choosable preference =
+            onToggle
+                (if EntryList.chosenAmong shown == Just preference then
+                    Leaves
+
+                 else
+                    Stays
+                )
+                choosable
+                preference
+    in
     RowList.shortPlain { title = entry.title, detail = entry.summary }
         |> RowList.withAction
-            (Html.div [ Attr.class "flex" ]
+            (Html.div [ Attr.class "flex text-ink-soft" ]
                 (Entry.subject entry
-                    |> Maybe.map (\subject -> PreferenceView.viewInCorner choosing subject entry.title)
+                    |> Maybe.map (\subject -> PreferenceView.viewInCorner { preferences = preferences, onToggle = toggle } subject entry.title)
                     |> Maybe.withDefault []
                 )
             )

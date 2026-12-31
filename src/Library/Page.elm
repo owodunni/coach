@@ -126,7 +126,7 @@ viewFound links entries preferences list =
             let
                 among : Maybe Preference
                 among =
-                    EntryList.chosenAmong list
+                    EntryList.chosenAmong list.shown
 
                 viewItem : WhenTakenBack -> Entry -> Html Msg
                 viewItem whenTakenBack entry =

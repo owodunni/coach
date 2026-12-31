@@ -119,12 +119,14 @@ test("a link to a workout on a new install leads there", async ({ page }) => {
   await expect(title(page)).toHaveText("Workout of the day");
 });
 
-test("the length is chosen near the button, and choosing it moves nothing", async ({
+test("the title stays at the top, and the length is chosen near the button without moving", async ({
   page,
 }) => {
   await page.goto("/");
+  const top = (await title(page).boundingBox())?.y;
   await press(page, "Get started");
   await expect(title(page)).toHaveText(time);
+  expect((await title(page).boundingBox())?.y).toBe(top);
   const option = page.getByRole("button", { name: "30", exact: true });
   const action = page.getByRole("button", { name: "Skip" });
   const optionBox = await option.boundingBox();

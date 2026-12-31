@@ -1,4 +1,4 @@
-module Workouts.BlockView exposing (Heading, view, viewInWorkout)
+module Workouts.BlockView exposing (Heading, view, viewInWorkout, viewLabelled)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -27,11 +27,11 @@ type alias Heading msg =
 -}
 view : Links Route -> Html msg -> Block -> Html msg
 view links =
-    viewCard links { besideKind = [], name = Html.text "" }
+    viewCard links { besideKind = [], name = Html.text "", lookBack = Html.text "" }
 
 
-viewInWorkout : Links Route -> { heading : Heading msg, onAnother : Maybe msg, onRemove : Maybe msg } -> Html msg -> Block -> Html msg
-viewInWorkout links { heading, onAnother, onRemove } rounds block =
+viewInWorkout : Links Route -> { heading : Heading msg, onAnother : Maybe msg, onRemove : Maybe msg, lookBack : Html msg } -> Html msg -> Block -> Html msg
+viewInWorkout links { heading, onAnother, onRemove, lookBack } rounds block =
     viewCard links
         { besideKind =
             [ Html.span [ Attr.class "ml-auto font-strong" ] [ Html.text (Format.timeNeeded (Format.totalSeconds block.prescription.format)) ]
@@ -43,6 +43,7 @@ viewInWorkout links { heading, onAnother, onRemove } rounds block =
                 )
             ]
         , name = viewName heading block
+        , lookBack = lookBack
         }
         rounds
         block
@@ -55,15 +56,16 @@ viewName heading { id, name } =
     heading [ Attr.class "-my-1.5 text-subsection" ] [ Link.name { name = name, href = Route.toHref (Route.Block id) } ]
 
 
-viewCard : Links Route -> { besideKind : List (Html msg), name : Html msg } -> Html msg -> Block -> Html msg
-viewCard links { besideKind, name } rounds { kind, prescription, goal } =
+viewCard : Links Route -> { besideKind : List (Html msg), name : Html msg, lookBack : Html msg } -> Html msg -> Block -> Html msg
+viewCard links { besideKind, name, lookBack } rounds { kind, prescription, goal } =
     Html.section [ Attr.class "flex flex-col gap-1 material-card rounded-card p-4" ]
         [ Html.div [ Attr.class "flex min-h-6 items-center gap-2" ] (viewKind links kind :: besideKind)
         , name
         , Html.div [ Attr.class "flex flex-col" ]
             [ Html.p [ Attr.class "text-ink-soft" ] [ LinkedText.viewWord links (WordFor.format prescription.format) (Format.describeRounds prescription.format) ]
             , Html.p [ Attr.class "mt-2 text-detail text-ink-soft" ] (LinkedText.view links (Format.explain prescription.format))
-            , goal |> Optional.view (viewGoal links)
+            , goal |> Optional.view (viewLabelled links (Word.definition Glossary.goal) "Goal")
+            , lookBack
             ]
         , rounds
         , Optional.when (Prescription.startsOver prescription)
@@ -93,9 +95,11 @@ viewKind links kind =
         [ LinkedText.viewTitle links (WordFor.kind kind) (Block.kindName kind) ]
 
 
-viewGoal : Links Route -> String -> Html msg
-viewGoal links goal =
+{-| A line below the format, such as the goal.
+-}
+viewLabelled : Links Route -> Word.Definition -> String -> String -> Html msg
+viewLabelled links definition label text =
     Html.p [ Attr.class "text-detail" ]
-        (Html.span [ Attr.class "font-strong" ] [ LinkedText.viewTitleOf links (Word.definition Glossary.goal) ]
-            :: LinkedText.view links (": " ++ goal)
+        (Html.span [ Attr.class "font-strong" ] [ LinkedText.viewTitle links definition label ]
+            :: LinkedText.view links (": " ++ text)
         )

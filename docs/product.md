@@ -32,7 +32,7 @@ Every feature serves one of these. [features.md](features.md) says which, and ho
 3. **It works towards your goals.** Coach picks the workout that is right for you today, from
    what you trained before, what you like, and what you want to get better at. A profile shows
    what you have trained and what is due, such as strength or your upper body. Built so far:
-   a [profile](features.md#profile) with what you trained lately, favourites, what you avoid, and [steering](results.md) away from what you trained in the last days.
+   a [profile](features.md#profile) with what you trained lately, [your best](features.md#your-best) on a block, favourites, what you avoid, and [steering](results.md) away from what you trained in the last days.
 4. **It coaches.** You learn what you are about to do before the clock starts. During the
    workout you never have to work out what comes next.
 5. **It works from across the room.** You can read the clock from the floor and follow it by
@@ -89,14 +89,14 @@ from a screen comes in a side panel beside it. The [feature map](features.md) sa
 does and why.
 
 - **Today**, where the app starts: the workout of the day with its briefing, highlighted once you did it, and the
-  history below it, with what you did today.
+  history below it, with what you did today and how it went.
 - **Introduction**, in place of Today on your first launch: what Coach is, and three short questions about your time, your equipment, and the exercises you love or avoid.
-- **Workout**: the same briefing for any other workout: every block before you start, and your
+- **Workout**: the same briefing for any other workout: every block before you start, with your best when you did it before, and your
   changes to it.
 - **Clock**, full screen, one block at a time, and your score at the end. In a follow-along, its video
   takes the place of the clock. On other screens it is a bar above the tabs.
 - **Workouts**: all of them with your remixes, to search and filter, with your favourites and what you avoid. Leads to the blocks.
-- **Blocks**: what workouts are made of, each with its pairings, to add to today's workout, star or avoid.
+- **Blocks**: what workouts are made of, each with its pairings and your results, to add to today's workout, star or avoid.
 - **Filters**, a sheet over Today and Workouts: your time, equipment, favourites, company and styles.
 - **Timer**: the clock, set by hand.
 - **Exercises**: every exercise, to search and filter, with your favourites and what you avoid, and the words of the wiki when you

@@ -1,6 +1,6 @@
 # Saving results
 
-How we keep what you did. Saving and steering are built, and showing them is a plan: see the [steps](#steps). The goal is to pick better workouts from what you
+How we keep what you did, and what we do with it. The goal is to pick better workouts from what you
 did before, and to show you how you are doing.
 
 **Save the facts, and work out the rest when it is needed.** Duration and what you trained
@@ -55,6 +55,19 @@ from before there were results.
 
 Results stay on the phone, like everything of your own. They cannot be downloaded
 again, so a backup and an export become more important.
+
+## How they are shown
+
+`Workouts/EarlierResults.elm` reads them all once, when the results or the exercises change, and has the rules for your best. `Main` keeps that,
+and leaves it alone while a clock runs, which saves at every round. With 600 results, two years or so, that made the start of the
+app some 0.3 seconds longer (1.2 to 1.5) with the processor slowed down five times.
+
+- **To a workout in the history** they belong by the id of the workout and the date. The history and the result both get the workout that
+  the clock ran, so this holds for a remix too, also when you changed it since. Both have the day
+  you started the workout, also when you train past midnight.
+- **To a block** they belong by its id, without the substitutes in it.
+- **Work is the same** when the format, targets, loads, notes and exercises are. Not the name, the goal or the smaller targets of a block,
+  or what we correct in an exercise. When a prescription changed since, the older results stay on the page of the block, but are not your best.
 
 ## What an exercise needs
 
@@ -117,7 +130,7 @@ would be wrong too often.
 - None is hidden: "Another workout" goes through the better half first, then through the others, then through those of the last
   seven days, and at last through those like yesterday's.
 - It stays the same all day, also after you did it, so it goes by the days before today only.
-  It can still change when a download corrects the zones of an exercise, or when you finish a block after midnight.
+  It can still change when a download corrects the zones of an exercise, or when you finish yesterday's workout after midnight.
 - When you did nothing in three days, and did not open the app yesterday, no zones steer it.
 
 The weights are a first guess, tried in a simulation and not yet by an athlete. It had 120 days, the library a new install
@@ -156,4 +169,4 @@ Each fits in one session.
 1. ~~Save results.~~ Done.
 2. ~~Give exercises their zones.~~ Done.
 3. ~~Let what you trained in the last days steer the workout of the day.~~ Done.
-4. Show results in the history, and your best one on a workout. `Results.on` reads them.
+4. ~~Show results in the history, and your best one on a workout.~~ Done.

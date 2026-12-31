@@ -1,4 +1,4 @@
-module Timer.Format exposing (CappedRounds, Format(..), Rests, athleteEndsRounds, clockTime, describe, describeRounds, equipment, exercises, explain, fixedRoundCount, highestRoundCount, isFollowAlong, name, noRest, restAfter, restsVary, tabata, timeNeeded, totalSeconds)
+module Timer.Format exposing (CappedRounds, Format(..), Rests, athleteEndsRounds, clockTime, describe, describeRounds, equipment, exercises, explain, fixedRoundCount, highestRoundCount, isFollowAlong, name, noRest, restAfter, restsBetweenRounds, restsVary, tabata, timeNeeded, totalSeconds)
 
 import Distinct
 import Exercises.Equipment exposing (Equipment)

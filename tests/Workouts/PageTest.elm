@@ -15,6 +15,7 @@ import UI.Sheet as Sheet
 import Wiki.Links as Links
 import Workouts.Attempt as Attempt exposing (Change(..))
 import Workouts.Block as Block exposing (Kind(..), MainKind(..))
+import Workouts.EarlierResults as EarlierResults
 import Workouts.Page as Page exposing (Effect(..), Model, Msg)
 import Workouts.Set as Set
 import Workouts.Workout as Workout exposing (Workout)
@@ -121,5 +122,5 @@ labelled label =
 
 view : Workout -> Model -> Query.Single Msg
 view workout model =
-    Page.view (Links.fromNames []) { exercises = Exercises.all, preferences = Preference.none, possible = { equipment = [], avoided = [] } } { withAnotherWarmUp = Nothing, missesWarmUp = False } workout model
+    Page.view (Links.fromNames []) { exercises = Exercises.all, preferences = Preference.none, today = Nothing, earlier = EarlierResults.none, possible = { equipment = [], avoided = [] } } { withAnotherWarmUp = Nothing, missesWarmUp = False } workout model
         |> Query.fromHtml

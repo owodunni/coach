@@ -1,5 +1,6 @@
 module Workouts.Page exposing (Effect(..), Model, Msg, Place, TodaysChanges, inBlock, init, movePicks, update, view, viewBriefing, viewSheet, viewStart)
 
+import Date exposing (Date)
 import Distinct
 import Exercises.Exercise exposing (Exercise)
 import Exercises.SourcesView as SourcesView
@@ -13,6 +14,7 @@ import Library.Own as Own
 import NonEmpty exposing (NonEmpty)
 import Preferences.Preference exposing (Choosable, Preference, Preferences)
 import Route exposing (Route)
+import Today.DayName as DayName
 import UI.Button as Button
 import UI.Choice as Choice
 import UI.Icon as Icon
@@ -26,9 +28,11 @@ import Wiki.Word as Word
 import Workouts.Attempt as Attempt exposing (Attempt, Change, Choices, Rating(..))
 import Workouts.Block as Block exposing (Block)
 import Workouts.BlockView as BlockView
+import Workouts.EarlierResults as EarlierResults exposing (Compared(..), EarlierResults, LookBack(..))
 import Workouts.Prescription as Prescription exposing (Row)
 import Workouts.Remix as Remix
 import Workouts.Rounds as Rounds
+import Workouts.Score as Score
 import Workouts.Set as Set exposing (Possible)
 import Workouts.Workout as Workout exposing (Workout)
 import Workouts.WorkoutId as WorkoutId
@@ -210,7 +214,7 @@ toRoute { workout, number } exercise =
     Route.WorkoutExercise { workout = workout.id, blockNumber = number, exercise = exercise.id }
 
 
-view : Links Route -> { exercises : List Exercise, preferences : Preferences, possible : Possible } -> TodaysChanges -> Workout -> Model -> Html Msg
+view : Links Route -> { exercises : List Exercise, preferences : Preferences, today : Maybe Date, earlier : EarlierResults, possible : Possible } -> TodaysChanges -> Workout -> Model -> Html Msg
 view links known changes workout model =
     let
         ( title, summaryPlace ) =
@@ -237,8 +241,8 @@ view links known changes workout model =
 
 {-| What you need to know and choose before the clock starts. Today has it too.
 -}
-viewBriefing : Links Route -> BlockView.Heading Msg -> { known | exercises : List Exercise, preferences : Preferences } -> TodaysChanges -> Workout -> Model -> Html Msg
-viewBriefing links heading { exercises, preferences } { withAnotherWarmUp, missesWarmUp } workout model =
+viewBriefing : Links Route -> BlockView.Heading Msg -> { known | exercises : List Exercise, preferences : Preferences, today : Maybe Date, earlier : EarlierResults } -> TodaysChanges -> Workout -> Model -> Html Msg
+viewBriefing links heading { exercises, preferences, today, earlier } { withAnotherWarmUp, missesWarmUp } workout model =
     let
         planned : NonEmpty Planned
         planned =
@@ -254,6 +258,7 @@ viewBriefing links heading { exercises, preferences } { withAnotherWarmUp, misse
 
                     else
                         Nothing
+                , lookBack = Maybe.map2 (viewLookBack links) today (EarlierResults.lookBack each.attempt earlier) |> Maybe.withDefault (Html.text "")
                 , onRemove = Remix.removeBlock each.number workout |> Maybe.map (\_ -> RemovePressed workout each.number)
                 }
                 (Rounds.view links (toRows preferences each) (Attempt.overview each.attempt))
@@ -274,6 +279,29 @@ viewBriefing links heading { exercises, preferences } { withAnotherWarmUp, misse
     Keyed.node "div"
         [ Attr.class "flex flex-col gap-3" ]
         (( "ratings", viewRatingRow links exercises workout (NonEmpty.map .attempt planned) ) :: addWarmUp ++ cards)
+
+
+viewLookBack : Links Route -> Date -> LookBack -> Html msg
+viewLookBack links today found =
+    case found of
+        Best ( compared, { date, result } ) ->
+            BlockView.viewLabelled links (Word.definition Glossary.result) "Your best" (String.join ", " [ Score.describe result.score, describeCompared compared, DayName.inText today date ])
+
+        LastDone date ->
+            BlockView.viewLabelled links (Word.definition Glossary.result) "Last done" (DayName.inText today date)
+
+
+describeCompared : Compared -> String
+describeCompared compared =
+    case compared of
+        AsPrescribed ->
+            Attempt.ratingName Rx
+
+        WithTheseChanges ->
+            "with these changes"
+
+        WithOtherChanges ->
+            Attempt.ratingName Scaled
 
 
 viewAddWarmUp : Html Msg

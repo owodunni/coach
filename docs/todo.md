@@ -118,5 +118,3 @@ There is no screen for it yet.
 
 - **Save your repetitions in an EMOM.** When you do as many as you can in each round, the score is
   now only that you completed it.
-- **Show your results in the history**, and your best one on a workout you have done before.
-  They are saved, but only steer the workout of the day: [results.md](results.md).

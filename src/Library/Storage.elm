@@ -1,8 +1,9 @@
-port module Library.Storage exposing (Saved, decodeSaved, downloads, failures, readDownload, saveChoices, saveExplained, saveFilter, saveHistory, saveLibrary, saveOwn, savePreferences, saveResults)
+port module Library.Storage exposing (Saved, Unsaved, decodeSaved, downloads, failures, nothingUnsaved, readDownload, saveChoices, saveExplained, saveFilter, saveHistory, saveLibrary, saveOwn, savePreferences, saveResults, write)
 
 {-| `Library/storage.ts` is the other side of these ports.
 -}
 
+import Dict exposing (Dict)
 import Exercises.Equipment exposing (Equipment)
 import Json.Decode as Decode exposing (Decoder)
 import Json.Encode exposing (Value)
@@ -30,6 +31,12 @@ type alias Saved =
     , preferences : Maybe Preferences
     , explained : Maybe Explanation.Seen
     }
+
+
+{-| The last version of each. Commands have no order, so two that save the same can leave the older one.
+-}
+type Unsaved
+    = Unsaved (Dict String Value)
 
 
 port save : { name : String, content : Value } -> Cmd msg
@@ -86,41 +93,58 @@ failures msg =
     saveFailures (\() -> msg)
 
 
-saveLibrary : Value -> Cmd msg
+nothingUnsaved : Unsaved
+nothingUnsaved =
+    Unsaved Dict.empty
+
+
+write : Unsaved -> Cmd msg
+write (Unsaved contents) =
+    Dict.toList contents
+        |> List.map (\( name, content ) -> save { name = name, content = content })
+        |> Cmd.batch
+
+
+put : String -> Value -> Unsaved -> Unsaved
+put name content (Unsaved contents) =
+    Unsaved (Dict.insert name content contents)
+
+
+saveLibrary : Value -> Unsaved -> Unsaved
 saveLibrary download =
-    save { name = "library", content = download }
+    put "library" download
 
 
-saveOwn : Own -> Cmd msg
+saveOwn : Own -> Unsaved -> Unsaved
 saveOwn own =
-    save { name = "own", content = Own.encode own }
+    put "own" (Own.encode own)
 
 
-saveChoices : Choices -> Cmd msg
+saveChoices : Choices -> Unsaved -> Unsaved
 saveChoices choices =
-    save { name = "choices", content = Choices.encode choices }
+    put "choices" (Choices.encode choices)
 
 
-saveHistory : History -> Cmd msg
+saveHistory : History -> Unsaved -> Unsaved
 saveHistory history =
-    save { name = "history", content = History.encode history }
+    put "history" (History.encode history)
 
 
-saveResults : Results -> Cmd msg
+saveResults : Results -> Unsaved -> Unsaved
 saveResults results =
-    save { name = "results", content = Results.encode results }
+    put "results" (Results.encode results)
 
 
-saveFilter : SavedFilter -> Cmd msg
+saveFilter : SavedFilter -> Unsaved -> Unsaved
 saveFilter filter =
-    save { name = "filter", content = SavedFilter.encode filter }
+    put "filter" (SavedFilter.encode filter)
 
 
-savePreferences : Preferences -> Cmd msg
+savePreferences : Preferences -> Unsaved -> Unsaved
 savePreferences preferences =
-    save { name = "preferences", content = Preference.encode preferences }
+    put "preferences" (Preference.encode preferences)
 
 
-saveExplained : Explanation.Seen -> Cmd msg
+saveExplained : Explanation.Seen -> Unsaved -> Unsaved
 saveExplained seen =
-    save { name = "explained", content = Explanation.encode seen }
+    put "explained" (Explanation.encode seen)

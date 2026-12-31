@@ -87,6 +87,7 @@ type alias Model =
     , navigation : Navigation
     , askingToDelete : Maybe Route
     , available : Available
+    , unsaved : Storage.Unsaved
     , saveProblem : Maybe SaveProblem
     , date : Maybe Date
     , ahead : Maybe Ahead
@@ -198,7 +199,7 @@ main : Program Flags Model Msg
 main =
     Browser.application
         { init = \flags url key -> init flags url key |> Tuple.mapFirst refreshWorkoutList
-        , update = \msg model -> update msg model |> Tuple.mapFirst refreshWorkoutList |> tellPhone |> hideBarsBehindClock { before = model }
+        , update = \msg model -> update msg model |> Tuple.mapFirst refreshWorkoutList |> saveOnce |> tellPhone |> hideBarsBehindClock { before = model }
         , view = view
         , subscriptions = subscriptions
         , onUrlRequest = LinkClicked
@@ -235,6 +236,7 @@ init flags url key =
       , navigation = navigation
       , askingToDelete = Nothing
       , available = Available.from { downloaded = library, own = saved.own, preferences = preferences, wiki = Wiki.Library.contents }
+      , unsaved = Storage.nothingUnsaved
       , saveProblem =
             if saved.results == Nothing then
                 Just ResultsCannotBeRead
@@ -465,8 +467,8 @@ update msg model =
         LibraryDownloaded download ->
             case Storage.readDownload Exercises.EquipmentLibrary.all download of
                 Just library ->
-                    ( { model | available = Available.withDownloaded library model.available }
-                    , Storage.saveLibrary download
+                    ( { model | available = Available.withDownloaded library model.available } |> toSave (Storage.saveLibrary download)
+                    , Cmd.none
                     )
                         |> recordToday
 
@@ -499,6 +501,16 @@ update msg model =
 performWith : (effect -> Model -> ( Model, Cmd Msg )) -> (page -> Model) -> ( page, effect ) -> ( Model, Cmd Msg )
 performWith performEffect toModel ( page, effect ) =
     performEffect effect (toModel page)
+
+
+toSave : (Storage.Unsaved -> Storage.Unsaved) -> Model -> Model
+toSave save model =
+    { model | unsaved = save model.unsaved }
+
+
+saveOnce : ( Model, Cmd Msg ) -> ( Model, Cmd Msg )
+saveOnce ( model, cmd ) =
+    ( { model | unsaved = Storage.nothingUnsaved }, Cmd.batch [ cmd, Storage.write model.unsaved ] )
 
 
 tellPhone : ( Model, Cmd Msg ) -> ( Model, Cmd Msg )
@@ -610,13 +622,13 @@ showDayAfter days model =
             ( model, Cmd.none )
 
 
-unlessAhead : Model -> Cmd Msg -> Cmd Msg
-unlessAhead { ahead } save =
-    if ahead == Nothing then
-        save
+toSaveUnlessAhead : (Storage.Unsaved -> Storage.Unsaved) -> Model -> Model
+toSaveUnlessAhead save model =
+    if model.ahead == Nothing then
+        toSave save model
 
     else
-        Cmd.none
+        model
 
 
 startDay : Date -> Model -> ( Model, Cmd Msg )
@@ -630,7 +642,7 @@ startDay date model =
             choices =
                 Choices.forDay date model.available.collection
         in
-        ( { model | choices = Just choices }, unlessAhead model (Storage.saveChoices choices) )
+        ( { model | choices = Just choices } |> toSaveUnlessAhead (Storage.saveChoices choices), Cmd.none )
 
 
 changeChoices : (Choices -> Choices) -> ( Model, Cmd Msg ) -> ( Model, Cmd Msg )
@@ -641,7 +653,7 @@ changeChoices change ( model, cmd ) =
                 ( model, cmd )
 
             else
-                ( { model | choices = Just choices }, Cmd.batch [ cmd, unlessAhead model (Storage.saveChoices choices) ] )
+                ( { model | choices = Just choices } |> toSaveUnlessAhead (Storage.saveChoices choices), cmd )
 
         Nothing ->
             ( model, cmd )
@@ -690,7 +702,7 @@ record change workout ( model, cmd ) =
                 ( model, cmd )
 
             else
-                ( { model | history = Just history }, Cmd.batch [ cmd, unlessAhead model (Storage.saveHistory history) ] )
+                ( { model | history = Just history } |> toSaveUnlessAhead (Storage.saveHistory history), cmd )
 
         Nothing ->
             ( model, cmd )
@@ -700,7 +712,7 @@ saveResult : Clock -> ( Model, Cmd Msg ) -> ( Model, Cmd Msg )
 saveResult clock ( model, cmd ) =
     case Maybe.map3 Results.save model.date (Clock.doneBlock clock) model.results of
         Just results ->
-            ( { model | results = Just results }, Cmd.batch [ cmd, unlessAhead model (Storage.saveResults results) ] )
+            ( { model | results = Just results } |> toSaveUnlessAhead (Storage.saveResults results), cmd )
 
         Nothing ->
             ( model, cmd )
@@ -839,7 +851,7 @@ changePreference { subject } preference model =
             else
                 WorkoutOfTheDay.keepToday { before = Preference.avoided model.preferences, after = Preference.avoided preferences } date model.recommendations shown
     in
-    ( withPreferences preferences { model | toasts = Toast.close model.toasts }, Storage.savePreferences preferences )
+    ( withPreferences preferences { model | toasts = Toast.close model.toasts }, Cmd.none )
         |> (case Maybe.map2 keepToday model.date (recommendedToday model) of
                 Just (Just kept) ->
                     changeChoices (Choices.showChanged { workout = kept.id })
@@ -866,8 +878,9 @@ explainOnce explanation pressed model =
             explained =
                 Explanation.see explanation model.explained
         in
-        ( { model | explained = explained, pressedFirst = Just pressed }, Storage.saveExplained explained )
-            |> andThen (go (Navigation.explain explanation))
+        { model | explained = explained, pressedFirst = Just pressed }
+            |> toSave (Storage.saveExplained explained)
+            |> go (Navigation.explain explanation)
 
 
 {-| The second tap of an accidental double tap lands on the same star, under what explains the first.
@@ -914,6 +927,7 @@ takeBackPreference ({ subject, name } as choosable) preference before =
 withPreferences : Preferences -> Model -> Model
 withPreferences preferences model =
     { model | preferences = preferences, available = Available.withStarred preferences model.available, askingToDelete = Nothing }
+        |> toSave (Storage.savePreferences preferences)
 
 
 whyNotDelete : Model -> Route -> Maybe String
@@ -934,7 +948,7 @@ takeBack undo model =
             unlessClosing model (putInPlace [ back ] ownBefore model |> andThen (stayWith [ back ]))
 
         UndoPreference { preferences, choices, today } ->
-            ( withPreferences preferences { model | today = today }, Storage.savePreferences preferences )
+            ( withPreferences preferences { model | today = today }, Cmd.none )
                 |> changeChoices (\now -> Maybe.withDefault now choices)
                 |> recordToday
 
@@ -952,10 +966,10 @@ performFilter effect model =
             go Navigation.closeWhatIsOpen model
 
         FilterSheet.Save filter ->
-            ( model, Storage.saveFilter filter )
+            ( toSave (Storage.saveFilter filter) model, Cmd.none )
 
         FilterSheet.SaveNewFavourite { name } filter ->
-            ( model, Storage.saveFilter filter ) |> andThen (explainOnce Explanation.OfEquipment { name = name, whyNeverAvoid = Nothing })
+            toSave (Storage.saveFilter filter) model |> explainOnce Explanation.OfEquipment { name = name, whyNeverAvoid = Nothing }
 
 
 performLibrary : Library.Effect -> Model -> ( Model, Cmd Msg )
@@ -1103,7 +1117,7 @@ performBriefing effect model =
                 change =
                     Replacing.only { from = workout.id, to = next.id }
             in
-            unlessClosing model (replacing change (\changed -> ( changed, Cmd.none )) model |> andThen (stayWith change))
+            unlessClosing model (replacing change identity model |> andThen (stayWith change))
 
         Briefing.SaveChangesAndLeaveExercise workout changes ->
             unlessClosing model <|
@@ -1184,14 +1198,16 @@ performReplacing id model outcome =
 
 {-| What is saved comes in between, as today's workout has to be found before and after.
 -}
-replacing : List Replacing -> (Model -> ( Model, Cmd Msg )) -> Model -> ( Model, Cmd Msg )
+replacing : List Replacing -> (Model -> Model) -> Model -> ( Model, Cmd Msg )
 replacing changes save model =
-    save
+    ( save
         { model
             | navigation = Navigation.rename (Replacing.inRoute changes) model.navigation
             , briefing = List.foldl Briefing.movePicks model.briefing changes
             , toasts = Toast.close model.toasts
         }
+    , Cmd.none
+    )
         |> (case List.filter (\{ from } -> isTodays from model) changes of
                 { to } :: _ ->
                     changeChoices (Choices.showChanged { workout = to })
@@ -1224,7 +1240,7 @@ isTodays workout model =
 
 putInPlace : List Replacing -> Own -> Model -> ( Model, Cmd Msg )
 putInPlace changes own =
-    replacing changes (\model -> ( withSaved own model, Storage.saveOwn own ))
+    replacing changes (withSaved own)
 
 
 {-| When you are done with the changes, and not before: on the way to another remix, yours can be the same as one
@@ -1267,8 +1283,8 @@ deleteOwn route model =
                 own =
                     remove before
             in
-            ( withSaved own { model | askingToDelete = Nothing }, Storage.saveOwn own )
-                |> andThen (go (Navigation.leaveDeleted route { list = list }))
+            withSaved own { model | askingToDelete = Nothing }
+                |> go (Navigation.leaveDeleted route { list = list })
                 |> recordToday
 
         Nothing ->
@@ -1278,6 +1294,7 @@ deleteOwn route model =
 withSaved : Own -> Model -> Model
 withSaved own model =
     { model | available = Available.withOwn own model.available, saveProblem = Nothing, toasts = Toast.close model.toasts }
+        |> toSave (Storage.saveOwn own)
 
 
 performTimer : Timer.Effect -> Model -> ( Model, Cmd Msg )

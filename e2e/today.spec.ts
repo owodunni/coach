@@ -1,6 +1,11 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { testAccessibility } from "./accessibility.ts";
-import { openFilters, startWorkout, unfoldGroup } from "./actions.ts";
+import {
+  openFilters,
+  skipExplanations,
+  startWorkout,
+  unfoldGroup,
+} from "./actions.ts";
 import { skip } from "./clockTime.ts";
 
 test("the filter decides which workout you get", async ({ page }) => {
@@ -63,6 +68,7 @@ test("gives another workout, and starts over when the filter changes", async ({
 test("remembers your equipment and favourites, which come first", async ({
   page,
 }) => {
+  await skipExplanations(page);
   await page.goto("/");
   await openFilters(page);
   await unfoldGroup(page, "Free weights");
@@ -84,6 +90,7 @@ test("remembers your equipment and favourites, which come first", async ({
 test("undoing that you no longer avoid something gives today's workout back, also in what is saved", async ({
   page,
 }) => {
+  await skipExplanations(page);
   await page.clock.setFixedTime(new Date("2026-01-01T12:00:00"));
   await page.addInitScript(() => {
     localStorage.setItem(
@@ -172,6 +179,22 @@ test("closes when you swipe it down", async ({ page }) => {
   await expect(page).toHaveURL("/");
   await openFilters(page);
   await expect(show).toBeInViewport({ ratio: 1 });
+});
+
+test("the filter stays when you swipe away what explains a star in it", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await openFilters(page);
+  const filterUrl = page.url();
+  await unfoldGroup(page, "Free weights");
+  await page.getByRole("button", { name: "Favourite: Kettlebell" }).click();
+  const explanation = page.getByRole("dialog", { name: "Star equipment" });
+  await page.getByRole("button", { name: "Got it" }).click({ trial: true });
+  await swipe(page, titleOf(explanation), { distance: 200, seconds: 0.2 });
+  await expect(explanation).toBeHidden();
+  await expect(page.getByRole("dialog", { name: "Filters" })).toBeVisible();
+  await expect(page).toHaveURL(filterUrl);
 });
 
 test("comes back when you swipe fast but not far", async ({ page }) => {
@@ -274,6 +297,7 @@ test("keeps the workouts of the days before, and highlights those you did", asyn
 test("a composed workout is still there the day after, also after a reload", async ({
   page,
 }) => {
+  await skipExplanations(page);
   await page.clock.install({ time: new Date("2026-01-01T12:00:00") });
   await page.goto("/");
   const workout = page.getByRole("main").getByRole("heading", { level: 2 });

@@ -19,7 +19,7 @@ type Toasts undo
 
 
 type alias Toast undo =
-    { text : String, detail : String, undo : Maybe undo }
+    { text : String, undo : Maybe undo }
 
 
 none : Toasts undo
@@ -44,16 +44,13 @@ view { onUndo, onEnd } (Toasts { number, shown }) =
     Keyed.node "div"
         [ Attr.attribute "aria-live" "polite", Attr.class "toast-place" ]
         (case shown of
-            Just { text, detail, undo } ->
+            Just { text, undo } ->
                 [ ( String.fromInt number
                   , Html.div
                         [ Attr.class "flex items-center gap-2 material-toast rounded-card px-4 py-1 shows-for-a-while"
                         , Events.on "animationend" (Decode.succeed onEnd)
                         ]
-                        [ Html.p [ Attr.class "py-2" ]
-                            [ Html.text text
-                            , Optional.unless (detail == "") (Html.span [ Attr.class "block text-detail" ] [ Html.text detail ])
-                            ]
+                        [ Html.p [ Attr.class "py-2" ] [ Html.text text ]
                         , Optional.view (\toUndo -> Html.span [ Attr.class "-mr-2" ] [ Button.quiet { label = "Undo", onPress = onUndo toUndo } ]) undo
                         ]
                   )

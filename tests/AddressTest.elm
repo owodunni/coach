@@ -5,6 +5,7 @@ import Expect
 import Fuzz exposing (Fuzzer)
 import Id
 import NonEmpty exposing (NonEmpty)
+import Preferences.Explanation as Explanation exposing (Explanation)
 import Route exposing (Route(..))
 import Test exposing (Test)
 import Url
@@ -43,6 +44,18 @@ suite =
                 visit (Address.follow { isWide = isWide } current.screen) visited
                     |> Tuple.first
                     |> Expect.equal (Address.only current.screen)
+        , Test.fuzz3 Fuzz.bool history explanation "an explanation closes to what was under it, also after a link in it" <|
+            \isWide (( current, _ ) as visited) explained ->
+                let
+                    explaining : NonEmpty Address
+                    explaining =
+                        visit (Address.explain explained) ( { current | explanation = Nothing }, NonEmpty.toList visited )
+                in
+                [ visit Address.close explaining
+                , explaining |> visit (Address.follow { isWide = isWide } (Article (Id.fromString "favourite"))) |> goBack 1
+                ]
+                    |> List.map Tuple.first
+                    |> Expect.equal (List.repeat 2 { current | explanation = Nothing })
         , Test.test "a fragment that is no page opens nothing" <|
             \() ->
                 [ "/#filter", "/#1", "/#x+/wiki", "/#1++sheet" ]
@@ -68,8 +81,14 @@ tap =
         , Fuzz.constant Address.close
         , sheet |> Fuzz.map (\opened address -> Address.openSheet opened address.screen address)
         , sheet |> Fuzz.map (\opened address -> Address.openSheet opened (Address.front address) address)
+        , Fuzz.map Address.explain explanation
         , Fuzz.constant (\_ -> GoBack 1)
         ]
+
+
+explanation : Fuzzer Explanation
+explanation =
+    Fuzz.oneOfValues Explanation.all
 
 
 sheet : Fuzzer Sheet

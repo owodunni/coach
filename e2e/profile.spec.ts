@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { testAccessibility } from "./accessibility.ts";
-import { startWorkout } from "./actions.ts";
+import { skipExplanations, startWorkout } from "./actions.ts";
 import { skip } from "./clockTime.ts";
 
 testAccessibility("the profile", async (page) => {
@@ -33,6 +33,7 @@ test("the profile and the filter have the same equipment", async ({ page }) => {
 test("shows what you trained today, and leads to your favourites", async ({
   page,
 }) => {
+  await skipExplanations(page);
   await page.clock.install({ time: new Date("2026-01-01T12:00:00") });
   await page.goto("/workouts/cindy");
   await page.getByRole("link", { name: "Profile" }).click();

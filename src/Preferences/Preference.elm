@@ -1,4 +1,4 @@
-module Preferences.Preference exposing (Choosable, Chosen, Preference(..), Preferences, Subject, WhenTakenBack(..), avoided, canAvoid, chosenFor, decoder, encode, favourites, favouritesOnTop, forBlock, forExercise, forWorkout, none, nothing, toggle)
+module Preferences.Preference exposing (Choosable, Chosen, Preference(..), Preferences, Subject, WhenTakenBack(..), avoided, byKind, canAvoid, chosenFor, decoder, encode, favourites, favouritesOnTop, forBlock, forExercise, forWorkout, none, nothing, toggle)
 
 import Exercises.Json
 import Id exposing (BlockId, ExerciseId, Id, WorkoutId)
@@ -83,6 +83,19 @@ canAvoid subject =
 
         Workout id ->
             not (WorkoutId.isComposed id)
+
+
+byKind : { exercise : a, block : a, workout : a } -> Subject -> a
+byKind { exercise, block, workout } subject =
+    case subject of
+        Exercise _ ->
+            exercise
+
+        Block _ ->
+            block
+
+        Workout _ ->
+            workout
 
 
 chosenFor : Subject -> Preferences -> Maybe Preference

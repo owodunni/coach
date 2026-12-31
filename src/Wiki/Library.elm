@@ -315,6 +315,10 @@ theExercise =
             |> with (anyNumber blockById)
             |> with (anyNumber workoutById)
         )
+    , Article.idea Glossary.starEquipment
+    , Article.idea Glossary.starOrAvoidExercise
+    , Article.idea Glossary.starOrAvoidBlock
+    , Article.idea Glossary.starOrAvoidWorkout
     , Article.about Glossary.skill
         (madeWith Skill |> with (one Glossary.exercise))
         |> Article.withPicture (WaysToFit Exercises.toesToBar)

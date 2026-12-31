@@ -131,7 +131,7 @@ What we have decided but not built is at the end, under [Planned](#planned).
 - **How**: a star in the filter. A workout that needs it for more than the warm-up has six times
   the chance of the same one without.
 - **On purpose**: a favourite never hides other workouts. A star also says that you have the
-  equipment, but you can uncheck that and keep the star, for when you train somewhere else.
+  equipment, but you can uncheck that and keep the star, for when you train somewhere else. [Your first star](#what-your-first-star-does) says so.
   It counts for composed workouts too: one whose substitute brings in your favourite is more likely than the same workout
   without it, although a composed one is otherwise less likely. Six was chosen in a simulation: with three, a star gave fewer days with your
   equipment than we were used to, and more than six hardly adds any. That is not six times as many days: steering comes first, and still
@@ -147,7 +147,7 @@ What we have decided but not built is at the end, under [Planned](#planned).
   show what you chose.
 - **On purpose**: the star is in more places than the icon to avoid, because favourites are chosen readily, and avoiding mostly comes from injuries. In a list, what
   you avoid has that icon in place of the star, and a press takes that back, because you expect to press it where you see it. You start to avoid one only on its page. There, choosing one takes
-  the other away, until you take your choice back, and a [toast](#undo-in-a-toast) says what it does to the workout of the day, because an icon alone does not. Nothing on the page moves when you choose. Avoiding is only for that exact exercise, not its variations, because you can avoid those the same way: with burpees avoided you still get burpee pull-ups. A favourite hides nothing, weighs as much as [favourite equipment](#favourite-equipment), and does not count in a warm-up.
+  the other away, until you take your choice back. [Your first star](#what-your-first-star-does) says what that does. Nothing on the page moves when you choose. Avoiding is only for that exact exercise, not its variations, because you can avoid those the same way: with burpees avoided you still get burpee pull-ups. A favourite hides nothing, weighs as much as [favourite equipment](#favourite-equipment), and does not count in a warm-up.
   Two in a workout, of either kind, count as one. Avoiding counts in every kind of block, the warm-up too. The substitute is scaled, because
   Coach changed the workout for you, and you can take the exercise back in the briefing; in a [composed workout](#composed-workouts) it is
   still Rx, unless you starred that before, and so it is in the warm-up that Coach adds. Strength gets no substitute, because that has no load, and a [follow-along](#follow-along) none, because the video goes on as it is. One
@@ -180,16 +180,29 @@ What we have decided but not built is at the end, under [Planned](#planned).
 - **Check**: `tests/Preferences/PreferenceTest.elm`, `tests/Today/WorkoutOfTheDayTest.elm`, `tests/Workouts/ListPageTest.elm`, `tests/Library/CollectionTest.elm`,
   `e2e/exercises.spec.ts`, `e2e/library.spec.ts`
 
+### What your first star does
+
+- **Goal**: It works towards your goals.
+- **Problem**: a star and a circle with a line do not say what they do to the workout of the day.
+- **How**: the first time you star or avoid an exercise, a block or a workout, or star equipment, a sheet shows the icons and says what each does. "Got it", a tap beside the sheet,
+  a swipe and Android's back close it, and "Read more" leads to its article in the wiki.
+- **On purpose**: at first a toast said it at every press on a page, and before that a line below the title, which moved all that is under it when it came. The product owner said: "Tested 100 rather than having the
+  toast to explain favourite and unfavorit popup everyone its pressed have a modal pop up the first time." And: "If one have been seen the others can still be shown when they interact with that
+  feature." So each of the four comes once, because they do different things, and the phone remembers which you saw as soon as it shows. "Equipment stars also get a modal first time", with only the star, as you do not avoid equipment.
+  Your press counts at once: the sheet only explains it, so taking a choice back never opens it. A second tap right after the first does nothing, because an accidental double tap would close the sheet or take the star back.
+  It lies over the whole screen on a tablet too, where other sheets are in the side panel, because there is no "outside" to tap there. What is under it stays as it was, also the filter with the star you pressed, and going back from the article leads there too.
+  Its words are no links, so that there are only two things to do. The stars on the [wheel in the wiki](#wiki) do not open it.
+- **Check**: `e2e/preferences.spec.ts`, `tests/AddressTest.elm`
+
 ### Undo in a toast
 
 - **Goal**: It works towards your goals.
 - **Problem**: when you take back a star or what you avoid, the row can leave the list, and another comes under your finger. An accidental double tap then changed that one too, and you
   did not see which.
 - **How**: a toast at the bottom says for five seconds what changed. It has "Undo" when what you tapped is gone from the screen: a row that left its list, or
-  [a block that you removed](#adding-and-removing-blocks). On a page, it says instead what your choice does to the workout of the day.
+  [a block that you removed](#adding-and-removing-blocks).
 - **On purpose**: choosing a favourite has no "Undo", because nothing leaves: undo is there to get back in what left, such as after a double tap in the list of your favourites. In
-  the whole list the row stays under your finger, so there is no toast at all, and neither is there for the star of equipment. At first both had one. On a page the effect was a line
-  below the title, which moved all that is under it when it came.
+  the whole list the row stays under your finger, so there is no toast at all, and neither is there for the star of equipment. At first both had one.
   Taps are not slower, and only the [whole list](#favourites-and-what-you-avoid) ignores a second one, as it has no "Undo". There is only one toast at a time: a new one takes the place of
   the old, so after a double tap "Undo" takes back the second tap, the accidental one. It puts back everything as it was before that tap, also today's workout.
   It lies over the screen, so that no row moves, and above the wide button, so that you can still press that. It is only as wide as what it says, so that it hides little.

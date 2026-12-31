@@ -6,6 +6,7 @@ import Fuzz exposing (Fuzzer)
 import Id
 import Navigation exposing (Going, Navigation, Pane(..), Step(..))
 import NonEmpty exposing (NonEmpty)
+import Preferences.Explanation as Explanation
 import Route exposing (Route(..))
 import Test exposing (Test)
 
@@ -22,7 +23,7 @@ suite =
                 let
                     closed : Visited
                     closed =
-                        tap Navigation.closeWhatIsOpen visited
+                        visited |> tap Navigation.closeWhatIsOpen |> tap Navigation.closeWhatIsOpen
 
                     scrolled : Visited
                     scrolled =
@@ -95,6 +96,7 @@ someTap =
     Fuzz.oneOf
         [ Fuzz.oneOfValues [ Today, Workouts, Workout (Id.fromString "fran"), Exercise (Id.fromString "burpee"), Article (Id.fromString "rx"), Settings ] |> Fuzz.map Navigation.follow
         , Fuzz.oneOfValues [ FilterSheet, ChangeSheet, ClockQuestion ] |> Fuzz.map (\sheet navigation -> Navigation.openSheet sheet (Navigation.address navigation).screen navigation)
+        , Fuzz.oneOfValues Explanation.all |> Fuzz.map Navigation.explain
         , Fuzz.constant (unless ((==) Clock) Navigation.openClock)
         , Fuzz.constant Navigation.closeWhatIsOpen
         , Fuzz.constant (unless ((==) Today) (Navigation.goBackTo ((==) (Address.only Today)) { otherwise = Navigation.follow Today }))

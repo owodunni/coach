@@ -1,6 +1,7 @@
-module Address exposing (Address, Beside(..), Move(..), Opened, Sheet(..), beside, close, follow, fromUrl, front, map, only, openSheet, openedSheet, stepsToScreen, toHref)
+module Address exposing (Address, Beside(..), Move(..), Opened, Sheet(..), beside, close, explain, follow, fromUrl, front, map, only, openSheet, openedSheet, stepsBeside, stepsToScreen, toHref)
 
 import List.Extra as List
+import Preferences.Explanation as Explanation exposing (Explanation)
 import Route exposing (Route)
 import Url exposing (Url)
 
@@ -11,10 +12,13 @@ front. All of it is in the address, so that Android's back button closes what yo
 The steps say how many times to go back until only the screen is left. They are in the address too,
 because the browser does not tell where in its history it is.
 
+An explanation lies over all of it, also on a wide screen.
+
 -}
 type alias Address =
     { screen : Route
     , opened : Maybe Opened
+    , explanation : Maybe Explanation
     }
 
 
@@ -45,7 +49,7 @@ type Move
 
 only : Route -> Address
 only screen =
-    { screen = screen, opened = Nothing }
+    { screen = screen, opened = Nothing, explanation = Nothing }
 
 
 beside : Address -> Maybe Beside
@@ -54,7 +58,18 @@ beside { opened } =
 
 
 stepsToScreen : Address -> Int
-stepsToScreen { opened } =
+stepsToScreen address =
+    if address.explanation == Nothing then
+        stepsBeside address
+
+    else
+        stepsBeside address + 1
+
+
+{-| Without the explanation that lies over it.
+-}
+stepsBeside : Address -> Int
+stepsBeside { opened } =
     opened |> Maybe.map .steps |> Maybe.withDefault 0
 
 
@@ -78,7 +93,12 @@ front address =
 because it can start one: there is only one clock, and the next one takes its place.
 -}
 follow : { isWide : Bool } -> Route -> Address -> Move
-follow { isWide } route address =
+follow context route =
+    fromUnderExplanation (followFromUnder context route)
+
+
+followFromUnder : { isWide : Bool } -> Route -> Address -> Move
+followFromUnder { isWide } route address =
     if route == address.screen then
         closeAll address
 
@@ -95,8 +115,39 @@ follow { isWide } route address =
         Push (only route)
 
 
+{-| What opens takes the place of the explanation, so that going back leads to what was under it.
+-}
+fromUnderExplanation : (Address -> Move) -> Address -> Move
+fromUnderExplanation toMove address =
+    if address.explanation == Nothing then
+        toMove address
+
+    else
+        case toMove { address | explanation = Nothing } of
+            Stay ->
+                GoBack 1
+
+            Push next ->
+                Replace next
+
+            Replace next ->
+                Replace { next | opened = next.opened |> Maybe.map (\opened -> { opened | steps = opened.steps + 1 }) }
+
+            GoBack steps ->
+                GoBack (steps + 1)
+
+
+explain : Explanation -> Address -> Move
+explain explanation address =
+    if address.explanation == Nothing then
+        Push { address | explanation = Just explanation }
+
+    else
+        Stay
+
+
 map : (Route -> Route) -> Address -> Address
-map change { screen, opened } =
+map change ({ screen, opened } as address) =
     let
         changeBeside : Beside -> Beside
         changeBeside found =
@@ -110,7 +161,7 @@ map change { screen, opened } =
                 SheetOfPage route sheet ->
                     SheetOfPage (change route) sheet
     in
-    { screen = change screen, opened = opened |> Maybe.map (\found -> { found | beside = changeBeside found.beside }) }
+    { address | screen = change screen, opened = opened |> Maybe.map (\found -> { found | beside = changeBeside found.beside }) }
 
 
 closeAll : Address -> Move
@@ -174,7 +225,12 @@ opensBeside route =
 {-| The sheet belongs to one of the pages you see. On a wide screen both can have one.
 -}
 openSheet : Sheet -> Route -> Address -> Move
-openSheet sheet route address =
+openSheet sheet route =
+    fromUnderExplanation (openSheetFromUnder sheet route)
+
+
+openSheetFromUnder : Sheet -> Route -> Address -> Move
+openSheetFromUnder sheet route address =
     let
         opened : Beside
         opened =
@@ -200,10 +256,19 @@ open next address =
         Push { address | opened = Just { beside = next, steps = stepsToScreen address + 1 } }
 
 
-{-| The sheet of a page beside the screen leaves that page open.
+{-| Closes only what lies on top: the sheet of a page beside the screen leaves that page open.
 -}
 close : Address -> Move
 close address =
+    if address.explanation == Nothing then
+        closeUnderExplanation address
+
+    else
+        GoBack 1
+
+
+closeUnderExplanation : Address -> Move
+closeUnderExplanation address =
     case beside address of
         Just (SheetOfPage _ _) ->
             GoBack 1
@@ -239,30 +304,37 @@ openedSheet address =
             Just sheet
 
 
-{-| Such as `/workouts#1+/exercises/burpee`, with the steps before what is open.
+{-| Such as `/workouts#1+/exercises/burpee`, with the steps before what is open. An explanation comes before those.
 -}
 toHref : Address -> String
-toHref { screen, opened } =
-    case opened of
-        Nothing ->
-            Route.toHref screen
+toHref { screen, opened, explanation } =
+    let
+        fragment : List String
+        fragment =
+            List.filterMap identity [ Maybe.map Explanation.mark explanation, Maybe.map openedMark opened ]
+    in
+    if List.isEmpty fragment then
+        Route.toHref screen
 
-        Just found ->
-            Route.toHref screen
-                ++ "#"
-                ++ String.join "+"
-                    (String.fromInt found.steps
-                        :: (case found.beside of
-                                Page route ->
-                                    [ Route.toHref route ]
+    else
+        Route.toHref screen ++ "#" ++ String.join "+" fragment
 
-                                SheetOfScreen sheet ->
-                                    [ "", sheetMark sheet ]
 
-                                SheetOfPage route sheet ->
-                                    [ Route.toHref route, sheetMark sheet ]
-                           )
-                    )
+openedMark : Opened -> String
+openedMark found =
+    String.join "+"
+        (String.fromInt found.steps
+            :: (case found.beside of
+                    Page route ->
+                        [ Route.toHref route ]
+
+                    SheetOfScreen sheet ->
+                        [ "", sheetMark sheet ]
+
+                    SheetOfPage route sheet ->
+                        [ Route.toHref route, sheetMark sheet ]
+               )
+        )
 
 
 sheetMark : Sheet -> String
@@ -286,14 +358,31 @@ toSheet mark =
 
 fromUrl : Url -> Address
 fromUrl url =
+    let
+        fragment : List String
+        fragment =
+            url.fragment |> Maybe.map (String.split "+") |> Maybe.withDefault []
+
+        explanation : Maybe Explanation
+        explanation =
+            List.head fragment |> Maybe.andThen Explanation.fromMark
+    in
     { screen = Route.fromUrl url
-    , opened = url.fragment |> Maybe.andThen (openedFrom url)
+    , opened =
+        openedFrom url
+            (if explanation == Nothing then
+                fragment
+
+             else
+                List.drop 1 fragment
+            )
+    , explanation = explanation
     }
 
 
-openedFrom : Url -> String -> Maybe Opened
+openedFrom : Url -> List String -> Maybe Opened
 openedFrom url fragment =
-    case String.split "+" fragment of
+    case fragment of
         steps :: found ->
             Maybe.map2 Opened (besideFrom url found) (String.toInt steps)
 

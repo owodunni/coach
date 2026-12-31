@@ -448,6 +448,7 @@ viewWhereToGo { fromLibrary } definition =
     , ( Word.definition Glossary.pickingAWorkout, "See today’s workout", Route.Today )
     , ( Word.definition Glossary.favourite, "Choose your equipment", Route.Equipment )
     , ( Word.definition Glossary.favourite, "Read about picking a workout", Article.route (Word.definition Glossary.pickingAWorkout) )
+    , ( Word.definition Glossary.starEquipment, "Choose your equipment", Route.Equipment )
     , ( Word.definition Glossary.equipment, "Choose your equipment", Route.Equipment )
     , ( Word.definition Glossary.history, "See your history", Route.Today )
     , ( Word.definition Glossary.filter, "Choose your filter", Route.Today )

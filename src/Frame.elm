@@ -28,6 +28,7 @@ type alias Parts msg =
     , viewScreen : Route -> Html msg
     , viewActions : Route -> List (Html msg)
     , viewSheet : Sheet.Place -> Html msg
+    , explanation : Html msg
     , toast : Html msg
     , aboveTabs : List (Html msg)
     }
@@ -77,6 +78,7 @@ view parts navigation =
         , around.panel
         ]
     , around.sheet
+    , parts.explanation
     , if screen == Route.Clock then
         -- Stays in the page, because ios.ts measures it.
         Html.div [ Attr.id barId, Attr.hidden True ] []
@@ -228,7 +230,7 @@ viewPanelCorners : Parts msg -> Navigation -> Route -> Html msg
 viewPanelCorners parts navigation route =
     viewInCorners parts
         route
-        (Optional.when (Address.stepsToScreen (Navigation.address navigation) > 1)
+        (Optional.when (Address.stepsBeside (Navigation.address navigation) > 1)
             (viewBack parts)
         )
         (parts.viewActions route

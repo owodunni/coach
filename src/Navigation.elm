@@ -1,10 +1,11 @@
-module Navigation exposing (Going, Navigation, Pane(..), Step(..), Window, address, arrive, closeWhatIsOpen, follow, goBackTo, init, isClosing, isLeaving, isWide, leave, leaveDeleted, openClock, openSheet, pageBeside, rename, replaceScreen, resize, screen, scroll, stayWith)
+module Navigation exposing (Going, Navigation, Pane(..), Step(..), Window, address, arrive, closeWhatIsOpen, explain, follow, goBackTo, init, isClosing, isLeaving, isWide, leave, leaveDeleted, openClock, openSheet, pageBeside, rename, replaceScreen, resize, screen, scroll, stayWith)
 
 {-| Where you are in the app, and what you come back to. The browser keeps the history and reports each address, so
 everything here says which steps it has to take.
 -}
 
 import Address exposing (Address, Beside(..), Move(..))
+import Preferences.Explanation exposing (Explanation)
 import Route exposing (Route)
 
 
@@ -88,7 +89,7 @@ init window at =
                 }
     in
     ( Navigation shown
-    , if at.opened == Nothing then
+    , if Address.stepsToScreen at == 0 then
         steps
 
       else
@@ -296,6 +297,11 @@ follow route navigation =
 openSheet : Address.Sheet -> Route -> Navigation -> Going
 openSheet sheet route =
     move (Address.openSheet sheet route)
+
+
+explain : Explanation -> Navigation -> Going
+explain explanation =
+    move (Address.explain explanation)
 
 
 openClock : Navigation -> Going

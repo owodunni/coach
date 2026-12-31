@@ -6,6 +6,7 @@ import Fuzz
 import Id
 import Json.Decode as Decode
 import Json.Encode as Encode
+import Preferences.Explanation as Explanation
 import Preferences.Preference as Preference exposing (Preference(..), Preferences, Subject)
 import Test exposing (Test)
 
@@ -30,6 +31,11 @@ suite =
                     |> Decode.decodeString Preference.decoder
                     |> Result.map (Preference.chosenFor (Preference.forExercise Exercises.run.id))
                     |> Expect.equal (Ok (Just Avoided))
+        , Test.test "what a later app explains is not in the way of what you have seen" <|
+            \() ->
+                Decode.decodeString Explanation.decoder """["explain-block","explain-later"]"""
+                    |> Result.map (\seen -> List.filter (\explanation -> Explanation.isSeen explanation seen) Explanation.all)
+                    |> Expect.equal (Ok [ Explanation.OfBlock ])
         , Test.test "a workout keeps its star with what Coach changed in it, and a block with a substitute" <|
             \() ->
                 let

@@ -29,7 +29,7 @@ place, and give iOS its own look. Views say what a thing is, not how it looks.
      down at least a quarter of its height, in Safari half. Long content scrolls between the title and the
      button, and a swipe on it closes the sheet once it is at its top. `Main` opens it with
      an address of its own, so that Android's back button closes it. On a wide screen it lies in
-     the side panel instead, with a cross to close it
+     the side panel instead, with a cross to close it. Only what a first star does is explained over the whole screen there too, and over another sheet
    - `Toast`: says for a moment, over the bottom of the screen or of a sheet, what just changed, with "Undo" when that left the screen. `Main` has the only one
    - `CheckList`: a card with groups that unfold to rows you can check and star. The checkbox in the title of a group
      checks them all. `single` is a checkbox without a group
@@ -41,7 +41,7 @@ place, and give iOS its own look. Views say what a thing is, not how it looks.
      a connected button group; we keep the segmented one, because the gaps of the other looked cluttered
    - `Stepper`, `NumberField` and `SearchField` for input
    - `Icon`, and `Link`: `icon` for an icon to tap, `external` for another site,
-     `name` for a title in a card that leads to a screen of its own
+     `name` for a title in a card that leads to a screen of its own, `quiet` for one beside a wide button, which looks like a `quiet` button
 2. **Otherwise combine a material, a shape and a size**, as in
    `material-card rounded-card p-5`. Markup used twice becomes a function in `UI/`.
 3. **If no role fits, add one**, as described below.

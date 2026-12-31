@@ -221,6 +221,9 @@ opensBeside route =
         Route.Clock ->
             False
 
+        Route.Introduction _ ->
+            False
+
 
 {-| The sheet belongs to one of the pages you see. On a wide screen both can have one.
 -}

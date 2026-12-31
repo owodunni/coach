@@ -1,4 +1,4 @@
-module Workouts.FilterSheet exposing (Effect(..), Model, Msg(..), init, update, viewButton, viewButtonInRow, viewEquipment, viewSheet)
+module Workouts.FilterSheet exposing (Effect(..), Model, Msg(..), init, update, viewButton, viewButtonInRow, viewEquipment, viewSheet, viewTimes)
 
 import Distinct
 import Exercises.Equipment as Equipment exposing (Equipment, Group)
@@ -198,21 +198,11 @@ viewFound found =
 viewChoices : Links Route -> List Equipment -> Maybe Filter -> Model -> List (Html Msg)
 viewChoices links equipment filter model =
     let
-        times : List Time
-        times =
-            filter |> Maybe.map .times |> Maybe.withDefault []
-
         styles : List Style
         styles =
             filter |> Maybe.map .styles |> Maybe.withDefault []
     in
-    [ Choice.viewExplained
-        { title = LinkedText.viewTitle links (Word.definition Glossary.filter) "Minutes you have"
-        , meaning = Filter.lengths times |> Maybe.withDefault "Any length"
-        , options =
-            Filter.allTimes
-                |> List.map (\option -> { label = Filter.timeLabel option, chosen = List.member option times, onPress = TimeToggled option })
-        }
+    [ viewTimes links (filter |> Maybe.map .times |> Maybe.withDefault [])
     , Choice.view
         { title = LinkedText.viewTitle links (Word.definition Glossary.company) "Who is training"
         , options =
@@ -229,6 +219,17 @@ viewChoices links equipment filter model =
         (LinkedText.viewTitle links (Word.definition Glossary.equipment) "Equipment you have")
         (viewEquipment links equipment model)
     ]
+
+
+viewTimes : Links Route -> List Time -> Html Msg
+viewTimes links times =
+    Choice.viewExplained
+        { title = LinkedText.viewTitle links (Word.definition Glossary.filter) "Minutes you have"
+        , meaning = Filter.lengths times |> Maybe.withDefault "Any length"
+        , options =
+            Filter.allTimes
+                |> List.map (\option -> { label = Filter.timeLabel option, chosen = List.member option times, onPress = TimeToggled option })
+        }
 
 
 viewEquipment : Links Route -> List Equipment -> Model -> Html Msg

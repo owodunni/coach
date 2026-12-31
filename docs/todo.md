@@ -10,9 +10,8 @@ What we focus on now, in the order to build it: each uses what comes before. The
 what we decided and what is still open. Answer that before you build one.
 
 - **[Filter on zones](features.md#filter-on-zones).** Make a prototype first, which also shows that it is only for today.
-- **[Injuries](features.md#injuries).** They choose exercises to avoid, so they come after those. They wait for the list of injuries: the product owner is finding out how other apps do it.
-- **[Your own goal](features.md#your-own-goal)**, such as getting stronger. Work out the goals first. Then try the weights in a simulation, as we did for favourites.
-- **[Help to set it up on first launch](features.md#first-launch).**
+- **[Injuries](features.md#injuries).** They choose exercises to avoid, so they come after those. They wait for the list of injuries: the product owner is finding out how other apps do it. They become a step of the introduction too.
+- **[Your own goal](features.md#your-own-goal)**, such as getting stronger. Work out the goals first. Then try the weights in a simulation, as we did for favourites. It becomes a step of the introduction too.
 
 ## Make it usable for a real workout
 

@@ -8,6 +8,7 @@ import Html exposing (Html)
 import Html.Attributes as Attr
 import Html.Events as Events
 import Html.Keyed as Keyed
+import Introduction.Step as Step
 import Json.Decode as Decode exposing (Decoder)
 import Navigation exposing (Navigation, Pane(..))
 import Route exposing (Route)
@@ -43,7 +44,10 @@ view parts navigation =
 
         around : { rail : Html msg, panel : Html msg, sheet : Html msg, tabs : Html msg }
         around =
-            if Navigation.isWide navigation then
+            if Navigation.isIntroducing navigation then
+                { rail = Html.text "", panel = Html.text "", sheet = Html.text "", tabs = Html.text "" }
+
+            else if Navigation.isWide navigation then
                 { rail = viewRail parts (Navigation.address navigation), panel = viewSidePanel parts navigation, sheet = Html.text "", tabs = Html.text "" }
 
             else
@@ -88,7 +92,7 @@ view parts navigation =
             [ Attr.id barId
             , Attr.class "material-bar"
             , Attr.class
-                (if Navigation.isWide navigation then
+                (if Navigation.isWide navigation || Navigation.isIntroducing navigation then
                     "below-rail"
 
                  else
@@ -214,11 +218,11 @@ viewCorners parts navigation route =
     else
         viewInCorners parts
             route
-            (Optional.unless (isFirstOfTab route)
+            (Optional.unless (isFirstOfTab route || route == Route.Introduction Step.first)
                 (viewBack parts)
             )
             (parts.viewActions route
-                ++ [ Optional.unless (Navigation.isWide navigation || route == Route.Profile || route == Route.Settings)
+                ++ [ Optional.unless (Navigation.isWide navigation || Route.isIntroduction route || route == Route.Profile || route == Route.Settings)
                         (Link.icon { label = "Profile", icon = Icon.profile, href = Route.toHref Route.Profile })
                    ]
             )
@@ -413,4 +417,7 @@ tabOf route =
             Nothing
 
         Route.Clock ->
+            Nothing
+
+        Route.Introduction _ ->
             Nothing

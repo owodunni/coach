@@ -1,4 +1,4 @@
-module UI.Icon exposing (another, avoid, avoided, back, book, calendar, check, clipboard, close, delete, down, dumbbell, filter, fold, forward, gear, less, lifting, more, pause, planking, play, pressing, profile, pullingUp, running, shuffle, squatting, star, starred, stopwatch, undo, unfold)
+module UI.Icon exposing (another, avoid, avoided, back, book, calendar, check, clipboard, close, delete, down, dumbbell, filter, fold, forward, gear, less, lifting, logo, more, pause, planking, play, pressing, profile, pullingUp, running, shuffle, squatting, star, starred, stopwatch, undo, unfold)
 
 import Html exposing (Html)
 import Html.Attributes as Attributes
@@ -97,6 +97,17 @@ starred =
 starPath : String
 starPath =
     "M12 2.7l2.9 6 6.6.9-4.7 4.6 1.1 6.6-5.9-3.1-5.9 3.1 1.1-6.6-4.7-4.6 6.6-.9z"
+
+
+{-| The icon of the app, as in `public/icon.svg`, in the colour of the theme. That file is not in a downloaded build.
+-}
+logo : Html msg
+logo =
+    Svg.svg
+        [ Attr.viewBox "0 0 24 24", Attr.class "size-28 rounded-card bg-accent text-on-accent icon-lines", Attributes.attribute "aria-hidden" "true" ]
+        [ Svg.circle [ Attr.cx "12", Attr.cy "13", Attr.r "5.5" ] []
+        , line "M12 7.5v-2M10.2 5.3h3.6M16.6 8.4l.9-.9M12 13l2.2-2.4"
+        ]
 
 
 stopwatch : Html msg

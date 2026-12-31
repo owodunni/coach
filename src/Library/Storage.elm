@@ -1,4 +1,4 @@
-port module Library.Storage exposing (Saved, Unsaved, decodeSaved, downloads, failures, nothingUnsaved, readDownload, saveChoices, saveExplained, saveFilter, saveHistory, saveLibrary, saveOwn, savePreferences, saveResults, write)
+port module Library.Storage exposing (Saved, Unsaved, decodeSaved, downloads, failures, isFirstLaunch, nothingUnsaved, readDownload, saveChoices, saveExplained, saveFilter, saveHistory, saveLibrary, saveOwn, savePreferences, saveResults, write)
 
 {-| `Library/storage.ts` is the other side of these ports.
 -}
@@ -59,6 +59,20 @@ decodeSaved builtInEquipment saved =
     , preferences = field "preferences" Preference.decoder saved
     , explained = field "explained" Explanation.decoder saved
     }
+
+
+{-| Opening Today saves what it picked, so whoever saw it once has something here. The library does not count, as it is downloaded
+at once. Without storage, or when your own, the history or the results cannot be read, it is not the first, or it would be every time.
+-}
+isFirstLaunch : Saved -> Bool
+isFirstLaunch { own, choices, history, results, filter, preferences, explained } =
+    (own == Just Own.none)
+        && (choices == Nothing)
+        && (history == Just History.none)
+        && (results == Just Results.none)
+        && (filter == Nothing)
+        && (preferences == Nothing)
+        && (explained == Nothing)
 
 
 field : String -> Decoder a -> Value -> Maybe a

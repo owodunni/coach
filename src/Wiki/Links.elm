@@ -1,4 +1,4 @@
-module Wiki.Links exposing (Links, Piece(..), addTo, find, fromNames, without)
+module Wiki.Links exposing (Links, Piece(..), addTo, find, fromNames, none, without)
 
 {-| Finds the words that have a page of their own in a text. It cannot tell apart two
 meanings of a word, so the texts of the wiki use each word in one meaning only.
@@ -14,6 +14,13 @@ type Links page
 type Piece page
     = Text String
     | Link String page
+
+
+{-| For where a stray tap would take you away from what you are doing.
+-}
+none : Links page
+none =
+    Links []
 
 
 fromNames : List ( String, page ) -> Links page

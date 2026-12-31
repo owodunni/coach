@@ -1,10 +1,11 @@
-module Navigation exposing (Going, Navigation, Pane(..), Step(..), Window, address, arrive, closeWhatIsOpen, explain, follow, goBackTo, init, isClosing, isLeaving, isWide, leave, leaveDeleted, openClock, openSheet, pageBeside, rename, replaceScreen, resize, screen, scroll, stayWith)
+module Navigation exposing (Going, Navigation, Pane(..), Step(..), Window, address, arrive, closeWhatIsOpen, endIntroduction, explain, follow, goBackTo, init, isClosing, isIntroducing, isLeaving, isWide, leave, leaveDeleted, openClock, openSheet, pageBeside, rename, replaceScreen, resize, screen, scroll, stayWith)
 
 {-| Where you are in the app, and what you come back to. The browser keeps the history and reports each address, so
 everything here says which steps it has to take.
 -}
 
 import Address exposing (Address, Beside(..), Move(..))
+import Introduction.Step as Step
 import Preferences.Explanation exposing (Explanation)
 import Route exposing (Route)
 
@@ -20,6 +21,7 @@ type alias State =
     , scrolledTo : Panes Float
     , leftAt : List Left
     , closing : Closing
+    , mayIntroduce : Bool
     }
 
 
@@ -62,22 +64,34 @@ type Step
     | Back Int
     | ScrollTo Pane Float
     | FocusSidePanel
+    | FocusIntroduction
 
 
-init : Window -> Address -> Going
-init window at =
+{-| On your first launch, the introduction takes the place of Today. Who opens anything else, such as a link to a workout, gets
+that. After a reload there may be nothing to go back to when a sheet closes, so it does not open.
+-}
+init : { window : Window, isFirstLaunch : Bool } -> Address -> Going
+init { window, isFirstLaunch } at =
     let
+        asked : Route
+        asked =
+            if isWideWindow window then
+                at.screen
+
+            else
+                Address.front at
+
         start : Address
         start =
             Address.only
-                (if isWideWindow window then
-                    at.screen
+                (if isFirstLaunch && (asked == Route.Today || Route.isIntroduction asked) then
+                    Route.Introduction Step.first
 
                  else
-                    Address.front at
+                    asked
                 )
 
-        ( shown, steps ) =
+        ( shown, _ ) =
             show { hasClock = False }
                 start
                 { startedAt = start.screen
@@ -86,15 +100,15 @@ init window at =
                 , scrolledTo = { screen = 0, panel = 0 }
                 , leftAt = []
                 , closing = NotClosing
+                , mayIntroduce = isFirstLaunch
                 }
     in
     ( Navigation shown
-    , if Address.stepsToScreen at == 0 then
-        steps
+    , if shown.address == at then
+        []
 
       else
-        -- As after a reload. There may be nothing to go back to when it closes, so it does not open.
-        [ ReplaceUrl start ]
+        [ ReplaceUrl shown.address ]
     )
 
 
@@ -157,6 +171,11 @@ scroll pane y (Navigation ({ scrolledTo } as state)) =
                     PanelPane ->
                         { scrolledTo | panel = y }
         }
+
+
+isIntroducing : Navigation -> Bool
+isIntroducing (Navigation state) =
+    Route.isIntroduction state.address.screen
 
 
 isClosing : Navigation -> Bool
@@ -231,6 +250,9 @@ arriveAt { hasClock, isGone } next state =
       else if isWideWindow shown.window && Address.beside next /= Nothing && Address.beside next /= Address.beside state.address then
         steps ++ [ FocusSidePanel ]
 
+      else if Route.isIntroduction shown.address.screen then
+        steps ++ [ FocusIntroduction ]
+
       else
         steps
     )
@@ -278,15 +300,16 @@ scrollBackFrom before ( state, steps ) =
     )
 
 
-{-| The clock's address means nothing without a clock, as after a reload.
+{-| The clock's address means nothing without a clock, as after a reload. Neither does that of the introduction once it is
+over, as when you go forward again.
 -}
 show : { context | hasClock : Bool } -> Address -> State -> ( State, List Step )
 show { hasClock } next state =
-    if next.screen == Route.Clock && not hasClock then
-        ( { state | address = Address.only Route.Today }, [ ReplaceUrl (Address.only Route.Today) ] )
+    if (next.screen == Route.Clock && not hasClock) || (Route.isIntroduction next.screen && not state.mayIntroduce) then
+        ( { state | address = Address.only Route.Today, mayIntroduce = False }, [ ReplaceUrl (Address.only Route.Today) ] )
 
     else
-        ( { state | address = next }, [] )
+        ( { state | address = next, mayIntroduce = Route.isIntroduction next.screen }, [] )
 
 
 follow : Route -> Navigation -> Going
@@ -317,6 +340,22 @@ closeWhatIsOpen =
 leave : Navigation -> Going
 leave =
     move (\at -> GoBack (Address.stepsToScreen at + 1))
+
+
+{-| Today takes the place of its first step, so that going back does not lead into it again.
+-}
+endIntroduction : Navigation -> Going
+endIntroduction ((Navigation state) as navigation) =
+    if isClosing navigation then
+        ( navigation, [] )
+
+    else
+        case List.length state.leftAt of
+            0 ->
+                replaceScreen Route.Today navigation
+
+            steps ->
+                goBack steps { state | closing = ClosingToReplaceScreen Route.Today }
 
 
 {-| Only when the app started on the page, there may be nothing to go back to.

@@ -1,6 +1,7 @@
-module Route exposing (Item(..), Route(..), fromUrl, isWorkout, item, toHref, workoutId)
+module Route exposing (Item(..), Route(..), fromUrl, isIntroduction, isWorkout, item, toHref, workoutId)
 
 import Id exposing (ArticleId, BlockId, ExerciseId, WorkoutId)
+import Introduction.Step as Step exposing (Step)
 import Url exposing (Url)
 
 
@@ -20,6 +21,7 @@ type Route
     | Profile
     | Settings
     | Equipment
+    | Introduction Step
 
 
 toHref : Route -> String
@@ -69,6 +71,9 @@ toHref route =
 
         Equipment ->
             "/equipment"
+
+        Introduction step ->
+            "/introduction/" ++ Step.toId step
 
 
 fromUrl : Url -> Route
@@ -121,8 +126,16 @@ fromUrl url =
         [ "", "equipment" ] ->
             Equipment
 
+        [ "", "introduction", step ] ->
+            Step.fromId step |> Maybe.map Introduction |> Maybe.withDefault Today
+
         _ ->
             Today
+
+
+isIntroduction : Route -> Bool
+isIntroduction route =
+    List.any (\step -> route == Introduction step) Step.all
 
 
 isWorkout : Route -> Bool
@@ -204,4 +217,7 @@ item route =
             Nothing
 
         Equipment ->
+            Nothing
+
+        Introduction _ ->
             Nothing

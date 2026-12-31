@@ -30,6 +30,25 @@ What we have decided but not built is at the end, under [Planned](#planned).
 
 ## Deciding what to train
 
+### Introduction on first launch
+
+- **Goal**: It fits your situation.
+- **Problem**: a new athlete got only workouts without equipment, until they found the filter.
+- **How**: the first time you open Coach three short lines say what it is, why you would use it, and that it fits you. After that it asks how much time you have, what equipment, and which exercises you love or avoid. Then Today shows a
+  workout that fits. The time is your first [filter](#filter), and the rest is in your [profile](#profile), where you can change it.
+- **On purpose**: the first screen asks nothing and has no more than those lines: the product owner wanted "just 3 short bullets with what coach is and why they should use it and how we personalize it". The introduction goes against "No planning", so it is quick, and comes only once. You can skip each question, or close it all with the cross. Without
+  equipment the button says "No equipment", because that is an answer too.
+  The exercises are a short list of those people feel most about, as nobody goes through all of them. It leaves out those that need equipment you did not check;
+  what you chose for one of those stays in your profile.
+  Each answer is saved at once, so closing it half-way keeps what you chose. When the app is closed half-way, it starts again if you had
+  answered nothing, and is over if you had.
+  Who already has something saved does not get it after an update. Opening Today always saves something, so that is everyone who saw it once. Today's workout is
+  picked after the questions: one picked before would count as shown, and steering would avoid it.
+  Who opens a link to a workout or an article on a new install gets that, and no introduction after it.
+  A press on a grey icon says why in a [toast](#undo-in-a-toast), as everywhere. [What your first star does](#what-your-first-star-does) is not explained over
+  it, but still comes later, as it says more. A notice about the app waits until it is over.
+- **Check**: `Library.Storage.isFirstLaunch`, `tests/Library/StorageTest.elm`, `tests/NavigationTest.elm`, `e2e/introduction.spec.ts`
+
 ### Workout of the day
 
 - **Goal**: No planning.
@@ -708,7 +727,7 @@ drafts to agree on, and **Open** has no answer yet.
   So an exercise you avoid has to say why: you chose it, an injury did, or both.
 - **Proposed**: an exercise that two injuries chose stays until both are gone. The list says which injury chose an exercise. Coach
   does not treat an injury: it avoids what we know loads it, and says that it can miss something.
-- **Decided**: the [profile](#profile) shows your injuries.
+- **Decided**: the [profile](#profile) shows your injuries, and the [introduction](#introduction-on-first-launch) asks for them.
 - **Cost**: every exercise in the library needs to say which injuries it does not suit. Your own do not say it, so you avoid those yourself.
 - **Open**, and needed before we build it: the list of injuries, from how other apps do it. Does it matter how bad one is?
 - **Try**: avoid push-ups, choose a sore shoulder and allow the ring row. No workout of the day has a press. Take the injury
@@ -733,21 +752,9 @@ Not ready to build: we work out the details first.
   - **Gymnastics**: skill blocks, and exercises such as pull-ups, handstands and toes-to-bar. Not every exercise without a load, or air squats would count.
 - **Cost**: the library has to have enough for each goal. Of the 386 workouts in it, 28 have a strength block and 2 a skill block. Composed ones add to
   that. And no exercise says yet that it is gymnastics or monostructural.
+- **Decided**: the [introduction](#introduction-on-first-launch) asks for your goal, and not for styles, which are close to it and stay in the filter. We work out the
+  question together with the goals.
 - **Proposed**: it has a section in the [profile](#profile), where you choose it.
 - **Open**: does the profile also show what is due for that goal?
 - **Open**: which goals are there, and can you choose several?
 - **Try**: choose stronger, and count the days with a strength block in the next two weeks, with and without it.
-
-### First launch
-
-- **Goal**: It fits your situation.
-- **Problem**: a new athlete gets workouts without equipment, until they find the filter.
-- **Decided**: it asks how much time you have, your equipment, your injuries, your goal, and which exercises you
-  prefer or avoid. You can skip each question, and leave them all with a "Skip" or a cross in the top right corner.
-- **Proposed**: the time becomes your first filter, and the rest goes to the
-  profile, where you can change it. The exercises are a short list of those people feel most about, as nobody goes through all of them.
-  Who already has something saved does not get the questions after an update.
-- **Decided**: it asks for [your goal](#your-own-goal) and not for styles, which are close to it and stay in the filter. We work out
-  the question together with the goals.
-- **Cost**: it goes against "No planning", where a workout is two taps away, but only once.
-- **Try**: on a new install, say that you have dumbbells and 30 minutes, and the first workout fits that.

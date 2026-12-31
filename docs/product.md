@@ -90,6 +90,7 @@ does and why.
 
 - **Today**, where the app starts: the workout of the day with its briefing, highlighted once you did it, and the
   history below it, with what you did today.
+- **Introduction**, in place of Today on your first launch: what Coach is, and three short questions about your time, your equipment, and the exercises you love or avoid.
 - **Workout**: the same briefing for any other workout: every block before you start, and your
   changes to it.
 - **Clock**, full screen, one block at a time, and your score at the end. In a follow-along, its video

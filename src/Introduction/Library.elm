@@ -1,13 +1,13 @@
-module Introduction.Library exposing (exercises)
+module Introduction.Library exposing (popular)
 
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Library as Exercises
 
 
-{-| Those that people feel most about. Half of them need no equipment, so that there is something to choose without any.
+{-| Those that people feel most about, above the others. Half of them need no equipment, so that there is something to choose without any.
 -}
-exercises : List Exercise
-exercises =
+popular : List Exercise
+popular =
     [ Exercises.burpee
     , Exercises.run
     , Exercises.pullUp

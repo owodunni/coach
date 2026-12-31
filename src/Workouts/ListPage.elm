@@ -232,7 +232,7 @@ explainNothingFound preferences filter workouts model =
                 nothingFound filter model
 
             else
-                PreferenceView.explainNone { one = "workout", article = "a" } preference
+                PreferenceView.explainNone { one = "workout", article = "a", canAvoidHere = False } preference
 
         Nothing ->
             nothingFound filter model

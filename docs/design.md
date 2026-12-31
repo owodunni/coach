@@ -13,13 +13,13 @@ place, and give iOS its own look. Views say what a thing is, not how it looks.
      `DeleteQuestion` asks before something is deleted
    - `Screen`: `view` for a page with its title, `viewWithActions` for one that ends in a
      wide button, which stays at the bottom and rounds the card it cuts off, `viewWithSearch` for a list, whose search takes the place of the title in the bar as you scroll, `viewHeroTitle` for a page of the wiki, which draws the rest
-     itself, `viewStep` for one of a few screens in a row, with how far you are in the bar once the questions begin, `section`, `sectionUnlessEmpty`, `card` and `message`. `Frame` puts the way
+     itself, `viewStep` for one of a few screens in a row, with how far you are in the bar once the questions begin, and what you choose near the button when it is short enough to be within reach, `viewStepSearch` for the search of one, which stays below that bar, `section`, `sectionUnlessEmpty`, `card` and `message`. `Frame` puts the way
      back, alone in the left corner, and the profile beside the title. A name of any length leaves room for them with `titleBesideAction` when there is one icon before the profile, `titleBesideActions` for two, and `titleBelowActions` for three. Both stay at the top, and on the first screen of a tab the title starts large and shrinks into the bar.
    - `Optional`: `when`, `unless` and `view` for a part that is only sometimes there
    - `RowList`: rows that link somewhere, together in one card. They have no arrow: in a list where every row
      leads somewhere, it only repeats itself. `linkWithArrow` is for a row on its own, or between rows that lead nowhere. `button` is a row that does
      something, with the word for it at its end. `plain` leads nowhere, for a row that only has an action and `plainWithTag` is for rows to read, with a word in the accent colour at the end of one that stands out. `withAction` puts a small button or link beside a row. `adding` is a card that ends in a plus, and leads to where you can add something; `addingButton` looks the same, for when more has to happen than following a link. `shortLink` is for a long
-     list: one line for each text. `long` draws a list of any length a part
+     list: one line for each text, and `shortPlain` looks the same but leads nowhere. `long` draws a list of any length a part
      at a time, more of it when you come near the end; `keyed` and `nearEnd` are its parts, for one with sections. `amountLinks`,
      inside a card, puts the amount of each in a badge, all as wide as the widest; each can end in an icon. `card` is a
      row that is a card of its own, highlighted when it is

@@ -58,6 +58,17 @@ test("the first workout fits what you answered, and no other was shown before it
   expect(await saved(page, "choices")).toBeNull();
   expect(await saved(page, "history")).toBeNull();
 
+  await press(page, "Avoided");
+  await expect(page.getByRole("heading", { name: "Popular" })).toBeHidden();
+  await press(page, "Avoid: Burpees");
+  await expect(
+    page.getByRole("button", { name: "Avoid: Burpees" }),
+  ).toBeHidden();
+  await press(page, "Undo");
+  await expect(
+    page.getByRole("button", { name: "Avoid: Burpees" }),
+  ).toBeVisible();
+
   await press(page, "Show today’s workout");
   await expect(title(page)).toHaveText("Workout of the day");
   await expect(
@@ -106,6 +117,44 @@ test("a link to a workout on a new install leads there", async ({ page }) => {
   await expect(title(page)).toHaveText("Cindy");
   await page.getByRole("link", { name: "Today" }).click();
   await expect(title(page)).toHaveText("Workout of the day");
+});
+
+test("the length is chosen near the button, and choosing it moves nothing", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await press(page, "Get started");
+  await expect(title(page)).toHaveText(time);
+  const option = page.getByRole("button", { name: "30", exact: true });
+  const action = page.getByRole("button", { name: "Skip" });
+  const optionBox = await option.boundingBox();
+  const actionBox = await action.boundingBox();
+  expect((actionBox?.y ?? 0) - (optionBox?.y ?? 0)).toBeLessThan(100);
+  await option.click();
+  await expect(page.getByRole("button", { name: "Next" })).toBeVisible();
+  expect(await option.boundingBox()).toEqual(optionBox);
+});
+
+test("the popular exercises come once, and the search stays in view and leaves out what needs equipment", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await press(page, "Get started");
+  await press(page, "Skip");
+  await press(page, "No equipment");
+  const names = (name: string): Locator =>
+    page.getByRole("button", { name: `Favourite: ${name}`, exact: true });
+  await expect(page.getByRole("heading", { name: "Popular" })).toBeVisible();
+  await expect(names("Burpees")).toHaveCount(1);
+  const search = page.getByRole("searchbox", { name: "Search exercises" });
+  await names("Plank").evaluate((star) => {
+    star.scrollIntoView();
+  });
+  await expect(search).toBeInViewport({ ratio: 1 });
+  await search.fill("p");
+  await expect(names("Push-ups")).toBeVisible();
+  await expect(names("Pull-ups")).toBeHidden();
+  await expect(page.getByRole("heading", { name: "Popular" })).toBeHidden();
 });
 
 testAccessibility("the introduction", async (page) => {

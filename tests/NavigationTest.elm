@@ -4,6 +4,7 @@ import Address exposing (Address, Sheet(..))
 import Expect
 import Fuzz exposing (Fuzzer)
 import Id
+import Introduction.Step as Step
 import Navigation exposing (Going, Navigation, Pane(..), Step(..))
 import NonEmpty exposing (NonEmpty)
 import Preferences.Explanation as Explanation
@@ -59,7 +60,48 @@ suite =
                     |> Navigation.address
                     |> Address.front
                     |> Expect.notEqual gone
+        , Test.fuzz (Fuzz.listOfLengthBetween 0 12 (Fuzz.oneOfValues [ nextStep, goBackOnce ])) "the introduction leaves nothing to go back or forward to" <|
+            \taps ->
+                let
+                    closed : Visited
+                    closed =
+                        List.foldl tap introduced taps |> tap Navigation.endIntroduction
+                in
+                ( closed.history
+                , report { closed | history = ( Address.only (Introduction Step.Exercises), [ Address.only Today ] ) } |> .history |> Tuple.first
+                )
+                    |> Expect.equal ( ( Address.only Today, [] ), Address.only Today )
+        , Test.test "a link to a workout goes before the introduction, which does not come after it" <|
+            \() ->
+                Navigation.init firstLaunch (Address.only (Workout (Id.fromString "fran")))
+                    |> Expect.all
+                        [ Tuple.first >> Navigation.screen >> Expect.equal (Workout (Id.fromString "fran"))
+                        , Tuple.first >> Navigation.arrive { hasClock = False, isGone = always False } (Address.only Today) >> Tuple.first >> Navigation.screen >> Expect.equal Today
+                        ]
         ]
+
+
+firstLaunch : { window : Navigation.Window, isFirstLaunch : Bool }
+firstLaunch =
+    { window = { width = 400, height = 800 }, isFirstLaunch = True }
+
+
+introduced : Visited
+introduced =
+    { navigation = Navigation.init firstLaunch (Address.only Today) |> Tuple.first
+    , history = ( Address.only (Introduction Step.first), [] )
+    , isGone = always False
+    }
+
+
+nextStep : Navigation -> Going
+nextStep navigation =
+    Step.all
+        |> List.filter (\step -> Navigation.screen navigation == Introduction step)
+        |> List.filterMap Step.after
+        |> List.head
+        |> Maybe.map (\step -> Navigation.follow (Introduction step) navigation)
+        |> Maybe.withDefault ( navigation, [] )
 
 
 gone : Route
@@ -85,7 +127,7 @@ visits =
 
 opened : Int -> Visited
 opened width =
-    { navigation = Navigation.init { width = width, height = 800 } (Address.only Today) |> Tuple.first
+    { navigation = Navigation.init { window = { width = width, height = 800 }, isFirstLaunch = False } (Address.only Today) |> Tuple.first
     , history = ( Address.only Today, [] )
     , isGone = always False
     }
@@ -146,6 +188,9 @@ take step visited =
             visited
 
         ( FocusSidePanel, _ ) ->
+            visited
+
+        ( FocusIntroduction, _ ) ->
             visited
 
 

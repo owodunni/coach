@@ -1,7 +1,8 @@
-module UI.Screen exposing (besideActions, card, message, section, sectionTitle, sectionUnlessEmpty, titleBelowActions, titleBesideActions, view, viewHeroTitle, viewWithActions, viewWithSearch)
+module UI.Screen exposing (besideActions, card, message, section, sectionTitle, sectionUnlessEmpty, stepTitleId, titleBelowActions, titleBesideActions, view, viewHeroTitle, viewStep, viewWithActions, viewWithSearch)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
+import UI.Optional as Optional
 
 
 view : Html msg -> List (Html msg) -> Html msg
@@ -13,11 +14,68 @@ view title content =
 -}
 viewWithActions : List (Html msg) -> Html msg -> List (Html msg) -> Html msg
 viewWithActions actions title content =
+    viewAboveActions actions (viewTitle title :: content)
+
+
+viewAboveActions : List (Html msg) -> List (Html msg) -> Html msg
+viewAboveActions actions content =
     Html.div [ Attr.class "mx-auto flex w-full max-w-page flex-1 flex-col gap-4 px-4" ]
-        (viewTitle title
+        (content ++ [ Html.div [ Attr.class "mt-auto flex flex-col gap-2 screen-actions" ] actions ])
+
+
+{-| One of a few screens that you go through. How far you are in the questions takes the place of the title in the bar, because a
+question is too long for it. A screen that asks nothing has its title in the middle. The focus moves to the title, so that a screen reader says it.
+-}
+viewStep : { progress : Maybe { number : Int, of_ : Int }, title : String, action : Html msg } -> List (Html msg) -> Html msg
+viewStep { progress, title, action } content =
+    let
+        part : Int -> Int -> Html msg
+        part number index =
+            Html.span
+                [ Attr.class "h-1.5 flex-1 rounded-handle"
+                , Attr.class
+                    (if index <= number then
+                        "material-progress-done"
+
+                     else
+                        "material-progress"
+                    )
+                ]
+                []
+    in
+    viewAboveActions [ action ]
+        (Html.div [ Attr.class "-mx-4 flex min-h-13 items-center stays-at-top screen-title pt-2" ]
+            [ progress
+                |> Optional.view
+                    (\{ number, of_ } ->
+                        Html.div
+                            [ Attr.class "flex w-24 gap-1.5 text-accent"
+                            , Attr.attribute "role" "img"
+                            , Attr.attribute "aria-label" ("Question " ++ String.fromInt number ++ " of " ++ String.fromInt of_)
+                            ]
+                            (List.range 1 of_ |> List.map (part number))
+                    )
+            ]
+            :: Html.h1
+                [ Attr.id stepTitleId
+                , Attr.tabindex -1
+                , Attr.class "text-heading"
+                , Attr.class
+                    (if progress == Nothing then
+                        "text-center"
+
+                     else
+                        ""
+                    )
+                ]
+                [ Html.text title ]
             :: content
-            ++ [ Html.div [ Attr.class "mt-auto flex flex-col gap-2 screen-actions" ] actions ]
         )
+
+
+stepTitleId : String
+stepTitleId =
+    "step-title"
 
 
 {-| The title scrolls away, and the search takes its place between the icons that Main puts there.

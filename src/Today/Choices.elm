@@ -80,5 +80,5 @@ decoder =
     Decode.map4 (\date workouts blocks shown -> Choices { date = date, workouts = workouts, blocks = blocks, changed = shown })
         (Decode.field "date" DateJson.decoder)
         (Decode.field "workouts" (Decode.list Exercises.Json.idDecoder))
-        (Decode.field "blocks" (Decode.list Exercises.Json.idDecoder))
+        (Exercises.Json.fieldOr [] "blocks" (Decode.list Exercises.Json.idDecoder))
         (Exercises.Json.fieldOr Nothing "changed" (Decode.nullable Exercises.Json.idDecoder))

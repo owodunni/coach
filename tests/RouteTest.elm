@@ -3,6 +3,7 @@ module RouteTest exposing (suite)
 import Expect
 import Fuzz
 import Id
+import Introduction.Step as Step
 import Route exposing (Route(..))
 import Test exposing (Test)
 import Url
@@ -12,7 +13,7 @@ suite : Test
 suite =
     Test.describe "Route"
         [ Test.fuzz
-            (Fuzz.oneOfValues [ Today, Workouts, Workout (Id.fromString "fran"), WorkoutExercise { workout = Id.fromString "fran", blockNumber = 1, exercise = Id.fromString "pull-up" }, Blocks, Block (Id.fromString "cindy"), Library, Exercise (Id.fromString "burpee"), Timer, Wiki, Article (Id.fromString "workout-of-the-day"), Clock, Profile, Settings, Equipment ])
+            (Fuzz.oneOfValues [ Today, Workouts, Workout (Id.fromString "fran"), WorkoutExercise { workout = Id.fromString "fran", blockNumber = 1, exercise = Id.fromString "pull-up" }, Blocks, Block (Id.fromString "cindy"), Library, Exercise (Id.fromString "burpee"), Timer, Wiki, Article (Id.fromString "workout-of-the-day"), Clock, Profile, Settings, Equipment, Introduction Step.Exercises ])
             "every screen's address leads back to it"
           <|
             \route ->

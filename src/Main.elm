@@ -28,6 +28,9 @@ import Frame
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Id exposing (ExerciseId, Id, WorkoutId)
+import Introduction.Library
+import Introduction.Page as Introduction
+import Introduction.Step as Step exposing (Step)
 import Json.Encode exposing (Value)
 import Library.Available as Available exposing (Available)
 import Library.Collection as Collection exposing (Collection)
@@ -186,7 +189,9 @@ type Msg
     | ClosePressed
     | ExplanationClosed
     | ProfilePressed
-    | SidePanelFocused
+    | Focused
+    | IntroductionStepDone Step
+    | IntroductionClosed
     | LibraryDownloaded Value
     | SaveFailed
     | SaveFailureClosed
@@ -230,7 +235,7 @@ init flags url key =
                     }
 
         ( navigation, steps ) =
-            Navigation.init flags.window (Address.fromUrl url)
+            Navigation.init { window = flags.window, isFirstLaunch = Storage.isFirstLaunch saved } (Address.fromUrl url)
     in
     ( { key = key
       , navigation = navigation
@@ -458,8 +463,14 @@ update msg model =
             else
                 ( model, Cmd.none )
 
-        SidePanelFocused ->
+        Focused ->
             ( model, Cmd.none )
+
+        IntroductionStepDone step ->
+            go (Step.after step |> Maybe.map (Route.Introduction >> Navigation.follow) |> Maybe.withDefault Navigation.endIntroduction) model
+
+        IntroductionClosed ->
+            go Navigation.endIntroduction model
 
         ProfilePressed ->
             go (Navigation.follow Route.Profile) model
@@ -631,9 +642,11 @@ toSaveUnlessAhead save model =
         model
 
 
+{-| Not during the introduction: a workout that you did not see would count as shown.
+-}
 startDay : Date -> Model -> ( Model, Cmd Msg )
 startDay date model =
-    if model.choices |> Maybe.map (Choices.isFor date) |> Maybe.withDefault False then
+    if Navigation.isIntroducing model.navigation || (model.choices |> Maybe.map (Choices.isFor date) |> Maybe.withDefault False) then
         ( model, Cmd.none )
 
     else
@@ -748,7 +761,10 @@ perform key step =
             Dom.setViewportOf (Frame.paneId pane) 0 y |> Task.attempt (\_ -> ScrolledTo pane y)
 
         Navigation.FocusSidePanel ->
-            Dom.focus Frame.sidePanelId |> Task.attempt (\_ -> SidePanelFocused)
+            Dom.focus Frame.sidePanelId |> Task.attempt (\_ -> Focused)
+
+        Navigation.FocusIntroduction ->
+            Dom.focus Screen.stepTitleId |> Task.attempt (\_ -> Focused)
 
 
 changeAddress : Address -> Model -> ( Model, Cmd Msg )
@@ -776,6 +792,12 @@ arrive address model =
                 else
                     Nothing
         }
+        |> (if Navigation.isIntroducing model.navigation then
+                andThen (showDayAfter 0)
+
+            else
+                identity
+           )
 
 
 {-| Another filter, or another favourite, starts from the day's own workout again.
@@ -865,11 +887,11 @@ changePreference { subject } preference model =
         |> recordToday
 
 
-{-| An icon alone does not say what it does to the workout of the day.
+{-| An icon alone does not say what it does to the workout of the day. The introduction says it in its own words.
 -}
 explainOnce : Explanation -> Explanation.Pressed -> Model -> ( Model, Cmd Msg )
 explainOnce explanation pressed model =
-    if Explanation.isSeen explanation model.explained then
+    if Explanation.isSeen explanation model.explained || Navigation.isIntroducing model.navigation then
         ( model, Cmd.none )
 
     else
@@ -1358,11 +1380,11 @@ view model =
     }
 
 
-{-| A restart would lose a clock.
+{-| A restart would lose a clock. The introduction comes before any notice.
 -}
 noticeToShow : Model -> Maybe Notice
 noticeToShow model =
-    if model.notice == Just WaitsForRestart && model.clock /= Nothing then
+    if Navigation.isIntroducing model.navigation || (model.notice == Just WaitsForRestart && model.clock /= Nothing) then
         Nothing
 
     else
@@ -1465,6 +1487,8 @@ viewScreenActions ({ available } as model) route =
         )
         :: Optional.when (route == Route.Profile)
             (Link.icon { label = "Settings", icon = Icon.gear, href = Route.toHref Route.Settings })
+        :: Optional.when (Route.isIntroduction route)
+            (Button.icon { label = "Close", icon = Html.span [ Attr.class "text-icon" ] [ Icon.close ], onPress = IntroductionClosed })
         :: (Available.choosable available.collection route
                 |> Maybe.map
                     (\{ subject, name } -> PreferenceView.viewInCorner (choosing model) subject name)
@@ -1599,6 +1623,17 @@ viewScreen model route =
                 }
                 model.look
                 model.running
+
+        Route.Introduction step ->
+            Introduction.view
+                { filterSheet = model.filterSheet
+                , onFilter = FilterMsg
+                , equipment = model.available.collection.equipment
+                , exercises = Introduction.Library.exercises |> List.filterMap (\{ id } -> Collection.findExercise id model.available.collection)
+                , choosing = choosing model
+                , onDone = IntroductionStepDone
+                }
+                step
 
         Route.Equipment ->
             Profile.viewEquipment model.available.links

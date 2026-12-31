@@ -64,7 +64,9 @@ test("what you avoid is not in the workout of the day until you take that back, 
   await avoid.click();
   await expect(avoid).toHaveAttribute("aria-pressed", "true");
   await expect(avoid).toBeFocused();
-  await expect(star).toBeHidden();
+  await star.press("Enter");
+  await expect(page.getByText(/^You cannot star what you avoid/)).toBeVisible();
+  await expect(avoid).toHaveAttribute("aria-pressed", "true");
 
   const tabs = page.getByRole("navigation");
   await tabs.getByRole("link", { name: "Library" }).click();

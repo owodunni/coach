@@ -30,21 +30,25 @@ forSubject { preferences, onToggle } subject name =
     { name = name, chosen = Preference.chosenFor subject preferences, onToggle = onToggle { subject = subject, name = name } }
 
 
-{-| The star is last, and keeps its place when it goes, so that neither moves from under your finger.
+{-| Both are always there, so that neither moves from under your finger.
 -}
 viewInCorner : Choosing msg -> Subject -> String -> List (Html msg)
-viewInCorner choosing subject name =
+viewInCorner ({ preferences } as choosing) subject name =
     let
         options : Options msg
         options =
             forSubject choosing subject name
-    in
-    [ Optional.when (Preference.canAvoid subject && options.chosen /= Just Favourite) (viewAvoid options)
-    , if options.chosen == Just Avoided then
-        Html.div [ Attr.class "size-11" ] []
 
-      else
-        viewStar options
+        unlessBlocked : Preference -> { label : String, icon : Html msg } -> (Options msg -> Html msg) -> Html msg
+        unlessBlocked preference { label, icon } viewSwitch =
+            if Preference.whyNotChoose preference subject preferences == Nothing then
+                viewSwitch options
+
+            else
+                Button.unavailable { label = label, icon = icon, onPress = options.onToggle preference }
+    in
+    [ unlessBlocked Avoided { label = avoidLabel name, icon = Icon.avoid } viewAvoid
+    , unlessBlocked Favourite { label = Button.starLabel name, icon = Icon.star } viewStar
     ]
 
 
@@ -114,7 +118,12 @@ viewInRow ({ chosen } as options) =
 
 viewAvoid : Options msg -> Html msg
 viewAvoid { name, chosen, onToggle } =
-    Button.switch { label = "Avoid: " ++ name, off = Icon.avoid, on = Icon.avoided, isOn = chosen == Just Avoided, onPress = onToggle Avoided }
+    Button.switch { label = avoidLabel name, off = Icon.avoid, on = Icon.avoided, isOn = chosen == Just Avoided, onPress = onToggle Avoided }
+
+
+avoidLabel : String -> String
+avoidLabel name =
+    "Avoid: " ++ name
 
 
 viewStar : Options msg -> Html msg

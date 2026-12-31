@@ -1,4 +1,4 @@
-module UI.Button exposing (close, disabled, externalLink, icon, opener, openerInRow, openerWithText, primary, quiet, secondary, secondaryIcon, star, switch)
+module UI.Button exposing (close, disabled, externalLink, icon, opener, openerInRow, openerWithText, primary, quiet, secondary, secondaryIcon, star, starLabel, switch, unavailable)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -61,7 +61,19 @@ switch { label, off, on, isOn, onPress } =
 
 star : { name : String, isStarred : Bool, onStar : msg } -> Html msg
 star { name, isStarred, onStar } =
-    switch { label = "Favourite: " ++ name, off = Icon.star, on = Icon.starred, isOn = isStarred, onPress = onStar }
+    switch { label = starLabel name, off = Icon.star, on = Icon.starred, isOn = isStarred, onPress = onStar }
+
+
+starLabel : String -> String
+starLabel name =
+    "Favourite: " ++ name
+
+
+{-| An icon that cannot do its work now. A press must still say why, so it is not `disabled` to the browser.
+-}
+unavailable : { label : String, icon : Html msg, onPress : msg } -> Html msg
+unavailable options =
+    iconButton [ Attr.class "size-11 opacity-disabled", Attr.attribute "aria-disabled" "true" ] options.label options.onPress [ options.icon ]
 
 
 {-| Opens a sheet or a page beside the screen, and looks pressed while that is open.

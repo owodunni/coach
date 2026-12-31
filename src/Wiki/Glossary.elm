@@ -612,7 +612,7 @@ avoided =
     Word.define
         { title = "Avoided"
         , summary = "An exercise, a block or a workout that you do not want in the workout of the day."
-        , details = [ "Press the circle with a line through it on its page. To find what you avoid again, choose “Avoided” in the list of exercises, blocks or workouts. Press the circle in any list to stop avoiding it.", "What you get instead is different for each. It is in star or avoid an exercise, star or avoid a block and star or avoid a workout.", "You still find every workout in the list of workouts, and can start it from there." ]
+        , details = [ "Press the circle with a line through it on its page. To find what you avoid again, choose “Avoided” in the list of exercises, blocks or workouts. Press the circle in any list to stop avoiding it.", "The same thing cannot be a favourite too: take one back before you choose the other.", "What you get instead is different for each. It is in star or avoid an exercise, star or avoid a block and star or avoid a workout.", "You still find every workout in the list of workouts, and can start it from there." ]
         }
 
 
@@ -1080,7 +1080,7 @@ ownWorkout =
     Word.define
         { title = "Own workout"
         , summary = "A workout that is only yours. It stays on your phone."
-        , details = [ "Change an exercise of any workout, or add or remove a block, and you have one: a remix. You can delete it on its page." ]
+        , details = [ "Change an exercise of any workout, or add or remove a block, and you have one: a remix. You can delete it on its page, but a favourite only once you take its star away." ]
         }
 
 

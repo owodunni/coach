@@ -8,7 +8,7 @@ place, and give iOS its own look. Views say what a thing is, not how it looks.
 1. **Use a function from `UI/`** if one fits:
    - `Button`: `primary` for the one thing to do next, `secondary` for the running clock, notices and questions,
      `secondaryIcon` for one beside a button or a field, `quiet` for a small one beside a
-     title or a text, `close`, `icon`, `opener` for an icon that opens a sheet or the side panel and shows that it is open (`openerInRow` beside a field, `openerWithText` beside a wide button), `switch` for an icon that is on or off, `star` for the one of a favourite, `disabled`, and
+     title or a text, `close`, `icon`, `opener` for an icon that opens a sheet or the side panel and shows that it is open (`openerInRow` beside a field, `openerWithText` beside a wide button), `switch` for an icon that is on or off, `star` for the one of a favourite, `disabled`, `unavailable` for an icon that cannot do its work now, and
      `externalLink` for a link that looks like a button.
      `DeleteQuestion` asks before something is deleted
    - `Screen`: `view` for a page with its title, `viewWithActions` for one that ends in a
@@ -30,7 +30,7 @@ place, and give iOS its own look. Views say what a thing is, not how it looks.
      button, and a swipe on it closes the sheet once it is at its top. `Main` opens it with
      an address of its own, so that Android's back button closes it. On a wide screen it lies in
      the side panel instead, with a cross to close it. Only what a first star does is explained over the whole screen there too, and over another sheet
-   - `Toast`: says for a moment, over the bottom of the screen or of a sheet, what just changed, with "Undo" when that left the screen. `Main` has the only one
+   - `Toast`: says for a moment, over the bottom of the screen or of a sheet, what just changed, with "Undo" when that left the screen, or why a press did nothing. `Main` has the only one
    - `CheckList`: a card with groups that unfold to rows you can check and star. The checkbox in the title of a group
      checks them all. `single` is a checkbox without a group
    - `Choice`: `view` for a few, joined together when they fit on a line, and otherwise chips; `viewExplained` also says beside
@@ -62,8 +62,8 @@ Every screen has one purpose, and its buttons serve that.
   has one too, the one of the screen turns grey (`primary-beside`), so that one stands out. A sheet has none there:
   the screen beside it changes at once.
 - **What you do with the whole screen** is an icon in the corner, before the profile, such as the
-  bin, the star and the circle with a line that avoids something. `Main.viewScreenActions` says which. The star is beside the profile, where it stays
-  when you press it and the circle before it goes.
+  bin, the star and the circle with a line that avoids something. `Main.viewScreenActions` says which. The star is beside the profile. All of
+  them are always there: one that cannot be used now is faded (`unavailable`), and a press on it says why in a toast.
 - **An icon that is on or off** is filled in the accent colour when on, everywhere. When off it is an outline, soft in a row and in the corner as dark as the profile beside it.
 - **What you do with a list**, such as filtering it, goes beside its search or its title: an icon, or a `quiet`
   button when an icon would not be clear.

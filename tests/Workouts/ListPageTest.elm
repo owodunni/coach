@@ -25,7 +25,7 @@ suite =
                 Page.found Preference.none (Just filter) listed (searching text)
                     |> Expect.equal
                         (Page.found Preference.none Nothing listed (searching text) |> List.filter (.workout >> Filter.matches filter))
-        , Test.fuzz (Fuzz.listOfLength 3 (Fuzz.oneOfValues (List.map .workout listed))) "favourites come first, without losing a workout, and are all that their chip shows" <|
+        , Test.fuzz (Fuzz.listOfLength 3 (Fuzz.oneOfValues (List.map .workout listed))) "favourites are on top of the whole list, which has each workout once, and are all that their chip shows" <|
             \workouts ->
                 let
                     preferences : Preferences
@@ -39,16 +39,27 @@ suite =
                     starred =
                         List.filter (\{ workout } -> List.member workout workouts) listed
 
-                    foundWith : Page.Model -> List Listed
-                    foundWith =
-                        Page.found preferences Nothing listed
+                    shownWith : Page.Model -> { onTop : Maybe (List Listed), list : List Listed }
+                    shownWith model =
+                        let
+                            list : List Listed
+                            list =
+                                Page.found preferences Nothing listed model
+                        in
+                        { onTop = Preference.favouritesOnTop { search = model.search, among = model.among } (\{ workout } -> Preference.chosenFor (Preference.forWorkout workout.id) preferences) list
+                        , list = list
+                        }
 
                     everything : Page.Model
                     everything =
                         searching ""
                 in
-                ( foundWith everything, foundWith { everything | among = Just Favourite } )
-                    |> Expect.equal ( starred ++ List.filter (\each -> not (List.member each starred)) listed, starred )
+                List.map shownWith [ everything, { everything | among = Just Favourite }, searching "e" ]
+                    |> Expect.equal
+                        [ { onTop = Just starred, list = listed }
+                        , { onTop = Nothing, list = starred }
+                        , { onTop = Nothing, list = Listed.matches "e" listed }
+                        ]
         , Test.fuzz Fuzzers.filter "shows all that you avoid, also what does not fit the filter" <|
             \filter ->
                 let

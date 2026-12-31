@@ -1,12 +1,18 @@
-module Preferences.PreferenceView exposing (Choosing, Options, chips, explainNone, forSubject, sayChosen, sayTakenBack, viewInCorner, viewInRow)
+module Preferences.PreferenceView exposing (Choosing, Options, chips, explainNone, forSubject, sayChosen, sayTakenBack, viewBelowFavourites, viewInCorner, viewInRow)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Preferences.Preference as Preference exposing (Choosable, Preference(..), Preferences, Subject)
+import Route exposing (Route)
 import UI.Button as Button
 import UI.Choice as Choice
 import UI.Icon as Icon
 import UI.Optional as Optional
+import UI.Screen as Screen
+import Wiki.Glossary as Glossary
+import Wiki.LinkedText as LinkedText
+import Wiki.Links exposing (Links)
+import Wiki.Word as Word
 
 
 {-| For a page that shows several things you can choose.
@@ -82,6 +88,25 @@ sayTakenBack name preference =
 
         Avoided ->
             "You no longer avoid " ++ name
+
+
+{-| A favourite is in the list as well, so that it stays under your finger when you star it there.
+-}
+viewBelowFavourites : Links Route -> { favourites : Maybe (List item), viewFavourites : List item -> Html msg, title : Maybe String } -> Html msg -> Html msg
+viewBelowFavourites links { favourites, viewFavourites, title } list =
+    case favourites of
+        Just some ->
+            Html.node "holds-place"
+                [ Attr.class "flex flex-col gap-4" ]
+                [ Screen.sectionUnlessEmpty (LinkedText.viewTitle links (Word.definition Glossary.favourite) "Favourites") viewFavourites some
+                , Html.div [ Attr.class "flex flex-col gap-2" ]
+                    [ Optional.unless (List.isEmpty some) (Optional.view (Html.text >> Screen.sectionTitle) title)
+                    , list
+                    ]
+                ]
+
+        Nothing ->
+            list
 
 
 {-| You start to avoid something only on its page.

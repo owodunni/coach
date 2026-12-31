@@ -92,7 +92,6 @@ found preferences chosenFilter workouts ({ search, among } as model) =
     in
     Listed.matches search workouts
         |> List.filter (\listed -> isAmong listed && fits listed)
-        |> Preference.favouritesFirst preferences (subjectOf >> Just)
 
 
 {-| Not for what you avoid: Today leads there when nothing fits the filter, and then all of it has to be there.
@@ -141,8 +140,12 @@ viewFound links equipment filter workouts preferences model =
         shown =
             found preferences filter workouts model
 
-        whenTakenBack : Listed -> WhenTakenBack
-        whenTakenBack { workout } =
+        viewItem : WhenTakenBack -> Listed -> Html Msg
+        viewItem whenTakenBack listed =
+            Html.Lazy.lazy3 viewRow whenTakenBack (preferenceFor preferences listed) listed
+
+        inList : Listed -> WhenTakenBack
+        inList { workout } =
             -- A composed workout is only in the list for as long as it has its star.
             if model.among == Nothing && not (WorkoutId.isComposed workout.id) then
                 Stays
@@ -156,7 +159,17 @@ viewFound links equipment filter workouts preferences model =
             Screen.message (LinkedText.view links (explainNothingFound preferences filter workouts model))
 
           else
-            RowList.long { drawn = model.rowsDrawn, onNearEnd = EndNeared, toKey = .workout >> .id >> Id.toString, viewItem = \listed -> Html.Lazy.lazy3 viewRow (whenTakenBack listed) (preferenceFor preferences listed) listed } shown
+            let
+                toKey : Listed -> String
+                toKey =
+                    .workout >> .id >> Id.toString
+            in
+            RowList.long { drawn = model.rowsDrawn, onNearEnd = EndNeared, toKey = toKey, viewItem = \listed -> viewItem (inList listed) listed } shown
+                |> PreferenceView.viewBelowFavourites links
+                    { favourites = Preference.favouritesOnTop { search = model.search, among = model.among } (preferenceFor preferences) shown
+                    , viewFavourites = RowList.keyed { toKey = toKey, viewItem = viewItem Leaves }
+                    , title = Just "Workouts"
+                    }
         ]
 
 

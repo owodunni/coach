@@ -158,6 +158,11 @@ What we have decided but not built is at the end, under [Planned](#planned).
   next. "Another workout" always goes by the new choice.
   With an exercise avoided, nothing may be left: Today then says what you can change, without saying
   which of them is to blame, and leads to the exercises, blocks and workouts you avoid. What is saved can later say why you avoid an exercise.
+- **On purpose, in the lists**: your favourites are in a section above the list of exercises, blocks or workouts, and again in the list itself, which stays in its normal order. At first
+  they moved to the top of the list, away from under your thumb. In the list, the row that you star stays where it is on the screen: the list scrolls by as much as the
+  section grows, before you see it. It cannot when you take a star back at the very top. For a moment after a tap on a star the list ignores the next one, because the second tap of an
+  accidental double tap would take the star back, star the row that came up, or star what you just no longer avoid. The section changes at once, not when you come back, because you want to find a favourite on top right after you starred it.
+  It has the favourites that fit the filter. With the chip Favourites or Avoided on, or while you search, there is only one list, because few are left and each would come twice.
 - **On purpose, for blocks and workouts**: a favourite workout is picked more often, and so is every workout with a favourite block. Two favourites in a workout still count as one. A warm-up that
   is a favourite itself does count, although the exercises in a warm-up do not. A workout you avoid is never the workout of the day, but its blocks can still be in others.
   One with a main block that you avoid is left out. For a warm-up or a cool-down, Coach puts in another and keeps the workout. For a skill block it is other practice that
@@ -165,11 +170,12 @@ What we have decided but not built is at the end, under [Planned](#planned).
   exchanged with one tap. That makes no remix, as it is not your change. When you avoid one of these in today's workout, only that block changes: your own changes and the main blocks stay.
   A block has no star in the briefing: it is on the page of the block, one tap away.
   A [composed workout](#composed-workouts) has a star too, because the product owner said: "It should be possible to favorite composed workouts."
-  At first it had none, as it may never come back. Now the star brings it back: it is in the list of workouts, on top, and can be the workout of the day on every day that it
+  At first it had none, as it may never come back. Now the star brings it back: it is in the list of workouts and can be the workout of the day on every day that it
   fits, by the same rules as any favourite. One in the library can have the same name, so its line in the list starts with "Composed". Without
   one of its blocks it leaves the list. It cannot be avoided, because without a star it does not come back: you avoid its blocks.
   The star of a workout is for that one, also when Coach put
   a substitute or another warm-up in it, but not for your remix of it, which has its own.
+  Every workout counts once, also a favourite that is in the list twice, and "Pick one for me" picks it no more often than another.
   Under "Avoided", the [filter](#filter) does not count in the list of workouts: Today leads there when nothing fits that filter, and then you have to see all that you avoid.
 - **Check**: `tests/Preferences/PreferenceTest.elm`, `tests/Today/WorkoutOfTheDayTest.elm`, `tests/Workouts/ListPageTest.elm`, `tests/Library/CollectionTest.elm`,
   `e2e/exercises.spec.ts`, `e2e/library.spec.ts`
@@ -184,7 +190,7 @@ What we have decided but not built is at the end, under [Planned](#planned).
 - **On purpose**: choosing a favourite has no "Undo", because nothing leaves: undo is there to get back in what left, such as after a double tap in the list of your favourites. In
   the whole list the row stays under your finger, so there is no toast at all, and neither is there for the star of equipment. At first both had one. On a page the effect was a line
   below the title, which moved all that is under it when it came.
-  Taps are not slower and none is ignored. There is only one toast at a time: a new one takes the place of
+  Taps are not slower, and only the [whole list](#favourites-and-what-you-avoid) ignores a second one, as it has no "Undo". There is only one toast at a time: a new one takes the place of
   the old, so after a double tap "Undo" takes back the second tap, the accidental one. It puts back everything as it was before that tap, also today's workout.
   It lies over the screen, so that no row moves, and above the wide button, so that you can still press that. It is only as wide as what it says, so that it hides little.
   It goes when you open another screen or change something else, and it stays while you are on it with a keyboard.
@@ -210,7 +216,7 @@ What we have decided but not built is at the end, under [Planned](#planned).
 - **Problem**: sometimes you know what you want, or want to choose for yourself.
 - **How**: every workout, to search by name, format, equipment or exercise. "Pick one for me"
   opens one of those shown, for when you cannot decide. A [composed workout](#composed-workouts) is there once you star it.
-  Chips show only your [favourites or what you avoid](#favourites-and-what-you-avoid), and favourites come first.
+  Chips show only your [favourites or what you avoid](#favourites-and-what-you-avoid), and favourites are above the list as well as in it.
 - **On purpose**: the search and the filter count together, and the search is still there when
   you come back. Only the first rows are drawn, and more as you scroll, so that the list is as
   fast in a large library; the lists of blocks and the Library tab do the same. In all three the search takes the
@@ -455,9 +461,9 @@ What we have decided but not built is at the end, under [Planned](#planned).
 - **On purpose**: the words are only there when you choose them, because exercises are what you look for in the list. A search that
   finds no exercise but does find words says so, and shows them with one press. A word that also matches an exercise,
   such as “round”, is only there when you choose the words. A stretch has no zones and says so, which is not the same as an exercise that
-  does not say. The link to look for a video is only there when there is none. Favourites come first, each group in alphabetical order, because the product owner wants them on top; the filled star says why, so there is no heading.
+  does not say. The link to look for a video is only there when there is none. Your [favourites](#favourites-and-what-you-avoid) are above the list and in it.
   In a search, matches in the
-  title come before that. The workouts are not in this list: they have a screen of their own.
+  title come first. The workouts are not in this list: they have a screen of their own.
   The list of exercises stays, with filters, instead of going away as it grows: it is where you
   see what the app has. Favourites and avoided are chips, right after "All", because the list has to be able to show only those, and a chip says that it does. The list shows
   what you chose, so what you take off leaves it at once.

@@ -167,8 +167,9 @@ test("another warm-up takes the place of one you avoid, and the lists of blocks 
   await tab("Workouts");
   await page.getByRole("button", { name: "Favourite: Fran" }).click();
   const rows = main.getByRole("listitem");
+  await expect(rows.filter({ hasText: "Fran" })).toHaveCount(2);
   await page.getByRole("button", { name: "Favourites", exact: true }).click();
-  await expect(rows.filter({ hasText: "Fran" })).toBeVisible();
+  await expect(rows.filter({ hasText: "Fran" })).toHaveCount(1);
   await page.getByRole("button", { name: "Favourite: Fran" }).click();
   await expect(page.getByText(/^You have no favourites yet/)).toBeVisible();
   await main.getByRole("link", { name: "All blocks" }).click();
@@ -209,9 +210,9 @@ test("a toast undoes the last tap in a list, and has a time of its own", async (
   await undo.click();
   await expect(undo).toBeHidden();
   await page.reload();
-  await expect(star("Deadlifts")).toHaveAttribute("aria-pressed", "true");
+  await expect(star("Deadlifts")).toHaveCount(2);
   await star("Burpees").click();
-  await expect(star("Burpees")).toHaveAttribute("aria-pressed", "true");
+  await expect(star("Burpees")).toHaveCount(2);
   await expect(undo).toBeHidden();
   await page.getByRole("button", { name: "Favourites", exact: true }).click();
   await expect(rows).toHaveCount(2);
@@ -219,4 +220,62 @@ test("a toast undoes the last tap in a list, and has a time of its own", async (
   await expect(undo).toBeVisible();
   await passTime(5000);
   await expect(undo).toBeHidden();
+});
+
+test("a row stays under your finger when you star it, and a double tap on the only favourite can be undone", async ({
+  page,
+}) => {
+  await page.goto("/exercises");
+  const main = page.getByRole("main");
+  const starred = main.locator(
+    '[aria-pressed="true"][aria-label^="Favourite"]',
+  );
+  const starInList = (name: string): Locator =>
+    page
+      .getByRole("button", { name: `Favourite: ${name}`, exact: true })
+      .last();
+  const topOf = async (star: Locator): Promise<number> =>
+    (await star.boundingBox())?.y ?? NaN;
+  /** For a moment after a tap, the list ignores the next. */
+  const placeToTap = async (star: Locator): Promise<number> => {
+    await star.click({ trial: true });
+    return topOf(star);
+  };
+  const isOnTop = main
+    .getByRole("heading", { name: "Favourites" })
+    .locator("xpath=following-sibling::*")
+    .getByRole("listitem");
+
+  for (const [index, name] of ["Burpees", "Deadlifts"].entries()) {
+    const star = starInList(name);
+    const place = await placeToTap(star);
+    await star.click();
+    await expect(isOnTop).toHaveCount(index + 1);
+    expect(await topOf(star)).toBeCloseTo(place, 0);
+  }
+  const deadlifts = starInList("Deadlifts");
+  const place = await placeToTap(deadlifts);
+  await deadlifts.click();
+  await expect(isOnTop).toHaveCount(1);
+  expect(await topOf(deadlifts)).toBeCloseTo(place, 0);
+
+  const onlyFavourite = isOnTop.getByRole("button");
+  await onlyFavourite.click({ trial: true });
+  const middle = await onlyFavourite.evaluate((star) => {
+    const { x, y, width, height } = star.getBoundingClientRect();
+    return { x: x + width / 2, y: y + height / 2 };
+  });
+  await page.mouse.click(middle.x, middle.y);
+  await expect(starred).toHaveCount(0);
+  await page.mouse.click(middle.x, middle.y);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(isOnTop).toHaveText(/^Burpees/);
+  await expect(starred).toHaveCount(2);
+
+  await page.getByRole("button", { name: "Lower legs", exact: true }).click();
+  const starInShortList = main.getByRole("listitem").last().getByRole("button");
+  const placeInShortList = await placeToTap(starInShortList);
+  await starInShortList.click();
+  await expect(isOnTop).not.toHaveCount(0);
+  expect(await topOf(starInShortList)).toBeCloseTo(placeInShortList, 0);
 });

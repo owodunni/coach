@@ -1,4 +1,4 @@
-module Workouts.Library exposing (all, blocks, heavyFives)
+module Workouts.Library exposing (all, alone, blocks, dumbbellDevil, heavyFives)
 
 {-| What a new install starts with, until it has downloaded the library. `docs/server.md` says how
 to add to that.

@@ -477,7 +477,7 @@ What we have decided but not built is at the end, under [Planned](#planned).
 - **Goal**: It coaches.
 - **Problem**: the name of a zone does not show what an exercise is good for, and for a block or a workout you had
   to add it up yourself.
-- **How**: a drawing of the body on the page of an exercise, a block and a workout, with what it is for in the
+- **How**: a drawing of the body on the page of an exercise, a block or a workout, with what it is for in the
   colour of the theme and what only helps in a paler one, and the names below. A name leads to its article in the wiki, and so does
   a tap on a working muscle in the drawing.
 - **On purpose**: an exercise has muscles or zones, not both, as the zones follow from the muscles. Where we only know the zones,
@@ -510,7 +510,7 @@ What we have decided but not built is at the end, under [Planned](#planned).
 - **Problem**: the language of CrossFit shuts out whoever is new to it.
 - **How**: every word has an article, and is a link wherever the app mentions it. The zones and muscles
   are words too, with a drawing of where they are. The workout of the day starts with what it is and what the filter does. Composed workouts,
-  and how one is picked, have articles of their own. The language of CrossFit begins with the workout of the day, because CrossFit turns around it. In the last, on a wheel, you go through the steps of an example, star a piece of equipment,
+  and how one is picked, have articles of their own. The language of CrossFit begins with the workout of the day, because CrossFit turns around it. On a wheel in the article about picking, you go through the steps of an example, star equipment, star or avoid an exercise, a block or a workout,
   ask for another workout and go on to the next day.
 - **On purpose**: it is also the glossary of the code, so an article that disagrees with the
   types does not compile. A text links only the first mention of a word, and never push or pull,

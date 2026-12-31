@@ -1,10 +1,14 @@
 module Wiki.WheelDrawing exposing (Handlers, view)
 
+import Exercises.EquipmentLibrary as Equipment
+import Exercises.Library as Exercises
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Html.Keyed
 import Id exposing (WorkoutId)
 import List.Extra as List
+import Preferences.Preference as Preference exposing (Choosable, Preference, Subject)
+import Preferences.PreferenceView as PreferenceView
 import Route exposing (Route)
 import Svg exposing (Svg)
 import Svg.Attributes
@@ -12,16 +16,18 @@ import Svg.Events
 import Today.WorkoutOfTheDay exposing (Wait(..))
 import UI.Button as Button
 import UI.Choice as Choice
-import UI.Icon as Icon
 import UI.Optional as Optional
 import UI.RowList as RowList
 import Wiki.LinkedText as LinkedText
 import Wiki.Links exposing (Links)
-import Wiki.Wheel as Wheel exposing (Place, Step(..), Wheel)
+import Wiki.Wheel as Wheel exposing (Changed, Place, Step(..), Wheel)
+import Workouts.Library as Library
+import Workouts.Workout exposing (Workout)
+import Workouts.WorkoutId as WorkoutId
 
 
 type alias Handlers msg =
-    { onStep : Step -> msg, onStar : msg, onAnother : msg, onNextDay : msg, onTap : WorkoutId -> msg }
+    { onStep : Step -> msg, onStar : msg, onToggle : Choosable -> Preference -> msg, onAnother : msg, onNextDay : msg, onTap : WorkoutId -> msg }
 
 
 view : Links Route -> Handlers msg -> { tapped : Maybe WorkoutId } -> Wheel -> Html msg
@@ -42,6 +48,7 @@ view links handlers { tapped } wheel =
         , viewWheel handlers.onTap tapped places wheel
         , viewLegend links
         , viewNext handlers wheel
+        , viewChoices links handlers wheel
         , Html.p [ Attr.attribute "aria-live" "polite" ] (LinkedText.view links (explain places wheel))
         , viewNames places wheel
         ]
@@ -67,42 +74,46 @@ stepName step =
 
 
 viewNext : Handlers msg -> Wheel -> Html msg
-viewNext { onStep, onStar, onAnother, onNextDay } wheel =
+viewNext { onStep, onAnother, onNextDay } wheel =
     Html.div [ Attr.class "flex flex-col gap-3" ]
         (case Wheel.afterThis wheel of
             Just ByChance ->
-                [ Button.primary { label = "Spin the wheel", onPress = onStep ByChance }, viewStar onStar wheel ]
+                [ Button.primary { label = "Spin the wheel", onPress = onStep ByChance } ]
 
             Just next ->
-                [ Button.primary { label = "Next step", onPress = onStep next }, viewStar onStar wheel ]
+                [ Button.primary { label = "Next step", onPress = onStep next } ]
 
             Nothing ->
                 [ Button.primary { label = "Do it, and go to the next day", onPress = onNextDay }
-                , Html.div [ Attr.class "flex flex-wrap items-center justify-between" ]
-                    [ viewStar onStar wheel, Button.quiet { label = "Another workout", onPress = onAnother } ]
+                , Button.quiet { label = "Another workout", onPress = onAnother }
                 ]
         )
 
 
-viewStar : msg -> Wheel -> Html msg
-viewStar onStar wheel =
-    Choice.viewChips
-        { label = "Favourite"
-        , chips =
-            [ { label = "Star the dumbbells"
-              , icon =
-                    Just
-                        (if Wheel.hasStar wheel then
-                            Icon.starred
+{-| One name for a block and a workout, so that you see what the difference is.
+-}
+viewChoices : Links Route -> Handlers msg -> Wheel -> Html msg
+viewChoices links { onStar, onToggle } wheel =
+    let
+        choosing : PreferenceView.Choosing msg
+        choosing =
+            { preferences = Wheel.preferences wheel, onToggle = onToggle }
 
-                         else
-                            Icon.star
-                        )
-              , chosen = Wheel.hasStar wheel
-              , onPress = onStar
-              }
+        viewChoice : { kind : String, name : String, subject : Subject } -> Html msg
+        viewChoice { kind, name, subject } =
+            RowList.plain { title = name, detail = kind }
+                |> RowList.withAction (Html.div [ Attr.class "flex text-ink-soft" ] (PreferenceView.viewInCorner choosing subject (name ++ ", " ++ String.toLower kind)))
+    in
+    Html.section [ Attr.class "flex flex-col gap-2" ]
+        [ Html.p [] (LinkedText.view links "Press a star, or the circle with a line through it to avoid something, and see what happens to the wheel:")
+        , RowList.view
+            [ RowList.plain { title = Equipment.dumbbells.name, detail = "Equipment" }
+                |> RowList.withAction (Html.div [ Attr.class "text-ink-soft" ] [ Button.star { name = Equipment.dumbbells.name, isStarred = Wheel.hasStar wheel, onStar = onStar } ])
+            , viewChoice { kind = "Exercise", name = Exercises.dumbbellSnatch.name, subject = Preference.forExercise Exercises.dumbbellSnatch.id }
+            , viewChoice { kind = "Block", name = Library.dumbbellDevil.name, subject = Preference.forBlock Library.dumbbellDevil.id }
+            , viewChoice { kind = "Workout", name = Library.dumbbellDevil.name, subject = Preference.forWorkout (Library.alone Library.dumbbellDevil).id }
             ]
-        }
+        ]
 
 
 explain : List Place -> Wheel -> String
@@ -111,7 +122,7 @@ explain places wheel =
         WhatFits ->
             "Day "
                 ++ String.fromInt (Wheel.day wheel)
-                ++ ". Every workout that fits the filter, without an avoided exercise, has a place. One from the library has twice the width of a composed one, and a favourite makes it six times as wide."
+                ++ ". Every workout that fits the filter has a place. One from the library has twice the width of a composed one, and a favourite makes it six times as wide. What you avoid is left out, or something else takes its place."
 
         NotLikeYesterday ->
             "Yesterday it was " ++ Maybe.withDefault "another workout" (Wheel.yesterdays wheel) ++ ". What has the same main block, or shares at least half of the main zones of the two together, waits."
@@ -132,7 +143,7 @@ explain places wheel =
                 ++ " The date decides where the wheel stops, so on the same day it is always the same."
 
 
-{-| The names of what waits from this step on, or the chance of each when the wheel spins. The wheel itself is not for a screen reader.
+{-| The names of what you avoid, of what waits from this step on, or the chance of each when the wheel spins. The wheel itself is not for a screen reader.
 -}
 viewNames : List Place -> Wheel -> Html msg
 viewNames places wheel =
@@ -142,7 +153,7 @@ viewNames places wheel =
             List.filterMap
                 (\place ->
                     valueOf place
-                        |> Maybe.map (\value -> viewRow { name = nameAmong places place, value = value })
+                        |> Maybe.map (\value -> viewRow { name = nameAmong places place.workout, value = value })
                 )
                 places
 
@@ -164,7 +175,7 @@ viewNames places wheel =
                     rows (.part >> percent >> Just)
 
                 WhatFits ->
-                    waiting
+                    Wheel.changedByAvoiding wheel |> List.map (viewChanged places)
 
                 NotLikeYesterday ->
                     waiting
@@ -178,6 +189,16 @@ viewNames places wheel =
     Optional.unless (List.isEmpty shown) (RowList.view shown)
 
 
+viewChanged : List Place -> Changed -> Html msg
+viewChanged places { before, after } =
+    case after of
+        Just workout ->
+            viewRow { name = nameAmong places workout, value = "Changed" }
+
+        Nothing ->
+            viewRow { name = before.name, value = "Left out" }
+
+
 viewRow : { name : String, value : String } -> Html msg
 viewRow { name, value } =
     Html.div [ Attr.class "flex min-h-12 items-center justify-between gap-4 px-4 py-2" ]
@@ -188,9 +209,9 @@ viewRow { name, value } =
 
 {-| A composed workout can have the name of the one in the library with the same main block.
 -}
-nameAmong : List Place -> Place -> String
-nameAmong places { workout, isComposed } =
-    if isComposed && List.any (\other -> other.workout.name == workout.name && not other.isComposed) places then
+nameAmong : List Place -> Workout -> String
+nameAmong places workout =
+    if WorkoutId.isComposed workout.id && List.any (\other -> other.workout.name == workout.name && not other.isComposed) places then
         workout.name ++ ", composed"
 
     else
@@ -243,7 +264,7 @@ viewLegend links =
             [ ( Html.span [ Attr.class "size-4 rounded-drawing bg-accent" ] [], "From the library" )
             , ( Html.span [ Attr.class "size-4 rounded-drawing bg-warm-up" ] [], "Composed workout" )
             , ( Html.span [ Attr.class "size-4 rounded-drawing bg-control" ] [], "Waits" )
-            , ( Html.span [ Attr.attribute "aria-hidden" "true" ] [ Html.text "★" ], "Needs dumbbells" )
+            , ( Html.span [ Attr.attribute "aria-hidden" "true" ] [ Html.text "★" ], "Has a favourite" )
             ]
         )
 

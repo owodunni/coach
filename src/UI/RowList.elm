@@ -1,4 +1,4 @@
-module UI.RowList exposing (AmountLink, adding, addingButton, amountLinks, button, buttonWithArrow, card, doneTag, fact, keyed, labelled, link, linkWithArrow, links, long, nearEnd, numbered, rowsAtOnce, shortLink, view, withAction)
+module UI.RowList exposing (AmountLink, adding, addingButton, amountLinks, button, buttonWithArrow, card, doneTag, fact, keyed, labelled, link, linkWithArrow, links, long, nearEnd, numbered, plain, rowsAtOnce, shortLink, view, withAction)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -86,6 +86,13 @@ card { title, detail, isDone, href } =
             Nothing ->
                 Html.div [ rowPlace, Attr.class "pr-4" ] (viewTexts [ viewName title detail ] :: tag)
         ]
+
+
+{-| It leads nowhere, such as when it only has an action.
+-}
+plain : { title : String, detail : String } -> Html msg
+plain { title, detail } =
+    Html.div [ rowPlace ] [ viewTexts [ viewName title detail ] ]
 
 
 doneTag : Html msg

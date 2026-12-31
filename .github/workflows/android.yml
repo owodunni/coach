@@ -4,8 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
-    # What an APK holds besides the web code, which updates without one. The job
-    # `changes` reads this list too.
+    # What an APK holds besides the web code, which a preview opens without one. The job
+    # `changes` reads this list too, and adds the web code for main.
     paths:
       - "src-tauri/**"
       - rust-toolchain.toml
@@ -30,7 +30,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
-      native: ${{ steps.compare.outputs.native }}
+      apk: ${{ steps.compare.outputs.apk }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: github.event_name == 'push'
@@ -40,18 +40,22 @@ jobs:
         id: compare
         env:
           PUBLISHED: refs/tags/main-latest
+          # A new install shows the web code in the APK, and gets the introduction from it.
+          # An older one saves today's workout, and is no first launch after its update.
+          WEB_CODE: src public index.html elm.json pnpm-lock.yaml vite.config.ts server/deploy
         run: |
-          native=true
+          apk=true
           if [ "$GITHUB_EVENT_NAME" = push ] && git rev-parse --verify --quiet "$PUBLISHED"; then
             paths=$(yq '.on.pull_request.paths[] | ":(glob)" + .' .github/workflows/android.yml)
             mapfile -t paths <<< "$paths"
-            if git diff --exit-code --stat "$PUBLISHED" HEAD -- "${paths[@]}"; then native=false; fi
+            read -ra web_code <<< "$WEB_CODE"
+            if git diff --exit-code --stat "$PUBLISHED" HEAD -- "${paths[@]}" "${web_code[@]}"; then apk=false; fi
           fi
-          echo "native=$native" | tee -a "$GITHUB_OUTPUT"
+          echo "apk=$apk" | tee -a "$GITHUB_OUTPUT"
 
   apk:
     needs: changes
-    if: needs.changes.outputs.native == 'true'
+    if: needs.changes.outputs.apk == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -215,7 +219,7 @@ jobs:
         run: |
           # The app reads the time, to know whether to offer this APK.
           changed=$(jq -e '.nativeChangedAt | numbers' build.json)
-          notes="Signed APK of the newest native code on main. Replaced on every build.
+          notes="Signed APK of the newest code on main. Replaced on every build.
 
           nativeChangedAt: $changed"
           if gh release view "$TAG" >/dev/null 2>&1; then

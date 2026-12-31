@@ -48,6 +48,8 @@ What we have decided but not built is at the end, under [Planned](#planned).
   answered nothing, and is over if you had.
   Who already has something saved does not get it after an update. Opening Today always saves something, so that is everyone who saw it once. Today's workout is
   picked after the questions: one picked before would count as shown, and steering would avoid it.
+  A new install gets it from the web app in the APK, so main builds a new APK for every change to the screens. One from before the introduction
+  opened Today and offered a restart, and after that it was no longer the first launch.
   Who opens a link to a workout or an article on a new install gets that, and no introduction after it.
   A press on a grey icon says why in a [toast](#undo-in-a-toast), as everywhere. [What your first star does](#what-your-first-star-does) is not explained over
   it, but still comes later, as it says more. A notice about the app waits until it is over.

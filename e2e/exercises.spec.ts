@@ -153,7 +153,9 @@ test("another warm-up takes the place of one you avoid, and the lists of blocks 
   const workout = (await names.first().textContent()) ?? "";
   const [warmUp = "", ...others] = await blocks.allTextContents();
   await blocks.first().getByRole("link").click();
-  await page.getByRole("button", { name: `Avoid: ${warmUp}` }).click();
+  await page
+    .getByRole("button", { name: `Avoid: ${warmUp}`, exact: true })
+    .click();
   const tab = (name: string): Promise<void> =>
     page.getByRole("navigation").getByRole("link", { name }).click();
   await tab("Today");

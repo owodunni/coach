@@ -22,7 +22,7 @@ import Workouts.Attempt exposing (Change(..))
 import Workouts.Block as Block exposing (Block, Kind(..), MainKind(..))
 import Workouts.BlockId as BlockId
 import Workouts.Favourites as Favourites exposing (Favourites)
-import Workouts.Filter as Filter
+import Workouts.Filter as Filter exposing (Filter)
 import Workouts.Library as Library
 import Workouts.MadePossible as MadePossible
 import Workouts.Prescription as Prescription
@@ -254,6 +254,31 @@ suite =
                 [ [], [ "jog", "hang", "walk" ], [ "jog", "row", "hang", "swing", "walk", "stretch" ], [ "metcon" ] ]
                     |> List.map without
                     |> Expect.equal [ [ [ "jog", "hang", "metcon", "walk" ] ], [ [ "row", "swing", "metcon", "stretch" ] ], [ [ "metcon" ] ], [] ]
+        , Test.test "no cool-down brings a third substitute, in a workout from the library or a composed one" <|
+            \() ->
+                let
+                    init : Filter
+                    init =
+                        Filter.init
+
+                    coolDownsWith : List Exercise -> List Workout -> List (List String)
+                    coolDownsWith exercises workouts =
+                        { exercises = Exercises.all, blocks = [ metconOf exercises, Samples.block "hang" CoolDown (Samples.amrap 60 [ Set.reps 10 Exercises.toesToBar ]) ], workouts = workouts }
+                            |> WorkoutOfTheDay.prepare
+                            |> WorkoutOfTheDay.fittingWithComposed today { filter = { init | equipment = [ Equipment.pullUpBar.id ] }, avoided = { nothing | exercises = [ Exercises.toesToBar.id ], blocks = [ Id.fromString "walk" ] } }
+                            |> List.map (.blocks >> NonEmpty.toList >> List.filter (.kind >> (==) CoolDown) >> List.map (.id >> BlockId.withoutSubstitutes >> Id.toString))
+
+                    metconOf : List Exercise -> Block
+                    metconOf exercises =
+                        Samples.block "metcon" (Main Metcon) (Samples.amrap 600 (List.map (Set.reps 10) exercises))
+
+                    bothWith : List Exercise -> List (List (List String))
+                    bothWith exercises =
+                        List.map (coolDownsWith exercises) [ [], [ Samples.workout "full" ( metconOf exercises, [ coolDown "walk" ] ) ] ]
+                in
+                [ [ Exercises.doubleUnder ], [ Exercises.doubleUnder, Exercises.gobletSquat ] ]
+                    |> List.map bothWith
+                    |> Expect.equal [ [ [ [ "hang" ] ], [ [ "hang" ] ] ], [ [ [] ], [ [] ] ] ]
         , Test.test "an avoided exercise gets a substitute in a metcon, and takes strength away" <|
             \() ->
                 let

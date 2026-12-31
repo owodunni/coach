@@ -99,7 +99,7 @@ would be wrong too often.
 
 `Today/LastDays.elm`, `Today/Steering.elm` and `Today/WorkoutOfTheDay.elm` have the rules, in this order:
 
-- What does not fit your filter is out, and so is a workout that you **avoid**, one with a main block that you avoid, and one with an exercise that you avoid or lack the equipment for, and that no substitute can replace.
+- What does not fit your filter is out, and so is a workout that you **avoid**, one with a main block that you avoid, and one with an exercise that you avoid or lack the equipment for, and that no substitute can replace. So is one that needs more than two substitutes.
 - A workout **like yesterday's** waits: one that shares a main block with it, or of whose main zones at least half are the same, counted over
   those of both. Yesterday's is what Today showed you, and also what you did instead.
 - Then one with a main block that you did, or that Today showed you, in the last **seven days** waits. A block with

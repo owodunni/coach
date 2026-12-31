@@ -1,4 +1,4 @@
-module Workouts.WithSubstitutes exposing (Index, Paired, Replaceable, Replacement, Versions, find, indexed, isOf, version, versions)
+module Workouts.WithSubstitutes exposing (Index, Paired, Replaceable, Replacement, Versions, areFewEnough, canJoin, find, indexed, isOf, version, versions)
 
 {-| A block with substitutes in place of some of its exercises.
 -}
@@ -18,6 +18,25 @@ import Workouts.Set as Set exposing (Possible, Set)
 
 type alias Replacement =
     { exercise : Exercise, timesAsMuch : Float, substitute : Exercise }
+
+
+{-| With substitutes for more exercises, a workout is no longer the one that was prescribed.
+-}
+areFewEnough : List ExerciseId -> Bool
+areFewEnough replaced =
+    List.length (Distinct.by identity replaced) <= 2
+
+
+{-| One without substitutes always can, also when a workout that you starred has too many already.
+-}
+canJoin : List ExerciseId -> Block -> Bool
+canJoin replacedBefore { id } =
+    let
+        replaced : List ExerciseId
+        replaced =
+            BlockId.replacedIn id
+    in
+    List.isEmpty replaced || areFewEnough (replaced ++ replacedBefore)
 
 
 type Index
@@ -115,8 +134,12 @@ replacementsOfEach { possible, forVariety } replaceable =
                 [ [] ]
 
         impossible ->
-            everyCombination (List.map possibleOf impossible)
-                |> List.filter (\choice -> List.length (Distinct.by (.substitute >> .id) choice) == List.length choice)
+            if areFewEnough (List.map (.exercise >> .id) impossible) then
+                everyCombination (List.map possibleOf impossible)
+                    |> List.filter (\choice -> List.length (Distinct.by (.substitute >> .id) choice) == List.length choice)
+
+            else
+                []
 
 
 replaceWith : Index -> Block -> BlocksByPlace -> List Replacement -> Paired

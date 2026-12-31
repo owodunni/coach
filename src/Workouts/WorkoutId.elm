@@ -176,21 +176,16 @@ replacedBesides : List ExerciseId -> WorkoutId -> List ExerciseId
 replacedBesides others id =
     case read id of
         WarmedUp { warmUp, workout } ->
-            replacedBesides (others ++ replacedInBlock warmUp) workout
+            replacedBesides (others ++ BlockId.replacedIn warmUp) workout
 
         MadePossible { workout, exercises, blocks } ->
-            replacedBesides (others ++ List.map .exercise exercises ++ List.concatMap (.by >> Maybe.map replacedInBlock >> Maybe.withDefault []) blocks) workout
+            replacedBesides (others ++ List.map .exercise exercises ++ List.concatMap (.by >> Maybe.map BlockId.replacedIn >> Maybe.withDefault []) blocks) workout
 
         Composed blocks ->
-            others ++ List.concatMap replacedInBlock (NonEmpty.toList blocks)
+            others ++ List.concatMap BlockId.replacedIn (NonEmpty.toList blocks)
 
         AsSaved ->
             others
-
-
-replacedInBlock : BlockId -> List ExerciseId
-replacedInBlock =
-    BlockId.read >> Maybe.map .replaced >> Maybe.withDefault [] >> List.map .exercise
 
 
 {-| That Coach put in a workout from the library or of your own. In a composed workout it is part of the prescription.

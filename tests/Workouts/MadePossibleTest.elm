@@ -14,6 +14,7 @@ import Workouts.Block as Block exposing (Block, Kind(..), MainKind(..))
 import Workouts.MadePossible as MadePossible
 import Workouts.Prescription as Prescription
 import Workouts.Set as Set exposing (Load(..), Possible, Set)
+import Workouts.WithSubstitutes as WithSubstitutes
 import Workouts.Workout as Workout exposing (Workout)
 
 
@@ -30,9 +31,17 @@ suite =
 
                     Nothing ->
                         Expect.equal False (List.all (canDo wanted) (toList workout))
-        , Test.fuzz2 Fuzzers.workout possible "is possible when every block has enough substitutes, unless it is strength or a video" <|
+        , Test.fuzz2 Fuzzers.workout possible "is possible when every block has enough substitutes, but not for too many exercises, unless it is strength or a video" <|
             \workout wanted ->
                 let
+                    toReplaceIn : Block -> List Exercise
+                    toReplaceIn { prescription } =
+                        Prescription.exercises prescription |> List.filter (Set.isPossible wanted >> not)
+
+                    areFewEnough : Bool
+                    areFewEnough =
+                        toList workout |> List.concatMap toReplaceIn |> List.map .id |> WithSubstitutes.areFewEnough
+
                     substitutesFor : Block -> Exercise -> List Substitute
                     substitutesFor block { substitutes } =
                         List.filter (\(Substitute _ id) -> not (Block.uses id block) && isPossible wanted id) substitutes
@@ -42,7 +51,7 @@ suite =
                         let
                             toReplace : List Exercise
                             toReplace =
-                                Prescription.exercises block.prescription |> List.filter (Set.isPossible wanted >> not)
+                                toReplaceIn block
                         in
                         canDo wanted block
                             || (block.kind
@@ -51,7 +60,7 @@ suite =
                                     && List.all (\exercise -> List.length (substitutesFor block exercise) >= List.length toReplace) toReplace
                                )
                 in
-                if workout.remix == Nothing && List.all hasEnough (toList workout) then
+                if workout.remix == Nothing && areFewEnough && List.all hasEnough (toList workout) then
                     withSubstitutes wanted workout |> Expect.notEqual Nothing
 
                 else
@@ -68,6 +77,20 @@ suite =
                         MadePossible.withSubstitutes (always Nothing) { exercises = { equipment = [], avoided = [] }, substitutes = { equipment = [], avoided = [] }, avoidedBlocks = avoided } workout
                 in
                 ( withAvoided [], withAvoided [ Id.fromString "test" ] ) |> Expect.equal ( Nothing, Just workout )
+        , Test.test "puts in substitutes for two exercises at most, however often each comes" <|
+            \() ->
+                let
+                    setFor : ( String, Exercise ) -> Set
+                    setFor ( name, substitute ) =
+                        Set.reps 10 (needsBar name [ substitute ])
+
+                    two : List Set
+                    two =
+                        List.map setFor [ ( "one", Exercises.burpee ), ( "other", Exercises.sitUp ) ]
+                in
+                [ two ++ two, setFor ( "third", Exercises.airSquat ) :: two ]
+                    |> List.map (metcon >> withSubstitutes { equipment = [], avoided = [] } >> Maybe.map toDoOf)
+                    |> Expect.equal [ Just [ "Burpees", "Sit-ups", "Burpees", "Sit-ups" ], Nothing ]
         , Test.test "takes another substitute when the first is the only one for something else" <|
             \() ->
                 metcon [ Set.reps 10 (needsBar "one" [ Exercises.burpee, Exercises.sitUp ]), Set.reps 10 (needsBar "other" [ Exercises.burpee ]) ]

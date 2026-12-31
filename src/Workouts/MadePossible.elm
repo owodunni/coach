@@ -19,6 +19,7 @@ import Workouts.Prescription as Prescription
 import Workouts.Remix as Remix
 import Workouts.Set as Set exposing (Possible)
 import Workouts.WarmedUp as WarmedUp exposing (Shelf)
+import Workouts.WithSubstitutes as WithSubstitutes
 import Workouts.Workout as Workout exposing (Changes, Original, Remix, Workout)
 import Workouts.WorkoutId as WorkoutId exposing (Replaced)
 
@@ -30,7 +31,8 @@ type alias Wanted =
     { exercises : Possible, substitutes : Possible, avoidedBlocks : List BlockId }
 
 
-{-| Nothing when you cannot do one of the blocks. Strength is about its exercise and its load, and a substitute would lose both.
+{-| Nothing when you cannot do one of the blocks, or when it needs too many substitutes. Strength is about its exercise and its
+load, and a substitute would lose both.
 -}
 withSubstitutes : (ExerciseId -> Maybe Exercise) -> Wanted -> Workout -> Maybe Workout
 withSubstitutes findExercise wanted workout =
@@ -87,6 +89,7 @@ withSubstitutes findExercise wanted workout =
     in
     List.map2 Tuple.pair (NonEmpty.toList workout.blocks) (NonEmpty.toList (Workout.blocksToDo workout))
         |> replacedFrom 0 []
+        |> Maybe.andThen (List.singleton >> List.find (List.map .exercise >> WithSubstitutes.areFewEnough))
         |> Maybe.map (replace findExercise workout)
 
 
@@ -136,7 +139,7 @@ replaceBlocks { number, shelf, avoided } workout =
             NonEmpty.toList workout.blocks |> List.filter isAvoided |> Distinct.byId
 
         replacementFor : Block -> Workout -> Maybe Block
-        replacementFor block { blocks } =
+        replacementFor block { id, blocks } =
             if block.kind == WarmUp then
                 Nothing
 
@@ -146,9 +149,13 @@ replaceBlocks { number, shelf, avoided } workout =
                     others =
                         NonEmpty.toList blocks |> List.filter (.id >> (/=) block.id)
 
+                    replaced : List ExerciseId
+                    replaced =
+                        WorkoutId.replacedIn (WarmedUp.idWithout id)
+
                     offered : List Block
                     offered =
-                        List.filter (\offer -> not (List.any (.id >> (==) offer.id) others)) shelf.blocks
+                        List.filter (\offer -> not (List.any (.id >> (==) offer.id) others) && WithSubstitutes.canJoin replaced offer) shelf.blocks
                 in
                 WarmedUp.fitting { shelf | blocks = offered } block.kind others |> List.head |> Maybe.map (NonEmpty.getCycling number)
     in

@@ -120,6 +120,7 @@ What we have decided but not built is at the end, under [Planned](#planned).
 - **Problem**: with little equipment you never see most of the library, although you could do much of it with another exercise.
 - **How**: when you lack the equipment for an exercise, or [avoid](#favourites-and-what-you-avoid) it, Coach puts in the first substitute that you can do. Without
   one, or when it needs more than two, the workout is left out. The name says what came in, a line below it why, and the briefing what it is instead of. One tap takes it back.
+  Where the name lists the exercise, the substitute takes its place: “Sit-ups, then push-ups”. Otherwise it comes after “with”, as in “Annie with jumping jacks”.
 - **On purpose**: it is one rule for both, so that they work the same. The block is scaled, because it is not as prescribed. A load stays only where the exercise does.
   Strength gets no substitute, because that has no load, and a [follow-along](#follow-along) none, because the video goes on as it is. Of a set with options one is enough,
   so it gets a substitute only when you can do none of them. When the first substitute is the only one for another exercise of the block too, the next one comes.
@@ -131,6 +132,9 @@ What we have decided but not built is at the end, under [Planned](#planned).
   of the days, and those that fit as prescribed were crowded out. When the same
   main blocks can also be composed with the same substitutes, only the one from the library comes, because it is the same to you and would have twice the chance.
   A note, such as “1.5 × your bodyweight”, comes after what the substitute is instead of, because it was written for that exercise.
+  “Sit-ups, then handstand push-ups with push-ups” was a weird name for a workout that is just the names of its exercises. So the substitute takes the place of the exercise in the
+  name of a block, of a workout and of your [remix](#remixes), but only where the name is a list with the exercise in it: “Slow push-ups” keeps “with”, and so does
+  a workout with another main block that still has the exercise. Only a plural is replaced, because “run” can be a verb: “Sit up and run, twice” would become “Sit up and rowing, twice”. A lighter load or another scaling keeps “with”, because the exercise stays. A remix from before keeps its name until you change it.
   The list of workouts does this only for equipment, and only while you filter: it shows what you avoid too, but never puts that in. A workout that fits as prescribed is shown
   so. The original is there when you clear the filter, and behind the line below the name.
 - **Check**: `tests/Workouts/MadePossibleTest.elm`, `tests/Workouts/ListPageTest.elm`, `tests/Today/WorkoutOfTheDayTest.elm`, `e2e/today.spec.ts`

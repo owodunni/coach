@@ -11,6 +11,7 @@ import Id exposing (BlockId, ExerciseId)
 import NonEmpty
 import Workouts.Block as Block exposing (Block, Kind(..), MainKind(..))
 import Workouts.BlockId as BlockId exposing (Replaced)
+import Workouts.NameAfterChanges as NameAfterChanges
 import Workouts.Pairings as Pairings exposing (BlocksByPlace, Pairings)
 import Workouts.Prescription as Prescription exposing (Prescription)
 import Workouts.Set as Set exposing (Possible, Set)
@@ -224,11 +225,14 @@ replaceIn block replacements { practice, before } =
         pairedWith : BlocksByPlace
         pairedWith =
             Dict.union practice (Dict.filter (\_ -> staysPaired block replacements) before)
+
+        { name, others } =
+            NameAfterChanges.replaceIn block.name replacements
     in
     { block =
         { block
             | id = BlockId.withSubstitutes (List.map toReplaced replacements) block.id
-            , name = block.name ++ " with " ++ String.join " and " (List.map (.substitute >> .name >> String.toLower) replacements)
+            , name = NameAfterChanges.with (List.map (.substitute >> .name >> String.toLower) others) name
             , prescription = replaceInPrescription replacements block.prescription
             , pairings = Dict.values pairedWith |> List.map .id
         }

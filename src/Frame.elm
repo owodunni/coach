@@ -28,6 +28,7 @@ type alias Parts msg =
     , viewScreen : Route -> Html msg
     , viewActions : Route -> List (Html msg)
     , viewSheet : Sheet.Place -> Html msg
+    , toast : Html msg
     , aboveTabs : List (Html msg)
     }
 
@@ -72,7 +73,7 @@ view parts navigation =
                     ""
                 )
             ]
-            [ viewPage parts navigation ScreenPane screen ]
+            [ viewPage parts navigation ScreenPane screen, parts.toast ]
         , around.panel
         ]
     , around.sheet

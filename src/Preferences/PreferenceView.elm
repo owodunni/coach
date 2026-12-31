@@ -1,4 +1,4 @@
-module Preferences.PreferenceView exposing (Choosing, Options, chips, explainNone, forSubject, viewEffect, viewInCorner, viewInRow, viewWithEffect)
+module Preferences.PreferenceView exposing (Choosing, Options, chips, explainNone, forSubject, sayChange, viewEffect, viewInCorner, viewInRow, viewWithEffect)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -81,6 +81,24 @@ explainNone { one, article } preference =
 
         Avoided ->
             "You avoid no " ++ one ++ " yet: press the circle with a line through it on the page of one."
+
+
+{-| Without "is" or "are", as a name can be one or many.
+-}
+sayChange : String -> Preference -> { isChosen : Bool } -> String
+sayChange name preference { isChosen } =
+    case ( preference, isChosen ) of
+        ( Favourite, True ) ->
+            name ++ " added to favourites"
+
+        ( Favourite, False ) ->
+            name ++ " removed from favourites"
+
+        ( Avoided, True ) ->
+            "You avoid " ++ name
+
+        ( Avoided, False ) ->
+            "You no longer avoid " ++ name
 
 
 {-| For the line below a title, which stays where it is when you choose.

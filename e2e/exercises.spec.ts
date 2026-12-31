@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Locator, test } from "@playwright/test";
 import { testAccessibility } from "./accessibility.ts";
 import { openFilters } from "./actions.ts";
 
@@ -175,4 +175,42 @@ test("another warm-up takes the place of one you avoid, and the lists of blocks 
   await page.getByRole("button", { name: "Avoided", exact: true }).click();
   await expect(rows).toHaveCount(1);
   await expect(rows).toContainText(warmUp);
+});
+
+test("a toast undoes the last tap in a list, and has a time of its own", async ({
+  page,
+}) => {
+  const names = ["Burpees", "Deadlifts"];
+  await page.goto("/exercises");
+  const star = (name: string): Locator =>
+    page.getByRole("button", { name: `Favourite: ${name}`, exact: true });
+  const undo = page.getByRole("button", { name: "Undo" });
+  for (const name of names) await star(name).click();
+  await page.getByRole("button", { name: "Favourites", exact: true }).click();
+
+  await star("Burpees").click();
+  await expect(page.getByText("Burpees removed from favourites")).toBeVisible();
+  const passTime = (milliseconds: number): Promise<void> =>
+    page.evaluate((passed) => {
+      for (const animation of document.getAnimations())
+        // Those that follow the scrolling have no time in milliseconds.
+        if (typeof animation.currentTime === "number")
+          animation.currentTime += passed;
+    }, milliseconds);
+  await passTime(4000);
+  await star("Deadlifts").click();
+  await expect(
+    page.getByText("Deadlifts removed from favourites"),
+  ).toBeVisible();
+  await expect(page.getByText(/^Burpees removed/)).toBeHidden();
+  await passTime(4000);
+  await undo.click();
+  await expect(undo).toBeHidden();
+  await page.reload();
+  await expect(star("Deadlifts")).toHaveAttribute("aria-pressed", "true");
+  await expect(star("Burpees")).toHaveAttribute("aria-pressed", "false");
+  await star("Burpees").click();
+  await expect(undo).toBeVisible();
+  await passTime(5000);
+  await expect(undo).toBeHidden();
 });

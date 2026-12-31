@@ -250,10 +250,7 @@ test("a removed block can be put back, and the warm-up of today swapped, without
     .getByRole("button", { name: /^Remove / })
     .first()
     .click();
-  await expect(page.getByRole("button", { name: "Undo" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Undo" })).toBeHidden({
-    timeout: 8000,
-  });
+  await expect(blocks).toHaveCount(before.length - 1);
   await page.reload();
   await page.getByRole("link", { name: "Add a block" }).click();
   await page.getByRole("link", { name: before[0] ?? "" }).click();
@@ -269,32 +266,20 @@ test("a removed block can be put back, and the warm-up of today swapped, without
   await expect(blocks).toHaveText(swapped);
 });
 
-test("a removed warm-up leaves a way to add one, and what is below moves up only once", async ({
+test("a removed warm-up leaves a way to add one, which a double tap on its cross does not press", async ({
   page,
 }) => {
   await page.clock.setFixedTime(new Date("2026-01-01T12:00:00"));
   await page.goto("/");
   const addBlock = page.getByRole("link", { name: "Add a block" });
-  const top = async (): Promise<number> =>
-    (await addBlock.boundingBox())?.y ?? 0;
-  const undo = page.getByRole("button", { name: "Undo" });
-  await expect(addBlock).toBeVisible();
-  const before = await top();
   await page
     .getByRole("button", { name: /^Remove / })
     .first()
-    .click();
-  await expect(undo).toBeVisible();
-  await page.getByRole("status").evaluate(async ({ parentElement }) => {
-    await Promise.all(
-      parentElement?.getAnimations().map(async ({ finished }) => finished) ??
-        [],
-    );
-  });
-  const movedUp = await top();
-  expect(movedUp).toBeLessThan(before);
-  await expect(undo).toBeHidden();
-  expect(await top()).toBe(movedUp);
+    .dblclick({ delay: 50 });
+  await expect(
+    page.getByRole("button", { name: "Add a warm-up" }),
+  ).toBeVisible();
+  await expect(page).toHaveURL("/");
 
   await page.getByRole("button", { name: "Add a warm-up" }).click();
   await expect(page).toHaveURL("/blocks");

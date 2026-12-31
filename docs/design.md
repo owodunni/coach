@@ -30,6 +30,7 @@ place, and give iOS its own look. Views say what a thing is, not how it looks.
      button, and a swipe on it closes the sheet once it is at its top. `Main` opens it with
      an address of its own, so that Android's back button closes it. On a wide screen it lies in
      the side panel instead, with a cross to close it
+   - `Toast`: says for a moment, over the bottom of the screen or of a sheet, what just changed, with "Undo". `Main` has the only one
    - `CheckList`: a card with groups that unfold to rows you can check and star. The checkbox in the title of a group
      checks them all. `single` is a checkbox without a group
    - `Choice`: `view` for a few, joined together when they fit on a line, and otherwise chips; `viewExplained` also says beside
@@ -117,6 +118,7 @@ plain variables for WebViews that do not know `light-dark()`.
 | `material-floating`   | what iOS lets float over the screen, in glass            |
 | `material-hero`       | the band of the wiki in the colour of the theme          |
 | `material-sheet`      | what comes up from the bottom                            |
+| `material-toast`      | what says for a moment what changed                      |
 | `material-side-panel` | what lies beside the screen on a tablet                  |
 | `material-control`    | secondary buttons, steppers and what you type in         |
 | `material-chosen`     | a checkbox that is checked                               |

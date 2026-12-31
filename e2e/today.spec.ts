@@ -81,6 +81,36 @@ test("remembers your equipment and favourites, which come first", async ({
   ).toHaveAttribute("aria-pressed", "true");
 });
 
+test("undoing the star of equipment gives today's workout back, also in what is saved", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-01-01T12:00:00"));
+  await page.goto("/");
+  const workout = page
+    .getByRole("main")
+    .getByRole("heading", { level: 2 })
+    .first();
+  const first = (await workout.textContent()) ?? "";
+  await page.getByRole("button", { name: "Another workout" }).click();
+  await expect(workout).not.toHaveText(first);
+  const shown = (await workout.textContent()) ?? "";
+  await openFilters(page);
+  await unfoldGroup(page, "Free weights");
+  await page
+    .getByRole("button", { name: "Favourite: Kettlebell", exact: true })
+    .click();
+  await expect(workout).not.toHaveText(shown);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(workout).toHaveText(shown);
+  await expect(
+    page.getByRole("checkbox", { name: "Kettlebell" }),
+  ).not.toBeChecked();
+  const saved = await page.evaluate(() =>
+    localStorage.getItem("saved-history"),
+  );
+  expect(saved).toContain(`"name":"${shown}"`);
+});
+
 /** The times are part of the touches, so that a busy computer does not turn a slow swipe into a fling. */
 async function swipe(
   page: Page,

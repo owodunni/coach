@@ -121,5 +121,5 @@ labelled label =
 
 view : Workout -> Model -> Query.Single Msg
 view workout model =
-    Page.view (Links.fromNames []) { exercises = Exercises.all, preferences = Preference.none } { withAnotherWarmUp = Nothing, missesWarmUp = False, removed = Nothing } workout model
+    Page.view (Links.fromNames []) { exercises = Exercises.all, preferences = Preference.none } { withAnotherWarmUp = Nothing, missesWarmUp = False } workout model
         |> Query.fromHtml

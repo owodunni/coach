@@ -218,16 +218,13 @@ view links known changes workout model =
             if Own.isOwn (WorkoutId.asSaved workout.id) then
                 ( Screen.titleBelowActions workout.name, Attr.class "" )
 
-            else if WorkoutId.isComposed workout.id then
-                ( Html.text workout.name, Attr.class "" )
-
             else
                 ( Screen.titleBesideActions workout.name, Screen.besideActions )
     in
     Screen.viewWithActions [ viewStart workout model ]
         title
         [ WorkoutView.viewSummary links [ Attr.class "text-center text-ink-soft", summaryPlace ] workout
-            |> PreferenceView.viewWithEffect links summaryPlace (Preference.forWorkout workout.id |> Maybe.andThen (\subject -> Preference.chosenFor subject known.preferences))
+            |> PreferenceView.viewWithEffect links summaryPlace (Preference.chosenFor (Preference.forWorkout workout.id) known.preferences)
         , viewBriefing links Html.h2 known changes workout model
         , planBlocks workout model
             |> NonEmpty.toList

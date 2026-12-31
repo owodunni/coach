@@ -1,4 +1,4 @@
-module Library.Collection exposing (Collection, Items, blockUsers, exerciseUsers, findBlock, findExercise, findWorkout, known, withOwn)
+module Library.Collection exposing (Collection, Items, blockUsers, exerciseUsers, findBlock, findExercise, findWorkout, known, withComposed, withOwn)
 
 import ById
 import Exercises.Equipment exposing (Equipment)
@@ -11,7 +11,6 @@ import Workouts.WarmedUp as WarmedUp
 import Workouts.WithSubstitutes as WithSubstitutes
 import Workouts.WithoutAvoided as WithoutAvoided
 import Workouts.Workout as Workout exposing (Workout)
-import Workouts.WorkoutId as WorkoutId
 
 
 type alias Items =
@@ -40,6 +39,29 @@ withOwn own collection =
         , exercises = own.exercises ++ collection.exercises
         , blocks = own.blocks ++ collection.blocks
         , workouts = own.workouts ++ collection.workouts
+    }
+
+
+{-| One with a block that was retired later in the day stays today's workout, so it counts as retired too.
+-}
+withComposed : List WorkoutId -> Collection -> Collection
+withComposed ids collection =
+    let
+        retired : Items
+        retired =
+            collection.retired
+
+        offered : List Workout
+        offered =
+            List.filterMap (\id -> Composer.find id collection) ids
+
+        missing : List WorkoutId
+        missing =
+            List.filter (\id -> ById.find id offered == Nothing) ids
+    in
+    { collection
+        | workouts = offered ++ collection.workouts
+        , retired = { retired | workouts = List.filterMap (\id -> Composer.find id (known collection)) missing ++ retired.workouts }
     }
 
 
@@ -80,20 +102,21 @@ findWithoutWarmUp id collection =
         items =
             known collection
 
-        findSaved : WorkoutId -> Maybe Workout
-        findSaved saved =
-            ById.find saved items.workouts
+        findUnchanged : WorkoutId -> Maybe Workout
+        findUnchanged unchanged =
+            case ById.find unchanged items.workouts of
+                Just workout ->
+                    Just workout
+
+                Nothing ->
+                    Composer.find unchanged items
     in
-    case findSaved id of
+    case findUnchanged id of
         Just workout ->
             Just workout
 
         Nothing ->
-            if WorkoutId.isComposed id then
-                Composer.find id items
-
-            else
-                WithoutAvoided.find { exercises = items.exercises, findBlock = \blockId -> WithSubstitutes.find blockId items, findWorkout = findSaved } id
+            WithoutAvoided.find { exercises = items.exercises, findBlock = \blockId -> WithSubstitutes.find blockId items, findWorkout = findUnchanged } id
 
 
 {-| The names of what would be incomplete without the exercise. What has it as a substitute can do without.

@@ -7,7 +7,7 @@ import Exercises.Library as Exercises
 import Expect
 import Fuzz exposing (Fuzzer)
 import Fuzzers
-import Id exposing (BlockId, ExerciseId, Id)
+import Id exposing (BlockId, ExerciseId, Id, WorkoutId)
 import Library.Collection as Collection exposing (Collection)
 import NonEmpty
 import Preferences.Preference as Preference exposing (Chosen)
@@ -29,6 +29,7 @@ import Workouts.Remix as Remix
 import Workouts.Results as Results exposing (Results)
 import Workouts.Score exposing (Score(..))
 import Workouts.Set as Set
+import Workouts.WarmedUp as WarmedUp
 import Workouts.WithoutAvoided as WithoutAvoided
 import Workouts.Workout as Workout exposing (Workout)
 import Workouts.WorkoutId as WorkoutId
@@ -153,6 +154,31 @@ suite =
                 WorkoutOfTheDay.fittingWithComposed date { filter = filter, avoided = avoided } (WorkoutOfTheDay.prepare collection)
                     |> List.filter (\found -> isAvoided found || not (isPossible found) || Collection.findWorkout found.id collection /= Just found)
                     |> Expect.equal []
+        , Test.fuzz2 (Fuzz.oneOfValues starredComposed) days "a composed workout with a star comes every day, once, and still has its star when Coach changes it or you exchange its warm-up" <|
+            \starred date ->
+                WorkoutOfTheDay.fittingWithComposed date { filter = Filter.init, avoided = { nothing | blocks = List.map Id.fromString [ "walk", "squat-and-climb" ] } } (WorkoutOfTheDay.prepare (Collection.withComposed [ starred ] unstarred))
+                    |> List.filter (\found -> WorkoutId.asSaved found.id == starred || besidesWarmUp found == (Collection.findWorkout starred collection |> Maybe.map besidesWarmUp |> Maybe.withDefault []))
+                    |> List.map (\found -> ( WorkoutId.asSaved found.id, exchangeWarmUp found |> Maybe.map (\other -> ( WorkoutId.asSaved other.id, Collection.findWorkout other.id collection == Just other )) ))
+                    |> Expect.equal [ ( starred, Just ( starred, True ) ) ]
+        , Test.test "one that the library has too does not come twice" <|
+            \() ->
+                let
+                    metcon : Workout
+                    metcon =
+                        workout "metcon" (block "burpees" Exercises.burpee)
+
+                    composed : Workout
+                    composed =
+                        { metcon | id = Id.fromString "_burpees" }
+
+                    comesFrom : List Workout -> List String
+                    comesFrom workouts =
+                        { exercises = Exercises.all, blocks = NonEmpty.toList metcon.blocks, workouts = workouts }
+                            |> WorkoutOfTheDay.prepare
+                            |> WorkoutOfTheDay.fittingWithComposed today { filter = Filter.init, avoided = nothing }
+                            |> idsOf
+                in
+                [ [], [ composed ], [ metcon, composed ] ] |> List.map comesFrom |> Expect.equal [ [ "_burpees" ], [ "_burpees" ], [ "metcon" ] ]
         , Test.fuzz3 days (Fuzz.oneOfValues collection.workouts) (Fuzz.list (Fuzz.oneOfValues (List.map .id Library.blocks))) "today's workout keeps its main blocks and your changes to them when you avoid its other blocks, one after another" <|
             \date shown avoided ->
                 let
@@ -171,7 +197,7 @@ suite =
 
                     sidesOnly : List BlockId
                     sidesOnly =
-                        List.filter (\id -> not (List.any (.id >> (==) id) (Workout.mainBlocks shown))) avoided
+                        List.filter (\id -> not (List.any (.id >> BlockId.withoutSubstitutes >> (==) id) (Workout.mainBlocks shown))) avoided
 
                     ( all, kept ) =
                         List.foldl avoidOne ( Preference.nothing, Just shown ) sidesOnly
@@ -280,10 +306,29 @@ suite =
         ]
 
 
-{-| With what the library that a new install starts with does not have yet: other blocks around the main one, and a remix.
+{-| Composed for another day.
 -}
+starredComposed : List WorkoutId
+starredComposed =
+    WorkoutOfTheDay.fittingWithComposed (ago 9) { filter = Filter.init, avoided = nothing } (WorkoutOfTheDay.prepare unstarred)
+        |> List.map .id
+        |> List.filter WorkoutId.isComposed
+
+
+exchangeWarmUp : Workout -> Maybe Workout
+exchangeWarmUp =
+    WarmedUp.withAnother (\id -> Collection.findWorkout id collection) { filter = Filter.init, blocks = Library.blocks }
+
+
 collection : Collection
 collection =
+    Collection.withComposed starredComposed unstarred
+
+
+{-| With what the library that a new install starts with does not have yet: other blocks around the main one, and a remix.
+-}
+unstarred : Collection
+unstarred =
     let
         around : Block -> List Block -> List Workout
         around main others =
@@ -343,12 +388,17 @@ avoiding =
         some items =
             Fuzz.listOfLengthBetween 0 6 (Fuzz.oneOfValues (List.map .id items))
     in
-    Fuzz.map3 Chosen (some collection.exercises) (some collection.blocks) (some collection.workouts)
+    Fuzz.map3 Chosen (some collection.exercises) (some collection.blocks) (some unstarred.workouts)
 
 
 nothing : Chosen
 nothing =
     Preference.nothing
+
+
+besidesWarmUp : Workout -> List BlockId
+besidesWarmUp =
+    .blocks >> NonEmpty.toList >> List.filter (.kind >> (/=) WarmUp) >> List.map .id
 
 
 hasAvoidedBlock : Chosen -> Workout -> Bool

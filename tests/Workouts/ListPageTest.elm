@@ -32,7 +32,7 @@ suite =
                     preferences =
                         workouts
                             |> Distinct.byId
-                            |> List.filterMap (.id >> Preference.forWorkout)
+                            |> List.map (.id >> Preference.forWorkout)
                             |> List.foldl (\subject -> Preference.toggle subject Favourite) Preference.none
 
                     starred : List Listed
@@ -54,7 +54,7 @@ suite =
                 let
                     preferences : Preferences
                     preferences =
-                        List.filterMap (.workout >> .id >> Preference.forWorkout) listed
+                        List.map (.workout >> .id >> Preference.forWorkout) listed
                             |> List.foldl (\subject -> Preference.toggle subject Avoided) Preference.none
                 in
                 Page.found preferences (Just filter) listed Page.showAvoided

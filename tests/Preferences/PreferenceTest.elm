@@ -30,17 +30,17 @@ suite =
                     |> Decode.decodeString Preference.decoder
                     |> Result.map (Preference.chosenFor (Preference.forExercise Exercises.run.id))
                     |> Expect.equal (Ok (Just Avoided))
-        , Test.test "a workout keeps its star with what Coach changed in it, and a block with a substitute, but a composed workout has none" <|
+        , Test.test "a workout keeps its star with what Coach changed in it, and a block with a substitute" <|
             \() ->
                 let
-                    workout : String -> Maybe Subject
+                    workout : String -> Subject
                     workout =
                         Id.fromString >> Preference.forWorkout
                 in
                 Expect.all
                     [ \_ -> List.map workout [ "warm-up_cindy", "cindy~0--run--jumping-jack!old!new", "warm-up_cindy!old!" ] |> Expect.equal (List.repeat 3 (workout "cindy"))
                     , \_ -> Preference.forBlock (Id.fromString "fran~pull-up--ring-row") |> Expect.equal (Preference.forBlock (Id.fromString "fran"))
-                    , \_ -> List.map workout [ "_warm-up_fran", "warm-up__fran" ] |> Expect.equal [ Nothing, Nothing ]
+                    , \_ -> List.map workout [ "warm-up__annie~double-under--run_stretch", "_annie~double-under--run_stretch~0--sit-up--v-up!stretch!walk" ] |> Expect.equal (List.repeat 2 (workout "_annie~double-under--run_stretch"))
                     ]
                     ()
         ]
@@ -53,5 +53,5 @@ subjects =
             (\id ->
                 Preference.forExercise (Id.fromString id)
                     :: Preference.forBlock (Id.fromString id)
-                    :: List.filterMap identity [ Preference.forWorkout (Id.fromString id) ]
+                    :: List.map (Id.fromString >> Preference.forWorkout) [ id, "_warm-up_" ++ id ++ "~run--row" ]
             )

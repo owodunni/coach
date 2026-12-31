@@ -273,6 +273,17 @@ test("a composed workout is still there the day after, also after a reload", asy
   await expect(
     page.getByRole("heading", { name: "Slow push-ups and Out and back" }),
   ).toBeVisible();
+
+  const star = page.getByRole("button", {
+    name: "Favourite: Slow push-ups and Out and back",
+  });
+  await star.click();
+  await expect(star).toHaveAttribute("aria-pressed", "true");
+  await page.goto("/workouts");
+  await star.click();
+  await expect(star).toBeHidden();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(star).toBeVisible();
 });
 
 testAccessibility("today", async (page) => {

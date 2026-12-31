@@ -1,13 +1,13 @@
-module Library.Available exposing (Available, Deletable, choosable, deletable, from, isGone, withDownloaded, withOwn)
+module Library.Available exposing (Available, Deletable, choosable, deletable, from, isGone, withDownloaded, withOwn, withStarred)
 
-{-| The library with your own in it, and what the lists and the links make of them.
+{-| The library with your own and the composed workouts that you starred, and what the lists and the links make of them.
 -}
 
-import Id exposing (ExerciseId, Id)
+import Id exposing (ExerciseId, Id, WorkoutId)
 import Library.Collection as Collection exposing (Collection)
 import Library.Entry as Entry exposing (Entry)
 import Library.Own as Own exposing (Own)
-import Preferences.Preference as Preference exposing (Choosable)
+import Preferences.Preference as Preference exposing (Choosable, Preferences)
 import Route exposing (Route)
 import Wiki.Contents as Contents exposing (Contents)
 import Wiki.Links exposing (Links)
@@ -20,6 +20,7 @@ import Workouts.WorkoutId as WorkoutId
 type alias Available =
     { downloaded : Collection
     , own : Maybe Own
+    , starred : List WorkoutId
     , collection : Collection
     , listed : List Listed
     , entries : List Entry
@@ -28,8 +29,13 @@ type alias Available =
     }
 
 
-from : { downloaded : Collection, own : Maybe Own, wiki : Contents } -> Available
-from { downloaded, own, wiki } =
+from : { downloaded : Collection, own : Maybe Own, preferences : Preferences, wiki : Contents } -> Available
+from { downloaded, own, preferences, wiki } =
+    fromStarred { downloaded = downloaded, own = own, starred = starredComposed preferences, wiki = wiki }
+
+
+fromStarred : { downloaded : Collection, own : Maybe Own, starred : List WorkoutId, wiki : Contents } -> Available
+fromStarred { downloaded, own, starred, wiki } =
     let
         contents : Contents
         contents =
@@ -37,10 +43,11 @@ from { downloaded, own, wiki } =
 
         collection : Collection
         collection =
-            together own downloaded
+            together own starred downloaded
     in
     { downloaded = downloaded
     , own = own
+    , starred = starred
     , collection = collection
     , listed = List.map Listed.from collection.workouts
     , entries = Entry.all collection.exercises contents
@@ -50,30 +57,56 @@ from { downloaded, own, wiki } =
 
 
 withDownloaded : Collection -> Available -> Available
-withDownloaded downloaded { own, wiki } =
-    from { downloaded = downloaded, own = own, wiki = wiki }
+withDownloaded downloaded { own, starred, wiki } =
+    fromStarred { downloaded = downloaded, own = own, starred = starred, wiki = wiki }
 
 
 withOwn : Own -> Available -> Available
 withOwn own available =
+    putTogether { available | own = Just own }
+
+
+{-| Most stars change nothing here.
+-}
+withStarred : Preferences -> Available -> Available
+withStarred preferences available =
+    let
+        starred : List WorkoutId
+        starred =
+            starredComposed preferences
+    in
+    if starred == available.starred then
+        available
+
+    else
+        putTogether { available | starred = starred }
+
+
+putTogether : Available -> Available
+putTogether ({ downloaded, own, starred, wiki } as available) =
     let
         collection : Collection
         collection =
-            together (Just own) available.downloaded
+            together own starred downloaded
     in
     { available
-        | own = Just own
-        , collection = collection
+        | collection = collection
         , listed = List.map Listed.from collection.workouts
-        , entries = Entry.all collection.exercises available.wiki
+        , entries = Entry.all collection.exercises wiki
     }
 
 
-together : Maybe Own -> Collection -> Collection
-together own library =
+starredComposed : Preferences -> List WorkoutId
+starredComposed =
+    Preference.favourites >> .workouts >> List.filter WorkoutId.isComposed
+
+
+together : Maybe Own -> List WorkoutId -> Collection -> Collection
+together own starred library =
     own
         |> Maybe.map (\found -> Collection.withOwn (Own.read (Collection.known library) found) library)
         |> Maybe.withDefault library
+        |> Collection.withComposed starred
 
 
 {-| Something of your own that you deleted.
@@ -113,7 +146,7 @@ choosable collection route =
     in
     case Route.item route of
         Just (Route.AWorkout id) ->
-            Maybe.map2 Choosable (Preference.forWorkout id) (Collection.findWorkout id collection |> Maybe.map .name)
+            Collection.findWorkout id collection |> Maybe.map (.name >> Choosable (Preference.forWorkout id))
 
         Just (Route.ABlock id) ->
             Collection.findBlock id collection |> Maybe.map (.name >> Choosable (Preference.forBlock id))

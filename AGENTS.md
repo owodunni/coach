@@ -93,7 +93,7 @@ src/
   Clock/Phone.elm   the port to phone.ts, which hands the clock to Android
   Library/          the library and your own, as they are saved and downloaded;
                     Storage.elm is the port to storage.ts, which downloads with changes.ts, and
-                    Check.elm runs on the server. Available.elm is the library with your own in it,
+                    Check.elm runs on the server. Available.elm is the library with your own and the composed workouts you starred,
                     and Replacing.elm says where a remix takes the place of a workout
   Builds/           updates and previews; Shell.elm is the port to updates.ts, and
                     offline/ keeps the web app in a browser

@@ -231,10 +231,18 @@ type Prepared
 
 prepare : { library | exercises : List Exercise, blocks : List Block, workouts : List Workout } -> Prepared
 prepare library =
+    let
+        ( starredComposed, others ) =
+            List.partition (.id >> WorkoutId.isComposed) library.workouts
+
+        prescribed : Set (List String)
+        prescribed =
+            List.filter (.remix >> (==) Nothing) others |> withoutWarmUps
+    in
     Prepared
         { exercises = library.exercises
-        , workouts = library.workouts
-        , prescribed = library.workouts |> List.filter (.remix >> (==) Nothing) |> List.map besidesWarmUp |> Set.fromList
+        , workouts = others ++ besides prescribed starredComposed
+        , prescribed = prescribed
         , blocks = Composer.prepare library
         }
 
@@ -265,17 +273,24 @@ fittingWith onShelf date ({ filter, avoided } as wanted) (Prepared { exercises, 
         warmedUp : Workout -> Workout
         warmedUp workout =
             WarmedUp.add (numberFor date workout.id) warmUps workout
+
+        fitting : List Workout
+        fitting =
+            workouts
+                |> List.filter (\{ id } -> not (List.member id avoided.workouts))
+                |> List.filterMap (WithoutAvoided.substitute exercises possible >> withoutBlocks date onShelf avoided.blocks)
+                |> List.filter (.cold >> Workout.prescriptions >> List.all (Prescription.isPossible possible))
+                |> List.map (\workout -> { workout | warmedUp = warmedUp workout.warmedUp })
+                |> List.filter (\workout -> List.any (Filter.matches filter) [ workout.cold, workout.warmedUp ])
+                |> List.map .warmedUp
+
+        starredComposed : List Workout
+        starredComposed =
+            List.filter (.id >> WorkoutId.isComposed) fitting
     in
-    (workouts
-        |> List.filter (\{ id } -> not (List.member id avoided.workouts))
-        |> List.filterMap (WithoutAvoided.substitute exercises possible >> withoutBlocks date onShelf avoided.blocks)
-        |> List.filter (.cold >> Workout.prescriptions >> List.all (Prescription.isPossible possible))
-        |> List.map (\workout -> { workout | warmedUp = warmedUp workout.warmedUp })
-        |> List.filter (\workout -> List.any (Filter.matches filter) [ workout.cold, workout.warmedUp ])
-        |> List.map .warmedUp
-    )
+    fitting
         ++ (Composer.compose (composing date wanted) blocks
-                |> List.filter (\composed -> not (Set.member (besidesWarmUp composed) prescribed))
+                |> besides (Set.union prescribed (withoutWarmUps starredComposed))
                 |> List.map warmedUp
            )
 
@@ -288,6 +303,16 @@ shelfFor date wanted (Prepared { blocks }) =
 composing : Date -> Wanted -> Composer.Wanted
 composing date { filter, avoided } =
     { number = Date.toRataDie date, filter = filter, avoided = avoided }
+
+
+besides : Set (List String) -> List Workout -> List Workout
+besides others =
+    List.filter (\workout -> not (Set.member (besidesWarmUp workout) others))
+
+
+withoutWarmUps : List Workout -> Set (List String)
+withoutWarmUps =
+    List.map besidesWarmUp >> Set.fromList
 
 
 besidesWarmUp : Workout -> List String

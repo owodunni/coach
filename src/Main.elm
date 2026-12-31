@@ -202,6 +202,10 @@ init flags url key =
         saved =
             Storage.decodeSaved Exercises.EquipmentLibrary.all flags.saved
 
+        preferences : Preferences
+        preferences =
+            saved.preferences |> Maybe.withDefault Preference.none
+
         library : Collection
         library =
             saved.library
@@ -219,7 +223,7 @@ init flags url key =
     ( { key = key
       , navigation = navigation
       , askingToDelete = Nothing
-      , available = Available.from { downloaded = library, own = saved.own, wiki = Wiki.Library.contents }
+      , available = Available.from { downloaded = library, own = saved.own, preferences = preferences, wiki = Wiki.Library.contents }
       , saveProblem =
             if saved.results == Nothing then
                 Just ResultsCannotBeRead
@@ -234,7 +238,7 @@ init flags url key =
       , recommendations = WorkoutOfTheDay.notYet
       , today = Today.init
       , filterSheet = FilterSheet.init saved.filter
-      , preferences = saved.preferences |> Maybe.withDefault Preference.none
+      , preferences = preferences
       , workoutList = WorkoutList.init
       , blockList = BlockList.init
       , toasts = Toast.none
@@ -763,7 +767,7 @@ togglePreference subject preference model =
             else
                 WorkoutOfTheDay.keepToday { before = Preference.avoided model.preferences, after = Preference.avoided preferences } date model.recommendations shown
     in
-    ( { model | preferences = preferences, toasts = Toast.close model.toasts }, Storage.savePreferences preferences )
+    ( withPreferences preferences { model | toasts = Toast.close model.toasts }, Storage.savePreferences preferences )
         |> (case Maybe.map2 keepToday model.date (recommendedToday model) of
                 Just (Just kept) ->
                     changeChoices (Choices.showChanged { workout = kept.id })
@@ -775,6 +779,11 @@ togglePreference subject preference model =
                     identity
            )
         |> recordToday
+
+
+withPreferences : Preferences -> Model -> Model
+withPreferences preferences model =
+    { model | preferences = preferences, available = Available.withStarred preferences model.available }
 
 
 {-| In a list, another row can come under your finger.
@@ -809,11 +818,11 @@ takeBack undo ({ filterSheet } as model) =
             unlessClosing model (putInPlace [ back ] ownBefore model |> andThen (stayWith [ back ]))
 
         UndoPreference { preferences, filter, choices, today } ->
-            ( { model
-                | preferences = preferences
-                , filterSheet = { filterSheet | setting = filter.setting, favourites = filter.favourites }
-                , today = today
-              }
+            ( withPreferences preferences
+                { model
+                    | filterSheet = { filterSheet | setting = filter.setting, favourites = filter.favourites }
+                    , today = today
+                }
             , Cmd.batch [ Storage.savePreferences preferences, Storage.saveFilter filter ]
             )
                 |> changeChoices (\now -> Maybe.withDefault now choices)
@@ -1320,7 +1329,7 @@ viewScreenActions ({ available } as model) route =
             (Link.icon { label = "Settings", icon = Icon.gear, href = Route.toHref Route.Settings })
         :: (Available.choosable available.collection route
                 |> Maybe.map
-                    (\{ subject, name } -> PreferenceView.viewInCorner (PreferenceView.forSubject (choosing model) subject name))
+                    (\{ subject, name } -> PreferenceView.viewInCorner (choosing model) subject name)
                 |> Maybe.withDefault []
            )
 

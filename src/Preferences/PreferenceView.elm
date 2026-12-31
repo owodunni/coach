@@ -31,10 +31,15 @@ forSubject { preferences, onToggle } subject name =
 
 {-| The star is last, so that it stays under your finger when the other goes.
 -}
-viewInCorner : Options msg -> List (Html msg)
-viewInCorner ({ chosen } as options) =
-    [ Optional.unless (chosen == Just Favourite) (viewAvoid options)
-    , Optional.unless (chosen == Just Avoided) (viewStar options)
+viewInCorner : Choosing msg -> Subject -> String -> List (Html msg)
+viewInCorner choosing subject name =
+    let
+        options : Options msg
+        options =
+            forSubject choosing subject name
+    in
+    [ Optional.when (Preference.canAvoid subject && options.chosen /= Just Favourite) (viewAvoid options)
+    , Optional.unless (options.chosen == Just Avoided) (viewStar options)
     ]
 
 

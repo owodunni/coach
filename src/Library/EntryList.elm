@@ -99,7 +99,7 @@ viewChips { hasWords } model =
         , chips =
             chip "All" Nothing (Matching { filter | among = Everything })
                 :: PreferenceView.chips
-                    { chosen = chosenAmong model
+                    { chosen = chosenAmong model.shown
                     , onChoose = \preference -> ShownChosen (Matching { filter | among = Chosen preference })
                     }
                 ++ List.map (\zone -> chip (Word.definition (WordFor.zone zone)).title (Just (zoneIcon zone)) (Matching { filter | among = InZone zone })) Zones.all
@@ -169,7 +169,7 @@ explainNothingFound { canAvoidHere } preferences model =
             else
                 nothingFound model.shown
     in
-    case chosenAmong model of
+    case chosenAmong model.shown of
         Just Favourite ->
             explain Favourite (Preference.favourites preferences)
 
@@ -180,8 +180,8 @@ explainNothingFound { canAvoidHere } preferences model =
             nothingFound model.shown
 
 
-chosenAmong : Model -> Maybe Preference
-chosenAmong { shown } =
+chosenAmong : Shown -> Maybe Preference
+chosenAmong shown =
     case shown of
         Matching { among } ->
             case among of

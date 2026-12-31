@@ -105,7 +105,7 @@ viewChoices links { onStar, onToggle } wheel =
                 |> RowList.withAction (Html.div [ Attr.class "flex text-ink-soft" ] (PreferenceView.viewInCorner choosing subject (name ++ ", " ++ String.toLower kind)))
     in
     Html.section [ Attr.class "flex flex-col gap-2" ]
-        [ Html.p [] (LinkedText.view links "Press a star, or the circle with a line through it to avoid something, and see what happens to the wheel:")
+        [ Html.p [] (LinkedText.view links "Press a star, or the circle with a line through it to avoid something, and see what happens to the wheel. Take one back before you choose the other:")
         , RowList.view
             [ RowList.plain { title = Equipment.dumbbells.name, detail = "Equipment" }
                 |> RowList.withAction (Html.div [ Attr.class "text-ink-soft" ] [ Button.star { name = Equipment.dumbbells.name, isStarred = Wheel.hasStar wheel, onStar = onStar } ])

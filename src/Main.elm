@@ -469,7 +469,14 @@ update msg model =
             ( { model | saveProblem = Nothing }, Cmd.none )
 
         DeletePressed route ->
-            ( { model | askingToDelete = Just route }, Cmd.none )
+            ( case whyNotDelete model route of
+                Just reason ->
+                    showToast reason Nothing model
+
+                Nothing ->
+                    { model | askingToDelete = Just route }
+            , Cmd.none
+            )
 
         DeleteCancelled ->
             ( { model | askingToDelete = Nothing }, Cmd.none )
@@ -767,7 +774,13 @@ togglePreference ({ subject } as choosable) preference model =
             else
                 ( changed, Cmd.none )
     in
-    unlessExplaining model (changePreference choosable preference model |> andThen explain)
+    unlessExplaining model <|
+        case Preference.whyNotChoose preference subject model.preferences of
+            Just reason ->
+                ( showToast reason Nothing model, Cmd.none )
+
+            Nothing ->
+                changePreference choosable preference model |> andThen explain
 
 
 changePreference : Choosable -> Preference -> Model -> ( Model, Cmd Msg )
@@ -859,7 +872,13 @@ takeBackPreference ({ subject, name } as choosable) preference before =
 
 withPreferences : Preferences -> Model -> Model
 withPreferences preferences model =
-    { model | preferences = preferences, available = Available.withStarred preferences model.available }
+    { model | preferences = preferences, available = Available.withStarred preferences model.available, askingToDelete = Nothing }
+
+
+whyNotDelete : Model -> Route -> Maybe String
+whyNotDelete { available, preferences } route =
+    Available.choosable available.collection route
+        |> Maybe.andThen (\{ subject } -> Preference.whyNotDelete subject preferences)
 
 
 showToast : String -> Maybe Undo -> Model -> Model
@@ -1378,7 +1397,14 @@ isFilterOpen { navigation } =
 viewScreenActions : Model -> Route -> List (Html Msg)
 viewScreenActions ({ available } as model) route =
     Optional.unless (Available.deletable available.collection route == Nothing)
-        (Button.icon { label = "Delete", icon = Icon.delete, onPress = DeletePressed route })
+        ((if whyNotDelete model route == Nothing then
+            Button.icon
+
+          else
+            Button.unavailable
+         )
+            { label = "Delete", icon = Icon.delete, onPress = DeletePressed route }
+        )
         :: Optional.when (route == Route.Profile)
             (Link.icon { label = "Settings", icon = Icon.gear, href = Route.toHref Route.Settings })
         :: (Available.choosable available.collection route

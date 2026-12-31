@@ -146,8 +146,9 @@ What we have decided but not built is at the end, under [Planned](#planned).
   avoid is not in the workout of the day: Coach puts in the first substitute you can do, or leaves the workout out. The Library tab, the list of workouts and that of the blocks
   show what you chose.
 - **On purpose**: the star is in more places than the icon to avoid, because favourites are chosen readily, and avoiding mostly comes from injuries. In a list, what
-  you avoid has that icon in place of the star, and a press takes that back, because you expect to press it where you see it. You start to avoid one only on its page. There, choosing one takes
-  the other away, until you take your choice back. [Your first star](#what-your-first-star-does) says what that does. Nothing on the page moves when you choose. Avoiding is only for that exact exercise, not its variations, because you can avoid those the same way: with burpees avoided you still get burpee pull-ups. A favourite hides nothing, weighs as much as [favourite equipment](#favourite-equipment), and does not count in a warm-up.
+  you avoid has that icon in place of the star, and a press takes that back, because you expect to press it where you see it. You start to avoid one only on its page. There, both icons are always in the corner, and
+  you take one back before you choose the other: with a star on, the icon to avoid is grey, and the other way around. A press on a grey one changes nothing, and a toast says why. At first choosing one took the other away, and its place stayed empty. The product owner said: "We should
+  always show all icons on the top bar but disable the once that can't be pressed". The bin of [your own](#remixes) is grey while it is a favourite, because you would lose what you said you like. What you avoid can be deleted. Choosing either also closes the question to delete it. [Your first star](#what-your-first-star-does) says what that does. Nothing on the page moves when you choose. Avoiding is only for that exact exercise, not its variations, because you can avoid those the same way: with burpees avoided you still get burpee pull-ups. A favourite hides nothing, weighs as much as [favourite equipment](#favourite-equipment), and does not count in a warm-up.
   Two in a workout, of either kind, count as one. Avoiding counts in every kind of block, the warm-up too. The substitute is scaled, because
   Coach changed the workout for you, and you can take the exercise back in the briefing; in a [composed workout](#composed-workouts) it is
   still Rx, unless you starred that before, and so it is in the warm-up that Coach adds. Strength gets no substitute, because that has no load, and a [follow-along](#follow-along) none, because the video goes on as it is. One
@@ -172,7 +173,7 @@ What we have decided but not built is at the end, under [Planned](#planned).
   A [composed workout](#composed-workouts) has a star too, because the product owner said: "It should be possible to favorite composed workouts."
   At first it had none, as it may never come back. Now the star brings it back: it is in the list of workouts and can be the workout of the day on every day that it
   fits, by the same rules as any favourite. One in the library can have the same name, so its line in the list starts with "Composed". Without
-  one of its blocks it leaves the list. It cannot be avoided, because without a star it does not come back: you avoid its blocks.
+  one of its blocks it leaves the list. It cannot be avoided, because without a star it does not come back: its icon to avoid is always grey, and a press says that you avoid its blocks.
   The star of a workout is for that one, also when Coach put
   a substitute or another warm-up in it, but not for your remix of it, which has its own.
   Every workout counts once, also a favourite that is in the list twice, and "Pick one for me" picks it no more often than another.
@@ -202,9 +203,10 @@ What we have decided but not built is at the end, under [Planned](#planned).
 - **How**: a toast at the bottom says for five seconds what changed. It has "Undo" when what you tapped is gone from the screen: a row that left its list, or
   [a block that you removed](#adding-and-removing-blocks).
 - **On purpose**: choosing a favourite has no "Undo", because nothing leaves: undo is there to get back in what left, such as after a double tap in the list of your favourites. In
-  the whole list the row stays under your finger, so there is no toast at all, and neither is there for the star of equipment. At first both had one.
+  the whole list the row stays under your finger, so there is no toast at all when you star it, and neither is there for the star of equipment. At first both had one.
   Taps are not slower, and only the [whole list](#favourites-and-what-you-avoid) ignores a second one, as it has no "Undo". There is only one toast at a time: a new one takes the place of
   the old, so after a double tap "Undo" takes back the second tap, the accidental one. It puts back everything as it was before that tap, also today's workout.
+  A press on a grey icon in the corner shows a toast without "Undo", which says why nothing happened.
   It lies over the screen, so that no row moves, and above the wide button, so that you can still press that. It is only as wide as what it says, so that it hides little.
   It goes when you open another screen or change something else, and it stays while you are on it with a keyboard.
 - **Check**: `e2e/exercises.spec.ts`, `e2e/today.spec.ts`, `e2e/remix.spec.ts`
@@ -343,7 +345,8 @@ What we have decided but not built is at the end, under [Planned](#planned).
   quite right: a change that counted once, and a copy of your own.
 - **How**: your first change to a workout saves a remix of it, with nothing to name or save. It
   is named after your changes and leads back to its original. Changing it again saves in the
-  same remix, and changing everything back removes it. You can also delete it on its page.
+  same remix, and changing everything back removes it. You can also delete it on its page, but a
+  [favourite](#favourites-and-what-you-avoid) only once you take its star away.
 - **On purpose**: the original stays, and can have several remixes. They are workouts like any
   other: in the list, and picked as the workout of the day, but those with the same main
   block do not come within seven days of each other while there are others. Making a change that you already have a remix with leads to that one.

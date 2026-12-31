@@ -31,6 +31,28 @@ suite =
                     |> Decode.decodeString Preference.decoder
                     |> Result.map (Preference.chosenFor (Preference.forExercise Exercises.run.id))
                     |> Expect.equal (Ok (Just Avoided))
+        , Test.test "a favourite cannot be avoided or deleted, what you avoid can only be deleted, and a composed workout is never avoided" <|
+            \() ->
+                let
+                    after : List Preference -> String -> { chosen : Maybe Preference, canDelete : Bool }
+                    after presses id =
+                        let
+                            subject : Subject
+                            subject =
+                                Preference.forWorkout (Id.fromString id)
+
+                            preferences : Preferences
+                            preferences =
+                                List.foldl (Preference.toggle subject) Preference.none presses
+                        in
+                        { chosen = Preference.chosenFor subject preferences, canDelete = Preference.whyNotDelete subject preferences == Nothing }
+                in
+                [ after [ Favourite, Avoided ] "own-1", after [ Avoided, Favourite ] "own-1", after [ Avoided ] "_warm-up_cindy~run--row" ]
+                    |> Expect.equal
+                        [ { chosen = Just Favourite, canDelete = False }
+                        , { chosen = Just Avoided, canDelete = True }
+                        , { chosen = Nothing, canDelete = True }
+                        ]
         , Test.test "what a later app explains is not in the way of what you have seen" <|
             \() ->
                 Decode.decodeString Explanation.decoder """["explain-block","explain-later"]"""

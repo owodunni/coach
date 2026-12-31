@@ -1,4 +1,4 @@
-module Preferences.Preference exposing (Choosable, Chosen, Preference(..), Preferences, Subject, WhenTakenBack(..), avoided, byKind, canAvoid, chosenFor, decoder, encode, favourites, favouritesOnTop, forBlock, forExercise, forWorkout, none, nothing, toggle)
+module Preferences.Preference exposing (Choosable, Chosen, Preference(..), Preferences, Subject, WhenTakenBack(..), avoided, byKind, chosenFor, decoder, encode, favourites, favouritesOnTop, forBlock, forExercise, forWorkout, none, nothing, toggle, whyNotChoose, whyNotDelete)
 
 import Exercises.Json
 import Id exposing (BlockId, ExerciseId, Id, WorkoutId)
@@ -70,19 +70,60 @@ forWorkout =
     WorkoutId.asSaved >> Workout
 
 
+{-| Taking a choice back can always be done.
+-}
+whyNotChoose : Preference -> Subject -> Preferences -> Maybe String
+whyNotChoose preference subject preferences =
+    case ( preference, chosenFor subject preferences ) of
+        ( Favourite, Just Avoided ) ->
+            Just "You cannot star what you avoid. Stop avoiding it first."
+
+        ( Favourite, Just Favourite ) ->
+            Nothing
+
+        ( Favourite, Nothing ) ->
+            Nothing
+
+        ( Avoided, Just Avoided ) ->
+            Nothing
+
+        ( Avoided, Just Favourite ) ->
+            whyNeverAvoid subject |> Maybe.withDefault "You cannot avoid a favourite. Take the star away first." |> Just
+
+        ( Avoided, Nothing ) ->
+            whyNeverAvoid subject
+
+
 {-| A composed workout only comes back when you star it, so there you avoid its blocks.
 -}
-canAvoid : Subject -> Bool
-canAvoid subject =
+whyNeverAvoid : Subject -> Maybe String
+whyNeverAvoid subject =
     case subject of
         Exercise _ ->
-            True
+            Nothing
 
         Block _ ->
-            True
+            Nothing
 
         Workout id ->
-            not (WorkoutId.isComposed id)
+            if WorkoutId.isComposed id then
+                Just "You cannot avoid a composed workout. Avoid its blocks instead."
+
+            else
+                Nothing
+
+
+whyNotDelete : Subject -> Preferences -> Maybe String
+whyNotDelete subject preferences =
+    case chosenFor subject preferences of
+        Just Favourite ->
+            Just "You cannot delete a favourite. Take the star away first."
+
+        Just Avoided ->
+            Nothing
+
+        Nothing ->
+            Nothing
 
 
 byKind : { exercise : a, block : a, workout : a } -> Subject -> a
@@ -103,20 +144,18 @@ chosenFor subject (Preferences preferences) =
     List.find (Tuple.first >> (==) subject) preferences |> Maybe.map Tuple.second
 
 
+{-| Changes nothing when it cannot be chosen now.
+-}
 toggle : Subject -> Preference -> Preferences -> Preferences
 toggle subject preference ((Preferences before) as preferences) =
-    let
-        others : List ( Subject, Preference )
-        others =
-            List.filter (Tuple.first >> (/=) subject) before
-    in
-    Preferences
-        (if chosenFor subject preferences == Just preference then
-            others
+    if whyNotChoose preference subject preferences /= Nothing then
+        preferences
 
-         else
-            others ++ [ ( subject, preference ) ]
-        )
+    else if chosenFor subject preferences == Just preference then
+        Preferences (List.filter (Tuple.first >> (/=) subject) before)
+
+    else
+        Preferences (before ++ [ ( subject, preference ) ])
 
 
 favourites : Preferences -> Chosen

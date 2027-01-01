@@ -74,18 +74,20 @@ app some 0.3 seconds longer (1.2 to 1.5) with the processor slowed down five tim
 Its **zones**: the parts of the body that work, in `Exercises/Zones.elm`. The main zones are what the exercise is
 for, and the lesser ones only help.
 
-| Zone       | It counts when                          | Such as                       |
-| ---------- | --------------------------------------- | ----------------------------- |
-| Thighs     | Your knees bend and straighten          | Squats, lunges, box jumps     |
-| Hips       | You fold at the hips and straighten     | Deadlifts, kettlebell swings  |
-| Lower legs | You run or hop                          | Running, double-unders        |
-| Push       | Your arms press or hold you up          | Push-ups, presses, handstands |
-| Pull       | Your arms pull, or you hang             | Pull-ups, rows, rope climbs   |
-| Core       | Your trunk bends, or must stay straight | Sit-ups, toes-to-bar, plank   |
+| Zone       | It counts when                          | Such as                         |
+| ---------- | --------------------------------------- | ------------------------------- |
+| Thighs     | Your knees bend and straighten          | Squats, lunges, box jumps       |
+| Hips       | You fold at the hips and straighten     | Deadlifts, kettlebell swings    |
+| Lower legs | You run or hop                          | Running, double-unders          |
+| Push       | Your arms press or hold you up          | Push-ups, presses, handstands   |
+| Pull       | Your arms pull, or you hang             | Pull-ups, rows, rope climbs     |
+| Core       | Your trunk bends, or must stay straight | Sit-ups, back extensions, plank |
 
 To give the same exercise the same zones every time:
 
 - A squat or a lunge with a load also has hips as a lesser zone. A load that hangs from your hands adds pull.
+- The lower back counts as core, as it bends and steadies your trunk like your abs. So a superman hold and a back extension, where your
+  back bends, are for the core, and a hip extension or a Romanian deadlift, where it stays flat, for the hips.
 - An exercise that is made of two has the main zones of both: a thruster has thighs and push, and so does a burpee.
 - A stretch or mobility has no zones, and says so. An exercise that does not say, such as an old one of your
   own, is unknown: it neither helps nor hurts a workout.

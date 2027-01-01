@@ -31,7 +31,6 @@ export const muscles = [
   "quads",
   "glutes",
   "hamstrings",
-  "lowerBack",
   "calves",
   "shins",
   "chest",
@@ -43,6 +42,7 @@ export const muscles = [
   "forearms",
   "abs",
   "obliques",
+  "lowerBack",
 ] as const;
 
 interface Working<Part> {

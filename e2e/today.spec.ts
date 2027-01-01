@@ -341,6 +341,10 @@ test("a composed workout is still there the day after, also after a reload", asy
   });
   await star.click();
   await expect(star).toHaveAttribute("aria-pressed", "true");
+  // Elm's ports wait for a timer, and the test's clock can fire it after the star is drawn.
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem("saved-preferences")))
+    .not.toBeNull();
   await page.goto("/workouts");
   await star.last().click();
   await expect(star).toHaveCount(0);

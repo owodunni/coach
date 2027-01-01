@@ -23,9 +23,11 @@ clean-up. Before you commit, look in your diff for what went: a deleted or moved
 
 We share one language for training: the same words in conversation, code, docs,
 tests and on the screen. The app's wiki is the glossary. **Read
-`src/Wiki/Glossary.elm` and `docs/language.md` before you change anything about
+`src/Wiki/Glossary.elm` and `docs/language.md` before you change or judge anything about
 workouts, exercises, the clock or results.** The first says what every word means,
-the second which words to avoid and what we left out.
+the second which words to avoid and what we left out. **For the zones or muscles of an exercise, also
+read "What an exercise needs" in `docs/results.md`**, which has the rules, also when you only
+review or compare. The `publish` skill says how to review the library.
 
 - Name types, functions, messages and labels with our words, in their meaning.
 - When the person you work with uses another word, say which of ours you take it

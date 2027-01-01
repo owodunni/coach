@@ -1,6 +1,6 @@
 ---
 name: publish
-description: Add, change, retire, delete or import workouts, blocks, exercises and equipment in Coach's shared library on the server. Use when the user wants something in the library for everyone, or pastes a workout from a board to import.
+description: Add, change, review, compare, retire, delete or import workouts, blocks, exercises and equipment in Coach's shared library on the server. Use when the user wants something in the library for everyone, asks whether what is there is right or how it compares with another source, or pastes a workout from a board to import.
 ---
 
 # Publish to the library
@@ -8,6 +8,9 @@ description: Add, change, retire, delete or import workouts, blocks, exercises a
 `docs/server.md` describes the API, and `src/Wiki/Glossary.elm` the words. The server is
 `https://coach.jardoole.xyz`. Everyone gets what you publish, so show the user what you
 are about to publish and get their yes first.
+
+Before you add, change or judge an exercise, read "What an exercise needs" in `docs/results.md`: it
+has the rules for zones and muscles.
 
 ## The key
 
@@ -77,6 +80,14 @@ mistake that nobody can have used yet, with a key that may: `DELETE` the same ad
 - Any other exercise says which `zones` work: `"zones": {"main": ["push"], "lesser": ["core"]}`. `docs/results.md`
   says what each means and has the rules. A stretch has two empty lists.
 - Look at how a similar exercise has them, and show them to the user along with the rest.
+
+## Review the library
+
+- Judge an item by our rules, not by the other source. A difference is a question, not an error: say which rule
+  ours breaks, or that there is none for it.
+- Two similar exercises can have different lesser zones, because muscles may add some. That alone is no mistake.
+- When a rule itself seems wrong, propose to change the rule, not the exercises one by one.
+- Read the terms of a site before you download more than the page you were given. Never copy its texts or data.
 
 ## Videos and sources
 

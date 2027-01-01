@@ -149,6 +149,8 @@ Content-Type: application/json
 - **Rest between rounds** is `restSeconds` in the format `roundsWithRest`, which the app calls "at your own pace". It is
   always there, and can be 0. When the rest differs, `rests` goes before it, has the seconds after each round, and starts
   over: `"restSeconds": 0, "rests": [0, 0, 120]`. The format `forTime` has only `rests`, and there is no rest without it.
+- **An AMRAP with rest** has the format `amrapWithRest`: `"format": { "type": "amrapWithRest", "times": 5, "workSeconds": 120, "restSeconds": 60 }`,
+  with at least 2 `times`. Apps from before this leave out a block with it, and every workout with one, until they have updated.
 - **Apps from before cool-downs** leave out a block with a rest of 0 or of the kind `coolDown`, and every workout
   with one, until they have updated.
 - **To stop offering an item**, `PUT` it with `"retired": true`. It is still there for

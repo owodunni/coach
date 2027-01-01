@@ -1,4 +1,4 @@
-module UI.Button exposing (close, disabled, externalLink, icon, opener, openerInRow, openerWithText, primary, quiet, secondary, secondaryIcon, star, starLabel, switch, unavailable)
+module UI.Button exposing (close, disabled, externalLink, foldCard, icon, opener, openerInRow, openerWithText, primary, quiet, secondary, secondaryIcon, star, starLabel, switch, unavailable)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -74,6 +74,17 @@ starLabel name =
 unavailable : { label : String, icon : Html msg, onPress : msg } -> Html msg
 unavailable options =
     iconButton [ Attr.class "size-11 opacity-disabled", Attr.attribute "aria-disabled" "true" ] options.label options.onPress [ options.icon ]
+
+
+{-| Shows or hides the rest of a card. While it is folded, a tap anywhere on the card unfolds it.
+-}
+foldCard : { label : String, isUnfolded : Bool, onToggle : msg } -> Html msg
+foldCard { label, isUnfolded, onToggle } =
+    if isUnfolded then
+        iconButton [ Attr.class "size-11 text-ink-soft", Attr.attribute "aria-expanded" "true" ] label onToggle [ Icon.fold ]
+
+    else
+        iconButton [ Attr.class "size-11 covers-card text-ink-soft", Attr.attribute "aria-expanded" "false" ] label onToggle [ Icon.unfold ]
 
 
 {-| Opens a sheet or a page beside the screen, and looks pressed while that is open.

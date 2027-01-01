@@ -1,4 +1,4 @@
-module UI.Choice exposing (Chip, Option, pressed, view, viewChips, viewExplained, viewTitled)
+module UI.Choice exposing (Chip, Option, pressed, view, viewApart, viewChips, viewExplained, viewTitled)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -11,15 +11,21 @@ type alias Option msg =
 
 view : { title : Html msg, options : List (Option msg) } -> Html msg
 view { title, options } =
-    viewTitled title
-        (if fitsOneLine (List.map .label options) then
-            Html.div [ Attr.class "segments" ] (List.map viewSegment options)
+    if fitsOneLine (List.map .label options) then
+        viewTitled title (Html.div [ Attr.class "segments" ] (List.map viewSegment options))
 
-         else
-            options
-                |> List.map (\{ label, chosen, onPress } -> viewChip { label = label, icon = Nothing, chosen = chosen, onPress = onPress })
-                |> Html.div [ Attr.class "flex flex-wrap gap-x-2 gap-y-3" ]
-        )
+    else
+        viewApart { title = title, options = options }
+
+
+{-| Always chips. When everything starts out chosen, the joined ones look like a single bar.
+-}
+viewApart : { title : Html msg, options : List (Option msg) } -> Html msg
+viewApart { title, options } =
+    options
+        |> List.map (\{ label, chosen, onPress } -> viewChip { label = label, icon = Nothing, chosen = chosen, onPress = onPress })
+        |> Html.div [ Attr.class "flex flex-wrap gap-x-2 gap-y-3" ]
+        |> viewTitled title
 
 
 {-| Keep the meaning short enough to fit beside the title on the narrowest phone, so that nothing moves when it changes.

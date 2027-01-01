@@ -77,6 +77,23 @@ suite =
                 Page.init
                     |> view (Samples.workout "Flow" ( Block.unnamed (Main Flow) (Samples.followAlong [ Exercises.kettlebellSwing ]), [] ))
                     |> Query.has [ Selector.exactText "Kettlebell swings" ]
+        , Test.test "only the main blocks are unfolded, until you tap another" <|
+            \() ->
+                let
+                    warmedUp : Workout
+                    warmedUp =
+                        Samples.workout "Warm" ( Samples.block "Easy" WarmUp (Samples.amrap 60 [ Set.reps 5 Exercises.airSquat ]), [ Samples.block "Hard" (Main Metcon) (Samples.amrap 600 [ Set.reps 5 Exercises.pushUp ]) ] )
+
+                    unfolded : Model
+                    unfolded =
+                        Page.init |> pressIn (view warmedUp Page.init) (Pressing.called "What to do in Easy") |> Tuple.first
+                in
+                Expect.all
+                    [ \_ -> Page.init |> view warmedUp |> Query.has [ Selector.text "Easy", Selector.text "Push-ups" ]
+                    , \_ -> Page.init |> view warmedUp |> Query.hasNot [ Selector.text "Air squats" ]
+                    , \_ -> unfolded |> view warmedUp |> Query.has [ Selector.text "Air squats" ]
+                    ]
+                    ()
         , Test.test "Change asks for the sheet, and Done and tapping beside it to close it" <|
             \() ->
                 Expect.all

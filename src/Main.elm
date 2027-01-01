@@ -1717,14 +1717,17 @@ avoidedByKind { preferences, available } =
 todaysChanges : Model -> Workout -> Briefing.TodaysChanges
 todaysChanges model workout =
     { withAnotherWarmUp =
-        if Maybe.map .id (recommendedToday model) == Just workout.id then
+        if isTodays workout.id model then
             WarmedUp.withAnother (\id -> Collection.findWorkout id model.available.collection)
                 (WorkoutOfTheDay.shelf model.recommendations)
                 workout
 
         else
             Nothing
-    , missesWarmUp = Maybe.map .id (changedToday model) == Just workout.id && not (WarmedUp.hasWarmUp workout)
+    , missesWarmUp =
+        isTodays workout.id model
+            && not (WarmedUp.hasWarmUp workout)
+            && (changedToday model /= Nothing || not (Filter.allows (Filter.evenWhenOff model.filterSheet.setting) WarmUp))
     }
 
 

@@ -474,13 +474,16 @@ aboutTime : List Article
 aboutTime =
     [ Article.about Glossary.format
         (oneOf
-            (\forTime amrap ownPace emom intervals followAlong value ->
+            (\forTime amrap amrapWithRest ownPace emom intervals followAlong value ->
                 case value of
                     ForTime _ ->
                         forTime
 
                     Amrap _ ->
                         amrap
+
+                    AmrapWithRest _ ->
+                        amrapWithRest
 
                     OwnPace _ ->
                         ownPace
@@ -496,6 +499,7 @@ aboutTime =
             )
             |> or (one Glossary.forTime)
             |> or (one Glossary.amrap)
+            |> or (one Glossary.amrapWithRest)
             |> or (one Glossary.ownPace)
             |> or (one Glossary.emom)
             |> or (one Glossary.intervals)
@@ -508,6 +512,9 @@ aboutTime =
     , Article.about Glossary.amrap
         (madeWith (\seconds -> Amrap { seconds = seconds }) |> with (called "Time"))
         |> Article.withPicture (Pace Examples.amrap)
+    , Article.about Glossary.amrapWithRest
+        (madeWith (\times workSeconds restSeconds -> AmrapWithRest { times = times, workSeconds = workSeconds, restSeconds = restSeconds }) |> with (called "How many times you work") |> with (called "Work") |> with (secondsOf Glossary.rest))
+        |> Article.withPicture (Pace Examples.amrapWithRest)
     , Article.about Glossary.ownPace
         (madeWith OwnPace |> with cappedRounds)
         |> Article.withPicture (Pace Examples.ownPace)
@@ -607,6 +614,7 @@ aroundTheWorkout =
             |> field .equipment (anyNumber equipmentById)
             |> field .company (one Glossary.company)
             |> field .styles (anyNumber (one Glossary.style))
+            |> field .kindsLeftOut (anyNumber (called "Warm-ups, skill blocks or cool-downs that you leave out"))
             |> endRecord
         )
     , Article.idea Glossary.workoutOfTheDay

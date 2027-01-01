@@ -90,7 +90,7 @@ view links date ({ recommendations, changed, filter, possible, history, earlier,
     let
         title : Html msg
         title =
-            LinkedText.viewTitleOf links (Word.definition Glossary.workoutOfTheDay)
+            LinkedText.viewTitleOf links (Word.definition Glossary.workoutOfTheDay) |> Screen.titleInBar
 
         days : List (Html msg)
         days =
@@ -197,7 +197,7 @@ viewWorkout links { hasOthers, isDone, onAnother, note, possible } workout { pre
             else
                 Attr.class ""
     in
-    Html.div [ Attr.class "flex flex-col gap-3" ]
+    Html.div [ Attr.class "flex flex-col gap-2" ]
         [ Html.div [ Attr.class "flex items-start justify-between gap-2", look ]
             [ Html.div [ Attr.class "flex min-w-0 flex-col" ]
                 [ Html.h2 [ Attr.class "-my-2.5 text-heading" ] [ Link.name { name = workout.name, href = Route.toHref (Route.Workout workout.id) } ]

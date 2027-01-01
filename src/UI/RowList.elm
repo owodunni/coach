@@ -234,37 +234,25 @@ type alias AmountLink msg =
     }
 
 
-{-| For inside a card. Every amount is as wide as the widest, so that the names line up, and
-the amounts line up with the title of the card. So does a name without an amount.
+{-| For inside a card. An amount and its name are one text, not two columns, so that nobody wonders whether they
+belong together: 4 Box jumps.
 -}
 amountLinks : List (AmountLink msg) -> Html msg
 amountLinks rows =
-    Html.ul [ Attr.class "amount-rows -mx-2 separated" ]
+    Html.ul [ Attr.class "-mx-2 flex flex-col" ]
         (List.map
             (\{ amount, name, detail, href, undo, action } ->
-                Html.li [ Attr.class "amount-row items-center" ]
-                    [ Html.a [ Attr.href href, Attr.class "amount-row-link min-h-12 items-center py-1.5 pl-2" ]
-                        (viewAmountAndName amount name detail)
-                    , Html.div [ Attr.class "flex justify-end" ] [ Optional.view identity undo, action ]
+                Html.li [ Attr.class "flex items-center" ]
+                    [ Html.a [ Attr.href href, Attr.class "min-h-9 min-w-0 flex-1 px-2 py-1.5" ]
+                        [ Html.span [ Attr.class "font-strong" ] [ Html.text (String.trimLeft (amount ++ " " ++ name)) ]
+                        , Optional.unless (detail == "")
+                            (Html.span [ Attr.class "text-detail text-ink-soft" ] [ Html.text (" " ++ detail) ])
+                        ]
+                    , Html.div [ Attr.class "-my-1 flex" ] [ Optional.view identity undo, action ]
                     ]
             )
             rows
         )
-
-
-viewAmountAndName : String -> String -> String -> List (Html msg)
-viewAmountAndName amount name detail =
-    if amount == "" then
-        [ Html.span [ Attr.class "col-span-full" ] [ viewName name detail ] ]
-
-    else
-        [ viewAmount amount, viewName name detail ]
-
-
-viewAmount : String -> Html msg
-viewAmount amount =
-    Html.span [ Attr.class "flex min-h-8 min-w-12 items-center justify-center rounded-badge bg-accent-soft px-2 text-center text-amount text-accent" ]
-        [ Html.text amount ]
 
 
 viewName : String -> String -> Html msg

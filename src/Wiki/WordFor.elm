@@ -39,6 +39,9 @@ format given =
         Amrap _ ->
             Word.definition Glossary.amrap
 
+        AmrapWithRest _ ->
+            Word.definition Glossary.amrapWithRest
+
         OwnPace _ ->
             Word.definition Glossary.ownPace
 

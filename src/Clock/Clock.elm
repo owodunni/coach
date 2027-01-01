@@ -1,4 +1,4 @@
-module Clock.Clock exposing (Clock, State(..), Subject(..), VideoMoment, VideoState(..), askedInScore, blocksLeft, capText, catchUp, countRound, currentOrNextRound, currentSegment, doneBlock, fillIn, finishedWorkout, followVideo, formatOf, hasMoreToSave, millisSinceStart, nameOf, needsTicks, nextBlock, notification, overTitle, pause, phaseName, resultsSoFar, resume, resumeAt, roundText, roundToEnd, roundsDone, roundsOutOfTotal, runBlocks, runTimer, secondsShown, secondsSinceStart, setsText, stopWithoutVideo, tick, twoRoundsToDo, wouldLoseSomething)
+module Clock.Clock exposing (Clock, State(..), Subject(..), VideoMoment, VideoState(..), askedInScore, blocksLeft, capText, catchUp, countRound, currentOrNextRound, currentSegment, doneBlock, fillIn, finishedWorkout, followVideo, formatOf, hasMoreToSave, interruptsRound, millisSinceStart, nameOf, needsTicks, nextBlock, notification, overTitle, pause, phaseName, resultsSoFar, resume, resumeAt, roundText, roundToEnd, roundsDone, roundsOutOfTotal, runBlocks, runTimer, secondsShown, secondsSinceStart, setsText, stopWithoutVideo, tick, twoRoundsToDo, wouldLoseSomething)
 
 {-| The rules of a clock that runs: of a workout, or set by hand.
 -}
@@ -439,26 +439,25 @@ advance passedMillis clock =
 
 countRound : Clock -> ( Clock, Maybe Cue )
 countRound clock =
-    case ( canCountRound clock, currentSegment clock ) of
-        ( True, Just segment ) ->
-            let
-                counted : Clock
-                counted =
-                    { clock | splits = clock.splits ++ [ (clock.elapsedMillis - segment.startMillis) // 1000 ] }
-            in
-            if isLastRound clock then
-                ( { counted | state = Over, timeline = Timeline.finish clock.elapsedMillis clock.timeline }, Just Finished )
+    if canCountRound clock then
+        let
+            counted : Clock
+            counted =
+                { clock | splits = clock.splits ++ [ workMillisInRound clock // 1000 ] }
+        in
+        if isLastRound clock then
+            ( { counted | state = Over, timeline = Timeline.finish clock.elapsedMillis clock.timeline }, Just Finished )
 
-            else
-                case Format.restAfter (roundsDone counted) (formatOf clock) of
-                    0 ->
-                        ( startNextRound 0 counted, Nothing )
+        else
+            case Format.restAfter (roundsDone counted) (formatOf clock) of
+                0 ->
+                    ( startNextRound 0 counted, Nothing )
 
-                    restSeconds ->
-                        ( startNextRound restSeconds counted, Just RestNow )
+                restSeconds ->
+                    ( startNextRound restSeconds counted, Just RestNow )
 
-        _ ->
-            ( clock, Nothing )
+    else
+        ( clock, Nothing )
 
 
 {-| To a press, which can come after a later tick.
@@ -498,11 +497,23 @@ startNextRound restSeconds clock =
     { clock | timeline = Timeline.endRound { atMillis = clock.elapsedMillis, restSeconds = restSeconds } clock.timeline }
 
 
+{-| Also during a rest that interrupts a round, for who finished it just before.
+-}
 canCountRound : Clock -> Bool
 canCountRound clock =
     isTicking clock
-        && (currentSegment clock |> Maybe.map .phase |> (==) (Just Work))
         && Format.athleteEndsRounds (formatOf clock)
+        && (hasBegunRound clock || Maybe.map .phase (currentSegment clock) == Just Work)
+
+
+hasBegunRound : Clock -> Bool
+hasBegunRound clock =
+    workMillisInRound clock > 0
+
+
+workMillisInRound : Clock -> Int
+workMillisInRound clock =
+    Timeline.workMillisIn { round = roundsDone clock + 1, untilMillis = clock.elapsedMillis } clock.timeline
 
 
 currentSegment : Clock -> Maybe Segment
@@ -619,12 +630,19 @@ setsText segment clock =
             []
 
         rows ->
-            [ if segment.phase == Rest then
+            [ if segment.phase == Rest && not (interruptsRound segment clock) then
                 "Next: " ++ Prescription.describeRound rows
 
               else
                 Prescription.describeRound rows
             ]
+
+
+{-| A rest after which you go on where you stopped.
+-}
+interruptsRound : Segment -> Clock -> Bool
+interruptsRound segment clock =
+    segment.phase == Rest && hasBegunRound clock
 
 
 currentOrNextRound : Clock -> List Prescription.Row
@@ -698,6 +716,14 @@ roundText segment clock =
         ( Just rounds, _ ) ->
             [ round ++ " of " ++ String.fromInt rounds ]
 
+        ( Nothing, Rest ) ->
+            [ if interruptsRound segment clock then
+                round ++ ": go on where you stopped"
+
+              else
+                round ++ " is next"
+            ]
+
         ( Nothing, _ ) ->
             [ round ]
 
@@ -712,6 +738,9 @@ capText clock =
             [ "Total " ++ Format.clockTime (secondsSinceStart clock) ++ " · Cap " ++ Format.clockTime capSeconds ]
 
         Amrap _ ->
+            []
+
+        AmrapWithRest _ ->
             []
 
         Emom _ ->

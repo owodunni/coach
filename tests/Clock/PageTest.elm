@@ -94,6 +94,20 @@ suite =
                     |> press RoundDone
                     |> press RoundDone
                     |> shows [ "1:00", "Round 3" ]
+        , Test.test "a round goes on after a rest in an AMRAP with rest, and its split is without that rest" <|
+            \() ->
+                let
+                    started : Model
+                    started =
+                        after 50 (AmrapWithRest { times = 3, workSeconds = 60, restSeconds = 30 }) |> press RoundDone
+                in
+                Expect.all
+                    [ press (tickAt 75) >> shows [ "Rest", "0:25", "Round 2: go on where you stopped" ]
+                    , press (tickAt 110) >> press RoundDone >> .splits >> Expect.equal [ 40, 30 ]
+                    , press (tickAt 75) >> press RoundDone >> press RoundDone >> Expect.all [ shows [ "Rest", "0:25", "Round 3 is next" ], .splits >> Expect.equal [ 40, 20 ] ]
+                    , press (tickAt 9999) >> shows [ "Well done!", "4:00", "1 round done" ]
+                    ]
+                    started
         , Test.test "shows rest and the round after it" <|
             \() -> after 32 Format.tabata |> shows [ "Rest", "0:08", "Round 2 of 8 is next" ]
         , Test.test "counts a rest after each round, but not after the last" <|

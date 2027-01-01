@@ -97,7 +97,7 @@ does and why.
   takes the place of the clock. On other screens it is a bar above the tabs.
 - **Workouts**: all of them with your remixes, to search and filter, with your favourites and what you avoid. Leads to the blocks.
 - **Blocks**: what workouts are made of, each with its pairings and your results, to add to today's workout, star or avoid.
-- **Filters**, a sheet over Today and Workouts: your time, equipment, favourites, company and styles.
+- **Filters**, a sheet over Today and Workouts: your time, equipment, favourites, company and styles, and what comes besides the main blocks.
 - **Timer**: the clock, set by hand.
 - **Exercises**: every exercise, to search and filter, with your favourites and what you avoid, and the words of the wiki when you
   ask for them. The language of CrossFit is always there, to learn more.

@@ -26,7 +26,7 @@ suite =
             \time item ->
                 after [ TimeToggled time, EquipmentChosen [ item ] True, CompanyChosen WithPartner, StyleToggled Style.Flow, StyleToggled Style.Hiit, StyleToggled Style.Flow ]
                     |> .setting
-                    |> Expect.equal (On { times = [ time ], equipment = [ item.id ], company = WithPartner, styles = [ Style.Hiit ] })
+                    |> Expect.equal (On { times = [ time ], equipment = [ item.id ], company = WithPartner, styles = [ Style.Hiit ], kindsLeftOut = [] })
         , Test.fuzz (Fuzz.shuffledList Filter.allTimes) "it does not matter in which order you choose the times" <|
             \times ->
                 (after (List.map TimeToggled times)).setting |> Expect.equal (On { init | times = Filter.allTimes })
@@ -69,6 +69,11 @@ suite =
                         [ Ok (Equipment.all |> List.filter (.group >> (==) Equipment.barbell.group) |> List.map .id)
                         , Ok []
                         ]
+        , Test.fuzz (Fuzz.shuffledList Filter.offeredKinds) "every kind of block is chosen until you take it off, in any order" <|
+            \kinds ->
+                [ [], kinds, kinds ++ kinds ]
+                    |> List.map (List.map KindToggled >> after >> .setting >> Filter.evenWhenOff >> .kindsLeftOut)
+                    |> Expect.equal [ [], Filter.offeredKinds, [] ]
         , Test.test "every choice is saved, but not what is unfolded" <|
             \() ->
                 [ TimeToggled HourOrMore, EquipmentChosen [ Equipment.barbell ] True, FavouriteToggled Equipment.barbell, Cleared, GroupToggled Equipment.machines ]

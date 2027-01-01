@@ -17,7 +17,7 @@ import Wiki.Glossary as Glossary
 import Wiki.LinkedText as LinkedText
 import Wiki.Links exposing (Links)
 import Wiki.Word as Word
-import Workouts.Block as Block exposing (Company)
+import Workouts.Block as Block exposing (Company, Kind)
 import Workouts.Favourites as Favourites exposing (Favourites)
 import Workouts.Filter as Filter exposing (Filter, Setting(..), Time)
 import Workouts.SavedFilter exposing (SavedFilter)
@@ -42,6 +42,7 @@ type Msg
     | GroupToggled Group
     | CompanyChosen Company
     | StyleToggled Style
+    | KindToggled Kind
 
 
 type Effect
@@ -100,6 +101,9 @@ update msg model =
 
         StyleToggled style ->
             choose (Filter.toggleStyle style) model
+
+        KindToggled kind ->
+            choose (Filter.toggleKind kind) model
 
 
 choose : (Filter -> Filter) -> Model -> ( Model, Effect )
@@ -214,6 +218,12 @@ viewChoices links equipment filter model =
         , options =
             Style.all
                 |> List.map (\style -> { label = Style.name style, chosen = List.member style styles, onPress = StyleToggled style })
+        }
+    , Choice.viewApart
+        { title = LinkedText.viewTitle links (Word.definition Glossary.mainBlock) "Besides the main blocks"
+        , options =
+            Filter.offeredKinds
+                |> List.map (\kind -> { label = Block.kindName kind, chosen = Filter.allows (Maybe.withDefault Filter.init filter) kind, onPress = KindToggled kind })
         }
     , Choice.viewTitled
         (LinkedText.viewTitle links (Word.definition Glossary.equipment) "Equipment you have")

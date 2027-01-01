@@ -113,6 +113,7 @@ filter =
     , equipment = List.map .id [ Equipment.dumbbells, Equipment.pullUpBar, Equipment.jumpRope, Equipment.kettlebell, Equipment.barbell ]
     , company = Solo
     , styles = []
+    , kindsLeftOut = []
     }
 
 

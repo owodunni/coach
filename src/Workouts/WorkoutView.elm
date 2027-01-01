@@ -7,7 +7,6 @@ import Library.Own as Own
 import Preferences.Preference as Preference
 import Preferences.PreferenceView as PreferenceView exposing (Choosing)
 import Route exposing (Route)
-import UI.Optional as Optional
 import UI.RowList as RowList
 import Wiki.Glossary as Glossary
 import Wiki.LinkedText as LinkedText
@@ -36,12 +35,12 @@ viewPreference choosing { id, name } =
 
 viewSummary : Links Route -> List (Html.Attribute msg) -> Possible -> Workout -> Html msg
 viewSummary links attributes possible workout =
-    Html.div attributes [ Html.p [] (viewTimeAndNeeds links workout), viewOrigin links possible workout ]
+    Html.p attributes (viewTimeAndNeeds links workout ++ viewOrigin links possible workout |> List.intersperse (Html.text " · "))
 
 
 {-| Where a workout comes from that is not from the library.
 -}
-viewOrigin : Links Route -> Possible -> Workout -> Html msg
+viewOrigin : Links Route -> Possible -> Workout -> List (Html msg)
 viewOrigin links possible ({ id, remix } as workout) =
     let
         original : Original
@@ -51,31 +50,29 @@ viewOrigin links possible ({ id, remix } as workout) =
         viewOriginal : WorkoutId -> Html msg
         viewOriginal originalId =
             Html.a [ Attr.href (Route.toHref (Route.Workout originalId)), Attr.class "py-2.5 link-word" ] [ Html.text original.name ]
-
-        viewLine : List (Html msg) -> Html msg
-        viewLine =
-            Html.p [ Attr.class "min-h-11 py-2.5" ]
     in
     if Workout.yourRemix workout /= Nothing then
-        viewLine [ LinkedText.viewWord links (Word.definition Glossary.remix) "Remix", Html.text " of ", viewOriginal original.id ]
+        [ Html.span [] [ LinkedText.viewWord links (Word.definition Glossary.remix) "Remix", Html.text " of ", viewOriginal original.id ] ]
 
     else if WorkoutId.isComposed id then
-        viewLine [ LinkedText.viewWord links (Word.definition Glossary.composedWorkout) "Composed workout" ]
+        [ LinkedText.viewWord links (Word.definition Glossary.composedWorkout) "Composed workout" ]
+
+    else if remix /= Nothing || hasReplacedBlocks id then
+        [ Html.span []
+            (viewOriginal
+                (if hasReplacedBlocks id then
+                    WorkoutId.asSaved id
+
+                 else
+                    original.id
+                )
+                :: Html.text " "
+                :: viewWhyReplaced links possible workout
+            )
+        ]
 
     else
-        Optional.when (remix /= Nothing || hasReplacedBlocks id)
-            (viewLine
-                (viewOriginal
-                    (if hasReplacedBlocks id then
-                        WorkoutId.asSaved id
-
-                     else
-                        original.id
-                    )
-                    :: Html.text " "
-                    :: viewWhyReplaced links possible workout
-                )
-            )
+        []
 
 
 {-| When you opened it from an earlier day, neither may be so any more.
@@ -135,4 +132,4 @@ viewTimeAndNeeds links workout =
                 WithPartner ->
                     [ LinkedText.viewWord links (Word.definition Glossary.company) (Block.companyName WithPartner) ]
     in
-    Html.text (Workout.timeNeeded workout) :: equipment ++ company |> List.intersperse (Html.text " · ")
+    Html.text (Workout.timeNeeded workout) :: equipment ++ company

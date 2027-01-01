@@ -573,6 +573,8 @@ What we have decided but not built is at the end, under [Planned](#planned).
   cool-downs, as steering does, and goes by your picks and changes. The front and the back are beside each other, so
   that there is nothing to tap to see it all. A muscle in the drawing leads to the word that is named below it, so to its zone when we only know the
   zones, and one that rests leads nowhere. Many are too small for a finger, and a screen reader skips the drawing, so the names are always there too.
+- **On purpose**: the lower back belongs to the core, not to the hips, because in a superman hold it feels like the core. It has no zone of its own,
+  as hardly any exercise is for the lower back alone.
 - **Check**: `tests/Exercises/ZonesTest.elm`, `src/Exercises/ZonesView.elm`, `e2e/exercises.spec.ts`, [results.md](results.md#what-an-exercise-needs)
 
 ### Profile

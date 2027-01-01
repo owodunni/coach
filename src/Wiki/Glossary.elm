@@ -359,8 +359,8 @@ hips : Word Zone
 hips =
     Word.define
         { title = "Hips"
-        , summary = "The back of your body from your knees to your waist, which works when you fold forward and stand up straight."
-        , details = [ "Your glutes, hamstrings and lower back do the work. Deadlifts and kettlebell swings are for your hips.", "You fold in a squat too, but there your thighs do most." ]
+        , summary = "Your buttocks and the back of your thighs, which work when you fold forward and stand up straight."
+        , details = [ "Your glutes and hamstrings do the work. Deadlifts and kettlebell swings are for your hips.", "You fold in a squat too, but there your thighs do most." ]
         }
 
 
@@ -395,8 +395,8 @@ core : Word Zone
 core =
     Word.define
         { title = "Core"
-        , summary = "The front and sides of your trunk, which bend it or keep it straight."
-        , details = [ "Your abs and obliques do the work. Sit-ups and toes-to-bar bend it, and a plank keeps it straight.", "It helps in many other exercises, as it carries the force between your legs and your arms." ]
+        , summary = "The front, sides and lower back of your trunk, which bend it or keep it straight."
+        , details = [ "Your abs, obliques and lower back do the work. Sit-ups and toes-to-bar bend it, a back extension straightens it, and a plank keeps it straight.", "It helps in many other exercises, as it carries the force between your legs and your arms." ]
         }
 
 

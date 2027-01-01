@@ -5,7 +5,6 @@ type Muscle
     = Quads
     | Glutes
     | Hamstrings
-    | LowerBack
     | Calves
     | Shins
     | Chest
@@ -17,8 +16,9 @@ type Muscle
     | Forearms
     | Abs
     | Obliques
+    | LowerBack
 
 
 all : List Muscle
 all =
-    [ Quads, Glutes, Hamstrings, LowerBack, Calves, Shins, Chest, Shoulders, Triceps, UpperBack, Traps, Biceps, Forearms, Abs, Obliques ]
+    [ Quads, Glutes, Hamstrings, Calves, Shins, Chest, Shoulders, Triceps, UpperBack, Traps, Biceps, Forearms, Abs, Obliques, LowerBack ]

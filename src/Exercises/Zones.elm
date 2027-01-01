@@ -118,9 +118,6 @@ zoneOf muscle =
         Hamstrings ->
             Hips
 
-        LowerBack ->
-            Hips
-
         Calves ->
             LowerLegs
 
@@ -152,4 +149,7 @@ zoneOf muscle =
             Core
 
         Obliques ->
+            Core
+
+        LowerBack ->
             Core

@@ -7,12 +7,14 @@ import Exercises.Video exposing (Video)
 import NonEmpty exposing (NonEmpty)
 
 
-{-| Every number is at least 1, but for a rest, which can be 0. A follow-along lists what a video cannot tell:
+{-| Every number is at least 1, but for a rest, which can be 0. An AMRAP with rest has work at least twice, and
+its rests are not between rounds: a round goes on after one. A follow-along lists what a video cannot tell:
 its equipment, and its exercises when we know them.
 -}
 type Format
     = ForTime CappedRounds
     | Amrap { seconds : Int }
+    | AmrapWithRest { times : Int, workSeconds : Int, restSeconds : Int }
     | OwnPace CappedRounds
     | Emom { rounds : Int, everySeconds : Int }
     | Intervals { rounds : Int, workSeconds : Int, restSeconds : Int }
@@ -57,6 +59,9 @@ facts format =
         Amrap { seconds } ->
             { name = "AMRAP", rounds = Nothing, rests = noRest, totalSeconds = seconds, athleteEndsRounds = True, isFollowAlong = False, equipment = [], exercises = [] }
 
+        AmrapWithRest { times, workSeconds, restSeconds } ->
+            { name = "AMRAP with rest", rounds = Nothing, rests = noRest, totalSeconds = withRestBetween times workSeconds restSeconds, athleteEndsRounds = True, isFollowAlong = False, equipment = [], exercises = [] }
+
         OwnPace { rounds, rests, capSeconds } ->
             { name = "At your own pace", rounds = Just rounds, rests = rests, totalSeconds = capSeconds, athleteEndsRounds = True, isFollowAlong = False, equipment = [], exercises = [] }
 
@@ -64,10 +69,15 @@ facts format =
             { name = "EMOM", rounds = Just rounds, rests = noRest, totalSeconds = rounds * everySeconds, athleteEndsRounds = False, isFollowAlong = False, equipment = [], exercises = [] }
 
         Intervals { rounds, workSeconds, restSeconds } ->
-            { name = "Intervals", rounds = Just rounds, rests = ( restSeconds, [] ), totalSeconds = rounds * (workSeconds + restSeconds) - restSeconds, athleteEndsRounds = False, isFollowAlong = False, equipment = [], exercises = [] }
+            { name = "Intervals", rounds = Just rounds, rests = ( restSeconds, [] ), totalSeconds = withRestBetween rounds workSeconds restSeconds, athleteEndsRounds = False, isFollowAlong = False, equipment = [], exercises = [] }
 
         FollowAlong followAlong ->
             { name = "Follow-along", rounds = Just 1, rests = noRest, totalSeconds = followAlong.seconds, athleteEndsRounds = False, isFollowAlong = True, equipment = followAlong.equipment ++ List.concatMap .equipment followAlong.exercises |> Distinct.byId, exercises = followAlong.exercises }
+
+
+withRestBetween : Int -> Int -> Int -> Int
+withRestBetween times workSeconds restSeconds =
+    times * (workSeconds + restSeconds) - restSeconds
 
 
 {-| After every round but the last. In an EMOM it depends on the athlete.
@@ -153,6 +163,9 @@ describe format =
         Amrap { seconds } ->
             describeRounds format ++ " " ++ clockTime seconds
 
+        AmrapWithRest _ ->
+            describeRounds format
+
         OwnPace { capSeconds } ->
             describeRounds format ++ ", " ++ clockTime capSeconds ++ " cap"
 
@@ -184,6 +197,9 @@ describeRounds format =
 
         Amrap _ ->
             "AMRAP"
+
+        AmrapWithRest { times, workSeconds, restSeconds } ->
+            "AMRAP " ++ String.fromInt times ++ " × " ++ clockTime workSeconds ++ ", " ++ clockTime restSeconds ++ " rest"
 
         OwnPace { rounds } ->
             countRounds rounds ++ describeRests format
@@ -249,6 +265,9 @@ explain format =
 
         Amrap _ ->
             "Do as many rounds as you can before the time is up."
+
+        AmrapWithRest { times, workSeconds } ->
+            "Do as many rounds as you can in " ++ String.fromInt times ++ " × " ++ clockTime workSeconds ++ ". After each rest, go on where you stopped."
 
         OwnPace { capSeconds } ->
             "Do each round at your own pace. "

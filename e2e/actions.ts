@@ -8,6 +8,21 @@ export async function unfoldGroup(page: Page, group: string): Promise<void> {
   await page.getByRole("button", { name: group }).click();
 }
 
+/** It has the buttons to remove the block and to get another warm-up. */
+export async function unfoldFirstBlock(page: Page): Promise<void> {
+  const unfolded = page.getByRole("button", {
+    name: /^What to do in /,
+    expanded: true,
+  });
+  const folded = page
+    .getByRole("button", { name: /^What to do in /, expanded: false })
+    .first();
+  await expect(folded).toBeVisible();
+  const unfoldedBefore = await unfolded.count();
+  await folded.click();
+  await expect(unfolded).toHaveCount(unfoldedBefore + 1);
+}
+
 export async function openChanges(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Change", exact: true }).click();
 }

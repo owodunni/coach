@@ -1,4 +1,4 @@
-module Clock.Timeline exposing (Cue(..), Phase(..), Segment, Timeline, cues, durationMillis, endRound, finish, fromFormat, fromPrescription, latestCueBetween, segmentAt, segments, workStartsAt)
+module Clock.Timeline exposing (Cue(..), Phase(..), Segment, Timeline, cues, durationMillis, endRound, finish, fromFormat, fromPrescription, latestCueBetween, segmentAt, segments, workMillisIn, workStartsAt)
 
 import List.Extra as List
 import NonEmpty
@@ -77,6 +77,11 @@ work format =
         Amrap { seconds } ->
             [ ( Work, 1, seconds ) ]
 
+        AmrapWithRest { times, workSeconds, restSeconds } ->
+            List.repeat times [ ( Rest, 1, restSeconds ), ( Work, 1, workSeconds ) ]
+                |> List.concat
+                |> List.drop 1
+
         OwnPace { capSeconds } ->
             [ ( Work, 1, capSeconds ) ]
 
@@ -102,12 +107,17 @@ append ( phase, round, seconds ) before =
     { phase = phase, round = round, startMillis = startMillis, endMillis = startMillis + seconds * 1000 } :: before
 
 
+{-| A round that ends during a rest, in an AMRAP that goes on after it, leaves that rest as it is.
+-}
 endRound : { atMillis : Int, restSeconds : Int } -> Timeline -> Timeline
 endRound { atMillis, restSeconds } timeline =
     let
         split : Segment -> List Segment
         split segment =
-            if contains atMillis segment then
+            if segment.startMillis > atMillis then
+                [ { segment | round = segment.round + 1 } ]
+
+            else if contains atMillis segment && segment.phase /= Rest then
                 let
                     restEnds : Int
                     restEnds =
@@ -123,6 +133,16 @@ endRound { atMillis, restSeconds } timeline =
                 [ segment ]
     in
     ConsecutiveSegments (List.concatMap split (segments timeline))
+
+
+{-| Without the rests in between.
+-}
+workMillisIn : { round : Int, untilMillis : Int } -> Timeline -> Int
+workMillisIn { round, untilMillis } timeline =
+    segments timeline
+        |> List.filter (\segment -> segment.phase == Work && segment.round == round && segment.startMillis < untilMillis)
+        |> List.map (\segment -> min untilMillis segment.endMillis - segment.startMillis)
+        |> List.sum
 
 
 finish : Int -> Timeline -> Timeline

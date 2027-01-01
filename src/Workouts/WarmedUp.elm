@@ -41,7 +41,8 @@ addAgain number shelf workout =
         |> Maybe.withDefault workout
 
 
-{-| Before strength there always has to be one. When there is no time for it, it comes on top, the shortest first.
+{-| Before strength there always has to be one. Only a filter that leaves them out
+comes before that. When there is no time for it, it comes on top, the shortest first.
 -}
 byPreference : Shelf -> List Block -> List (NonEmpty Block)
 byPreference shelf blocks =
@@ -105,7 +106,7 @@ withAnother findWorkout shelf workout =
             )
 
 
-{-| Says why there is none, or why the workout takes longer than the filter allows. When you changed today's workout,
+{-| Says why there is none, or why the workout takes longer than the filter allows, unless the filter leaves out warm-ups. When you changed today's workout,
 you may have removed it yourself.
 -}
 explainTime : { filter : Filter, isChanged : Bool } -> Workout -> Maybe String
@@ -117,7 +118,7 @@ explainTime { filter, isChanged } workout =
     in
     case Filter.shortestLimitFor filter (List.filter (.kind >> (/=) WarmUp) blocks) of
         Just minutes ->
-            if not (hasWarmUp workout || isChanged || Workout.hasOtherBlocks workout) then
+            if Filter.allows filter WarmUp && not (hasWarmUp workout || isChanged || Workout.hasOtherBlocks workout) then
                 Just ("No warm-up fits in " ++ String.fromInt minutes ++ " min.")
 
             else if Filter.hasTimeFor { filter | times = [ Filter.UpTo minutes ] } blocks || Filter.fillsTime filter blocks then

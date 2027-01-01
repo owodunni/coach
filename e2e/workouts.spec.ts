@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { testAccessibility } from "./accessibility.ts";
-import { openChanges, startWorkout } from "./actions.ts";
+import { openChanges, startWorkout, unfoldFirstBlock } from "./actions.ts";
 import { skip } from "./clockTime.ts";
 
 async function chooseChange(page: Page, change: string): Promise<void> {
@@ -158,6 +158,7 @@ test("closes the changes when you leave the screen", async ({ page }) => {
 
 test("its words are large enough to tap", async ({ page }) => {
   await page.goto("/workouts/heavy-fives");
+  await unfoldFirstBlock(page);
   for (const name of ["Barbell", "AMRAP", "Jacks and squats", "Rx"]) {
     const word = page.getByRole("link", { name, exact: true }).first();
     await expect(word).toBeVisible();

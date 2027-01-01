@@ -1,6 +1,6 @@
 import { expect, type Locator, test } from "@playwright/test";
 import { testAccessibility } from "./accessibility.ts";
-import { openFilters, skipExplanations } from "./actions.ts";
+import { openFilters, skipExplanations, unfoldFirstBlock } from "./actions.ts";
 
 test.beforeEach(async ({ page }) => {
   await skipExplanations(page);
@@ -154,6 +154,7 @@ test("another warm-up takes the place of one you avoid, and the lists of blocks 
   const blocks = main.getByRole("heading", { level: 3 });
   const workout = (await names.first().textContent()) ?? "";
   const [warmUp = "", ...others] = await blocks.allTextContents();
+  await unfoldFirstBlock(page);
   await blocks.first().getByRole("link").click();
   await page
     .getByRole("button", { name: `Avoid: ${warmUp}`, exact: true })

@@ -25,6 +25,7 @@ suite =
                         [ \() -> Workout.company workout |> Expect.equal chosen.company
                         , \() -> Workout.prescriptions workout |> List.filter (Prescription.canBeDoneWith chosen.equipment >> not) |> Expect.equal []
                         , \() -> List.isEmpty chosen.styles || List.member (Workout.style (NonEmpty.toList workout.blocks)) chosen.styles |> Expect.equal True
+                        , \() -> NonEmpty.toList workout.blocks |> List.filter (\block -> List.member block.kind chosen.kindsLeftOut) |> Expect.equal []
                         ]
                         ()
 

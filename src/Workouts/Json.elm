@@ -1,4 +1,4 @@
-module Workouts.Json exposing (blockDecoder, changeDecoder, companyDecoder, companyId, decoder, encode, encodeBlock, encodeChange, encodeVariant, kindId, nonEmptyDecoder, ownDecoder, styleDecoder, styleId, variant)
+module Workouts.Json exposing (blockDecoder, changeDecoder, companyDecoder, companyId, decoder, encode, encodeBlock, encodeChange, encodeVariant, kindDecoder, kindId, nonEmptyDecoder, ownDecoder, styleDecoder, styleId, variant)
 
 {-| Blocks and workouts as they are saved and sent. A block names its exercises by their id, and a
 workout its blocks.
@@ -159,6 +159,9 @@ encodeFormat format =
 
         Amrap { seconds } ->
             encodeVariant "amrap" [ ( "seconds", Encode.int seconds ) ]
+
+        AmrapWithRest { times, workSeconds, restSeconds } ->
+            encodeVariant "amrapWithRest" [ ( "times", Encode.int times ), ( "workSeconds", Encode.int workSeconds ), ( "restSeconds", Encode.int restSeconds ) ]
 
         OwnPace { rounds, rests, capSeconds } ->
             encodeVariant "roundsWithRest"
@@ -422,6 +425,12 @@ formatDecoder equipment exercises =
     variant "format"
         [ ( "forTime", Decode.map ForTime (cappedRounds Format.noRest) )
         , ( "amrap", Decode.map (\seconds -> Amrap { seconds = seconds }) (secondsIn "seconds") )
+        , ( "amrapWithRest"
+          , Decode.map3 (\times workSeconds restSeconds -> AmrapWithRest { times = times, workSeconds = workSeconds, restSeconds = restSeconds })
+                (Decode.field "times" (fromTo 2 Format.highestRoundCount))
+                (secondsIn "workSeconds")
+                (secondsIn "restSeconds")
+          )
         , ( "roundsWithRest", Decode.field "restSeconds" restDecoder |> Decode.andThen (\seconds -> Decode.map OwnPace (cappedRounds ( seconds, [] ))) )
         , ( "emom", Decode.map2 (\rounds everySeconds -> Emom { rounds = rounds, everySeconds = everySeconds }) roundCount (secondsIn "everySeconds") )
         , ( "intervals"

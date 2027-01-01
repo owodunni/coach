@@ -32,6 +32,7 @@ formatWith someExercise =
     Fuzz.oneOf
         ([ Fuzz.map3 (\rounds rests seconds -> ForTime { rounds = rounds, rests = rests, capSeconds = seconds }) roundCount someRests secondCount
          , Fuzz.map (\seconds -> Amrap { seconds = seconds }) secondCount
+         , Fuzz.map3 (\times work rest -> AmrapWithRest { times = times, workSeconds = work, restSeconds = rest }) (Fuzz.intRange 2 12) secondCount secondCount
          , Fuzz.map3 (\rounds rests cap -> OwnPace { rounds = rounds, rests = rests, capSeconds = cap }) roundCount someRests secondCount
          , Fuzz.map2 (\rounds seconds -> Emom { rounds = rounds, everySeconds = seconds }) roundCount secondCount
          , Fuzz.map3 (\rounds work rest -> Intervals { rounds = rounds, workSeconds = work, restSeconds = rest }) roundCount secondCount secondCount
@@ -230,11 +231,12 @@ workouts =
 
 filter : Fuzzer Filter
 filter =
-    Fuzz.map4 Filter
+    Fuzz.map5 Filter
         (someOf Filter.allTimes)
         (someOf (List.map .id Equipment.all))
         (Fuzz.oneOfValues Block.allCompanies)
         (Fuzz.listOfLengthBetween 0 2 (Fuzz.oneOfValues Style.all) |> Fuzz.map (Distinct.by identity))
+        (Fuzz.oneOf [ Fuzz.constant [], someOf Filter.offeredKinds ])
 
 
 favourites : Fuzzer Favourites

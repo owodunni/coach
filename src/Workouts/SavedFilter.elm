@@ -28,12 +28,13 @@ encode { setting, favourites } =
 when you ask for any length.
 -}
 encodeFilter : Filter -> Value
-encodeFilter ({ times, equipment, company, styles } as filter) =
+encodeFilter ({ times, equipment, company, styles, kindsLeftOut } as filter) =
     Encode.object
         ([ ( "times", Encode.list (encodeTime >> Encode.object) times )
          , ( "equipment", Encode.list Exercises.Json.encodeId equipment )
          , ( "company", Encode.string (Workouts.Json.companyId company) )
          , ( "styles", Encode.list (Workouts.Json.styleId >> Encode.string) styles )
+         , ( "kindsLeftOut", Encode.list (Workouts.Json.kindId >> Encode.string) kindsLeftOut )
          ]
             ++ (Filter.askedTimes filter |> List.last |> Maybe.map encodeTime |> Maybe.withDefault [ ( "minutes", Encode.null ) ])
         )
@@ -91,8 +92,9 @@ nearestLimit minutes =
 
 filterDecoder : Decoder Filter
 filterDecoder =
-    Decode.map4 Filter
+    Decode.map5 Filter
         timesDecoder
         (Decode.field "equipment" (Decode.list Exercises.Json.idDecoder))
         (Decode.field "company" Workouts.Json.companyDecoder)
         (Exercises.Json.fieldOr [] "styles" (Decode.list Workouts.Json.styleDecoder))
+        (Exercises.Json.fieldOr [] "kindsLeftOut" (Decode.list Workouts.Json.kindDecoder |> Decode.map (List.filter (\kind -> List.member kind Filter.offeredKinds))))

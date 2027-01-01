@@ -219,8 +219,6 @@ for (const { address, links } of [
     address: "/workouts/heavy-fives",
     links: {
       AMRAP: "amrap",
-      "Warm-up": "warm-up",
-      Skill: "skill-block",
       Strength: "strength",
       Metcon: "metcon",
       Barbell: "equipment",
@@ -229,9 +227,12 @@ for (const { address, links } of [
   },
   {
     address: "/workouts/core-forty",
-    links: { "10 × 0:40 work, 0:20 rest": "intervals", rest: "rest" },
+    links: { "10 × 0:40 work, 0:20 rest": "intervals" },
   },
-  { address: "/workouts/cindy", links: { Rx: "rx", rounds: "round" } },
+  { address: "/workouts/cindy", links: { Rx: "rx" } },
+  { address: "/blocks/jacks-and-squats", links: { "Warm-up": "warm-up" } },
+  { address: "/blocks/hinge-practice", links: { Skill: "skill-block" } },
+  { address: "/blocks/cindy", links: { rounds: "round" } },
   { address: "/workouts/quick-pair", links: { "With a partner": "company" } },
   { address: "/library", links: { Exercises: "exercise" } },
   {

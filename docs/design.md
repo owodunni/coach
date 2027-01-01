@@ -14,14 +14,14 @@ place, and give iOS its own look. Views say what a thing is, not how it looks.
    - `Screen`: `view` for a page with its title, `viewWithActions` for one that ends in a
      wide button, which stays at the bottom and rounds the card it cuts off, `viewWithSearch` for a list, whose search takes the place of the title in the bar as you scroll, `viewHeroTitle` for a page of the wiki, which draws the rest
      itself, `viewStep` for one of a few screens in a row, with how far you are in the bar once the questions begin, its title at the top and a big icon below it, which shrinks on a low screen and then goes (`step-icon`), `viewStepSearch` for the search of one, which stays below that bar, `section`, `sectionUnlessEmpty`, `card` and `message`. `Frame` puts the way
-     back, alone in the left corner, and the profile beside the title. A name of any length leaves room for them with `titleBesideAction` when there is one icon before the profile, `titleBesideActions` for two, and `titleBelowActions` for three. Both stay at the top, and on the first screen of a tab the title starts large and shrinks into the bar.
+     back, alone in the left corner, and the profile beside the title. A name of any length leaves room for them with `titleBesideAction` when there is one icon before the profile, `titleBesideActions` for two, and `titleBelowActions` for three. Both stay at the top, and on the first screen of a tab the title starts large and shrinks into the bar. `titleInBar` keeps it small, on Today.
    - `Optional`: `when`, `unless` and `view` for a part that is only sometimes there
    - `RowList`: rows that link somewhere, together in one card. They have no arrow: in a list where every row
      leads somewhere, it only repeats itself. `linkWithArrow` is for a row on its own, or between rows that lead nowhere. `button` is a row that does
      something, with the word for it at its end. `plain` leads nowhere, for a row that only has an action and `plainWithTag` is for rows to read, with a word in the accent colour at the end of one that stands out. `withAction` puts a small button or link beside a row. `adding` is a card that ends in a plus, and leads to where you can add something; `addingButton` looks the same, for when more has to happen than following a link. `shortLink` is for a long
      list: one line for each text, and `shortPlain` looks the same but leads nowhere. `long` draws a list of any length a part
      at a time, more of it when you come near the end; `keyed` and `nearEnd` are its parts, for one with sections. `amountLinks`,
-     inside a card, puts the amount of each in a badge, all as wide as the widest; each can end in an icon. `card` is a
+     inside a card, writes the amount of each and its name as one text, in rows of 36 pixels: less than the 44 of our other touch targets, so that you see a whole workout at a glance; each can end in an icon to tap. `card` is a
      row that is a card of its own, highlighted when it is
      done. `view` takes any rows, such as a `fact`: a name and its value.
      `numbered` is for steps, and `labelled` for lines that start with a label
@@ -32,8 +32,8 @@ place, and give iOS its own look. Views say what a thing is, not how it looks.
      the side panel instead, with a cross to close it. Only what a first star does is explained over the whole screen there too, and over another sheet
    - `Toast`: says for a moment, over the bottom of the screen or of a sheet, what just changed, with "Undo" when that left the screen, or why a press did nothing. `Main` has the only one
    - `CheckList`: a card with groups that unfold to rows you can check and star. The checkbox in the title of a group
-     checks them all. `single` is a checkbox without a group
-   - `Choice`: `view` for a few, joined together when they fit on a line, and otherwise chips; `viewExplained` also says beside
+     checks them all. `single` is a checkbox without a group. `Button.foldCard` folds a card to one line
+   - `Choice`: `view` for a few, joined together when they fit on a line, and otherwise chips; `viewApart` for chips also when they fit, for what starts out all chosen; `viewExplained` also says beside
      the title what you get; `viewChips` for one of many, in a line that scrolls sideways. What is chosen has no check mark,
      although Material has one: nothing may move when you choose. They look like the segmented button and the filter chips of
      Material 3 on Android, in the sizes and with the round corners of ours on iOS, which we liked better. `touch-target` makes a
@@ -135,7 +135,7 @@ around choices, and beside the side panel.
 
 Lines and links work the same way: `separated`, `link-word`, `link-action` and
 `tab-chosen`. A word that links to the wiki is only italic, so that it does not distract from the text,
-and a title that does looks like any other. `amount-rows`, `amount-row` and `amount-row-link` line up the columns of a list of amounts. `video-player` gives a video its shape.
+and a title that does looks like any other. `video-player` gives a video its shape.
 
 Each has its own values, such as `--card-border` and `--bar-fill`. They give no class.
 They start out from the roles: `--color-raised` changes cards, bars and controls
@@ -193,21 +193,21 @@ To add a theme, make it with the builder, write a `[data-theme="..."]` block, an
 The app comes with its own font, Inter, so that it looks the same on every Android phone.
 iOS uses its own.
 
-| Role                                                       | For                                         |
-| ---------------------------------------------------------- | ------------------------------------------- |
-| `text-title`                                               | the title of the screen                     |
-| `text-heading`                                             | the name of a workout, a band of the wiki   |
-| `text-section`, `text-subsection`                          | the parts of a screen, and their parts      |
-| `text-card-title`                                          | the title of a sheet or of a card           |
-| `text-lead`                                                | text that matters more than the text around |
-| no class                                                   | ordinary text                               |
-| `text-detail`                                              | what you can skip                           |
-| `text-value`, `text-score`                                 | a value you set, a result                   |
-| `text-button`, `text-amount`, `text-count`, `text-drawing` | labels on those                             |
-| `text-kind`                                                | the kind of a block, as a label on its card |
-| `text-icon`, `text-icon-large`                             | the size of an icon                         |
-| `text-clock`, `text-clock-phase`, `text-clock-rounds`      | the clock, read from the floor              |
-| `text-clock-sets`, `text-clock-many-sets`                  | the sets on it, smaller when there are many |
+| Role                                                  | For                                         |
+| ----------------------------------------------------- | ------------------------------------------- |
+| `text-title`                                          | the title of the screen                     |
+| `text-heading`                                        | the name of a workout, a band of the wiki   |
+| `text-section`, `text-subsection`                     | the parts of a screen, and their parts      |
+| `text-card-title`                                     | the title of a sheet or of a card           |
+| `text-lead`                                           | text that matters more than the text around |
+| no class                                              | ordinary text                               |
+| `text-detail`                                         | what you can skip                           |
+| `text-value`, `text-score`                            | a value you set, a result                   |
+| `text-button`, `text-count`, `text-drawing`           | labels on those                             |
+| `text-kind`                                           | the kind of a block, as a label on its card |
+| `text-icon`, `text-icon-large`                        | the size of an icon                         |
+| `text-clock`, `text-clock-phase`, `text-clock-rounds` | the clock, read from the floor              |
+| `text-clock-sets`, `text-clock-many-sets`             | the sets on it, smaller when there are many |
 
 `font-label` is for what names an input or a round, `font-strong` for what stands out in a
 text. Leave both out where a text role already has a weight. Use `text-ink-soft` for text

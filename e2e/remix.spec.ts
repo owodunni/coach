@@ -1,5 +1,10 @@
 import { expect, type Page, test } from "@playwright/test";
-import { answerWithLibrary, openChanges, startWorkout } from "./actions.ts";
+import {
+  answerWithLibrary,
+  openChanges,
+  startWorkout,
+  unfoldFirstBlock,
+} from "./actions.ts";
 import { skip } from "./clockTime.ts";
 
 async function change(page: Page, label: string): Promise<void> {
@@ -214,9 +219,11 @@ test("blocks you add to today's workout and remove again are still so after a re
   await expect(page.getByRole("link", { name: "Add a block" })).toBeVisible();
   await expect(title).toHaveText(/ Hinge practice$/);
 
+  await unfoldFirstBlock(page);
   const removeWarmUp = page.getByRole("button", { name: `Remove ${warmUp}` });
   await removeWarmUp.click();
   await expect(removeWarmUp).toBeHidden();
+  await unfoldFirstBlock(page);
   await page.getByRole("button", { name: "Remove Hinge practice" }).click();
   await expect(title).toHaveText(original);
   await page.reload();
@@ -233,6 +240,7 @@ test("adding the warm-up of today again makes no remix", async ({ page }) => {
     .getByRole("heading", { level: 3 })
     .first()
     .innerText();
+  await unfoldFirstBlock(page);
   await page.getByRole("button", { name: `Remove ${warmUp}` }).click();
   await expect(main.getByText("Warm-up", { exact: true })).toBeHidden();
   await page.goto("/blocks");
@@ -253,6 +261,7 @@ test("a removed block can be put back, and the warm-up of today swapped, without
   const blocks = main.getByRole("heading", { level: 3 });
   await expect(blocks.first()).toBeVisible();
   const before = await blocks.allInnerTexts();
+  await unfoldFirstBlock(page);
   await page
     .getByRole("button", { name: /^Remove / })
     .first()
@@ -272,6 +281,7 @@ test("a removed block can be put back, and the warm-up of today swapped, without
   await page.getByRole("button", { name: "Add to today's workout" }).click();
   await expect(blocks).toHaveText(before);
 
+  await unfoldFirstBlock(page);
   await page.getByRole("button", { name: "Another warm-up" }).click();
   await expect(blocks.first()).not.toHaveText(before[0] ?? "");
   const swapped = await blocks.allInnerTexts();
@@ -287,6 +297,7 @@ test("a removed warm-up leaves a way to add one, which a double tap on its cross
   await page.clock.setFixedTime(new Date("2026-01-01T12:00:00"));
   await page.goto("/");
   const addBlock = page.getByRole("link", { name: "Add a block" });
+  await unfoldFirstBlock(page);
   await page
     .getByRole("button", { name: /^Remove / })
     .first()
@@ -318,6 +329,7 @@ test("undoing the removal of a block leaves no remix behind", async ({
   const blocks = page.getByRole("main").getByRole("heading", { level: 2 });
   await expect(blocks.first()).toBeVisible();
   const before = await blocks.allInnerTexts();
+  await unfoldFirstBlock(page);
   await page
     .getByRole("button", { name: /^Remove / })
     .first()

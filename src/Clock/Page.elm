@@ -273,7 +273,7 @@ viewCurrentOrNextRound segment model =
 
         rows ->
             Html.div [ Attr.class "flex flex-col gap-1" ]
-                [ Optional.when (segment.phase == Rest)
+                [ Optional.when (segment.phase == Rest && not (Clock.interruptsRound segment model))
                     (Html.p [ Attr.class "text-lead" ] [ Html.text "Next" ])
                 , rows
                     |> List.map (\row -> { label = Html.text (Prescription.amountWithLoad row), content = [ Html.text (Set.name row) ] })

@@ -1,4 +1,4 @@
-module Wiki.Examples exposing (amrap, asPrescribed, chances, chipper, emom, forTime, heavySet, intervals, introduction, ownPace, repScheme, scaled, scores, takingTurns, triplet)
+module Wiki.Examples exposing (amrap, amrapWithRest, asPrescribed, chances, chipper, emom, forTime, heavySet, intervals, introduction, ownPace, repScheme, scaled, scores, takingTurns, triplet)
 
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Library as Exercises
@@ -48,6 +48,7 @@ introduction =
     , formats =
         [ ( Word.definition Glossary.forTime, forTime )
         , ( Word.definition Glossary.amrap, amrap )
+        , ( Word.definition Glossary.amrapWithRest, amrapWithRest )
         , ( Word.definition Glossary.ownPace, ownPace )
         , ( Word.definition Glossary.emom, emom )
         , ( Word.definition Glossary.intervals, intervals )
@@ -210,6 +211,11 @@ forTime =
 amrap : Format
 amrap =
     Amrap { seconds = 12 * 60 }
+
+
+amrapWithRest : Format
+amrapWithRest =
+    AmrapWithRest { times = 5, workSeconds = 2 * 60, restSeconds = 60 }
 
 
 ownPace : Format

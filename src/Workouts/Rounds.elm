@@ -22,7 +22,7 @@ view links rowLinks overview =
         viewRows : List Row -> Html msg
         viewRows rows =
             if List.isEmpty rows then
-                Html.p [] (LinkedText.view links "Rest")
+                Html.p [ Attr.class "py-1.5" ] (LinkedText.view links "Rest")
 
             else
                 List.concatMap rowLinks rows |> RowList.amountLinks
@@ -35,25 +35,29 @@ view links rowLinks overview =
             viewRows rows
 
         RoundByRound rounds ->
-            Html.div [ Attr.class "flex flex-col gap-3" ] (List.map (\same -> viewSameRounds links same (viewRows same.rows)) rounds)
+            Html.div [ Attr.class "flex flex-col" ]
+                (Html.p [ Attr.class "text-detail text-ink-soft" ] [ LinkedText.viewTitle links (Word.definition Glossary.round) "Rounds" ]
+                    :: List.map (\same -> viewSameRounds links same (viewRows same.rows)) rounds
+                )
 
 
+{-| The heading above them says "Rounds" once. Only who cannot see that hears it with every number.
+-}
 viewSameRounds : Links Route -> SameRounds -> Html msg -> Html msg
 viewSameRounds links { first, last, restSeconds } rows =
-    Html.div [ Attr.class "flex flex-col gap-1" ]
-        [ Html.h3 [ Attr.class "font-label" ]
-            [ LinkedText.viewTitle links
-                (Word.definition Glossary.round)
-                (if first == last then
-                    "Round " ++ String.fromInt first
+    Html.div [ Attr.class "flex gap-2" ]
+        [ Html.h3 [ Attr.class "w-12 shrink-0 py-1.5 text-ink-soft" ]
+            (if first == last then
+                [ Html.span [ Attr.class "sr-only" ] [ Html.text "Round " ], Html.text (String.fromInt first) ]
 
-                 else
-                    "Rounds " ++ String.fromInt first ++ "–" ++ String.fromInt last
-                )
+             else
+                [ Html.span [ Attr.class "sr-only" ] [ Html.text "Rounds " ], Html.text (String.fromInt first ++ "–" ++ String.fromInt last) ]
+            )
+        , Html.div [ Attr.class "min-w-0 flex-1" ]
+            [ rows
+            , Optional.unless (restSeconds == 0)
+                (Html.p [ Attr.class "text-ink-soft" ] (LinkedText.view links ("Then rest " ++ Format.clockTime restSeconds)))
             ]
-        , rows
-        , Optional.unless (restSeconds == 0)
-            (Html.p [ Attr.class "text-ink-soft" ] (LinkedText.view links ("Then rest " ++ Format.clockTime restSeconds)))
         ]
 
 

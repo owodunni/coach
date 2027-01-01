@@ -354,6 +354,9 @@ hasRestAfter round format =
         Amrap _ ->
             Format.restAfter round format > 0
 
+        AmrapWithRest _ ->
+            Format.restAfter round format > 0
+
         OwnPace _ ->
             Format.restAfter round format > 0
 
@@ -404,6 +407,23 @@ paceOf format =
 
         Amrap _ ->
             [ ( Bright, 4 ), ( Bright, 4.5 ), ( Bright, 5 ), ( Faint, 1.5 ) ]
+
+        AmrapWithRest { times, workSeconds, restSeconds } ->
+            List.range 1 times
+                |> List.concatMap
+                    (\time ->
+                        [ ( RestFill, toFloat restSeconds )
+                        , ( Bright, 0.7 * toFloat workSeconds )
+                        , ( if time == times then
+                                Faint
+
+                            else
+                                Bright
+                          , 0.3 * toFloat workSeconds
+                          )
+                        ]
+                    )
+                |> List.drop 1
 
         OwnPace settings ->
             roundsAndRests settings (\round -> 3 + 0.5 * toFloat round)

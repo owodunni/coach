@@ -136,6 +136,10 @@ What we have decided but not built is at the end, under [Planned](#planned).
   You can choose several styles, and none means any. A workout whose main blocks differ in style is
   CrossFit: deadlifts and then a Tabata is what a box does. Tabata is HIIT, but the filter keeps them
   apart, because staying on an exercise or two is another workout than eight different ones.
+  A warm-up, a skill and a cool-down are chosen from the start, and taking one off means that you get none of it: a choice is
+  not a wish, because "must have a skill" would leave fewer workouts with every choice. They are chips, as a list with checkboxes like that
+  of the equipment was too much for three. The main kinds are not there. A workout from the library with a kind you took off
+  is left out as a whole, not shortened. Without warm-ups there is none before strength either, because you chose that yourself.
 - **Check**: `tests/Workouts/FilterTest.elm`, `tests/Workouts/FilterSheetTest.elm`,
   `src/Workouts/Filter.elm`
 
@@ -309,13 +313,14 @@ What we have decided but not built is at the end, under [Planned](#planned).
 - **Goal**: No planning.
 - **Problem**: hardly any workout in the library has a warm-up, so you had to think of one yourself.
 - **How**: the workout of the day gets one by itself: one that is paired with its blocks, or else a
-  general one. A tap on its cross removes it, and leaves a way to [add one](#adding-and-removing-blocks) in its place. The button beside
+  general one. Once you unfold it, its cross removes it, and leaves a way to [add one](#adding-and-removing-blocks) in its place. The button beside
   the cross gives another one.
 - **On purpose**: it is always there, without asking. It counts towards the time in your filter, so
   there is none when none fits, as when the workout leaves no time for it: leaving such workouts out would leave
   almost nothing for ten minutes. Today then says so, as you could not tell why it was missing. Before strength you
-  should not go without, so there the shortest one comes on top of your time, and Today says that too. Another one can be
-  had in one tap, instead of removing it and looking for one in the list of blocks. That makes no remix either. A warm-up
+  should not go without, so there the shortest one comes on top of your time, and Today says that too. When your [filter](#filter) leaves out
+  warm-ups there is none at all, and "Add a warm-up" is in its place. Another one can be
+  had with one button, instead of removing it and looking for one in the list of blocks. That makes no remix either. A warm-up
   that you added yourself, or that is in your remix, has no such button. Only today's workout gets one, not those you open from the list. It
   makes no remix, as it is not your change. A remix whose blocks you chose yourself gets none, and
   without the warm-up it is the workout itself again, also when it is a composed one. Its id says what it is made of, like that of a composed workout.
@@ -326,7 +331,7 @@ What we have decided but not built is at the end, under [Planned](#planned).
 - **Goal**: It fits your situation.
 - **Problem**: today's workout can miss something you want to do, or have a block too many.
 - **How**: add a block to today's workout on its page, which then takes you to Today. It can be taken
-  out there again. Today ends with a way to the list of blocks, which has a search and a choice of kind. The cross on a block in the briefing removes it, and
+  out there again. Today ends with a way to the list of blocks, which has a search and a choice of kind. The cross on a block in the briefing removes it (first unfold a warm-up, skill or cool-down), and
   "Undo" in a [toast](#undo-in-a-toast) brings it back. The blocks below move up at once. Either makes a [remix](#remixes).
   When you changed today's workout and it has no warm-up, such as when you removed it, "Add a warm-up" is in its place, and leads to the warm-ups in the list of blocks.
 - **On purpose**: the cross needs no question first, because of the undo. That was in the place of the block at first, where it was in the way,
@@ -364,13 +369,21 @@ What we have decided but not built is at the end, under [Planned](#planned).
 - **Goal**: It coaches.
 - **Problem**: with the clock running, it is too late to find out what an exercise is or what
   the format means.
-- **How**: every block before you start, each on a card of its own with its kind as a label, its format explained and every exercise a link to
-  how it is done, with a star to make it a favourite. Today shows it too, so that you can start from there.
+- **How**: every block before you start, each on a card of its own with its kind as a label, its format and every exercise a link to
+  how it is done, with a star to make it a favourite. Today shows it too, so that you can start from there. Warm-ups, skills and
+  cool-downs are folded until you tap them, so that the main blocks stand out.
   A main block that you did before has [your best](#your-best) in it.
 - **On purpose**: rounds are written as one, such as 21-15-9, only when nothing but the
   repetitions differs. Starting stays in reach at the bottom, and the tabs stay too, so that
   nothing jumps on the way to it. All blocks used to share one card, with the kind in small text: it was hard
-  to see what each was for and where the next began.
+  to see what each was for and where the next began. The warm-up was the first thing you saw, and not what the workout is about. You should see the whole
+  workout at a glance, as on the board of a box, without scrolling: so a folded card is one line, and what swaps or removes the block, and
+  the link to its page, come when you unfold it. A format is not explained here but leads to its article in the wiki, because whoever knows CrossFit
+  knows it: an arrow that unfolded the explanation was one more thing to look at. The page of the block still explains it. The rows of exercises are lower than our other touch targets. The title of Today is not large, for the same reason. An amount is plain text
+  before its exercise, as on the board: "4 Box jumps". It used to be in a green badge, where nobody could tell what the number meant,
+  and then in a column of its own, where you wondered whether it belonged to the exercise. So the two are one text, and the names do not line up. Where rounds differ, "Rounds" is
+  said once, above their numbers, because repeating it on every row hid what changes. Another warm-up is as open as the one before it.
+  A block with your changes stays open, or you would not see them, and taking one back would no longer be one tap.
 - **Check**: `tests/Workouts/PrescriptionTest.elm`, `tests/Workouts/PageTest.elm`,
   `e2e/workouts.spec.ts`
 
@@ -427,7 +440,9 @@ What we have decided but not built is at the end, under [Planned](#planned).
 - **On purpose**: ten seconds to get ready. It says "Round 2 of 3" and not the rounds left,
   which called the only round the last one. At your own pace, every round counts up from zero,
   as its split does. You tap for a round only when the clock cannot know that it is done.
-  During a rest it shows the sets of the next round. You can skip a block only while paused,
+  During a rest it shows the sets of the next round. In an AMRAP with rest, the round goes on after the
+  rest instead, and the score is one for all the work together, because that is what a box means by "go on where you stopped". As
+  intervals, nothing said so and nobody counted the rounds. You can still say during the rest that a round is done, for when you finish it just before the beep. You can skip a block only while paused,
   and a running clock has no links to the wiki, so that a stray tap does no harm. Its buttons
   are wide and stacked, unlike on any other screen. Work and rest have the same colours in
   every theme. On its screen, also on a tablet and with the score, Android's bars are hidden. After a swipe
@@ -527,7 +542,7 @@ What we have decided but not built is at the end, under [Planned](#planned).
 
 - **Goal**: It works from across the room.
 - **Problem**: you want to time something that is not a workout in the app.
-- **How**: the same clock, set by hand to any format but a follow-along.
+- **How**: the same clock, set by hand to any format but a follow-along. An AMRAP gets rests when you set it to more than one time.
 - **On purpose**: it has no score and does not end up in the history. It is not a second kind
   of clock.
 - **Check**: `tests/Timer/PageTest.elm`, `e2e/timer.spec.ts`

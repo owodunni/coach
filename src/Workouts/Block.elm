@@ -1,4 +1,4 @@
-module Workouts.Block exposing (Block, Company(..), Kind(..), MainKind(..), allCompanies, allKinds, arePaired, companyName, describeWithNeeds, describeWork, equipmentNames, isMain, kindName, needs, unnamed, uses)
+module Workouts.Block exposing (Block, Company(..), Kind(..), MainKind(..), allCompanies, allKinds, arePaired, companyName, describeWithNeeds, describeWork, equipmentNames, isMain, isMainKind, kindName, needs, unnamed, uses)
 
 import Distinct
 import Exercises.Equipment exposing (Equipment)
@@ -55,7 +55,12 @@ unnamed kind prescription =
 
 
 isMain : Block -> Bool
-isMain { kind } =
+isMain =
+    .kind >> isMainKind
+
+
+isMainKind : Kind -> Bool
+isMainKind kind =
     case kind of
         Main _ ->
             True

@@ -72,6 +72,11 @@ suite =
                 findComposed (Id.fromString "_heavy-deadlifts")
                     |> Maybe.map explained
                     |> Expect.equal (Just ( "squat-and-climb__heavy-deadlifts", Just "The warm-up comes on top of your " ))
+        , Test.test "says nothing of a warm-up that the filter leaves out" <|
+            \() ->
+                [ [], [ WarmUp ] ]
+                    |> List.map (\leftOut -> WarmedUp.explainTime { filter = { init | times = [ UpTo 30 ], kindsLeftOut = leftOut }, isChanged = False } cindy |> (/=) Nothing)
+                    |> Expect.equal [ True, False ]
         , Test.test "another one takes the place of the one that Coach put in it, also in a composed workout, until you had them all" <|
             \() ->
                 let

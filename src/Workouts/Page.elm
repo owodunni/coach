@@ -9,7 +9,7 @@ import Exercises.ZonesView as ZonesView
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Html.Keyed as Keyed
-import Id exposing (ExerciseId, WorkoutId)
+import Id exposing (BlockId, ExerciseId, WorkoutId)
 import Library.Own as Own
 import NonEmpty exposing (NonEmpty)
 import Preferences.Preference exposing (Choosable, Preference, Preferences)
@@ -39,8 +39,10 @@ import Workouts.WorkoutId as WorkoutId
 import Workouts.WorkoutView as WorkoutView
 
 
+{-| The blocks beside the main ones start folded, so that you first see what the workout is about.
+-}
 type alias Model =
-    { picks : List ( Place, Exercise ) }
+    { picks : List ( Place, Exercise ), unfolded : List BlockId }
 
 
 {-| The number is that of the block, and the options are those you pick from.
@@ -63,6 +65,7 @@ type Msg
     | AddWarmUpPressed
     | AnotherWarmUpPressed Workout Workout
     | PreferencePressed Choosable Preference
+    | BlockToggled BlockId
     | StartPressed Workout (NonEmpty Attempt)
 
 
@@ -88,7 +91,7 @@ type alias TodaysChanges =
 
 init : Model
 init =
-    { picks = [] }
+    { picks = [], unfolded = [] }
 
 
 update : Msg -> Model -> ( Model, Effect )
@@ -118,7 +121,10 @@ update msg model =
             ( model, ChooseWarmUp )
 
         AnotherWarmUpPressed workout next ->
-            ( model, ReplaceWith workout next )
+            ( { model | unfolded = (Tuple.first next.blocks).id :: model.unfolded }, ReplaceWith workout next )
+
+        BlockToggled id ->
+            ( { model | unfolded = Distinct.toggle id model.unfolded }, NoEffect )
 
         PreferencePressed choosable preference ->
             ( model, TogglePreference choosable preference )
@@ -252,6 +258,7 @@ viewBriefing links heading { exercises, preferences, today, earlier } { withAnot
         viewPlanned each =
             BlockView.viewInWorkout links
                 { heading = heading
+                , fold = foldOf each.attempt model
                 , onAnother =
                     if each.number == 0 then
                         withAnotherWarmUp |> Maybe.map (AnotherWarmUpPressed workout)
@@ -277,7 +284,7 @@ viewBriefing links heading { exercises, preferences, today, earlier } { withAnot
                 []
     in
     Keyed.node "div"
-        [ Attr.class "flex flex-col gap-3" ]
+        [ Attr.class "flex flex-col gap-2" ]
         (( "ratings", viewRatingRow links exercises workout (NonEmpty.map .attempt planned) ) :: addWarmUp ++ cards)
 
 
@@ -302,6 +309,20 @@ describeCompared compared =
 
         WithOtherChanges ->
             Attempt.ratingName Scaled
+
+
+{-| One with your changes stays open, so that you see them and can take them back in one tap.
+-}
+foldOf : Attempt -> Model -> BlockView.Fold Msg
+foldOf { block, changes } { unfolded } =
+    if Block.isMain block || not (List.isEmpty changes) then
+        BlockView.AlwaysUnfolded
+
+    else if List.member block.id unfolded then
+        BlockView.Unfolded (BlockToggled block.id)
+
+    else
+        BlockView.Folded (BlockToggled block.id)
 
 
 viewAddWarmUp : Html Msg

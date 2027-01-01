@@ -1,4 +1,4 @@
-module UI.Screen exposing (besideActions, card, message, section, sectionTitle, sectionUnlessEmpty, stepTitleId, titleBelowActions, titleBesideActions, view, viewHeroTitle, viewStep, viewStepSearch, viewWithActions, viewWithSearch)
+module UI.Screen exposing (besideActions, card, message, section, sectionTitle, sectionUnlessEmpty, stepTitleId, titleBelowActions, titleBesideActions, titleInBar, view, viewHeroTitle, viewStep, viewStepSearch, viewWithActions, viewWithSearch)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -131,6 +131,13 @@ besideActions =
 titleBelowActions : String -> Html msg
 titleBelowActions title =
     Html.span [ Attr.class "block pt-12" ] [ Html.text title ]
+
+
+{-| For a tab whose content has to be seen at a glance: the title does not start out large.
+-}
+titleInBar : Html msg -> Html msg
+titleInBar title =
+    Html.span [ Attr.class "stays-in-bar" ] [ title ]
 
 
 section : Html msg -> Html msg -> Html msg

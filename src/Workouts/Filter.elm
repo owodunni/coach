@@ -1,11 +1,11 @@
-module Workouts.Filter exposing (Filter, Setting(..), Time(..), allTimes, askedTimes, choiceCount, chosenEquipment, describe, evenWhenOff, fillsTime, fits, fitsBesidesEquipment, hasStyle, hasTimeFor, init, lengths, limits, matches, matchesBesidesEquipment, nothingFits, perTime, shortestLimitFor, timeLabel, timesInShort, toggleStyle, toggleTime, turnOff, whenOn)
+module Workouts.Filter exposing (Filter, Setting(..), Time(..), allTimes, allows, askedTimes, choiceCount, chosenEquipment, describe, evenWhenOff, fillsTime, fits, fitsBesidesEquipment, hasStyle, hasTimeFor, init, lengths, limits, matches, matchesBesidesEquipment, nothingFits, offeredKinds, perTime, shortestLimitFor, timeLabel, timesInShort, toggleKind, toggleStyle, toggleTime, turnOff, whenOn)
 
 import Distinct
 import Exercises.Equipment exposing (Equipment)
 import Id exposing (EquipmentId)
 import List.Extra as List
 import NonEmpty
-import Workouts.Block as Block exposing (Block, Company(..))
+import Workouts.Block as Block exposing (Block, Company(..), Kind)
 import Workouts.Prescription as Prescription
 import Workouts.Style as Style exposing (Style)
 import Workouts.Workout as Workout exposing (Workout)
@@ -13,13 +13,15 @@ import Workouts.Workout as Workout exposing (Workout)
 
 {-| The equipment is what you have, by its id, so that you still have it when its name changes.
 Without styles, any will do, and without times, any length. All of them come to the same
-as none (`asked`). The times are in the order in which they are offered.
+as none (`asked`). The times are in the order in which they are offered. We keep the kinds of blocks you do not want,
+so that a kind we add later is in your workouts.
 -}
 type alias Filter =
     { times : List Time
     , equipment : List EquipmentId
     , company : Company
     , styles : List Style
+    , kindsLeftOut : List Kind
     }
 
 
@@ -40,7 +42,7 @@ type Setting
 
 init : Filter
 init =
-    { times = [], equipment = [], company = Solo, styles = [] }
+    { times = [], equipment = [], company = Solo, styles = [], kindsLeftOut = [] }
 
 
 turnOff : Setting -> Setting
@@ -73,6 +75,23 @@ evenWhenOff setting =
 toggleStyle : Style -> Filter -> Filter
 toggleStyle style filter =
     { filter | styles = Distinct.toggle style filter.styles }
+
+
+toggleKind : Kind -> Filter -> Filter
+toggleKind kind filter =
+    { filter | kindsLeftOut = List.filter (\offered -> List.member offered filter.kindsLeftOut /= (offered == kind)) offeredKinds }
+
+
+{-| Every workout has a main block, so you cannot leave those out.
+-}
+offeredKinds : List Kind
+offeredKinds =
+    List.filter (Block.isMainKind >> not) Block.allKinds
+
+
+allows : Filter -> Kind -> Bool
+allows { kindsLeftOut } kind =
+    not (List.member kind kindsLeftOut)
 
 
 toggleTime : Time -> Filter -> Filter
@@ -111,6 +130,7 @@ matchesBesidesEquipment filter workout =
     fillsTime filter (NonEmpty.toList workout.blocks)
         && (Workout.company workout == filter.company)
         && hasStyle filter (NonEmpty.toList workout.blocks)
+        && List.all (.kind >> allows filter) (NonEmpty.toList workout.blocks)
 
 
 fits : Filter -> Block -> Bool
@@ -122,7 +142,8 @@ fits filter block =
 -}
 fitsBesidesEquipment : Filter -> Block -> Bool
 fitsBesidesEquipment filter block =
-    hasTimeFor filter [ block ]
+    allows filter block.kind
+        && hasTimeFor filter [ block ]
         && (block.company == Solo || block.company == filter.company)
 
 
@@ -228,7 +249,7 @@ cannot see any other.
 choiceCount : List Equipment -> Filter -> Int
 choiceCount offered filter =
     List.length (chosenEquipment offered filter)
-        + List.length (List.filter identity [ askedTimes filter /= init.times, filter.company /= init.company, askedStyles filter /= init.styles ])
+        + List.length (List.filter identity [ askedTimes filter /= init.times, filter.company /= init.company, askedStyles filter /= init.styles, filter.kindsLeftOut /= init.kindsLeftOut ])
 
 
 chosenEquipment : List Equipment -> Filter -> List Equipment
@@ -255,6 +276,7 @@ describe offered filter =
     ]
         |> List.filterMap identity
         |> List.append (Style.all |> List.filter (\style -> List.member style (askedStyles filter)) |> List.map Style.name)
+        |> (\described -> described ++ List.map (\kind -> "No " ++ String.toLower (Block.kindName kind)) filter.kindsLeftOut)
         |> String.join " · "
 
 

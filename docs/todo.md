@@ -60,6 +60,9 @@ what we decided and what is still open. Answer that before you build one.
   more. Every piece has exercises, but 15 of the 36 are in no workout.
 - **A video for the exercises that have none.**
 - **Muscles for the exercises that have only zones.** Look for more sources.
+- **Compare the library with [Muscle & Strength](https://www.muscleandstrength.com/)**, which has more than 1500 exercises, to proofread ours and
+  find what it lacks. Read its terms first: free to read is not free to copy, so what we add is in our own words. The
+  `publish` skill says how to review.
 - **Keep a video playing when you turn a small tablet** while it fills the screen. The page moves to the
   other pane, which loads the video again.
 

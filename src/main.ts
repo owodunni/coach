@@ -1,6 +1,7 @@
 import { keepForOffline } from "./Builds/offline.ts";
 import { keepUpToDate, tellRunningBuilds } from "./Builds/updates.ts";
 import { followVideos } from "./Clock/followAlong.ts";
+import { defineFloats } from "./UI/floats.ts";
 import { connectPhone, isOnPhone } from "./Clock/phone.ts";
 import { keepScreenOn } from "./Clock/screen.ts";
 import { connectSound } from "./Clock/sound.ts";
@@ -17,6 +18,7 @@ import { defineSwipeAway } from "./UI/swipeAway.ts";
 async function start(): Promise<void> {
   tellNearEnd();
   followVideos();
+  defineFloats();
   defineSearchBar();
   defineHoldsPlace();
   defineSwipeAway();

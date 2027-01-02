@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { testAccessibility } from "./accessibility.ts";
 import { offered, startWorkout } from "./actions.ts";
 import { skip } from "./clockTime.ts";
@@ -69,6 +69,16 @@ async function tellPlayer(page: Page, script: string): Promise<void> {
     .evaluate((_, code) => {
       window.eval(code);
     }, script);
+}
+
+async function boxOf(
+  locator: Locator,
+): Promise<{ x: number; y: number; width: number; height: number }> {
+  const box = await locator.boundingBox();
+  if (!box) {
+    throw new Error("It is not on the screen.");
+  }
+  return box;
 }
 
 test("the video fills the screen, and its end ends the workout", async ({
@@ -156,9 +166,23 @@ test("the clock starts with the video beside it, which goes on in the next block
     page.getByRole("button", { name: "Make the video larger" }),
   ).toBeVisible();
   await expectSamePlayer();
-  const box = await frame.boundingBox();
-  expect(box?.height).toBe(200);
-  expect(box?.width).toBeGreaterThanOrEqual(200);
+  const card = page.locator("floats-over");
+  const room = await boxOf(page.getByRole("main"));
+  const start = await boxOf(card);
+  await page.mouse.move(start.x + start.width / 2, start.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(start.x + start.width / 2 - 50, start.y + 120);
+  expect(await boxOf(card)).toEqual({
+    ...start,
+    x: start.x - 50,
+    y: start.y + 100,
+  });
+  await page.mouse.move(0, 5000);
+  await page.mouse.up();
+  const end = await boxOf(card);
+  expect(end.x).toBe(room.x);
+  expect(end.y + end.height).toBe(room.y + room.height);
+  await expectSamePlayer();
 
   await page.getByRole("button", { name: "Back" }).click();
   await page.getByRole("region", { name: "Clock" }).getByRole("link").click();

@@ -217,7 +217,7 @@ viewClock links model =
         |> Maybe.withDefault (viewOver links model)
 
 
-{-| The player keeps its place in the page, because it starts again when it moves.
+{-| The player keeps its place in the page, because it starts again when it moves. YouTube allows nothing on top of it, so the buttons are above it.
 -}
 viewBesideVideo : Links Route -> VideoSize -> (Html.Attribute Msg -> Html Msg) -> Model -> Html Msg
 viewBesideVideo links size player model =
@@ -225,17 +225,20 @@ viewBesideVideo links size player model =
         FillsScreen ->
             Html.div [ Attr.class "flex min-h-0 flex-1 flex-col" ]
                 [ Html.div [ Attr.class "flex shrink-0 flex-col" ] [ viewClockBar model, viewProgress model ]
-                , Html.div [ Attr.class "flex min-h-0 flex-1" ] [ player (Attr.class "flex flex-1") ]
+                , Html.node "floats-over"
+                    [ Attr.class "flex min-h-0 flex-1" ]
+                    [ Html.div [ Attr.class "flex flex-1" ] [ player (Attr.class "flex flex-1") ] ]
                 ]
 
         Small ->
-            Html.div [ Attr.class "flex min-h-0 flex-1 flex-col lying:flex-row" ]
-                [ Html.div [ Attr.class "flex min-h-0 min-w-0 flex-1" ] [ Html.div [ Attr.class "pane flex min-w-0 flex-1 flex-col overflow-y-auto" ] [ viewClock links model ] ]
-                , Html.div [ Attr.class "flex shrink-0 justify-end gap-1 p-2 lying:self-end" ]
-                    [ player (Attr.class "flex h-50 w-89 min-w-0")
-                    , Html.div [ Attr.class "flex flex-col" ]
-                        [ Button.icon { label = "Close the video", icon = Icon.close, onPress = CloseVideoPressed }
-                        , Button.icon { label = "Make the video larger", icon = Icon.larger, onPress = VideoResized FillsScreen }
+            Html.div [ Attr.class "relative flex min-h-0 flex-1 flex-col" ]
+                [ Html.div [ Attr.class "flex min-h-0 flex-1 flex-col overflow-y-auto" ] [ viewClock links model ]
+                , Html.node "floats-over"
+                    [ Attr.class "absolute top-14 right-2 z-1 flex flex-col-reverse overflow-hidden material-small-video rounded-card", Attr.attribute "floating" "" ]
+                    [ Html.div [ Attr.class "small-video" ] [ player (Attr.class "flex") ]
+                    , Html.div [ Attr.class "flex justify-between drag-handle", Attr.attribute "data-handle" "" ]
+                        [ Button.icon { label = "Make the video larger", icon = Icon.larger, onPress = VideoResized FillsScreen }
+                        , Button.icon { label = "Close the video", icon = Icon.close, onPress = CloseVideoPressed }
                         ]
                     ]
                 ]
@@ -369,7 +372,7 @@ viewSegment segment model =
         , viewCurrentOrNextRound segment model
         , Html.div [ Attr.class "flex w-full flex-col gap-3" ]
             [ viewRoundDoneOrNextBlock model
-            , Html.div [ Attr.class "flex flex-wrap gap-3 *:flex-1" ]
+            , Html.div [ Attr.class "grid grid-cols-2 gap-3" ]
                 [ viewPauseOrResume (\{ label, onPress } -> Button.secondary { label = label, onPress = onPress }) model
                 , Button.secondary { label = "Stop", onPress = StopPressed }
                 ]

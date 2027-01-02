@@ -398,6 +398,33 @@
   backdrop-filter: var(--floating-backdrop);
 }
 
+/* Dark in every theme, as the video is. */
+@utility material-small-video {
+  background: #0f0f0f;
+  color: #fff;
+  box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 40%);
+}
+
+@utility drag-handle {
+  cursor: move;
+  touch-action: none;
+}
+
+/* YouTube's player needs 200 pixels of height for its own buttons, so it is drawn at that size and then made smaller. */
+@utility small-video {
+  --small-video-scale: 0.64;
+
+  width: calc(22.25rem * var(--small-video-scale));
+  height: calc(12.5rem * var(--small-video-scale));
+
+  & > * {
+    width: 22.25rem;
+    height: 12.5rem;
+    scale: var(--small-video-scale);
+    transform-origin: 0 0;
+  }
+}
+
 /* Takes no room, so that nothing moves when it comes or goes. */
 @utility toast-place {
   --toast-lift: 0rem;

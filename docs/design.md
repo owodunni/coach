@@ -33,6 +33,8 @@ place, and give iOS its own look. Views say what a thing is, not how it looks.
    - `Toast`: says for a moment, over the bottom of the screen or of a sheet, what just changed, with "Undo" when that left the screen, or why a press did nothing. `Main` has the only one
    - `CheckList`: a card with groups that unfold to rows you can check and star. The checkbox in the title of a group
      checks them all. `single` is a checkbox without a group. `Button.foldCard` folds a card to one line
+   - `floats-over` (`floats.ts`): with `floating`, you drag it by what has `data-handle` in it, within the element around it. Whoever cannot drag needs a
+     button to make it go
    - `swipe-away` (`swipeAway.ts`): a card around which it lies goes when you swipe it to either side. Who cannot swipe needs a button too
    - `Choice`: `view` for a few, joined together when they fit on a line, and otherwise chips; `viewApart` for chips also when they fit, for what starts out all chosen; `viewExplained` also says beside
      the title what you get; `viewChips` for one of many, in a line that scrolls sideways. What is chosen has no check mark,

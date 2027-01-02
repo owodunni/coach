@@ -72,7 +72,7 @@ warmUp =
     Word.define
         { title = "Warm-up"
         , summary = "Easy work that raises your heart rate and loosens you up."
-        , details = [ "It comes first. A workout can have more than one, such as an easy one and then one that prepares you for the main block.", "A general one fits any workout. A good one works your whole body: a stretch, a squat, something for your core, a push and a pull, each through its full range of motion.", "A specific one prepares you for what comes next, such as squats. Its pairings say which blocks those are.", "Neither should tire you out, which makes a warm-up a good place for practice.", "The app puts one in front of the workout of the day when that has none and there is time. Before strength there always is one, on top of your time if need be, unless you took warm-ups off in the filter. It is not one that you avoid, and has no avoided exercise. Unfold it in the briefing to remove it or get another one. Neither makes a remix. A remix with other blocks than its original gets none, because you chose those." ]
+        , details = [ "It comes first. A workout can have more than one, such as an easy one and then one that prepares you for the main block.", "A general one fits any workout. A good one works your whole body: a stretch, a squat, something for your core, a push and a pull, each through its full range of motion.", "A specific one prepares you for what comes next, such as squats. Its pairings say which blocks those are.", "Neither should tire you out, which makes a warm-up a good place for practice.", "The app puts one in front of the workout of the day when that has none and there is time. Before strength there always is one, on top of your time if need be, unless you took warm-ups off in the filter. It is not one that you avoid, and has no avoided exercise. Swipe it away in the briefing to remove it, or unfold it to get another one. Neither makes a remix. A remix with other blocks than its original gets none, because you chose those." ]
         }
 
 
@@ -1148,7 +1148,7 @@ remix =
     Word.define
         { title = "Remix"
         , summary = "A workout with your changes, saved as one of your own."
-        , details = [ "Change one exercise of Cindy, or add a block to it, and you have a remix of Cindy, named after what you changed. It leads back to its original, which stays as it was. A workout can have several, and any of them can be the workout of the day.", "Open a block from the list of blocks to add it to the workout of the day. Remove one there, or in the briefing. The last main block has to stay.", "What you change in a remix is saved in it. Change everything back, and the remix is gone. Picking an option makes none, because the workout offers it." ]
+        , details = [ "Change one exercise of Cindy, or add a block to it, and you have a remix of Cindy, named after what you changed. It leads back to its original, which stays as it was. A workout can have several, and any of them can be the workout of the day.", "Open a block from the list of blocks to add it to the workout of the day. Remove one there, or swipe it away in the briefing. The last main block has to stay.", "What you change in a remix is saved in it. Change everything back, and the remix is gone. Picking an option makes none, because the workout offers it." ]
         }
 
 
@@ -1232,7 +1232,7 @@ briefing =
     Word.define
         { title = "Briefing"
         , summary = "What explains a workout before the clock starts."
-        , details = [ "It shows every block at a glance. A tap unfolds a warm-up, a skill block or a cool-down, and the format leads to what it means. It says whether you do it Rx, and lets you pick options, choose your changes and star an exercise. You can remove a block there, and get another warm-up when the app put one in. Today has that of the workout of the day, and every other workout has it on its own page." ]
+        , details = [ "It shows every block at a glance. A tap unfolds a warm-up, a skill block or a cool-down, and the format leads to what it means. It says whether you do it Rx, and lets you pick options, choose your changes and star an exercise. You can swipe a block away to remove it, and get another warm-up when the app put one in. Today has that of the workout of the day, and every other workout has it on its own page." ]
         }
 
 

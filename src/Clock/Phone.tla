@@ -6,8 +6,10 @@
 (* in src-tauri/gen/android.                                               *)
 (*                                                                         *)
 (* Left out: the time, and with it the phone that stops by itself when the *)
-(* timeline ends. Also a call of the old page that Tauri still holds when   *)
-(* the next page has made its first.                                       *)
+(* timeline ends, and the rounds that the clock ends. Both sides know      *)
+(* those beforehand, and the web app catches up to a press before it looks *)
+(* which round it was for. Also a call of the old page that Tauri still    *)
+(* holds when the next page has made its first.                            *)
 (***************************************************************************)
 EXTENDS Naturals, Sequences
 

@@ -42,7 +42,7 @@ format given =
         AmrapWithRest _ ->
             Word.definition Glossary.amrapWithRest
 
-        OwnPace _ ->
+        OwnPace _ _ ->
             Word.definition Glossary.ownPace
 
         Emom _ ->

@@ -7,13 +7,14 @@ import Clock.Notification as Notification exposing (Notification, Reading, Round
 import Clock.Timeline as Timeline exposing (Cue(..), Phase(..), Segment, Timeline)
 import NonEmpty exposing (NonEmpty)
 import Time
-import Timer.Format as Format exposing (Format(..))
+import Timer.Format as Format exposing (Format(..), TimedRounds(..))
 import Workouts.Attempt as Attempt exposing (Attempt)
 import Workouts.Block as Block
 import Workouts.BlockResult exposing (BlockResult)
 import Workouts.Prescription as Prescription
 import Workouts.Results exposing (DoneBlock)
 import Workouts.Score as Score exposing (Measure(..), Score(..))
+import Workouts.Set exposing (Target(..))
 import Workouts.Workout exposing (Workout)
 
 
@@ -70,6 +71,7 @@ runBlock workout current later results =
         clock : Clock
         clock =
             init (Timeline.fromPrescription current.block.prescription) (Blocks { workout = workout, current = current, later = later, results = results })
+                |> planTimedRounds 1
     in
     if Format.isFollowAlong (formatOf clock) then
         { clock | state = Paused }
@@ -429,12 +431,71 @@ advance passedMillis clock =
             min end (clock.elapsedMillis + passedMillis)
     in
     ( if elapsed == end then
-        { clock | elapsedMillis = elapsed, state = Over }
+        reach elapsed { clock | state = Over }
 
       else
-        { clock | elapsedMillis = elapsed }
+        reach elapsed clock
     , Timeline.latestCueBetween clock.elapsedMillis elapsed clock.timeline
     )
+
+
+{-| The rounds that the clock ends by itself are done once it is past them.
+-}
+reach : Int -> Clock -> Clock
+reach elapsedMillis clock =
+    countTimedRounds { clock | elapsedMillis = elapsedMillis }
+
+
+countTimedRounds : Clock -> Clock
+countTimedRounds clock =
+    case timedRoundMillis (roundsDone clock + 1) clock of
+        Just millis ->
+            if workMillisInRound clock >= millis then
+                countTimedRounds { clock | splits = clock.splits ++ [ millis // 1000 ] }
+
+            else
+                clock
+
+        Nothing ->
+            clock
+
+
+{-| Nothing for a round that only the athlete can end.
+-}
+timedRoundMillis : Int -> Clock -> Maybe Int
+timedRoundMillis number clock =
+    case ( clock.subject, formatOf clock ) of
+        ( Blocks { current }, OwnPace EndedByClock _ ) ->
+            case NonEmpty.getCycling (number - 1) (Attempt.prescriptionToDo current).rounds |> List.map .target of
+                [ Seconds seconds ] ->
+                    Just (seconds * 1000)
+
+                _ ->
+                    Nothing
+
+        _ ->
+            Nothing
+
+
+{-| From this round until the next one that only the athlete can end. They are in the timeline before they begin, because
+the phone has to know everything still to come.
+-}
+planTimedRounds : Int -> Clock -> Clock
+planTimedRounds number clock =
+    case Maybe.map2 (+) (timedRoundMillis number clock) (Timeline.workStartsInRound number clock.timeline) of
+        Just end ->
+            if end >= Timeline.durationMillis clock.timeline then
+                clock
+
+            else if Format.fixedRoundCount (formatOf clock) == Just number then
+                { clock | timeline = Timeline.finish end clock.timeline }
+
+            else
+                planTimedRounds (number + 1)
+                    { clock | timeline = Timeline.endRound { atMillis = end, restSeconds = Format.restAfter number (formatOf clock) } clock.timeline }
+
+        Nothing ->
+            clock
 
 
 countRound : Clock -> ( Clock, Maybe Cue )
@@ -494,7 +555,38 @@ isBeforeLastTick at clock =
 
 startNextRound : Int -> Clock -> Clock
 startNextRound restSeconds clock =
-    { clock | timeline = Timeline.endRound { atMillis = clock.elapsedMillis, restSeconds = restSeconds } clock.timeline }
+    { clock | timeline = unplanned clock |> Timeline.endRound { atMillis = clock.elapsedMillis, restSeconds = restSeconds } }
+        |> planTimedRounds (roundsDone clock + 1)
+
+
+{-| A round that ends early moves all that was planned after it.
+-}
+unplanned : Clock -> Timeline
+unplanned clock =
+    case formatOf clock of
+        OwnPace EndedByClock { capSeconds } ->
+            Timeline.forgetAfter { atMillis = clock.elapsedMillis, endMillis = Timeline.workStartsAt clock.timeline + capSeconds * 1000 } clock.timeline
+
+        ForTime _ ->
+            clock.timeline
+
+        Amrap _ ->
+            clock.timeline
+
+        AmrapWithRest _ ->
+            clock.timeline
+
+        OwnPace EndedByAthlete _ ->
+            clock.timeline
+
+        Emom _ ->
+            clock.timeline
+
+        Intervals _ ->
+            clock.timeline
+
+        FollowAlong _ ->
+            clock.timeline
 
 
 {-| Also during a rest that interrupts a round, for who finished it just before.
@@ -588,7 +680,7 @@ clockNotification before clock =
             in
             Just
                 (Notification.Ticking
-                    { readings = Timeline.segments clock.timeline |> List.map (\segment -> reading moment segment { clock | elapsedMillis = segment.startMillis })
+                    { readings = Timeline.segments clock.timeline |> List.map (\segment -> reading moment segment (atStartOf segment clock))
                     , cues = Timeline.cues clock.timeline |> List.map (Tuple.mapFirst moment)
                     , endsAt = moment (Timeline.durationMillis clock.timeline)
                     }
@@ -603,6 +695,22 @@ clockNotification before clock =
 
         Over ->
             Nothing
+
+
+{-| With the rounds that were done by then, or will be.
+-}
+atStartOf : Segment -> Clock -> Clock
+atStartOf { phase, round, startMillis } clock =
+    let
+        done : Int
+        done =
+            if phase == Rest then
+                round
+
+            else
+                round - 1
+    in
+    reach startMillis { clock | splits = List.take done clock.splits }
 
 
 reading : (Int -> Time.Posix) -> Segment -> Clock -> Reading
@@ -734,7 +842,7 @@ capText clock =
         ForTime { capSeconds } ->
             [ "Cap " ++ Format.clockTime capSeconds ]
 
-        OwnPace { capSeconds } ->
+        OwnPace _ { capSeconds } ->
             [ "Total " ++ Format.clockTime (secondsSinceStart clock) ++ " · Cap " ++ Format.clockTime capSeconds ]
 
         Amrap _ ->
@@ -772,8 +880,13 @@ count segment clock =
         ( ForTime _, Work ) ->
             { zero = Timeline.workStartsAt clock.timeline, countsDown = False }
 
-        ( OwnPace _, Work ) ->
-            { zero = segment.startMillis, countsDown = False }
+        ( OwnPace _ _, Work ) ->
+            case timedRoundMillis (roundsDone clock + 1) clock of
+                Just millis ->
+                    { zero = segment.startMillis + millis, countsDown = True }
+
+                Nothing ->
+                    { zero = segment.startMillis, countsDown = False }
 
         _ ->
             { zero = segment.endMillis, countsDown = True }

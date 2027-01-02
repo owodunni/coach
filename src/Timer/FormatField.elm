@@ -3,7 +3,7 @@ module Timer.FormatField exposing (amrap, view)
 import Html exposing (Html)
 import Html.Attributes as Attr
 import Route exposing (Route)
-import Timer.Format as Format exposing (CappedRounds, Format(..))
+import Timer.Format as Format exposing (CappedRounds, Format(..), TimedRounds(..))
 import UI.Choice as Choice
 import UI.Stepper as Stepper
 import Wiki.Glossary as Glossary
@@ -25,7 +25,7 @@ view links onChange current =
         , options =
             [ amrap
             , ForTime { rounds = 1, rests = Format.noRest, capSeconds = 15 * 60 }
-            , OwnPace { rounds = 5, rests = ( 90, [] ), capSeconds = 15 * 60 }
+            , OwnPace EndedByAthlete { rounds = 5, rests = ( 90, [] ), capSeconds = 15 * 60 }
             , Emom { rounds = 10, everySeconds = 60 }
             , Format.tabata
             ]
@@ -109,8 +109,8 @@ viewSettings links onChange format =
             , rest { label = "Rest", lowest = 15 } 15 (\seconds -> amrapWithRest { settings | restSeconds = seconds }) settings.restSeconds
             ]
 
-        OwnPace settings ->
-            cappedRounds OwnPace settings
+        OwnPace timedRounds settings ->
+            cappedRounds (OwnPace timedRounds) settings
 
         Emom settings ->
             [ rounds (\changed -> onChange (Emom { settings | rounds = changed })) settings.rounds

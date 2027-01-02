@@ -449,7 +449,9 @@ What we have decided but not built is at the end, under [Planned](#planned).
   ends.
 - **On purpose**: ten seconds to get ready. It says "Round 2 of 3" and not the rounds left,
   which called the only round the last one. At your own pace, every round counts up from zero,
-  as its split does. You tap for a round only when the clock cannot know that it is done.
+  as its split does. You tap for a round only when the clock cannot know that it is done. So in a block that asks for it, a round that is only a time, such as a
+  hold of ten seconds, counts down and ends by itself: you cannot tap in a planche, and a strength block can have holds and repetitions with the same rest. You can still end it early. A block has to ask for it, because a stretch can be meant
+  for as many goes as you need. The rest is also your time to get into the hold, as the clock does not wait for you.
   During a rest it shows the sets of the next round. In an AMRAP with rest, the round goes on after the
   rest instead, and the score is one for all the work together, because that is what a box means by "go on where you stopped". As
   intervals, nothing said so and nobody counted the rounds. You can still say during the rest that a round is done, for when you finish it just before the beep. You can skip a block only while paused,

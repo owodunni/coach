@@ -46,8 +46,8 @@ viewInWorkout links { heading, fold, onAnother, onRemove, lookBack } rounds bloc
             [ viewKind kindName block.kind
             , Html.div [ Attr.class "min-w-0 flex-1" ] [ name ]
             , Html.span [ Attr.class "shrink-0" ] [ Html.text (Format.timeNeeded (Format.totalSeconds block.prescription.format)) ]
-            , viewButton button
-            , viewRemove (onRemove |> Optional.view (\remove -> Button.close { label = "Remove " ++ block.name, onPress = remove }))
+            , button
+            , onRemove |> Optional.view (\remove -> viewRemove (Button.close { label = "Remove " ++ block.name, onPress = remove }))
             ]
 
         viewUnfolded : Html msg -> Html msg
@@ -63,7 +63,7 @@ viewInWorkout links { heading, fold, onAnother, onRemove, lookBack } rounds bloc
 
         foldButton : Bool -> msg -> Html msg
         foldButton isUnfolded onToggle =
-            Button.foldCard { label = "What to do in " ++ block.name, isUnfolded = isUnfolded, onToggle = onToggle }
+            viewButton (Button.foldCard { label = "What to do in " ++ block.name, isUnfolded = isUnfolded, onToggle = onToggle })
     in
     swipeAway onRemove
         (case fold of
@@ -90,11 +90,9 @@ swipeAway onRemove card =
         |> Maybe.withDefault card
 
 
-{-| Its place stays empty without one, so that the time is in the same place on every card.
--}
 viewButton : Html msg -> Html msg
 viewButton button =
-    Html.div [ Attr.class "-my-2.5 -mr-3 -ml-2 min-w-11 shrink-0" ] [ button ]
+    Html.div [ Attr.class "-my-2.5 -mr-3 -ml-2 shrink-0" ] [ button ]
 
 
 {-| For a mouse, a keyboard and a screen reader, which cannot swipe.
@@ -102,7 +100,7 @@ viewButton button =
 viewRemove : Html msg -> Html msg
 viewRemove button =
     Html.div [ Attr.class "sr-only focus-within:not-sr-only wide:not-sr-only" ]
-        [ Html.div [ Attr.class "relative -my-2.5 -mr-3 ml-1 min-w-11" ] [ button ] ]
+        [ Html.div [ Attr.class "relative -my-2.5 -mr-3 ml-1" ] [ button ] ]
 
 
 {-| The name leads to the block, with what goes well with it.

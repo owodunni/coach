@@ -61,7 +61,11 @@ export async function swipe(
 }
 
 export async function swipeAway(page: Page, block: Locator): Promise<void> {
-  await expect(block).toBeVisible();
+  // The card that was swiped away before it can still be on its way back.
+  await expect(block.locator("xpath=ancestor::swipe-away")).toHaveCSS(
+    "transform",
+    "none",
+  );
   await swipe(page, block, { distance: 200, seconds: 0.2, isSideways: true });
 }
 

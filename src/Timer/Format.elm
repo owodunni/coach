@@ -21,8 +21,7 @@ type Format
     | FollowAlong { video : Video, seconds : Int, equipment : List Equipment, exercises : List Exercise }
 
 
-{-| A round that is only a time, such as a hold of ten seconds. The clock knows when that is done, but it may also be meant
-to take as many goes as you need.
+{-| Who ends a round that is only a time, such as a hold of ten seconds.
 -}
 type TimedRounds
     = EndedByAthlete
@@ -277,10 +276,16 @@ explain format =
         AmrapWithRest { times, workSeconds } ->
             "Do as many rounds as you can in " ++ String.fromInt times ++ " × " ++ clockTime workSeconds ++ ". After each rest, go on where you stopped."
 
-        OwnPace _ { capSeconds } ->
+        OwnPace timedRounds { capSeconds } ->
             "Do each round at your own pace. "
                 ++ (if hasRest format then
-                        "Say when it is done, and the clock counts your rest. It"
+                        (if timedRounds == EndedByClock then
+                            "A round that is only a time ends by itself. Say when another one"
+
+                         else
+                            "Say when it"
+                        )
+                            ++ " is done, and the clock counts your rest. It"
 
                     else
                         "The clock"

@@ -23,8 +23,6 @@ comesUnasked =
     (/=) Yoga
 
 
-{-| A flow has one of these, and no other block has.
--}
 isForFlows : Style -> Bool
 isForFlows style =
     List.member style [ Flow, Yoga ]

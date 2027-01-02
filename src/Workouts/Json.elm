@@ -456,22 +456,17 @@ formatDecoder equipment exercises =
         ]
 
 
-{-| Before the clock could end them, the athlete always did.
--}
 timedRoundsDecoder : Decoder TimedRounds
 timedRoundsDecoder =
-    Exercises.Json.fieldOr EndedByAthlete
-        "clockEndsTimedRounds"
-        (Decode.bool
-            |> Decode.map
-                (\byClock ->
-                    if byClock then
-                        EndedByClock
+    Exercises.Json.fieldOr False "clockEndsTimedRounds" Decode.bool
+        |> Decode.map
+            (\clockEnds ->
+                if clockEnds then
+                    EndedByClock
 
-                    else
-                        EndedByAthlete
-                )
-        )
+                else
+                    EndedByAthlete
+            )
 
 
 cappedRounds : Format.Rests -> Decoder CappedRounds

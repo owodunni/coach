@@ -430,20 +430,18 @@ advance passedMillis clock =
         elapsed =
             min end (clock.elapsedMillis + passedMillis)
     in
-    ( if elapsed == end then
-        reach elapsed { clock | state = Over }
+    ( countTimedRounds
+        { clock
+            | elapsedMillis = elapsed
+            , state =
+                if elapsed == end then
+                    Over
 
-      else
-        reach elapsed clock
+                else
+                    clock.state
+        }
     , Timeline.latestCueBetween clock.elapsedMillis elapsed clock.timeline
     )
-
-
-{-| The rounds that the clock ends by itself are done once it is past them.
--}
-reach : Int -> Clock -> Clock
-reach elapsedMillis clock =
-    countTimedRounds { clock | elapsedMillis = elapsedMillis }
 
 
 countTimedRounds : Clock -> Clock
@@ -460,8 +458,6 @@ countTimedRounds clock =
             clock
 
 
-{-| Nothing for a round that only the athlete can end.
--}
 timedRoundMillis : Int -> Clock -> Maybe Int
 timedRoundMillis number clock =
     case ( clock.subject, formatOf clock ) of
@@ -484,10 +480,7 @@ planTimedRounds : Int -> Clock -> Clock
 planTimedRounds number clock =
     case Maybe.map2 (+) (timedRoundMillis number clock) (Timeline.workStartsInRound number clock.timeline) of
         Just end ->
-            if end >= Timeline.durationMillis clock.timeline then
-                clock
-
-            else if Format.fixedRoundCount (formatOf clock) == Just number then
+            if Format.fixedRoundCount (formatOf clock) == Just number then
                 { clock | timeline = Timeline.finish end clock.timeline }
 
             else
@@ -563,30 +556,11 @@ startNextRound restSeconds clock =
 -}
 unplanned : Clock -> Timeline
 unplanned clock =
-    case formatOf clock of
-        OwnPace EndedByClock { capSeconds } ->
-            Timeline.forgetAfter { atMillis = clock.elapsedMillis, endMillis = Timeline.workStartsAt clock.timeline + capSeconds * 1000 } clock.timeline
+    if Format.fixedRoundCount (formatOf clock) == Nothing then
+        clock.timeline
 
-        ForTime _ ->
-            clock.timeline
-
-        Amrap _ ->
-            clock.timeline
-
-        AmrapWithRest _ ->
-            clock.timeline
-
-        OwnPace EndedByAthlete _ ->
-            clock.timeline
-
-        Emom _ ->
-            clock.timeline
-
-        Intervals _ ->
-            clock.timeline
-
-        FollowAlong _ ->
-            clock.timeline
+    else
+        Timeline.forgetAfter { atMillis = clock.elapsedMillis, endMillis = Timeline.workStartsAt clock.timeline + Format.totalSeconds (formatOf clock) * 1000 } clock.timeline
 
 
 {-| Also during a rest that interrupts a round, for who finished it just before.
@@ -643,14 +617,19 @@ roundsDone clock =
     else
         case currentSegment clock of
             Just segment ->
-                if segment.phase == Rest then
-                    segment.round
-
-                else
-                    segment.round - 1
+                roundsDoneAt segment
 
             Nothing ->
                 Format.fixedRoundCount (formatOf clock) |> Maybe.withDefault 0
+
+
+roundsDoneAt : Segment -> Int
+roundsDoneAt { phase, round } =
+    if phase == Rest then
+        round
+
+    else
+        round - 1
 
 
 {-| None for a video, which only plays inside Coach.
@@ -697,20 +676,9 @@ clockNotification before clock =
             Nothing
 
 
-{-| With the rounds that were done by then, or will be.
--}
 atStartOf : Segment -> Clock -> Clock
-atStartOf { phase, round, startMillis } clock =
-    let
-        done : Int
-        done =
-            if phase == Rest then
-                round
-
-            else
-                round - 1
-    in
-    reach startMillis { clock | splits = List.take done clock.splits }
+atStartOf segment clock =
+    countTimedRounds { clock | elapsedMillis = segment.startMillis, splits = List.take (roundsDoneAt segment) clock.splits }
 
 
 reading : (Int -> Time.Posix) -> Segment -> Clock -> Reading

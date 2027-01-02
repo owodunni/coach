@@ -137,6 +137,11 @@ test("the clock starts with the video beside it, which goes on in the next block
   await expect(page.getByRole("heading", { name: "Get ready" })).toBeVisible();
   const frame = page.locator("follow-along iframe");
   const before = await frame.elementHandle();
+  const expectSamePlayer = async (): Promise<void> => {
+    expect(await frame.evaluate((now, then) => now === then, before)).toBe(
+      true,
+    );
+  };
 
   await skip(page, 31_000);
   await expect(page.getByRole("heading", { name: "Rest" })).toBeVisible();
@@ -145,11 +150,21 @@ test("the clock starts with the video beside it, which goes on in the next block
   await page.getByRole("button", { name: /^Next: / }).click();
   await skip(page, 11_000);
   await expect(page.getByRole("heading", { name: "Work" })).toBeVisible();
-  expect(await frame.evaluate((now, then) => now === then, before)).toBe(true);
+  await expectSamePlayer();
+  await page.getByRole("button", { name: "Make the video smaller" }).click();
+  await expect(
+    page.getByRole("button", { name: "Make the video larger" }),
+  ).toBeVisible();
+  await expectSamePlayer();
+  const box = await frame.boundingBox();
+  expect(box?.height).toBe(200);
+  expect(box?.width).toBeGreaterThanOrEqual(200);
 
   await page.getByRole("button", { name: "Back" }).click();
   await page.getByRole("region", { name: "Clock" }).getByRole("link").click();
   await expect(frame).toHaveAttribute("src", /autoplay=0&start=42/);
+  await page.getByRole("button", { name: "Close the video" }).click();
+  await expect(frame).toBeHidden();
   await skip(page, 60_000);
   await expect(page.getByRole("button", { name: "Done" })).toBeVisible();
 });

@@ -68,6 +68,7 @@ suite =
                     [ \() -> List.map Clock.needsTicks [ waiting, press (videoAt 0 VideoPaused) waiting ] |> Expect.equal [ False, False ]
                     , \() -> List.map Clock.needsTicks [ playing, press ResumePressed waiting, press (videoAt 5 VideoPaused) playing ] |> Expect.equal [ True, True, True ]
                     , \() -> playing |> press PausePressed |> press (videoAt 5 VideoPlaying) |> Clock.needsTicks |> Expect.equal False
+                    , \() -> waiting |> press CloseVideoPressed |> Clock.needsTicks |> Expect.equal True
                     , \() -> waiting |> press VideoFailed |> shows [ "This video cannot play now.", "Pause" ]
                     ]
                     ()

@@ -1,4 +1,4 @@
-module UI.Icon exposing (another, avoid, avoided, back, book, calendar, check, clipboard, close, delete, down, dumbbell, filter, fold, forward, gear, less, lifting, logo, more, pause, planking, play, pressing, profile, pullingUp, running, shuffle, squatting, star, starred, stopwatch, undo, unfold)
+module UI.Icon exposing (another, avoid, avoided, back, book, calendar, check, clipboard, close, delete, down, dumbbell, filter, fold, forward, gear, less, lifting, logo, more, pause, planking, play, pressing, profile, pullingUp, running, shuffle, squatting, star, starred, stop, stopwatch, undo, unfold)
 
 import Html exposing (Html)
 import Html.Attributes as Attributes
@@ -62,6 +62,11 @@ pause =
 play : Html msg
 play =
     view "play" [ line "M8 5.5v13l10.5-6.5z" ]
+
+
+stop : Html msg
+stop =
+    view "stop" [ line "M6.5 6.5h11v11h-11z" ]
 
 
 delete : Html msg

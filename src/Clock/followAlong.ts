@@ -29,7 +29,7 @@ class FollowAlong extends HTMLElement {
   connectedCallback(): void {
     const address = new URL(this.getAttribute("address") ?? youTube);
     address.searchParams.set("enablejsapi", "1");
-    address.searchParams.set("autoplay", "1");
+    address.searchParams.set("autoplay", this.getAttribute("autoplay") ?? "1");
     address.searchParams.set("start", this.getAttribute("starts-at") ?? "0");
     address.searchParams.set("origin", location.origin);
     this.#frame.title = this.title;

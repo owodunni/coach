@@ -55,6 +55,7 @@ mistake that nobody can have used yet, with a key that may: `DELETE` the same ad
   muscles alone. The app composes workouts from these.
 - A warm-up without pairings is a general one, and the app adds it to any workout. Put the pairings of a specific one
   on the warm-up itself: if only the other blocks name it, the app takes it for a general one. The same goes for a cool-down.
+- The `style` of a block is `calisthenics` only for strength or skill with your own weight, never for a metcon, and `yoga` only for a `flow`.
 - The `style` of a block is `tabata` only with 20 seconds of work and 10 of rest on one exercise or a few.
 
 ## Follow-alongs

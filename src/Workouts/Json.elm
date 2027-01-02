@@ -118,6 +118,12 @@ styleId style =
         Style.Flow ->
             "flow"
 
+        Style.Calisthenics ->
+            "calisthenics"
+
+        Style.Yoga ->
+            "yoga"
+
 
 kindId : Kind -> String
 kindId kind =
@@ -380,11 +386,11 @@ blockDecoder equipment exercises =
         |> Decode.map2 (|>) Exercises.Json.sourcesDecoder
         |> Decode.andThen
             (\block ->
-                if (block.kind == Main Flow) == (block.style == Style.Flow) then
+                if (block.kind == Main Flow) == Style.isForFlows block.style then
                     Decode.succeed block
 
                 else
-                    Decode.fail "A flow has the style “flow”, and nothing else has it."
+                    Decode.fail "A flow has the style “flow” or “yoga”, and nothing else has those."
             )
 
 

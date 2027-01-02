@@ -139,8 +139,8 @@ Content-Type: application/json
   `"sources": [{ "title": "The CrossFit Warm-Up", "address": "https://…" }]`. Only addresses that start with `https://`.
 - **A block** can have a `goal` in words: `"goal": "5–7 rounds"`. A set can have a `smallerTarget`, in the form of its
   `target`, for whom the target is too much.
-- **A block has a style**: `crossFit`, `hyrox`, `tabata`, `hiit` or `flow`. Without one it is `crossFit`. A block of the kind
-  `flow` has the style `flow`, and no other has.
+- **A block has a style**: `crossFit`, `hyrox`, `tabata`, `hiit`, `flow`, `calisthenics` or `yoga`. Without one it is `crossFit`. A block of the kind
+  `flow` has the style `flow` or `yoga`, and no other has. Apps from before those last two styles leave out what has them, until they have updated.
 - **A follow-along** has a format with the `video`, the `seconds` and the `equipment` it needs, and one round without sets:
   `"format": { "type": "followAlong", "video": "LxzLP2GQjNQ", "seconds": 1866, "equipment": ["macebell"] }, "rounds": [[]]`.
   Beside the `equipment` it can have `exercises`, the ids of those in the video: `"exercises": ["macebell-360", "macebell-mill"]`. Without them,

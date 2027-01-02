@@ -12,7 +12,7 @@ import Workouts.Workout as Workout exposing (Workout)
 
 
 {-| The equipment is what you have, by its id, so that you still have it when its name changes.
-Without styles, any will do, and without times, any length. All of them come to the same
+Without styles, any that comes unasked will do, and without times, any length. All of those come to the same
 as none (`asked`). The times are in the order in which they are offered. We keep the kinds of blocks you do not want,
 so that a kind we add later is in your workouts.
 -}
@@ -117,7 +117,11 @@ askedTimes { times } =
 
 askedStyles : Filter -> List Style
 askedStyles { styles } =
-    asked Style.all styles
+    if List.all Style.comesUnasked styles then
+        asked (List.filter Style.comesUnasked Style.all) styles
+
+    else
+        styles
 
 
 matches : Filter -> Workout -> Bool
@@ -147,7 +151,8 @@ fitsBesidesEquipment filter block =
         && (block.company == Solo || block.company == filter.company)
 
 
-{-| For the blocks of one workout together.
+{-| For the blocks of one workout together. One that does not come unasked has to be chosen, also when other main blocks
+make the workout CrossFit.
 -}
 hasStyle : Filter -> List Block -> Bool
 hasStyle filter blocks =
@@ -155,8 +160,13 @@ hasStyle filter blocks =
         styles : List Style
         styles =
             askedStyles filter
+
+        mayCome : Block -> Bool
+        mayCome { style } =
+            Style.comesUnasked style || List.member style styles
     in
-    List.isEmpty styles || List.member (Workout.style blocks) styles
+    (List.isEmpty styles || List.member (Workout.style blocks) styles)
+        && List.all mayCome (List.filter Block.isMain blocks)
 
 
 {-| In the longest of the times, while there may still come more blocks.

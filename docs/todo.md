@@ -43,6 +43,11 @@ what we decided and what is still open. Answer that before you build one.
 - **Say so when your own item cannot be read.** A block in the library that becomes another
   kind can make your own workout with it impossible. It is still saved, but no longer
   shown. The server cannot know, as your own workouts are only on your phone.
+- **Add a calisthenics push day and a power yoga.** The filter has both styles, but the library has no workout for either. The push day is
+  [this video](https://youtu.be/zPkLxs19TSc), and lacks a few exercises in the library. The yoga is [this one](https://youtu.be/ZbtVVYBLCug): someone has to list its poses,
+  with zones for those that take strength.
+- **List the sets of a follow-along.** The push day is a video, and we know its warm-ups, sets and repetitions. Now a follow-along is one block
+  that lists its exercises without amounts. Still open: does one video lead through several blocks, and does each get a result?
 - **More blocks and pairings.** Composed workouts are only as good as these. Most metcons have no skill block, and most partner
   metcons are not paired with anything.
 - **Compare our exercises with [SetLift’s library](https://setlift.app/exercises)**, which has 638: which ones we lack, and which

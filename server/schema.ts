@@ -16,7 +16,15 @@ export const kinds = [
   "flow",
   "coolDown",
 ] as const;
-export const styles = ["crossFit", "hyrox", "tabata", "hiit", "flow"] as const;
+export const styles = [
+  "crossFit",
+  "hyrox",
+  "tabata",
+  "hiit",
+  "flow",
+  "calisthenics",
+  "yoga",
+] as const;
 export const companies = ["solo", "withPartner"] as const;
 
 export const zones = [

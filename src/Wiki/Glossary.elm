@@ -1,4 +1,4 @@
-module Wiki.Glossary exposing (abs, amrap, amrapWithRest, arch, athlete, attempt, avoided, benchmark, biceps, block, box, briefing, calves, cap, change, chest, chipper, clock, company, composedWorkout, compoundExercise, coolDown, core, couplet, crossFit, cue, duration, emom, equipment, exercise, favourite, filter, fitness, flow, followAlong, forTime, forearms, format, function, glutes, goal, gymnastics, hamstrings, heavyDay, hiit, hips, history, hollow, hyrox, intensity, intervals, kind, kipping, level, library, load, lowerBack, lowerLegs, mainBlock, measure, metcon, modality, monostructural, muscle, note, obliques, option, ownPace, ownWorkout, pairing, phase, pickingAWorkout, practice, prescription, programming, pull, push, quads, rangeOfMotion, rating, remix, repScheme, rest, result, round, rx, scaled, scaling, score, set, shins, shoulders, skill, skillBlock, source, split, starEquipment, starOrAvoidBlock, starOrAvoidExercise, starOrAvoidWorkout, stimulus, strength, stretch, strict, style, substitute, tabata, target, taskPriority, thighs, timePriority, timeline, timer, transition, traps, triceps, triplet, unbroken, upperBack, variance, volume, warmUp, weightlifting, wiki, workCapacity, workout, workoutOfTheDay, zone)
+module Wiki.Glossary exposing (abs, amrap, amrapWithRest, arch, athlete, attempt, avoided, benchmark, biceps, block, box, briefing, calisthenics, calves, cap, change, chest, chipper, clock, company, composedWorkout, compoundExercise, coolDown, core, couplet, crossFit, cue, duration, emom, equipment, exercise, favourite, filter, fitness, flow, followAlong, forTime, forearms, format, function, glutes, goal, gymnastics, hamstrings, heavyDay, hiit, hips, history, hollow, hyrox, intensity, intervals, kind, kipping, level, library, load, lowerBack, lowerLegs, mainBlock, measure, metcon, modality, monostructural, muscle, note, obliques, option, ownPace, ownWorkout, pairing, phase, pickingAWorkout, practice, prescription, programming, pull, push, quads, rangeOfMotion, rating, remix, repScheme, rest, result, round, rx, scaled, scaling, score, set, shins, shoulders, skill, skillBlock, source, split, starEquipment, starOrAvoidBlock, starOrAvoidExercise, starOrAvoidWorkout, stimulus, strength, stretch, strict, style, substitute, tabata, target, taskPriority, thighs, timePriority, timeline, timer, transition, traps, triceps, triplet, unbroken, upperBack, variance, volume, warmUp, weightlifting, wiki, workCapacity, workout, workoutOfTheDay, yoga, zone)
 
 import Clock.Timeline exposing (Cue, Phase, Timeline)
 import Exercises.Equipment exposing (Equipment)
@@ -135,7 +135,7 @@ flow =
     Word.define
         { title = "Flow"
         , summary = "A few exercises, chained together without a pause."
-        , details = [ "Usually with one piece of equipment, such as a kettlebell, a macebell or a clubbell, which you do not put down in between. It is a main block, and a style of its own.", "Many are a follow-along, because a flow is easier to see than to read." ]
+        , details = [ "Usually with one piece of equipment, such as a kettlebell, a macebell or a clubbell, which you do not put down in between. It is a main block, and a style of its own. Yoga is a flow too, without equipment, and has its own style.", "Many are a follow-along, because a flow is easier to see than to read." ]
         }
 
 
@@ -144,7 +144,7 @@ style =
     Word.define
         { title = "Style"
         , summary = "The tradition a workout comes from, such as CrossFit, Hyrox or HIIT."
-        , details = [ "Choose one or more in the filter when you know what you feel like. Without a choice, you can get any of them.", "Every main block has one. When those of a workout have different styles, the workout is CrossFit: heavy deadlifts, and then a Tabata." ]
+        , details = [ "Choose one or more in the filter when you know what you feel like. Without a choice, you can get any of them but yoga, which only comes when you ask for it.", "Every main block has one. When those of a workout have different styles, the workout is CrossFit: heavy deadlifts, and then a Tabata." ]
         }
 
 
@@ -181,6 +181,24 @@ hiit =
         { title = "HIIT"
         , summary = "Hard work and rest in turn, often with many exercises."
         , details = [ "Short for high-intensity interval training. The work and the rest can be of any length. With those of a Tabata and few exercises, the style is Tabata." ]
+        }
+
+
+calisthenics : Word Style
+calisthenics =
+    Word.define
+        { title = "Calisthenics"
+        , summary = "Strength and skill with your own weight."
+        , details = [ "You hold or repeat what is hard for you, such as an L-sit, and rest in between. Instead of more load, you choose a harder exercise.", "The exercises are gymnastics, as in many a metcon. But a metcon without equipment is still CrossFit: it goes by your heart rate, and calisthenics by your strength." ]
+        }
+
+
+yoga : Word Style
+yoga =
+    Word.define
+        { title = "Yoga"
+        , summary = "Poses that you hold or move between, with your breath."
+        , details = [ "Some stretch you and some take strength, such as the downward dog and the plank. Power yoga has more of the second. The block is a flow, and mostly a follow-along.", "The workout of the day is only yoga when you choose it in the filter. Without a filter, the list of workouts has it too." ]
         }
 
 
@@ -567,7 +585,7 @@ gymnastics =
     Word.define
         { title = "Gymnastics"
         , summary = "The modality of moving your own body."
-        , details = [ "Push-ups, pull-ups and air squats belong to it, not only what you see gymnasts do. It needs no load." ]
+        , details = [ "Push-ups, pull-ups and air squats belong to it, not only what you see gymnasts do. It needs no load.", "Calisthenics is the style that builds strength with it." ]
         }
 
 

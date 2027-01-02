@@ -44,6 +44,13 @@ class SwipeAway extends HTMLElement {
     }
   };
 
+  /** Or the browser takes a fast swipe for a scroll that goes on, and the next tap only stops that. */
+  private readonly keepFromScrolling = (event: TouchEvent): void => {
+    if (this.distance !== 0) {
+      event.preventDefault();
+    }
+  };
+
   /** The browser scrolls instead, or the phone goes back. */
   private readonly cancel = (): void => {
     this.finger = undefined;
@@ -54,6 +61,9 @@ class SwipeAway extends HTMLElement {
     this.style.touchAction = "pan-y pinch-zoom";
     this.addEventListener("pointerdown", this.touch);
     this.addEventListener("pointermove", this.follow);
+    this.addEventListener("touchmove", this.keepFromScrolling, {
+      passive: false,
+    });
     this.addEventListener("pointerup", this.release);
     this.addEventListener("pointercancel", this.cancel);
   }

@@ -67,6 +67,7 @@ stronger: [planned](features.md#your-own-goal), and always "your goal". A text a
 | Max, max effort                   | As many as you can | It is a target                       |
 | Beat swing                        | Kip swing          | One name is enough                   |
 | Type, for CrossFit or HIIT        | Style              | Too close to kind                    |
+| Gymnastics, for a style           | Calisthenics       | Gymnastics is a modality             |
 | Flow, for an exercise             | Exercise           | A flow chains a few exercises        |
 | Video workout                     | Follow-along       | An exercise can have a video too     |
 

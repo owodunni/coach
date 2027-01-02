@@ -144,7 +144,7 @@ thePlan =
         (madeWith Flow)
     , Article.about Glossary.style
         (oneOf
-            (\crossFit hyrox tabata hiit flow value ->
+            (\crossFit hyrox tabata hiit flow calisthenics yoga value ->
                 case value of
                     Style.CrossFit ->
                         crossFit
@@ -160,12 +160,20 @@ thePlan =
 
                     Style.Flow ->
                         flow
+
+                    Style.Calisthenics ->
+                        calisthenics
+
+                    Style.Yoga ->
+                        yoga
             )
             |> or (one Glossary.crossFit)
             |> or (one Glossary.hyrox)
             |> or (one Glossary.tabata)
             |> or (one Glossary.hiit)
             |> or (called "Flow" |> knownAs Glossary.flow)
+            |> or (one Glossary.calisthenics)
+            |> or (one Glossary.yoga)
             |> endOneOf
         )
     , Article.about Glossary.crossFit
@@ -177,6 +185,10 @@ thePlan =
         |> Article.withPicture (Pace Examples.intervals)
     , Article.about Glossary.hiit
         (madeWith Style.Hiit)
+    , Article.about Glossary.calisthenics
+        (madeWith Style.Calisthenics)
+    , Article.about Glossary.yoga
+        (madeWith Style.Yoga)
     , Article.about Glossary.prescription
         (record Prescription
             |> field .format (one Glossary.format)

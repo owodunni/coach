@@ -138,10 +138,10 @@ someSources =
 kindAndStyle : Fuzzer ( Kind, Style )
 kindAndStyle =
     Fuzz.oneOf
-        [ Fuzz.constant ( Main Flow, Style.Flow )
+        [ Fuzz.pair (Fuzz.constant (Main Flow)) (Fuzz.oneOfValues (List.filter Style.isForFlows Style.all))
         , Fuzz.pair
             (Fuzz.oneOfValues (List.filter ((/=) (Main Flow)) Block.allKinds))
-            (Fuzz.oneOfValues (List.filter ((/=) Style.Flow) Style.all))
+            (Fuzz.oneOfValues (List.filter (Style.isForFlows >> not) Style.all))
         ]
 
 

@@ -2,7 +2,8 @@
 
 Coach gives you the experience of a CrossFit box at home, with the equipment you have. You open
 it, it tells you what today's workout is, and it takes you through it. Boxes have more than
-CrossFit on their boards, and so does Coach: Hyrox, Tabata, HIIT and flows are styles you can ask for.
+CrossFit on their boards, and so does Coach: Hyrox, Tabata, HIIT, flows,
+calisthenics and yoga are styles you can ask for.
 
 ## Who it is for
 

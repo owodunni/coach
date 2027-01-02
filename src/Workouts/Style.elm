@@ -1,4 +1,4 @@
-module Workouts.Style exposing (Style(..), all, name)
+module Workouts.Style exposing (Style(..), all, comesUnasked, isForFlows, name)
 
 
 type Style
@@ -7,11 +7,27 @@ type Style
     | Tabata
     | Hiit
     | Flow
+    | Calisthenics
+    | Yoga
 
 
 all : List Style
 all =
-    [ CrossFit, Hyrox, Tabata, Hiit, Flow ]
+    [ CrossFit, Hyrox, Tabata, Hiit, Flow, Calisthenics, Yoga ]
+
+
+{-| Who opens the app for a hard workout does not expect to get yoga.
+-}
+comesUnasked : Style -> Bool
+comesUnasked =
+    (/=) Yoga
+
+
+{-| A flow has one of these, and no other block has.
+-}
+isForFlows : Style -> Bool
+isForFlows style =
+    List.member style [ Flow, Yoga ]
 
 
 name : Style -> String
@@ -31,3 +47,9 @@ name style =
 
         Flow ->
             "Flow"
+
+        Calisthenics ->
+            "Calisthenics"
+
+        Yoga ->
+            "Yoga"

@@ -21,6 +21,9 @@ what we decided and what is still open. Answer that before you build one.
   with Spotify.
 - **Try a follow-along on a phone.** Check that it goes on where it was when you leave it and come back, that the
   screen stays on, and what a turned phone shows. YouTube refused to start partway in our automated browser.
+- **Make the small video more like picture in picture.** The product owner wants its buttons on the video, shown only when you touch it. YouTube's terms
+  for embedded players forbid anything on top of them, so decide first what we risk. A tap on the player does not reach us, so it also needs a layer over it, and a play button of
+  our own. Going on while you look at another tab of Coach or another app is a second step: now the video is only on the screen of the clock.
 - **Check that saved workouts survive a reinstall.** Android should back them
   up to the owner's Google Drive by itself; try it on a phone.
 - **Keep the app open when you go back from its first screen.** Android 11 and older close it then, and the

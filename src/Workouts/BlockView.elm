@@ -13,7 +13,7 @@ import Wiki.LinkedText as LinkedText
 import Wiki.Links exposing (Links)
 import Wiki.Word as Word
 import Wiki.WordFor as WordFor
-import Workouts.Block as Block exposing (Block, Kind(..))
+import Workouts.Block as Block exposing (Block, Kind(..), MainKind(..))
 import Workouts.Prescription as Prescription
 
 
@@ -79,7 +79,7 @@ viewInWorkout links { heading, fold, onAnother, onRemove, lookBack } rounds bloc
 
 viewButtons : List (Html msg) -> Html msg
 viewButtons buttons =
-    Optional.unless (List.isEmpty buttons) (Html.div [ Attr.class "-my-2.5 -mr-3 -ml-2 flex shrink-0" ] buttons)
+    Html.div [ Attr.class "-my-2.5 -mr-3 -ml-2 flex min-w-11 shrink-0 justify-end" ] buttons
 
 
 {-| The name leads to the block, with what goes well with it.
@@ -92,7 +92,7 @@ viewName heading { id, name } =
 viewCard : List (Html msg) -> List (Html msg) -> Html msg
 viewCard top work =
     Html.section [ Attr.class "relative flex flex-col gap-1 material-card rounded-card px-4 py-2.5" ]
-        (Html.div [ Attr.class "flex min-h-6 items-center gap-2" ] top :: work)
+        (Html.div [ Attr.class "flex min-h-6 items-start gap-2" ] top :: work)
 
 
 viewWork : Links Route -> { belowFormat : Html msg, actions : List (Html msg) } -> Html msg -> Block -> List (Html msg)
@@ -123,14 +123,20 @@ viewKind name kind =
                 WarmUp ->
                     "bg-warm-up text-on-warm-up"
 
-                CoolDown ->
-                    "bg-warm-up text-on-warm-up"
-
                 SkillBlock ->
-                    "bg-accent-soft text-accent"
+                    "bg-skill text-on-kind"
 
-                Main _ ->
-                    "bg-accent text-on-accent"
+                Main Strength ->
+                    "bg-strength text-on-kind"
+
+                Main Metcon ->
+                    "bg-metcon text-on-kind"
+
+                Main Flow ->
+                    "bg-flow text-on-kind"
+
+                CoolDown ->
+                    "bg-cool-down text-on-kind"
             )
         ]
         [ name ]

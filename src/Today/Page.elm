@@ -198,18 +198,18 @@ viewWorkout links { hasOthers, isDone, onAnother, note, possible } workout { pre
                 Attr.class ""
     in
     Html.div [ Attr.class "flex flex-col gap-2" ]
-        [ Html.div [ Attr.class "flex items-start justify-between gap-2", look ]
-            [ Html.div [ Attr.class "flex min-w-0 flex-col" ]
-                [ Html.h2 [ Attr.class "-my-2.5 text-heading" ] [ Link.name { name = workout.name, href = Route.toHref (Route.Workout workout.id) } ]
-                , WorkoutView.viewSummary links [ Attr.class "text-ink-soft" ] possible workout
-                , Optional.when isDone
-                    (Html.div [ Attr.class "-ml-1" ] [ RowList.doneTag ])
+        [ Html.div [ Attr.class "flex flex-col", look ]
+            [ Html.div [ Attr.class "flex items-start justify-between gap-2" ]
+                [ Html.h2 [ Attr.class "-my-2.5 min-w-0 text-heading" ] [ Link.name { name = workout.name, href = Route.toHref (Route.Workout workout.id) } ]
+                , Html.div [ Attr.class "-mt-2 flex shrink-0 items-center gap-1" ]
+                    [ preference
+                    , Optional.when hasOthers
+                        (Button.secondaryIcon { label = "Another workout", icon = Icon.another, onPress = onAnother })
+                    ]
                 ]
-            , Html.div [ Attr.class "flex shrink-0 items-center gap-1" ]
-                [ preference
-                , Optional.when hasOthers
-                    (Button.secondaryIcon { label = "Another workout", icon = Icon.another, onPress = onAnother })
-                ]
+            , WorkoutView.viewSummary links [ Attr.class "text-ink-soft" ] possible workout
+            , Optional.when isDone
+                (Html.div [ Attr.class "-ml-1" ] [ RowList.doneTag ])
             ]
         , note |> Optional.view (\text -> Html.p [ Attr.class "text-ink-soft" ] (LinkedText.view links text))
         , briefing

@@ -137,8 +137,7 @@ What we have decided but not built is at the end, under [Planned](#planned).
   CrossFit: deadlifts and then a Tabata is what a box does. Tabata is HIIT, but the filter keeps them
   apart, because staying on an exercise or two is another workout than eight different ones.
   Yoga only comes when you choose it, also as one block of a workout: who opens Coach for CrossFit would not expect it, and steering
-  would suggest it after every hard day, because a stretch trains no zones. So choosing every style is not the same as choosing none: it
-  adds yoga. Without a filter the list has it, as it has everything. Calisthenics comes unasked, because strength without equipment
+  would suggest it after every hard day, because a stretch trains no zones. Without a filter the list has it, as it has everything. Calisthenics comes unasked, because strength without equipment
   suits whoever trains at home. It is only for strength and skill: a metcon with your own weight, such as Cindy, stays CrossFit, or the two would
   be hard to tell apart.
   A warm-up, a skill and a cool-down are chosen from the start, and taking one off means that you get none of it: a choice is

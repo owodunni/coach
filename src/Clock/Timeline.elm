@@ -139,18 +139,16 @@ endRound { atMillis, restSeconds } timeline =
 -}
 forgetAfter : { atMillis : Int, endMillis : Int } -> Timeline -> Timeline
 forgetAfter { atMillis, endMillis } timeline =
-    let
-        goOn : Segment -> Segment
-        goOn segment =
-            if contains atMillis segment then
-                { segment | endMillis = endMillis }
-
-            else
-                segment
-    in
     segments timeline
         |> List.filter (\{ startMillis } -> startMillis <= atMillis)
-        |> List.map goOn
+        |> List.map
+            (\segment ->
+                if contains atMillis segment then
+                    { segment | endMillis = endMillis }
+
+                else
+                    segment
+            )
         |> ConsecutiveSegments
 
 

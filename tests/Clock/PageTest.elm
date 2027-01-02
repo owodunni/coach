@@ -294,7 +294,7 @@ suite =
                     |> press (tickAt 1000)
                     |> press (tickAt 1005)
                     |> shows [ "0:15" ]
-        , Test.fuzz2 (Fuzz.oneOf [ Fuzz.map Clock.runTimer Fuzzers.format, holdClock ]) messages "never counts more rounds than there are, and stops for good" <|
+        , Test.fuzz2 startedClock messages "never counts more rounds than there are, and stops for good" <|
             \started msgs ->
                 let
                     model : Model
@@ -313,7 +313,7 @@ suite =
                     , \over -> List.foldl press over msgs |> (\later -> { later | typed = over.typed }) |> Expect.equal over
                     ]
                     model
-        , Test.fuzz3 (Fuzz.oneOf [ Fuzz.map Clock.runTimer Fuzzers.format, holdClock ]) (Fuzz.intRange 0 300) (Fuzz.floatRange 0 0.999) "the phone knows what the clock will show until its end" <|
+        , Test.fuzz3 startedClock (Fuzz.intRange 0 300) (Fuzz.floatRange 0 0.999) "the phone knows what the clock will show until its end" <|
             \started now fraction ->
                 let
                     clock : Model
@@ -497,6 +497,11 @@ holdsWithin capSeconds =
 withTimedRounds : Format.CappedRounds -> NonEmpty Prescription.Round -> Attempt
 withTimedRounds settings rounds =
     Block.unnamed (Main Strength) { format = OwnPace EndedByClock settings, rounds = rounds } |> Samples.attempt
+
+
+startedClock : Fuzzer Model
+startedClock =
+    Fuzz.oneOf [ Fuzz.map Clock.runTimer Fuzzers.format, holdClock ]
 
 
 {-| In a workout of its own, as only a set says how long a hold takes.

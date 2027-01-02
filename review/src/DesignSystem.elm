@@ -197,6 +197,7 @@ placing =
         , "shrink"
         , "truncate"
         , "sr-only"
+        , "not-sr-only"
         , "tabular-nums"
         , "text-left"
         , "text-center"

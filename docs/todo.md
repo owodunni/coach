@@ -15,8 +15,8 @@ what we decided and what is still open. Answer that before you build one.
 
 ## Make it usable for a real workout
 
-- **Teach the swipe that removes a block**, and that "Undo" brings it back. Nothing on the screen says so since the cross is gone. Try a hint, such as a card that moves
-  aside a little the first time, or a line that goes once you have swiped. Think of whoever cannot swipe too, with a mouse or a screen reader.
+- **Teach the swipe that removes a block**, and that "Undo" brings it back. Nothing on a phone says so since the cross is gone. Try a hint, such as a card that moves
+  aside a little the first time, or a line that goes once you have swiped.
 - **Try the clock with the phone locked for ten minutes**, with "Round done" on the lock screen, and with YouTube Music: it works
   with Spotify.
 - **Try a follow-along on a phone.** Check that it goes on where it was when you leave it and come back, that the

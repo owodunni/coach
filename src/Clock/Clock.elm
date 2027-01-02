@@ -1,4 +1,4 @@
-module Clock.Clock exposing (Clock, State(..), Subject(..), VideoBeside(..), VideoMoment, VideoState(..), askedInScore, blocksLeft, capText, catchUp, countRound, currentOrNextRound, currentSegment, doneBlock, fillIn, finishedWorkout, followVideo, formatOf, hasMoreToSave, interruptsRound, millisSinceStart, nameOf, needsTicks, nextBlock, notification, overTitle, pause, phaseName, resultsSoFar, resume, resumeAt, roundText, roundToEnd, roundsDone, roundsOutOfTotal, runBlocks, runTimer, secondsShown, secondsSinceStart, setsText, stopWithoutVideo, tick, twoRoundsToDo, wouldLoseSomething)
+module Clock.Clock exposing (Clock, State(..), Subject(..), VideoBeside(..), VideoMoment, VideoSize(..), VideoState(..), askedInScore, blocksLeft, capText, catchUp, closeVideo, countRound, currentOrNextRound, currentSegment, doneBlock, fillIn, finishedWorkout, followVideo, formatOf, hasMoreToSave, interruptsRound, millisSinceStart, nameOf, needsTicks, nextBlock, notification, overTitle, pause, phaseName, resizeVideo, resultsSoFar, resume, resumeAt, roundText, roundToEnd, roundsDone, roundsOutOfTotal, runBlocks, runTimer, secondsShown, secondsSinceStart, setsText, stopWithoutVideo, tick, twoRoundsToDo, wouldLoseSomething)
 
 {-| The rules of a clock that runs: of a workout, or set by hand.
 -}
@@ -41,8 +41,13 @@ type Subject
 -}
 type VideoBeside
     = NoVideo
-    | VideoAt { video : Video, seconds : Int }
+    | VideoAt { video : Video, seconds : Int, size : VideoSize }
     | CannotPlayBeside
+
+
+type VideoSize
+    = FillsScreen
+    | Small
 
 
 type State
@@ -78,7 +83,7 @@ runBlocks workout ( first, later ) =
     in
     case workout.video of
         Just video ->
-            { clock | videoBeside = VideoAt { video = video, seconds = 0 }, state = WaitingForVideo }
+            { clock | videoBeside = VideoAt { video = video, seconds = 0, size = FillsScreen }, state = WaitingForVideo }
 
         Nothing ->
             clock
@@ -192,6 +197,24 @@ fillIn number clock =
 
     else
         clock
+
+
+resizeVideo : VideoSize -> Clock -> Clock
+resizeVideo size clock =
+    case clock.videoBeside of
+        VideoAt beside ->
+            { clock | videoBeside = VideoAt { beside | size = size } }
+
+        NoVideo ->
+            clock
+
+        CannotPlayBeside ->
+            clock
+
+
+closeVideo : Clock -> Clock
+closeVideo clock =
+    startIfWaitingForVideo { clock | videoBeside = NoVideo }
 
 
 stopWithoutVideo : Clock -> Clock

@@ -34,7 +34,7 @@ class FollowAlong extends HTMLElement {
     address.searchParams.set("start", this.getAttribute("starts-at") ?? "0");
     address.searchParams.set("origin", location.origin);
     this.#frame.title = this.title;
-    this.#frame.className = "flex-1";
+    this.#frame.className = "min-w-0 flex-1";
     this.#frame.allow = "autoplay; encrypted-media; fullscreen";
     this.#frame.referrerPolicy = "strict-origin-when-cross-origin";
     this.#frame.onload = (): void => {

@@ -84,6 +84,12 @@
   [data-icon="play"] {
     --icon-image: url("../../node_modules/framework7-icons/svg/play_fill.svg");
   }
+  [data-icon="larger"] {
+    --icon-image: url("../../node_modules/framework7-icons/svg/arrow_up_left_arrow_down_right.svg");
+  }
+  [data-icon="smaller"] {
+    --icon-image: url("../../node_modules/framework7-icons/svg/arrow_down_right_arrow_up_left.svg");
+  }
   [data-icon="stop"] {
     --icon-image: url("../../node_modules/framework7-icons/svg/stop_fill.svg");
   }

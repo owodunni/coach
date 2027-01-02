@@ -1,4 +1,4 @@
-module UI.Button exposing (close, disabled, externalLink, foldCard, icon, largeIcon, opener, openerInRow, openerWithText, primary, quiet, secondary, secondaryIcon, star, starLabel, switch, unavailable)
+module UI.Button exposing (close, disabled, externalLink, foldCard, icon, opener, openerInRow, openerWithText, primary, quiet, secondary, secondaryIcon, star, starLabel, switch, unavailable)
 
 import Html exposing (Html)
 import Html.Attributes as Attr
@@ -42,13 +42,6 @@ close { label, onPress } =
 icon : { label : String, icon : Html msg, onPress : msg } -> Html msg
 icon options =
     iconButton [ Attr.class "size-11" ] options.label options.onPress [ options.icon ]
-
-
-{-| As high as a button beside it, to see from across the room.
--}
-largeIcon : { label : String, icon : Html msg, onPress : msg } -> Html msg
-largeIcon options =
-    iconButton [ Attr.class "size-control control-icon" ] options.label options.onPress [ options.icon ]
 
 
 {-| An icon that is on or off. While off, it has the colour of what it is in.

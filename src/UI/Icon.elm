@@ -1,4 +1,4 @@
-module UI.Icon exposing (another, avoid, avoided, back, book, calendar, check, clipboard, close, delete, down, dumbbell, filter, fold, forward, gear, less, lifting, logo, more, pause, planking, play, pressing, profile, pullingUp, running, shuffle, squatting, star, starred, stop, stopwatch, undo, unfold)
+module UI.Icon exposing (another, avoid, avoided, back, book, calendar, check, clipboard, close, delete, down, dumbbell, filter, fold, forward, gear, larger, less, lifting, logo, more, pause, planking, play, pressing, profile, pullingUp, running, shuffle, smaller, squatting, star, starred, stop, stopwatch, undo, unfold)
 
 import Html exposing (Html)
 import Html.Attributes as Attributes
@@ -163,6 +163,11 @@ close =
     character "close" (Attributes.class "icon-close")
 
 
+larger : Html msg
+larger =
+    view "larger" [ line "M13.5 10.5l6-6M14 4.5h5.5V10M10.5 13.5l-6 6M10 19.5H4.5V14" ]
+
+
 less : Html msg
 less =
     character "less" (Attributes.class "icon-less")
@@ -253,6 +258,11 @@ viewTeeth =
 line : String -> Svg msg
 line path =
     Svg.path [ Attr.d path ] []
+
+
+smaller : Html msg
+smaller =
+    view "smaller" [ line "M19.5 4.5l-6 6M13.5 5v5.5H19M4.5 19.5l6-6M10.5 19v-5.5H5" ]
 
 
 solid : String -> Svg msg

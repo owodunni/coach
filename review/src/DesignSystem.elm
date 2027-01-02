@@ -172,6 +172,7 @@ placing : Set String
 placing =
     Set.fromList
         [ "flex"
+        , "contents"
         , "inline-flex"
         , "grid"
         , "block"

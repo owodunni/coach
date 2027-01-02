@@ -149,11 +149,11 @@ viewBar model =
         ( Just segment, _ ) ->
             bar
                 { title = Clock.phaseName segment.phase, sets = Clock.setsText segment model, seconds = Clock.secondsShown segment model }
-                [ viewPauseOrResumeIcon Button.icon model ]
+                [ viewPauseOrResume Button.icon model ]
 
 
-viewPauseOrResumeIcon : ({ label : String, icon : Html Msg, onPress : Msg } -> Html Msg) -> Model -> Html Msg
-viewPauseOrResumeIcon button model =
+viewPauseOrResume : ({ label : String, icon : Html Msg, onPress : Msg } -> Html Msg) -> Model -> Html Msg
+viewPauseOrResume button model =
     if Clock.needsTicks model then
         button { label = "Pause", icon = Icon.pause, onPress = PausePressed }
 
@@ -192,26 +192,20 @@ view links model =
             viewVideo video model
 
         ( Just segment, _, VideoAt beside ) ->
-            viewBesideVideo beside
-                model
-                { title = Clock.phaseName segment.phase
-                , details =
+            let
+                ( details, controls ) =
                     if model.state == WaitingForVideo then
-                        [ "The clock starts when the video plays." ]
+                        ( [ "The clock starts when the video plays." ], [ Button.secondary { label = "Start without it", onPress = ResumePressed } ] )
 
                     else
-                        Clock.setsText segment model ++ Clock.roundText segment model
-                , seconds = Clock.secondsShown segment model
-                , progress = viewProgress model
-                }
-                ((if model.state == WaitingForVideo then
-                    [ Button.secondary { label = "Start without it", onPress = ResumePressed } ]
-
-                  else
-                    [ viewRoundDoneOrNextBlock model, viewPauseOrResumeIcon Button.largeIcon model ]
-                 )
-                    ++ [ Button.largeIcon { label = "Stop", icon = Icon.stop, onPress = StopPressed } ]
-                )
+                        ( Clock.setsText segment model ++ Clock.roundText segment model
+                        , [ viewRoundDoneOrNextBlock model, viewPauseOrResume Button.largeIcon model ]
+                        )
+            in
+            viewBesideVideo beside
+                model
+                { title = Clock.phaseName segment.phase, details = details, cap = Clock.capText model, seconds = Clock.secondsShown segment model }
+                (controls ++ [ Button.largeIcon { label = "Stop", icon = Icon.stop, onPress = StopPressed } ])
 
         ( Just segment, _, _ ) ->
             viewSegment segment model
@@ -223,30 +217,33 @@ view links model =
             else
                 viewBesideVideo beside
                     model
-                    { title = Clock.overTitle model, details = Clock.roundsOutOfTotal model, seconds = Clock.secondsSinceStart model, progress = Html.text "" }
+                    { title = Clock.overTitle model, details = Clock.roundsOutOfTotal model, cap = [], seconds = Clock.secondsSinceStart model }
                     [ viewMissingPartOfScore model, viewNextBlock Button.primary model, Button.secondary { label = "End workout", onPress = StopPressed } ]
 
         ( Nothing, _, _ ) ->
             viewOver links model
 
 
-{-| All around the video, because YouTube allows nothing on top of its player.
--}
-viewBesideVideo : { video : Video, seconds : Int } -> Model -> { title : String, details : List String, seconds : Int, progress : Html Msg } -> List (Html Msg) -> Html Msg
-viewBesideVideo beside model { title, details, seconds, progress } controls =
+viewBesideVideo : { video : Video, seconds : Int } -> Model -> { title : String, details : List String, cap : List String, seconds : Int } -> List (Html Msg) -> Html Msg
+viewBesideVideo beside model { title, details, cap, seconds } controls =
+    let
+        viewLines : List String -> List (Html Msg)
+        viewLines =
+            List.map (\text -> Html.p [ Attr.class "text-lead tabular-nums" ] [ Html.text text ])
+    in
     Html.div [ Attr.class "flex min-h-0 flex-1 flex-col" ]
         [ Html.div [ Attr.class "flex shrink-0 flex-col gap-2 p-2 lying:flex-row lying:items-center" ]
             [ Html.div [ Attr.class "flex min-w-0 flex-1 items-center gap-2" ]
                 [ Button.icon { label = "Back", icon = Icon.back, onPress = BackPressed }
-                , Html.div [ Attr.class "min-w-0 flex-1", Attr.attribute "role" "status" ]
-                    (Html.h1 [ Attr.class "text-title" ] [ Html.text title ]
-                        :: List.map (\text -> Html.p [ Attr.class "text-lead" ] [ Html.text text ]) details
+                , Html.div [ Attr.class "min-w-0 flex-1" ]
+                    (Html.div [ Attr.attribute "role" "status" ] (Html.h1 [ Attr.class "text-title" ] [ Html.text title ] :: viewLines details)
+                        :: viewLines cap
                     )
                 , Html.p [ Attr.class "text-clock-phase tabular-nums", Attr.attribute "role" "timer" ] [ Html.text (Format.clockTime seconds) ]
                 ]
             , Html.div [ Attr.class "flex items-center gap-4" ] controls
             ]
-        , progress
+        , viewProgress model
         , viewPlayer { video = beside.video, seconds = beside.seconds, playsAtOnce = model.state == WaitingForVideo } model
         ]
 
@@ -262,7 +259,7 @@ viewVideo video model =
             , viewNextBlock Button.quiet model
             , Button.quiet { label = "Stop", onPress = StopPressed }
             ]
-        , viewVideoProblem (model.state == CannotPlay)
+        , Optional.when (model.state == CannotPlay) viewVideoProblem
         , Keyed.node "div"
             [ Attr.class "flex min-h-0 flex-1" ]
             [ ( String.fromInt (Clock.blocksLeft model)
@@ -272,10 +269,9 @@ viewVideo video model =
         ]
 
 
-viewVideoProblem : Bool -> Html msg
-viewVideoProblem cannotPlay =
-    Optional.when cannotPlay
-        (Html.p [ Attr.class "px-4 py-2", Attr.attribute "role" "alert" ] [ Html.text "This video cannot play now. It needs a network, or it is no longer on YouTube." ])
+viewVideoProblem : Html msg
+viewVideoProblem =
+    Html.p [ Attr.class "px-4 py-2", Attr.attribute "role" "alert" ] [ Html.text "This video cannot play now. It needs a network, or it is no longer on YouTube." ]
 
 
 viewPlayer : { video : Video, seconds : Int, playsAtOnce : Bool } -> Model -> Html Msg
@@ -285,13 +281,7 @@ viewPlayer { video, seconds, playsAtOnce } model =
         , Attr.title ("Video of " ++ Clock.nameOf model)
         , Attr.attribute "address" (Video.playerAddress video)
         , Attr.attribute "starts-at" (String.fromInt seconds)
-        , Attr.attribute "autoplay"
-            (if playsAtOnce then
-                "1"
-
-             else
-                "0"
-            )
+        , Attr.autoplay playsAtOnce
         , Events.on "videomoved" (Decode.map VideoMoved (Decode.field "detail" momentDecoder))
         , Events.on "videofailed" (Decode.succeed VideoFailed)
         ]
@@ -319,12 +309,12 @@ viewSegment segment model =
         , cap = Clock.capText model
         , progress = viewProgress model
         }
-        [ viewVideoProblem (model.videoBeside == CannotPlayBeside)
+        [ Optional.when (model.videoBeside == CannotPlayBeside) viewVideoProblem
         , viewCurrentOrNextRound segment model
         , Html.div [ Attr.class "flex w-full flex-col gap-3" ]
             [ viewRoundDoneOrNextBlock model
             , Html.div [ Attr.class "grid grid-cols-2 gap-3" ]
-                [ viewPauseOrResume model
+                [ viewPauseOrResume (\{ label, onPress } -> Button.secondary { label = label, onPress = onPress }) model
                 , Button.secondary { label = "Stop", onPress = StopPressed }
                 ]
             ]
@@ -339,15 +329,6 @@ viewRoundDoneOrNextBlock model =
 
         Nothing ->
             viewNextBlock Button.secondary model
-
-
-viewPauseOrResume : Model -> Html Msg
-viewPauseOrResume model =
-    if model.state == Paused then
-        Button.secondary { label = "Resume", onPress = ResumePressed }
-
-    else
-        Button.secondary { label = "Pause", onPress = PausePressed }
 
 
 viewCurrentOrNextRound : Segment -> Model -> Html msg

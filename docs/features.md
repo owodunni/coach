@@ -446,10 +446,10 @@ What we have decided but not built is at the end, under [Planned](#planned).
 - **How**: takes you through one block at a time, readable from the floor and by ear: large
   time, a colour for work and for rest, the round and its sets, and beeps before each phase
   ends.
-- **Beside a video**: a workout can have a video that shows its sets one by one, such as a push day. It fills the screen, and the clock is in a
-  bar above it, because YouTube allows nothing on top of its player. You pause the video during your sets, so the clock does not follow it. It only
-  waits for the video to begin, as loading and an advertisement take time that is not yours, and you can start it without. The player goes on from block to block. For only the video, without our clock, its player has YouTube's own button for the full screen. When the video
-  cannot play, the clock fills the screen and starts at once.
+- **Beside a video**: a workout can have a video that shows its sets one by one. It fills the screen with the clock in a bar above, because
+  YouTube allows nothing on top of its player. The clock does not follow it, because you pause the video during your sets. It only waits for the
+  video to begin, as loading and an advertisement are not your time, and you can start without. The player goes on from block to block, and has
+  its own button for the full screen. Between blocks it leaves out your splits and the results so far, to leave room for the video; you see the results at the end. When the video cannot play, the clock fills the screen and starts at once.
 - **On purpose**: ten seconds to get ready. It says "Round 2 of 3" and not the rounds left,
   which called the only round the last one. At your own pace, every round counts up from zero,
   as its split does. You tap for a round only when the clock cannot know that it is done. So in a block that asks for it, a round that is only a time, such as a
@@ -463,7 +463,7 @@ What we have decided but not built is at the end, under [Planned](#planned).
   every theme. On its screen, also on a tablet and with the score, Android's bars are hidden. After a swipe
   from the top or the bottom they stay until you come back to the clock: with bars that go away by themselves, Android takes
   the first swipe back to show them, and going back would take two. A video that fills the screen has those.
-- **Check**: `tests/Clock/PageTest.elm`, `tests/Clock/TimelineTest.elm`, `e2e/clock.spec.ts`, `e2e/phone.spec.ts`
+- **Check**: `tests/Clock/PageTest.elm`, `tests/Clock/TimelineTest.elm`, `e2e/clock.spec.ts`, `e2e/followAlong.spec.ts`, `e2e/phone.spec.ts`
 
 ### Follow-along
 

@@ -78,22 +78,12 @@ runBlocks workout ( first, later ) =
     in
     case workout.video of
         Just video ->
-            { clock
-                | videoBeside = VideoAt { video = video, seconds = 0 }
-                , state =
-                    if clock.state == WaitingForFirstTick then
-                        WaitingForVideo
-
-                    else
-                        clock.state
-            }
+            { clock | videoBeside = VideoAt { video = video, seconds = 0 }, state = WaitingForVideo }
 
         Nothing ->
             clock
 
 
-{-| A follow-along waits for its video.
--}
 runBlock : Workout -> Attempt -> List Attempt -> List BlockResult -> Clock
 runBlock workout current later results =
     let
@@ -103,7 +93,7 @@ runBlock workout current later results =
                 |> planTimedRounds 1
     in
     if Format.isFollowAlong (formatOf clock) then
-        { clock | state = Paused }
+        { clock | state = WaitingForVideo }
 
     else
         clock
@@ -207,7 +197,7 @@ fillIn number clock =
 stopWithoutVideo : Clock -> Clock
 stopWithoutVideo clock =
     if not (Format.isFollowAlong (formatOf clock)) then
-        resumeFromVideo { clock | videoBeside = CannotPlayBeside }
+        startIfWaitingForVideo { clock | videoBeside = CannotPlayBeside }
 
     else if clock.state == Over then
         clock
@@ -216,8 +206,8 @@ stopWithoutVideo clock =
         { clock | state = CannotPlay }
 
 
-resumeFromVideo : Clock -> Clock
-resumeFromVideo clock =
+startIfWaitingForVideo : Clock -> Clock
+startIfWaitingForVideo clock =
     if clock.state == WaitingForVideo then
         resume clock
 
@@ -253,36 +243,34 @@ you pause that video during your sets.
 -}
 followVideo : VideoMoment -> Clock -> Clock
 followVideo moment clock =
-    if not (Format.isFollowAlong (formatOf clock)) then
-        keepPlace moment clock
-            |> (if moment.state == VideoPlaying then
-                    resumeFromVideo
+    if Format.isFollowAlong (formatOf clock) then
+        if clock.state == Over then
+            clock
 
-                else
-                    identity
-               )
+        else
+            moveTo moment clock
 
-    else if clock.state == Over then
-        clock
+    else if moment.state == VideoPlaying then
+        startIfWaitingForVideo (keepPlace moment clock)
 
     else
-        moveTo moment clock
+        keepPlace moment clock
 
 
 keepPlace : VideoMoment -> Clock -> Clock
 keepPlace { seconds, state } clock =
     case clock.videoBeside of
-        VideoAt { video } ->
+        VideoAt beside ->
             { clock
                 | videoBeside =
                     VideoAt
-                        { video = video
-                        , seconds =
-                            if state == VideoEnded then
-                                0
+                        { beside
+                            | seconds =
+                                if state == VideoEnded then
+                                    0
 
-                            else
-                                floor seconds
+                                else
+                                    floor seconds
                         }
             }
 

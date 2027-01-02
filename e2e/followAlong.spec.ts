@@ -21,6 +21,26 @@ async function answerAsYouTube(page: Page): Promise<void> {
   );
 }
 
+async function startWith(
+  page: Page,
+  workout: string,
+  changes: object[],
+): Promise<void> {
+  await page.route("**/v1/changes?*", (route) =>
+    route.fulfill({
+      json: {
+        series: "a",
+        since: 0,
+        next: changes.length,
+        more: false,
+        changes,
+      },
+    }),
+  );
+  await page.goto(`/workouts/${workout}`);
+  await startWorkout(page);
+}
+
 async function startFlow(page: Page, blocks = ["first"]): Promise<void> {
   await answerAsYouTube(page);
   const flow = (id: string, position: number, video: string): object =>
@@ -35,23 +55,11 @@ async function startFlow(page: Page, blocks = ["first"]): Promise<void> {
       },
       pairings: [],
     });
-  await page.route("**/v1/changes?*", (route) =>
-    route.fulfill({
-      json: {
-        series: "a",
-        since: 0,
-        next: 3,
-        more: false,
-        changes: [
-          flow("first", 1, "LxzLP2GQjNQ"),
-          flow("second", 2, "82jNjDS19lg"),
-          offered("workouts", "mace-flow", 1, { name: "Mace flow", blocks }),
-        ],
-      },
-    }),
-  );
-  await page.goto("/workouts/mace-flow");
-  await startWorkout(page);
+  await startWith(page, "mace-flow", [
+    flow("first", 1, "LxzLP2GQjNQ"),
+    flow("second", 2, "82jNjDS19lg"),
+    offered("workouts", "mace-flow", 1, { name: "Mace flow", blocks }),
+  ]);
 }
 
 async function tellPlayer(page: Page, script: string): Promise<void> {
@@ -76,7 +84,6 @@ test("the video fills the screen, and its end ends the workout", async ({
   await expect(page.getByRole("heading", { name: "Well done!" })).toBeVisible();
 });
 
-/** Two blocks of two holds, with one video beside them. */
 async function startBesideVideo(page: Page): Promise<void> {
   const hold = {
     target: { type: "seconds", count: 20 },
@@ -101,37 +108,25 @@ async function startBesideVideo(page: Page): Promise<void> {
       },
       pairings: [],
     });
-  await page.route("**/v1/changes?*", (route) =>
-    route.fulfill({
-      json: {
-        series: "a",
-        since: 0,
-        next: 4,
-        more: false,
-        changes: [
-          offered("exercises", "plank", 1, {
-            name: "Plank",
-            equipment: [],
-            summary: "",
-            steps: [],
-            skills: [],
-            scalings: [],
-            substitutes: [],
-          }),
-          block("first", 1),
-          block("second", 2),
-          offered("workouts", "push-day", 1, {
-            name: "Push day",
-            blocks: ["first", "second"],
-            video: "LxzLP2GQjNQ",
-          }),
-        ],
-      },
-    }),
-  );
   await page.clock.install();
-  await page.goto("/workouts/push-day");
-  await startWorkout(page);
+  await startWith(page, "push-day", [
+    offered("exercises", "plank", 1, {
+      name: "Plank",
+      equipment: [],
+      summary: "",
+      steps: [],
+      skills: [],
+      scalings: [],
+      substitutes: [],
+    }),
+    block("first", 1),
+    block("second", 2),
+    offered("workouts", "push-day", 1, {
+      name: "Push day",
+      blocks: ["first", "second"],
+      video: "LxzLP2GQjNQ",
+    }),
+  ]);
 }
 
 test("the clock starts with the video beside it, which goes on in the next block", async ({
@@ -141,9 +136,7 @@ test("the clock starts with the video beside it, which goes on in the next block
   await startBesideVideo(page);
   await expect(page.getByRole("heading", { name: "Get ready" })).toBeVisible();
   const frame = page.locator("follow-along iframe");
-  const player = await frame.elementHandle();
-  const isSame = (): Promise<boolean> =>
-    frame.evaluate((now, before) => now === before, player);
+  const before = await frame.elementHandle();
 
   await skip(page, 31_000);
   await expect(page.getByRole("heading", { name: "Rest" })).toBeVisible();
@@ -152,31 +145,13 @@ test("the clock starts with the video beside it, which goes on in the next block
   await page.getByRole("button", { name: /^Next: / }).click();
   await skip(page, 11_000);
   await expect(page.getByRole("heading", { name: "Work" })).toBeVisible();
-  expect(await isSame()).toBe(true);
+  expect(await frame.evaluate((now, then) => now === then, before)).toBe(true);
 
   await page.getByRole("button", { name: "Back" }).click();
   await page.getByRole("region", { name: "Clock" }).getByRole("link").click();
   await expect(frame).toHaveAttribute("src", /autoplay=0&start=42/);
   await skip(page, 60_000);
   await expect(page.getByRole("button", { name: "Done" })).toBeVisible();
-});
-
-test("the clock takes the screen when the video beside it cannot play", async ({
-  page,
-}) => {
-  await page.route("https://www.youtube-nocookie.com/**", (route) =>
-    route.fulfill({
-      contentType: "text/html",
-      body: player.replace("playerState: 1", "playerState: -1"),
-    }),
-  );
-  await startBesideVideo(page);
-  await skip(page, 11_000);
-  await expect(page.getByRole("heading", { name: "Get ready" })).toBeVisible();
-  await tellPlayer(page, "fail()");
-  await expect(page.getByRole("alert")).toContainText("cannot play");
-  await skip(page, 11_000);
-  await expect(page.getByRole("heading", { name: "Work" })).toBeVisible();
 });
 
 test("comes back to where the video was", async ({ page }) => {

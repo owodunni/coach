@@ -22,6 +22,7 @@ interface PlayerMessage {
  * YouTube's own script sends, because that script could use every command of the Android app.
  */
 class FollowAlong extends HTMLElement {
+  autoplay = false;
   readonly #frame = document.createElement("iframe");
   #state: string | undefined;
   #seconds: number | undefined;
@@ -29,7 +30,7 @@ class FollowAlong extends HTMLElement {
   connectedCallback(): void {
     const address = new URL(this.getAttribute("address") ?? youTube);
     address.searchParams.set("enablejsapi", "1");
-    address.searchParams.set("autoplay", this.getAttribute("autoplay") ?? "1");
+    address.searchParams.set("autoplay", this.autoplay ? "1" : "0");
     address.searchParams.set("start", this.getAttribute("starts-at") ?? "0");
     address.searchParams.set("origin", location.origin);
     this.#frame.title = this.title;

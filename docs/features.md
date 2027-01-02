@@ -313,8 +313,8 @@ What we have decided but not built is at the end, under [Planned](#planned).
 - **Goal**: No planning.
 - **Problem**: hardly any workout in the library has a warm-up, so you had to think of one yourself.
 - **How**: the workout of the day gets one by itself: one that is paired with its blocks, or else a
-  general one. Once you unfold it, its cross removes it, and leaves a way to [add one](#adding-and-removing-blocks) in its place. The button beside
-  the cross gives another one.
+  general one. A swipe removes it, and leaves a way to [add one](#adding-and-removing-blocks) in its place. Once you unfold it, it has a button for
+  another one.
 - **On purpose**: it is always there, without asking. It counts towards the time in your filter, so
   there is none when none fits, as when the workout leaves no time for it: leaving such workouts out would leave
   almost nothing for ten minutes. Today then says so, as you could not tell why it was missing. Before strength you
@@ -331,12 +331,13 @@ What we have decided but not built is at the end, under [Planned](#planned).
 - **Goal**: It fits your situation.
 - **Problem**: today's workout can miss something you want to do, or have a block too many.
 - **How**: add a block to today's workout on its page, which then takes you to Today. It can be taken
-  out there again. Today ends with a way to the list of blocks, which has a search and a choice of kind. The cross on a block in the briefing removes it (first unfold a warm-up, skill or cool-down), and
+  out there again. Today ends with a way to the list of blocks, which has a search and a choice of kind. A swipe to either side removes a block in the briefing;
   "Undo" in a [toast](#undo-in-a-toast) brings it back. The blocks below move up at once. Either makes a [remix](#remixes).
   When you changed today's workout and it has no warm-up, such as when you removed it, "Add a warm-up" is in its place, and leads to the warm-ups in the list of blocks.
-- **On purpose**: the cross needs no question first, because of the undo. That was in the place of the block at first, where it was in the way,
-  so it went after two and a half seconds. Now every undo that goes away by itself is the same toast. "Add a warm-up" does nothing in the first moment, as a double tap on the cross
-  would press it. The list of blocks only leads to them: a plus on every row was too much, and you see what a block is before you
+- **On purpose**: there was a cross on every block to remove it. The product owner said: "let's remove the X completely and only have the swipe to remove", because the cards
+  look better without. So without a finger, as with a mouse or a screen reader, you can only remove a block of today's workout, on the page of the block. Nothing on the screen says that you can swipe yet:
+  hints are in [todo.md](todo.md). A swipe needs no question first, because of the undo. That was in the place of the block at first, where it was in the way,
+  so it went after two and a half seconds. Now every undo that goes away by itself is the same toast. The list of blocks only leads to them: a plus on every row was too much, and you see what a block is before you
   add it. You come back to Today to see it in its place. The list has a search and kinds because the cool-downs came after hundreds of metcons. A block goes where it belongs, so there is nothing to move. Only blocks can be
   added, not a whole workout: in a workout, the name of a block leads to its page, which has the button.
   A button on each block there seemed too much. It stays Rx, because every block is still done as written. The
@@ -377,14 +378,14 @@ What we have decided but not built is at the end, under [Planned](#planned).
   repetitions differs. Starting stays in reach at the bottom, and the tabs stay too, so that
   nothing jumps on the way to it. All blocks used to share one card, with the kind in small text: it was hard
   to see what each was for and where the next began. The warm-up was the first thing you saw, and not what the workout is about. You should see the whole
-  workout at a glance, as on the board of a box, without scrolling: so a folded card is one line, and what swaps or removes the block, and
+  workout at a glance, as on the board of a box, without scrolling: so a folded card is one line, and what swaps the block, and
   the link to its page, come when you unfold it. A format is not explained here but leads to its article in the wiki, because whoever knows CrossFit
   knows it: an arrow that unfolded the explanation was one more thing to look at. The page of the block still explains it. The rows of exercises are lower than our other touch targets. The title of Today is not large, for the same reason. An amount is plain text
   before its exercise, as on the board: "4 Box jumps". It used to be in a green badge, where nobody could tell what the number meant,
   and then in a column of its own, where you wondered whether it belonged to the exercise. So the two are one text, and the names do not line up. Where rounds differ, "Rounds" is
   said once, above their numbers, because repeating it on every row hid what changes. Another warm-up is as open as the one before it.
   Each kind has a colour of its own, the same in every theme. They used to share the accent and one yellow, which were hard to tell apart, most of all in the gold theme.
-  The kind, the time and the button of a card stay where they are when it unfolds, and are in the same place on every card: they used to move down
+  The kind, the time and the buttons of a card stay where they are when it unfolds: they used to move down
   when the arrow after the name made it two lines, which was distracting.
   A block with your changes stays open, or you would not see them, and taking one back would no longer be one tap.
 - **Check**: `tests/Workouts/PrescriptionTest.elm`, `tests/Workouts/PageTest.elm`,

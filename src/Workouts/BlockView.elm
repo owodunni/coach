@@ -2,6 +2,8 @@ module Workouts.BlockView exposing (Fold(..), Heading, view, viewInWorkout, view
 
 import Html exposing (Html)
 import Html.Attributes as Attr
+import Html.Events as Events
+import Json.Decode as Decode
 import Route exposing (Route)
 import Timer.Format as Format
 import UI.Button as Button
@@ -33,53 +35,68 @@ type Fold msg
 -}
 view : Links Route -> Html msg -> Block -> Html msg
 view links rounds block =
-    viewCard [ viewKind (viewKindName links block.kind) block.kind ] (viewWork links { belowFormat = Html.p [ Attr.class "text-detail text-ink-soft" ] (LinkedText.view links (Format.explain block.prescription.format)), actions = [] } rounds block)
+    viewCard [ viewKind (viewKindName links block.kind) block.kind ] (viewWork links { belowFormat = Html.p [ Attr.class "text-detail text-ink-soft" ] (LinkedText.view links (Format.explain block.prescription.format)), button = Nothing } rounds block)
 
 
 viewInWorkout : Links Route -> { heading : Heading msg, fold : Fold msg, onAnother : Maybe msg, onRemove : Maybe msg, lookBack : Html msg } -> Html msg -> Block -> Html msg
 viewInWorkout links { heading, fold, onAnother, onRemove, lookBack } rounds block =
     let
-        actions : List (Html msg)
-        actions =
-            List.filterMap identity
-                [ onAnother |> Maybe.map (\another -> Button.icon { label = "Another warm-up", icon = Html.span [ Attr.class "text-ink-soft" ] [ Icon.another ], onPress = another })
-                , onRemove |> Maybe.map (\remove -> Button.close { label = "Remove " ++ block.name, onPress = remove })
-                ]
+        viewTop : Html msg -> Html msg -> Maybe (Html msg) -> List (Html msg)
+        viewTop kindName name button =
+            [ viewKind kindName block.kind
+            , Html.div [ Attr.class "min-w-0 flex-1" ] [ name ]
+            , Html.span [ Attr.class "shrink-0" ] [ Html.text (Format.timeNeeded (Format.totalSeconds block.prescription.format)) ]
+            , viewButton button
+            ]
 
-        viewWith : Html msg -> Html msg -> List (Html msg) -> List (Html msg) -> Html msg
-        viewWith kindName name buttons =
-            viewCard
-                [ viewKind kindName block.kind
-                , Html.div [ Attr.class "min-w-0 flex-1" ] [ name ]
-                , Html.span [ Attr.class "shrink-0" ] [ Html.text (Format.timeNeeded (Format.totalSeconds block.prescription.format)) ]
-                , viewButtons buttons
-                ]
-
-        viewUnfolded : { besideName : List (Html msg), besideFormat : List (Html msg) } -> Html msg
-        viewUnfolded { besideName, besideFormat } =
-            viewWith (viewKindName links block.kind)
-                (viewName heading block)
-                besideName
-                (viewWork links { belowFormat = lookBack, actions = besideFormat } rounds block)
+        viewUnfolded : Maybe (Html msg) -> Html msg
+        viewUnfolded button =
+            viewCard (viewTop (viewKindName links block.kind) (viewName heading block) button)
+                (viewWork links
+                    { belowFormat = lookBack
+                    , button = onAnother |> Maybe.map (\another -> Button.icon { label = "Another warm-up", icon = Html.span [ Attr.class "text-ink-soft" ] [ Icon.another ], onPress = another })
+                    }
+                    rounds
+                    block
+                )
 
         foldButton : Bool -> msg -> Html msg
         foldButton isUnfolded onToggle =
             Button.foldCard { label = "What to do in " ++ block.name, isUnfolded = isUnfolded, onToggle = onToggle }
     in
-    case fold of
-        AlwaysUnfolded ->
-            viewUnfolded { besideName = actions, besideFormat = [] }
+    swipeAway onRemove
+        (case fold of
+            AlwaysUnfolded ->
+                viewUnfolded Nothing
 
-        Unfolded onToggle ->
-            viewUnfolded { besideName = [ foldButton True onToggle ], besideFormat = actions }
+            Unfolded onToggle ->
+                viewUnfolded (Just (foldButton True onToggle))
 
-        Folded onToggle ->
-            viewWith (Html.text (Block.kindName block.kind)) (heading [ Attr.class "truncate text-subsection" ] [ Html.text block.name ]) [ foldButton False onToggle ] []
+            Folded onToggle ->
+                viewCard
+                    (viewTop (Html.text (Block.kindName block.kind))
+                        (heading [ Attr.class "truncate text-subsection" ] [ Html.text block.name ])
+                        (Just (foldButton False onToggle))
+                    )
+                    []
+        )
 
 
-viewButtons : List (Html msg) -> Html msg
-viewButtons buttons =
-    Html.div [ Attr.class "-my-2.5 -mr-3 -ml-2 flex min-w-11 shrink-0 justify-end" ] buttons
+swipeAway : Maybe msg -> Html msg -> Html msg
+swipeAway onRemove card =
+    case onRemove of
+        Just remove ->
+            Html.node "swipe-away" [ Attr.class "block", Events.on "swipedaway" (Decode.succeed remove) ] [ card ]
+
+        Nothing ->
+            card
+
+
+{-| Its place stays empty without one, so that the time is in the same place on every card.
+-}
+viewButton : Maybe (Html msg) -> Html msg
+viewButton button =
+    Html.div [ Attr.class "-my-2.5 -mr-3 -ml-2 min-w-11 shrink-0" ] [ Optional.view identity button ]
 
 
 {-| The name leads to the block, with what goes well with it.
@@ -95,11 +112,11 @@ viewCard top work =
         (Html.div [ Attr.class "flex min-h-6 items-start gap-2" ] top :: work)
 
 
-viewWork : Links Route -> { belowFormat : Html msg, actions : List (Html msg) } -> Html msg -> Block -> List (Html msg)
-viewWork links { belowFormat, actions } rounds { prescription, goal } =
+viewWork : Links Route -> { belowFormat : Html msg, button : Maybe (Html msg) } -> Html msg -> Block -> List (Html msg)
+viewWork links { belowFormat, button } rounds { prescription, goal } =
     [ Html.div [ Attr.class "flex items-center" ]
         [ Html.p [ Attr.class "min-w-0 flex-1 text-ink-soft" ] [ LinkedText.viewWord links (WordFor.format prescription.format) (Format.describeRounds prescription.format) ]
-        , viewButtons actions
+        , viewButton button
         ]
     , goal |> Optional.view (viewLabelled links (Word.definition Glossary.goal) "Goal")
     , belowFormat

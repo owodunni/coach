@@ -8,7 +8,7 @@ export async function unfoldGroup(page: Page, group: string): Promise<void> {
   await page.getByRole("button", { name: group }).click();
 }
 
-/** It has the buttons to remove the block and to get another warm-up. */
+/** It has the button to get another warm-up. */
 export async function unfoldFirstBlock(page: Page): Promise<void> {
   const unfolded = page.getByRole("button", {
     name: /^What to do in /,
@@ -21,6 +21,49 @@ export async function unfoldFirstBlock(page: Page): Promise<void> {
   const unfoldedBefore = await unfolded.count();
   await folded.click();
   await expect(unfolded).toHaveCount(unfoldedBefore + 1);
+}
+
+/** The times are part of the touches, so that a busy computer does not turn a slow swipe into a fling. */
+export async function swipe(
+  page: Page,
+  from: Locator,
+  {
+    distance,
+    seconds,
+    isSideways = false,
+  }: {
+    readonly distance: number;
+    readonly seconds: number;
+    readonly isSideways?: boolean;
+  },
+): Promise<void> {
+  const { x, y } = (await from.boundingBox()) ?? { x: 0, y: 0 };
+  const browser = await page.context().newCDPSession(page);
+  const start = Date.now() / 1000;
+  const steps = 10;
+  for (let step = 0; step <= steps; step += 1) {
+    const moved = (distance * step) / steps;
+    await browser.send("Input.dispatchTouchEvent", {
+      type: step === 0 ? "touchStart" : "touchMove",
+      touchPoints: [
+        {
+          x: x + 5 + (isSideways ? moved : 0),
+          y: y + 5 + (isSideways ? 0 : moved),
+        },
+      ],
+      timestamp: start + (seconds * step) / steps,
+    });
+  }
+  await browser.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+    timestamp: start + seconds,
+  });
+}
+
+export async function swipeAway(page: Page, block: Locator): Promise<void> {
+  await expect(block).toBeVisible();
+  await swipe(page, block, { distance: 200, seconds: 0.2, isSideways: true });
 }
 
 export async function openChanges(page: Page): Promise<void> {

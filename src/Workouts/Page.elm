@@ -327,8 +327,7 @@ foldOf { block, changes } { unfolded } =
 
 viewAddWarmUp : Html Msg
 viewAddWarmUp =
-    Html.div [ Attr.class "ignores-double-tap" ]
-        [ RowList.addingButton { title = "Add a warm-up", detail = "Before the rest of the workout", onPress = AddWarmUpPressed } ]
+    RowList.addingButton { title = "Add a warm-up", detail = "Before the rest of the workout", onPress = AddWarmUpPressed }
 
 
 viewStart : Workout -> Model -> Html Msg

@@ -3,6 +3,8 @@ import {
   answerWithLibrary,
   openChanges,
   startWorkout,
+  swipe,
+  swipeAway,
   unfoldFirstBlock,
 } from "./actions.ts";
 import { skip } from "./clockTime.ts";
@@ -219,12 +221,9 @@ test("blocks you add to today's workout and remove again are still so after a re
   await expect(page.getByRole("link", { name: "Add a block" })).toBeVisible();
   await expect(title).toHaveText(/ Hinge practice$/);
 
-  await unfoldFirstBlock(page);
-  const removeWarmUp = page.getByRole("button", { name: `Remove ${warmUp}` });
-  await removeWarmUp.click();
-  await expect(removeWarmUp).toBeHidden();
-  await unfoldFirstBlock(page);
-  await page.getByRole("button", { name: "Remove Hinge practice" }).click();
+  await swipeAway(page, blocks.getByText(warmUp));
+  await expect(blocks.getByText(warmUp)).toBeHidden();
+  await swipeAway(page, blocks.getByText("Hinge practice"));
   await expect(title).toHaveText(original);
   await page.reload();
   await expect(title).toHaveText(original);
@@ -240,8 +239,7 @@ test("adding the warm-up of today again makes no remix", async ({ page }) => {
     .getByRole("heading", { level: 3 })
     .first()
     .innerText();
-  await unfoldFirstBlock(page);
-  await page.getByRole("button", { name: `Remove ${warmUp}` }).click();
+  await swipeAway(page, main.getByRole("heading", { name: warmUp }));
   await expect(main.getByText("Warm-up", { exact: true })).toBeHidden();
   await page.goto("/blocks");
   await page.getByRole("link", { name: warmUp }).click();
@@ -261,19 +259,12 @@ test("a removed block can be put back, and the warm-up of today swapped, without
   const blocks = main.getByRole("heading", { level: 3 });
   await expect(blocks.first()).toBeVisible();
   const before = await blocks.allInnerTexts();
-  await unfoldFirstBlock(page);
-  await page
-    .getByRole("button", { name: /^Remove / })
-    .first()
-    .click();
+  await swipeAway(page, blocks.first());
   await expect(blocks).toHaveCount(before.length - 1);
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(blocks).toHaveText(before);
 
-  await page
-    .getByRole("button", { name: /^Remove / })
-    .first()
-    .click();
+  await swipeAway(page, blocks.first());
   await expect(blocks).toHaveCount(before.length - 1);
   await page.reload();
   await page.getByRole("link", { name: "Add a block" }).click();
@@ -291,17 +282,11 @@ test("a removed block can be put back, and the warm-up of today swapped, without
   await expect(blocks).toHaveText(swapped);
 });
 
-test("a removed warm-up leaves a way to add one, which a double tap on its cross does not press", async ({
-  page,
-}) => {
+test("a removed warm-up leaves a way to add one", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-01-01T12:00:00"));
   await page.goto("/");
   const addBlock = page.getByRole("link", { name: "Add a block" });
-  await unfoldFirstBlock(page);
-  await page
-    .getByRole("button", { name: /^Remove / })
-    .first()
-    .dblclick({ delay: 50 });
+  await swipeAway(page, page.getByRole("heading", { level: 3 }).first());
   await expect(
     page.getByRole("button", { name: "Add a warm-up" }),
   ).toBeVisible();
@@ -322,6 +307,27 @@ test("a removed warm-up leaves a way to add one, which a double tap on its cross
   ).toBeVisible();
 });
 
+test("a swipe to the side removes a block, but not a short one or one that scrolls", async ({
+  page,
+}) => {
+  await page.goto("/workouts/heavy-fives");
+  const blocks = page.getByRole("main").getByRole("heading", { level: 2 });
+  const skill = page.getByText("Hinge practice", { exact: true });
+  await expect(skill).toBeVisible();
+  const before = await blocks.allInnerTexts();
+
+  await swipe(page, skill, { distance: 60, seconds: 1, isSideways: true });
+  await swipe(page, skill, { distance: -40, seconds: 1 });
+  await expect(page.locator("swipe-away[style*=transform]")).toHaveCount(0);
+  await expect(blocks).toHaveText(before);
+
+  await swipeAway(page, skill);
+  await expect(skill).toBeHidden();
+  await expect(blocks).toHaveCount(before.length - 1);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(blocks).toHaveText(before);
+});
+
 test("undoing the removal of a block leaves no remix behind", async ({
   page,
 }) => {
@@ -329,11 +335,7 @@ test("undoing the removal of a block leaves no remix behind", async ({
   const blocks = page.getByRole("main").getByRole("heading", { level: 2 });
   await expect(blocks.first()).toBeVisible();
   const before = await blocks.allInnerTexts();
-  await unfoldFirstBlock(page);
-  await page
-    .getByRole("button", { name: /^Remove / })
-    .first()
-    .click();
+  await swipeAway(page, blocks.first());
   await expect(page).toHaveURL("/workouts/own-1");
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(page).toHaveURL("/workouts/heavy-fives");

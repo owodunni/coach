@@ -12,12 +12,14 @@ import "./style.css";
 import { behaveLikeIos } from "./UI/ios.ts";
 import { tellNearEnd } from "./UI/nearEnd.ts";
 import { defineSearchBar } from "./UI/searchBar.ts";
+import { defineSwipeAway } from "./UI/swipeAway.ts";
 
 async function start(): Promise<void> {
   tellNearEnd();
   followVideos();
   defineSearchBar();
   defineHoldsPlace();
+  defineSwipeAway();
   const app = Elm.Main.init({
     flags: {
       look: lookAtStart(),

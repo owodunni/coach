@@ -208,9 +208,9 @@ view links model =
                     [ Button.secondary { label = "Start without it", onPress = ResumePressed } ]
 
                   else
-                    [ viewRoundDoneOrNextBlock model, viewPauseOrResumeIcon Button.secondaryIcon model ]
+                    [ viewRoundDoneOrNextBlock model, viewPauseOrResumeIcon Button.largeIcon model ]
                  )
-                    ++ [ Button.secondaryIcon { label = "Stop", icon = Icon.stop, onPress = StopPressed } ]
+                    ++ [ Button.largeIcon { label = "Stop", icon = Icon.stop, onPress = StopPressed } ]
                 )
 
         ( Just segment, _, _ ) ->
@@ -244,7 +244,7 @@ viewBesideVideo beside model { title, details, seconds, progress } controls =
                     )
                 , Html.p [ Attr.class "text-clock-phase tabular-nums", Attr.attribute "role" "timer" ] [ Html.text (Format.clockTime seconds) ]
                 ]
-            , Html.div [ Attr.class "flex items-center gap-2" ] controls
+            , Html.div [ Attr.class "flex items-center gap-4" ] controls
             ]
         , progress
         , viewPlayer { video = beside.video, seconds = beside.seconds, playsAtOnce = model.state == WaitingForVideo } model

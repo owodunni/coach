@@ -896,6 +896,15 @@
   --spacing-icon: 1.125rem;
 }
 
+/* Play, pause and stop fill 14 of the 24 lines of their drawing, so that is larger than the button. */
+@utility control-icon {
+  --spacing-icon: calc(var(--spacing-control) * 24 / 14);
+
+  & > svg {
+    flex-shrink: 0;
+  }
+}
+
 /* Shrinks on a low screen, and makes way for the choices where there is no height for it. */
 @utility step-icon {
   --step-icon-size: min(7rem, 100cqh - 32rem);

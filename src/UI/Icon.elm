@@ -54,19 +54,21 @@ clipboard =
         ]
 
 
+{-| Play and pause are drawn like those of the Android notification, `ic_pause.xml` and `ic_resume.xml`.
+-}
 pause : Html msg
 pause =
-    view "pause" [ line "M9 6v12M15 6v12" ]
+    view "pause" [ solid "M6 5h4v14H6zM14 5h4v14h-4z" ]
 
 
 play : Html msg
 play =
-    view "play" [ line "M8 5.5v13l10.5-6.5z" ]
+    view "play" [ solid "M7 5v14l11-7z" ]
 
 
 stop : Html msg
 stop =
-    view "stop" [ line "M6.5 6.5h11v11h-11z" ]
+    view "stop" [ solid "M5 5h14v14H5z" ]
 
 
 delete : Html msg
@@ -251,6 +253,11 @@ viewTeeth =
 line : String -> Svg msg
 line path =
     Svg.path [ Attr.d path ] []
+
+
+solid : String -> Svg msg
+solid path =
+    Svg.path [ Attr.d path, Attr.fill "currentColor", Attr.stroke "none" ] []
 
 
 {-| Screen readers skip it, so whatever holds an icon needs a name of its own.

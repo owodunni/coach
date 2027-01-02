@@ -7,7 +7,7 @@ place, and give iOS its own look. Views say what a thing is, not how it looks.
 
 1. **Use a function from `UI/`** if one fits:
    - `Button`: `primary` for the one thing to do next, `secondary` for the running clock, notices and questions,
-     `secondaryIcon` for one beside a button or a field, `quiet` for a small one beside a
+     `secondaryIcon` for one beside a button or a field, `largeIcon` for the clock beside a video, `quiet` for a small one beside a
      title or a text, `close`, `icon`, `opener` for an icon that opens a sheet or the side panel and shows that it is open (`openerInRow` beside a field, `openerWithText` beside a wide button), `switch` for an icon that is on or off, `star` for the one of a favourite, `disabled`, `unavailable` for an icon that cannot do its work now, and
      `externalLink` for a link that looks like a button.
      `DeleteQuestion` asks before something is deleted

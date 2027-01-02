@@ -4,7 +4,7 @@ import Exercises.Exercise exposing (Exercise)
 import Exercises.Library as Exercises
 import Id
 import NonEmpty
-import Timer.Format as Format exposing (Format(..))
+import Timer.Format as Format exposing (Format(..), TimedRounds(..))
 import Today.WorkoutOfTheDay as WorkoutOfTheDay
 import Wiki.Glossary as Glossary
 import Wiki.Introduction exposing (Introduction)
@@ -78,7 +78,7 @@ withGoalAndCoolDown workout =
 coolDown : Block
 coolDown =
     Block.unnamed CoolDown
-        { format = OwnPace { rounds = 1, rests = Format.noRest, capSeconds = 5 * 60 }
+        { format = OwnPace EndedByAthlete { rounds = 1, rests = Format.noRest, capSeconds = 5 * 60 }
         , rounds = ( [ Set.doing (Meters (Set.forEveryone 400)) Exercises.run |> Set.withNote "easy", Set.reps 10 Exercises.hipHinge |> Set.withNote "slow" ], [] )
         }
 
@@ -220,7 +220,7 @@ amrapWithRest =
 
 ownPace : Format
 ownPace =
-    OwnPace { rounds = 4, rests = ( 90, [] ), capSeconds = 15 * 60 }
+    OwnPace EndedByAthlete { rounds = 4, rests = ( 90, [] ), capSeconds = 15 * 60 }
 
 
 emom : Format

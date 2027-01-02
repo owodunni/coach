@@ -10,12 +10,13 @@ import Expect
 import Fuzz exposing (Fuzzer)
 import Fuzzers
 import List.Extra as List
+import NonEmpty exposing (NonEmpty)
 import Samples
 import Test exposing (Test)
 import Test.Html.Query as Query
 import Test.Html.Selector as Selector
 import Time
-import Timer.Format as Format exposing (Format(..))
+import Timer.Format as Format exposing (Format(..), TimedRounds(..))
 import Wiki.Links as Links
 import Workouts.Attempt as Attempt exposing (Attempt, Change(..))
 import Workouts.Block as Block exposing (Kind(..), MainKind(..))
@@ -115,7 +116,7 @@ suite =
                 let
                     resting : Model
                     resting =
-                        after 40 (OwnPace { rounds = 2, rests = ( 60, [] ), capSeconds = 600 }) |> press RoundDone
+                        after 40 (OwnPace EndedByAthlete { rounds = 2, rests = ( 60, [] ), capSeconds = 600 }) |> press RoundDone
                 in
                 resting
                     |> Expect.all
@@ -124,6 +125,32 @@ suite =
                         , press (tickAt 125) >> shows [ "Work", "0:25", "Total 1:55 · Cap 10:00" ]
                         , press (tickAt 125) >> press RoundDone >> shows [ "Well done!", "2 of 2 rounds", "Splits: 0:30, 0:25" ]
                         ]
+        , Test.test "ends a round that is only a time by itself, and waits for the others" <|
+            \() ->
+                holdsAt 15
+                    |> Expect.all
+                        [ shows [ "Work", "0:05", "Round 1 of 4", "Round done" ]
+                        , press (tickAt 25) >> shows [ "Rest", "0:25", "Round 2 of 4 is next" ]
+                        , press (tickAt 70) >> shows [ "Work", "0:20", "Round 2 of 4" ]
+                        , press (tickAt 70) >> press RoundDone >> press (tickAt 105) >> shows [ "Work", "0:05", "Round 3 of 4" ]
+                        , press (tickAt 70) >> press RoundDone >> press (tickAt 200) >> shows [ "Well done!", "4 of 4 rounds", "Splits: 0:10, 0:20, 0:10, 0:10" ]
+                        ]
+        , Test.test "a round that is only a time can end early, and what comes after it comes sooner" <|
+            \() ->
+                holdsAt 50
+                    |> press RoundDone
+                    |> press (tickAt 84)
+                    |> press RoundDone
+                    |> Expect.all
+                        [ shows [ "Rest", "0:30", "Round 4 of 4 is next" ]
+                        , press (tickAt 124) >> shows [ "Well done!", "Splits: 0:10, 0:00, 0:04, 0:10" ]
+                        ]
+        , Test.test "the cap ends a block before the rounds that the clock would end" <|
+            \() ->
+                Clock.runBlocks someWorkout ( holdsWithin 15, [] )
+                    |> press (tickAt 0)
+                    |> press (tickAt 99)
+                    |> Expect.all [ shows [ "Time cap", "1 of 4 rounds" ], .elapsedMillis >> Expect.equal 25000 ]
         , Test.test "rests only after the rounds that have a rest, and counts it towards a time" <|
             \() ->
                 after 40 (ForTime { rounds = 3, rests = ( 0, [ 60 ] ), capSeconds = 600 })
@@ -267,17 +294,17 @@ suite =
                     |> press (tickAt 1000)
                     |> press (tickAt 1005)
                     |> shows [ "0:15" ]
-        , Test.fuzz2 Fuzzers.format messages "never counts more rounds than there are, and stops for good" <|
-            \format msgs ->
+        , Test.fuzz2 (Fuzz.oneOf [ Fuzz.map Clock.runTimer Fuzzers.format, holdClock ]) messages "never counts more rounds than there are, and stops for good" <|
+            \started msgs ->
                 let
                     model : Model
                     model =
-                        List.foldl press (Clock.runTimer format) (msgs ++ [ ResumePressed, tickAt 0, tickAt 99999 ])
+                        List.foldl press started (msgs ++ [ ResumePressed, tickAt 0, tickAt 99999 ])
                 in
                 Expect.all
                     [ Clock.needsTicks >> Expect.equal False
                     , \over ->
-                        case Format.fixedRoundCount format of
+                        case Format.fixedRoundCount (Clock.formatOf over) of
                             Just rounds ->
                                 Clock.roundsDone over |> Expect.atMost rounds
 
@@ -286,12 +313,12 @@ suite =
                     , \over -> List.foldl press over msgs |> (\later -> { later | typed = over.typed }) |> Expect.equal over
                     ]
                     model
-        , Test.fuzz3 Fuzzers.format (Fuzz.intRange 0 300) (Fuzz.floatRange 0 0.999) "the phone knows what the clock will show until its end" <|
-            \format now fraction ->
+        , Test.fuzz3 (Fuzz.oneOf [ Fuzz.map Clock.runTimer Fuzzers.format, holdClock ]) (Fuzz.intRange 0 300) (Fuzz.floatRange 0 0.999) "the phone knows what the clock will show until its end" <|
+            \started now fraction ->
                 let
                     clock : Model
                     clock =
-                        after now format
+                        started |> press (tickAt 0) |> press (tickAt now)
                 in
                 case Clock.notification Nothing clock of
                     Just (Notification.Ticking { readings, endsAt }) ->
@@ -305,7 +332,8 @@ suite =
                                 clock
                                     |> press (Ticked (Time.millisToPosix later))
                                     |> Expect.all
-                                        [ shows (String.split " · " title ++ [ detail, Format.clockTime (secondsAt later zero countsDown) ])
+                                        [ shows (String.split " · " title ++ [ Format.clockTime (secondsAt later zero countsDown) ])
+                                        , \then_ -> Clock.currentSegment then_ |> Maybe.map (\segment -> Clock.setsText segment then_ |> String.join " · ") |> Expect.equal (Just detail)
                                         , Clock.notification Nothing >> Expect.equal (Clock.notification Nothing clock)
                                         ]
 
@@ -447,10 +475,50 @@ squatsPushUpsAndRest =
 strengthWithRest : Set -> Attempt
 strengthWithRest set =
     Block.unnamed (Main Strength)
-        { format = OwnPace { rounds = 4, rests = ( 90, [] ), capSeconds = 480 }
+        { format = OwnPace EndedByAthlete { rounds = 4, rests = ( 90, [] ), capSeconds = 480 }
         , rounds = ( [ set ], [] )
         }
         |> Samples.attempt
+
+
+holdsAt : Int -> Model
+holdsAt second =
+    Clock.runBlocks someWorkout ( holdsWithin 600, [] ) |> press (tickAt 0) |> press (tickAt second)
+
+
+{-| A hold, repetitions, and two more holds.
+-}
+holdsWithin : Int -> Attempt
+holdsWithin capSeconds =
+    withTimedRounds { rounds = 4, rests = ( 30, [] ), capSeconds = capSeconds }
+        ( [ Set.doing (Seconds 10) Exercises.plank ], [ [ Set.reps 5 Exercises.pullUp ], [ Set.doing (Seconds 10) Exercises.plank ], [ Set.doing (Seconds 10) Exercises.plank ] ] )
+
+
+withTimedRounds : Format.CappedRounds -> NonEmpty Prescription.Round -> Attempt
+withTimedRounds settings rounds =
+    Block.unnamed (Main Strength) { format = OwnPace EndedByClock settings, rounds = rounds } |> Samples.attempt
+
+
+{-| In a workout of its own, as only a set says how long a hold takes.
+-}
+holdClock : Fuzzer Model
+holdClock =
+    Fuzz.map4
+        (\count rest capSeconds rounds ->
+            Clock.runBlocks someWorkout ( withTimedRounds { rounds = count, rests = ( rest, [] ), capSeconds = capSeconds } rounds, [] )
+        )
+        (Fuzz.intRange 1 9)
+        (Fuzz.intRange 0 40)
+        (Fuzz.intRange 1 400)
+        (Fuzz.map2 Tuple.pair holdOrReps (Fuzz.listOfLengthBetween 0 3 holdOrReps))
+
+
+holdOrReps : Fuzzer Prescription.Round
+holdOrReps =
+    Fuzz.oneOf
+        [ Fuzz.intRange 1 40 |> Fuzz.map (\seconds -> [ Set.doing (Seconds seconds) Exercises.plank ])
+        , Fuzz.constant [ Set.reps 5 Exercises.pullUp ]
+        ]
 
 
 heavyDeadlifts : Attempt

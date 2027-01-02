@@ -146,6 +146,8 @@ Content-Type: application/json
   Beside the `equipment` it can have `exercises`, the ids of those in the video: `"exercises": ["macebell-360", "macebell-mill"]`. Without them,
   [steering](results.md#how-it-steers-the-next-workout) cannot go by what it trains. Apps from before this do not read them, and still play the video.
   Apps from before there were styles leave out a flow and a follow-along, and every workout with one, until they have updated.
+- **Holds that end by themselves**: with `"clockEndsTimedRounds": true` in the format `roundsWithRest`, the clock ends every round that is one set with a target in `seconds`.
+  In apps from before this, the athlete ends them.
 - **Rest between rounds** is `restSeconds` in the format `roundsWithRest`, which the app calls "at your own pace". It is
   always there, and can be 0. When the rest differs, `rests` goes before it, has the seconds after each round, and starts
   over: `"restSeconds": 0, "rests": [0, 0, 120]`. The format `forTime` has only `rests`, and there is no rest without it.

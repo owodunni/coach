@@ -1,4 +1,4 @@
-module Timer.Format exposing (CappedRounds, Format(..), Rests, athleteEndsRounds, clockTime, describe, describeRounds, equipment, exercises, explain, fixedRoundCount, highestRoundCount, isFollowAlong, name, noRest, restAfter, restsBetweenRounds, restsVary, tabata, timeNeeded, totalSeconds)
+module Timer.Format exposing (CappedRounds, Format(..), Rests, TimedRounds(..), athleteEndsRounds, clockTime, describe, describeRounds, equipment, exercises, explain, fixedRoundCount, highestRoundCount, isFollowAlong, name, noRest, restAfter, restsBetweenRounds, restsVary, tabata, timeNeeded, totalSeconds)
 
 import Distinct
 import Exercises.Equipment exposing (Equipment)
@@ -15,10 +15,18 @@ type Format
     = ForTime CappedRounds
     | Amrap { seconds : Int }
     | AmrapWithRest { times : Int, workSeconds : Int, restSeconds : Int }
-    | OwnPace CappedRounds
+    | OwnPace TimedRounds CappedRounds
     | Emom { rounds : Int, everySeconds : Int }
     | Intervals { rounds : Int, workSeconds : Int, restSeconds : Int }
     | FollowAlong { video : Video, seconds : Int, equipment : List Equipment, exercises : List Exercise }
+
+
+{-| A round that is only a time, such as a hold of ten seconds. The clock knows when that is done, but it may also be meant
+to take as many goes as you need.
+-}
+type TimedRounds
+    = EndedByAthlete
+    | EndedByClock
 
 
 type alias CappedRounds =
@@ -62,7 +70,7 @@ facts format =
         AmrapWithRest { times, workSeconds, restSeconds } ->
             { name = "AMRAP with rest", rounds = Nothing, rests = noRest, totalSeconds = withRestBetween times workSeconds restSeconds, athleteEndsRounds = True, isFollowAlong = False, equipment = [], exercises = [] }
 
-        OwnPace { rounds, rests, capSeconds } ->
+        OwnPace _ { rounds, rests, capSeconds } ->
             { name = "At your own pace", rounds = Just rounds, rests = rests, totalSeconds = capSeconds, athleteEndsRounds = True, isFollowAlong = False, equipment = [], exercises = [] }
 
         Emom { rounds, everySeconds } ->
@@ -166,7 +174,7 @@ describe format =
         AmrapWithRest _ ->
             describeRounds format
 
-        OwnPace { capSeconds } ->
+        OwnPace _ { capSeconds } ->
             describeRounds format ++ ", " ++ clockTime capSeconds ++ " cap"
 
         Emom { rounds, everySeconds } ->
@@ -201,7 +209,7 @@ describeRounds format =
         AmrapWithRest { times, workSeconds, restSeconds } ->
             "AMRAP " ++ String.fromInt times ++ " × " ++ clockTime workSeconds ++ ", " ++ clockTime restSeconds ++ " rest"
 
-        OwnPace { rounds } ->
+        OwnPace _ { rounds } ->
             countRounds rounds ++ describeRests format
 
         Emom { rounds, everySeconds } ->
@@ -269,7 +277,7 @@ explain format =
         AmrapWithRest { times, workSeconds } ->
             "Do as many rounds as you can in " ++ String.fromInt times ++ " × " ++ clockTime workSeconds ++ ". After each rest, go on where you stopped."
 
-        OwnPace { capSeconds } ->
+        OwnPace _ { capSeconds } ->
             "Do each round at your own pace. "
                 ++ (if hasRest format then
                         "Say when it is done, and the clock counts your rest. It"

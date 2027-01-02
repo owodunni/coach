@@ -11,7 +11,7 @@ import Exercises.Zones as Zones exposing (Working)
 import Fuzz exposing (Fuzzer)
 import Id
 import NonEmpty exposing (NonEmpty)
-import Timer.Format as Format exposing (Format(..))
+import Timer.Format as Format exposing (Format(..), TimedRounds(..))
 import Workouts.Attempt exposing (Attempt, Change(..))
 import Workouts.Block as Block exposing (Block, Kind(..), MainKind(..))
 import Workouts.Favourites as Favourites exposing (Favourites)
@@ -33,7 +33,7 @@ formatWith someExercise =
         ([ Fuzz.map3 (\rounds rests seconds -> ForTime { rounds = rounds, rests = rests, capSeconds = seconds }) roundCount someRests secondCount
          , Fuzz.map (\seconds -> Amrap { seconds = seconds }) secondCount
          , Fuzz.map3 (\times work rest -> AmrapWithRest { times = times, workSeconds = work, restSeconds = rest }) (Fuzz.intRange 2 12) secondCount secondCount
-         , Fuzz.map3 (\rounds rests cap -> OwnPace { rounds = rounds, rests = rests, capSeconds = cap }) roundCount someRests secondCount
+         , Fuzz.map4 (\timedRounds rounds rests cap -> OwnPace timedRounds { rounds = rounds, rests = rests, capSeconds = cap }) (Fuzz.oneOfValues [ EndedByAthlete, EndedByClock ]) roundCount someRests secondCount
          , Fuzz.map2 (\rounds seconds -> Emom { rounds = rounds, everySeconds = seconds }) roundCount secondCount
          , Fuzz.map3 (\rounds work rest -> Intervals { rounds = rounds, workSeconds = work, restSeconds = rest }) roundCount secondCount secondCount
          ]

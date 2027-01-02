@@ -7,7 +7,7 @@ to add to that.
 import Exercises.Library as Exercises
 import Id
 import NonEmpty exposing (NonEmpty)
-import Timer.Format as Format exposing (Format(..))
+import Timer.Format as Format exposing (Format(..), TimedRounds(..))
 import Workouts.Block exposing (Block, Company(..), Kind(..), MainKind(..))
 import Workouts.Prescription exposing (Round)
 import Workouts.Set as Set exposing (Load(..), Set, Target(..))
@@ -184,7 +184,7 @@ slowPullUps =
     block "slow-pull-ups"
         "Slow pull-ups"
         (Main Strength)
-        (OwnPace { rounds = 4, rests = ( 90, [] ), capSeconds = 8 * 60 })
+        (OwnPace EndedByAthlete { rounds = 4, rests = ( 90, [] ), capSeconds = 8 * 60 })
         (everyRound ( Set.reps 5 Exercises.pullUp |> Set.withNote "slow", [] ))
         |> pairedWith [ ropeFinisher ]
 
@@ -194,7 +194,7 @@ slowPushUps =
     block "slow-push-ups"
         "Slow push-ups"
         (Main Strength)
-        (OwnPace { rounds = 4, rests = ( 60, [] ), capSeconds = 6 * 60 })
+        (OwnPace EndedByAthlete { rounds = 4, rests = ( 60, [] ), capSeconds = 6 * 60 })
         (everyRound ( Set.reps 8 Exercises.pushUp |> Set.withNote "slow", [] ))
 
 
@@ -203,7 +203,7 @@ gobletStrength =
     block "goblet-strength"
         "Goblet strength"
         (Main Strength)
-        (OwnPace { rounds = 4, rests = ( 90, [] ), capSeconds = 9 * 60 })
+        (OwnPace EndedByAthlete { rounds = 4, rests = ( 90, [] ), capSeconds = 9 * 60 })
         (everyRound ( Set.reps 8 Exercises.gobletSquat |> Set.lifting Heavy, [] ))
 
 

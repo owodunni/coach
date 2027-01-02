@@ -14,7 +14,7 @@ import Json.Decode as Decode exposing (Decoder)
 import Json.Encode as Encode exposing (Value)
 import Named
 import NonEmpty exposing (NonEmpty)
-import Timer.Format as Format exposing (CappedRounds, Format(..))
+import Timer.Format as Format exposing (CappedRounds, Format(..), TimedRounds(..))
 import Workouts.Attempt as Attempt exposing (Change(..))
 import Workouts.Block as Block exposing (Block, Company(..), Kind(..), MainKind(..))
 import Workouts.Prescription as Prescription exposing (Prescription)
@@ -169,9 +169,10 @@ encodeFormat format =
         AmrapWithRest { times, workSeconds, restSeconds } ->
             encodeVariant "amrapWithRest" [ ( "times", Encode.int times ), ( "workSeconds", Encode.int workSeconds ), ( "restSeconds", Encode.int restSeconds ) ]
 
-        OwnPace { rounds, rests, capSeconds } ->
+        OwnPace timedRounds { rounds, rests, capSeconds } ->
             encodeVariant "roundsWithRest"
-                [ ( "rounds", Encode.int rounds )
+                [ ( "clockEndsTimedRounds", Encode.bool (timedRounds == EndedByClock) )
+                , ( "rounds", Encode.int rounds )
                 , ( "restSeconds", Encode.int (Tuple.first rests) )
                 , ( "rests", encodeNonEmpty Encode.int rests )
                 , ( "capSeconds", Encode.int capSeconds )
@@ -437,7 +438,7 @@ formatDecoder equipment exercises =
                 (secondsIn "workSeconds")
                 (secondsIn "restSeconds")
           )
-        , ( "roundsWithRest", Decode.field "restSeconds" restDecoder |> Decode.andThen (\seconds -> Decode.map OwnPace (cappedRounds ( seconds, [] ))) )
+        , ( "roundsWithRest", Decode.field "restSeconds" restDecoder |> Decode.andThen (\seconds -> Decode.map2 OwnPace timedRoundsDecoder (cappedRounds ( seconds, [] ))) )
         , ( "emom", Decode.map2 (\rounds everySeconds -> Emom { rounds = rounds, everySeconds = everySeconds }) roundCount (secondsIn "everySeconds") )
         , ( "intervals"
           , Decode.map3 (\rounds workSeconds restSeconds -> Intervals { rounds = rounds, workSeconds = workSeconds, restSeconds = restSeconds })
@@ -453,6 +454,24 @@ formatDecoder equipment exercises =
                 (Exercises.Json.fieldOr [] "exercises" (Decode.list (Exercises.Json.known "exercise" exercises)))
           )
         ]
+
+
+{-| Before the clock could end them, the athlete always did.
+-}
+timedRoundsDecoder : Decoder TimedRounds
+timedRoundsDecoder =
+    Exercises.Json.fieldOr EndedByAthlete
+        "clockEndsTimedRounds"
+        (Decode.bool
+            |> Decode.map
+                (\byClock ->
+                    if byClock then
+                        EndedByClock
+
+                    else
+                        EndedByAthlete
+                )
+        )
 
 
 cappedRounds : Format.Rests -> Decoder CappedRounds

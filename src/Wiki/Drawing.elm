@@ -7,7 +7,7 @@ import Html.Attributes as Attr
 import NonEmpty
 import Route exposing (Route)
 import Sentence
-import Timer.Format as Format exposing (CappedRounds, Format(..))
+import Timer.Format as Format exposing (CappedRounds, Format(..), TimedRounds(..))
 import Today.WorkoutOfTheDay as WorkoutOfTheDay
 import UI.Optional as Optional
 import Wiki.Glossary as Glossary
@@ -357,7 +357,7 @@ hasRestAfter round format =
         AmrapWithRest _ ->
             Format.restAfter round format > 0
 
-        OwnPace _ ->
+        OwnPace _ _ ->
             Format.restAfter round format > 0
 
         Intervals _ ->
@@ -425,7 +425,7 @@ paceOf format =
                     )
                 |> List.drop 1
 
-        OwnPace settings ->
+        OwnPace _ settings ->
             roundsAndRests settings (\round -> 3 + 0.5 * toFloat round)
 
         Emom { rounds } ->
@@ -452,7 +452,7 @@ paceOf format =
 roundsAndRests : CappedRounds -> (Int -> Float) -> List ( Fill, Float )
 roundsAndRests settings work =
     List.range 1 settings.rounds
-        |> List.concatMap (\round -> [ ( Bright, work round ), ( RestFill, toFloat (Format.restAfter round (OwnPace settings)) / 45 ) ])
+        |> List.concatMap (\round -> [ ( Bright, work round ), ( RestFill, toFloat (Format.restAfter round (OwnPace EndedByAthlete settings)) / 45 ) ])
         |> List.filter (\( _, size ) -> size > 0)
 
 

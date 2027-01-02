@@ -941,7 +941,7 @@ ownPace =
     Word.define
         { title = "At your own pace"
         , summary = "Do a number of rounds without a hurry, often with a fixed rest after each."
-        , details = [ "You say when the round is done, and the clock counts your rest. The rest can differ between rounds, or be left out: then the next round starts at once. It has a cap too.", "It suits strength, a warm-up and a cool-down. When your time is the score, the format is for time." ]
+        , details = [ "You say when the round is done, and the clock counts your rest. The rest can differ between rounds, or be left out: then the next round starts at once. It has a cap too.", "In some blocks the clock ends a round that is only a time, such as a hold of ten seconds: it counts down, and your rest starts by itself. You can still end it early.", "It suits strength, a warm-up and a cool-down. When your time is the score, the format is for time." ]
         }
 
 

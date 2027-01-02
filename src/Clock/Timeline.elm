@@ -1,4 +1,4 @@
-module Clock.Timeline exposing (Cue(..), Phase(..), Segment, Timeline, cues, durationMillis, endRound, finish, fromFormat, fromPrescription, latestCueBetween, segmentAt, segments, workMillisIn, workStartsAt)
+module Clock.Timeline exposing (Cue(..), Phase(..), Segment, Timeline, cues, durationMillis, endRound, finish, forgetAfter, fromFormat, fromPrescription, latestCueBetween, segmentAt, segments, workMillisIn, workStartsAt, workStartsInRound)
 
 import List.Extra as List
 import NonEmpty
@@ -82,7 +82,7 @@ work format =
                 |> List.concat
                 |> List.drop 1
 
-        OwnPace { capSeconds } ->
+        OwnPace _ { capSeconds } ->
             [ ( Work, 1, capSeconds ) ]
 
         Emom { rounds, everySeconds } ->
@@ -133,6 +133,30 @@ endRound { atMillis, restSeconds } timeline =
                 [ segment ]
     in
     ConsecutiveSegments (List.concatMap split (segments timeline))
+
+
+{-| What is going on goes on until the end, whatever was to come after it.
+-}
+forgetAfter : { atMillis : Int, endMillis : Int } -> Timeline -> Timeline
+forgetAfter { atMillis, endMillis } timeline =
+    let
+        goOn : Segment -> Segment
+        goOn segment =
+            if contains atMillis segment then
+                { segment | endMillis = endMillis }
+
+            else
+                segment
+    in
+    segments timeline
+        |> List.filter (\{ startMillis } -> startMillis <= atMillis)
+        |> List.map goOn
+        |> ConsecutiveSegments
+
+
+workStartsInRound : Int -> Timeline -> Maybe Int
+workStartsInRound round =
+    segments >> List.find (\segment -> segment.phase == Work && segment.round == round) >> Maybe.map .startMillis
 
 
 {-| Without the rests in between.

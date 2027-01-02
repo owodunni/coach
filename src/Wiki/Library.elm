@@ -497,7 +497,7 @@ aboutTime =
                     AmrapWithRest _ ->
                         amrapWithRest
 
-                    OwnPace _ ->
+                    OwnPace _ _ ->
                         ownPace
 
                     Emom _ ->
@@ -528,7 +528,7 @@ aboutTime =
         (madeWith (\times workSeconds restSeconds -> AmrapWithRest { times = times, workSeconds = workSeconds, restSeconds = restSeconds }) |> with (called "How many times you work") |> with (called "Work") |> with (secondsOf Glossary.rest))
         |> Article.withPicture (Pace Examples.amrapWithRest)
     , Article.about Glossary.ownPace
-        (madeWith OwnPace |> with cappedRounds)
+        (madeWith OwnPace |> with (called "Whether the clock ends a round that is only a time") |> with cappedRounds)
         |> Article.withPicture (Pace Examples.ownPace)
     , Article.about Glossary.emom
         (madeWith (\rounds everySeconds -> Emom { rounds = rounds, everySeconds = everySeconds }) |> with (numberOf Glossary.round) |> with (secondsOf Glossary.round))

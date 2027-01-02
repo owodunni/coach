@@ -64,7 +64,7 @@ measureFormat format =
         AmrapWithRest _ ->
             ByRounds
 
-        OwnPace _ ->
+        OwnPace _ _ ->
             ByFinishing
 
         Emom _ ->

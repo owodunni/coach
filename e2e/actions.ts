@@ -8,7 +8,6 @@ export async function unfoldGroup(page: Page, group: string): Promise<void> {
   await page.getByRole("button", { name: group }).click();
 }
 
-/** It has the button to get another warm-up. */
 export async function unfoldFirstBlock(page: Page): Promise<void> {
   const unfolded = page.getByRole("button", {
     name: /^What to do in /,

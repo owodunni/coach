@@ -35,27 +35,27 @@ type Fold msg
 -}
 view : Links Route -> Html msg -> Block -> Html msg
 view links rounds block =
-    viewCard [ viewKind (viewKindName links block.kind) block.kind ] (viewWork links { belowFormat = Html.p [ Attr.class "text-detail text-ink-soft" ] (LinkedText.view links (Format.explain block.prescription.format)), button = Nothing } rounds block)
+    viewCard [ viewKind (viewKindName links block.kind) block.kind ] (viewWork links { belowFormat = Html.p [ Attr.class "text-detail text-ink-soft" ] (LinkedText.view links (Format.explain block.prescription.format)), button = Html.text "" } rounds block)
 
 
 viewInWorkout : Links Route -> { heading : Heading msg, fold : Fold msg, onAnother : Maybe msg, onRemove : Maybe msg, lookBack : Html msg } -> Html msg -> Block -> Html msg
 viewInWorkout links { heading, fold, onAnother, onRemove, lookBack } rounds block =
     let
-        viewTop : Html msg -> Html msg -> Maybe (Html msg) -> List (Html msg)
+        viewTop : Html msg -> Html msg -> Html msg -> List (Html msg)
         viewTop kindName name button =
             [ viewKind kindName block.kind
             , Html.div [ Attr.class "min-w-0 flex-1" ] [ name ]
             , Html.span [ Attr.class "shrink-0" ] [ Html.text (Format.timeNeeded (Format.totalSeconds block.prescription.format)) ]
             , viewButton button
-            , viewRemove (onRemove |> Maybe.map (\remove -> Button.close { label = "Remove " ++ block.name, onPress = remove }))
+            , viewRemove (onRemove |> Optional.view (\remove -> Button.close { label = "Remove " ++ block.name, onPress = remove }))
             ]
 
-        viewUnfolded : Maybe (Html msg) -> Html msg
+        viewUnfolded : Html msg -> Html msg
         viewUnfolded button =
             viewCard (viewTop (viewKindName links block.kind) (viewName heading block) button)
                 (viewWork links
                     { belowFormat = lookBack
-                    , button = onAnother |> Maybe.map (\another -> Button.icon { label = "Another warm-up", icon = Html.span [ Attr.class "text-ink-soft" ] [ Icon.another ], onPress = another })
+                    , button = onAnother |> Optional.view (\another -> viewButton (Button.icon { label = "Another warm-up", icon = Html.span [ Attr.class "text-ink-soft" ] [ Icon.another ], onPress = another }))
                     }
                     rounds
                     block
@@ -68,16 +68,16 @@ viewInWorkout links { heading, fold, onAnother, onRemove, lookBack } rounds bloc
     swipeAway onRemove
         (case fold of
             AlwaysUnfolded ->
-                viewUnfolded Nothing
+                viewUnfolded (Html.text "")
 
             Unfolded onToggle ->
-                viewUnfolded (Just (foldButton True onToggle))
+                viewUnfolded (foldButton True onToggle)
 
             Folded onToggle ->
                 viewCard
                     (viewTop (Html.text (Block.kindName block.kind))
                         (heading [ Attr.class "truncate text-subsection" ] [ Html.text block.name ])
-                        (Just (foldButton False onToggle))
+                        (foldButton False onToggle)
                     )
                     []
         )
@@ -85,27 +85,24 @@ viewInWorkout links { heading, fold, onAnother, onRemove, lookBack } rounds bloc
 
 swipeAway : Maybe msg -> Html msg -> Html msg
 swipeAway onRemove card =
-    case onRemove of
-        Just remove ->
-            Html.node "swipe-away" [ Attr.class "block", Events.on "swipedaway" (Decode.succeed remove) ] [ card ]
-
-        Nothing ->
-            card
+    onRemove
+        |> Maybe.map (\remove -> Html.node "swipe-away" [ Attr.class "block", Events.on "swipedaway" (Decode.succeed remove) ] [ card ])
+        |> Maybe.withDefault card
 
 
 {-| Its place stays empty without one, so that the time is in the same place on every card.
 -}
-viewButton : Maybe (Html msg) -> Html msg
+viewButton : Html msg -> Html msg
 viewButton button =
-    Html.div [ Attr.class "-my-2.5 -mr-3 -ml-2 min-w-11 shrink-0" ] [ Optional.view identity button ]
+    Html.div [ Attr.class "-my-2.5 -mr-3 -ml-2 min-w-11 shrink-0" ] [ button ]
 
 
 {-| For a mouse, a keyboard and a screen reader, which cannot swipe.
 -}
-viewRemove : Maybe (Html msg) -> Html msg
+viewRemove : Html msg -> Html msg
 viewRemove button =
     Html.div [ Attr.class "sr-only focus-within:not-sr-only wide:not-sr-only" ]
-        [ Html.div [ Attr.class "relative -my-2.5 -mr-3 ml-1 min-w-11" ] [ Optional.view identity button ] ]
+        [ Html.div [ Attr.class "relative -my-2.5 -mr-3 ml-1 min-w-11" ] [ button ] ]
 
 
 {-| The name leads to the block, with what goes well with it.
@@ -121,11 +118,11 @@ viewCard top work =
         (Html.div [ Attr.class "flex min-h-6 items-start gap-2" ] top :: work)
 
 
-viewWork : Links Route -> { belowFormat : Html msg, button : Maybe (Html msg) } -> Html msg -> Block -> List (Html msg)
+viewWork : Links Route -> { belowFormat : Html msg, button : Html msg } -> Html msg -> Block -> List (Html msg)
 viewWork links { belowFormat, button } rounds { prescription, goal } =
     [ Html.div [ Attr.class "flex items-center" ]
         [ Html.p [ Attr.class "min-w-0 flex-1 text-ink-soft" ] [ LinkedText.viewWord links (WordFor.format prescription.format) (Format.describeRounds prescription.format) ]
-        , viewButton button
+        , button
         ]
     , goal |> Optional.view (viewLabelled links (Word.definition Glossary.goal) "Goal")
     , belowFormat

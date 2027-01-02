@@ -328,6 +328,38 @@ test("a swipe to the side removes a block, but not a short one or one that scrol
   await expect(blocks).toHaveText(before);
 });
 
+test("a touch on a block that is being swiped away removes no other", async ({
+  page,
+}) => {
+  await page.goto("/workouts/heavy-fives");
+  const blocks = page.getByRole("main").getByRole("heading", { level: 2 });
+  await swipeAway(page, blocks.first());
+  await expect(page).toHaveURL("/workouts/own-1");
+  await expect(blocks).toHaveCount(3);
+
+  await page
+    .locator("swipe-away")
+    .first()
+    .evaluate(async (card) => {
+      const touch = (type: string, clientX: number): boolean =>
+        card.dispatchEvent(
+          new PointerEvent(type, { isPrimary: true, clientX }),
+        );
+      touch("pointerdown", 0);
+      touch("pointermove", 300);
+      touch("pointerup", 300);
+      await new Promise((resolve) => {
+        setTimeout(resolve, 50);
+      });
+      touch("pointerdown", 300);
+      touch("pointerup", 300);
+      await new Promise((resolve) => {
+        setTimeout(resolve, 500);
+      });
+    });
+  await expect(blocks).toHaveCount(2);
+});
+
 test("only a large screen shows the cross of a block, and a double click on it presses nothing below", async ({
   page,
 }) => {

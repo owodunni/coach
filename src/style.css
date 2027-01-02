@@ -75,8 +75,13 @@
   --palette-yellow-300: #ffd75e;
   --palette-yellow-400: #ffc91f;
   --palette-yellow-500: #f2bd1d;
+  --palette-red-300: #ff9a8c;
   --palette-red-500: #bd4038;
   --palette-red-600: #b3322a;
+  --palette-violet-300: #c9adff;
+  --palette-violet-600: #6a3db8;
+  --palette-pink-300: #ff9fd0;
+  --palette-pink-600: #a8246e;
 
   /* 2. Roles: colour, as light-dark(in the light, in the dark). What the clock and the wiki say
      with a colour is the same in every theme. */
@@ -115,6 +120,21 @@
     var(--palette-yellow-500)
   );
   --color-on-warm-up: var(--palette-grey-900);
+  --color-skill: light-dark(
+    var(--palette-violet-600),
+    var(--palette-violet-300)
+  );
+  --color-strength: light-dark(var(--palette-red-600), var(--palette-red-300));
+  --color-metcon: light-dark(
+    var(--palette-green-600),
+    var(--palette-green-300)
+  );
+  --color-flow: light-dark(var(--palette-pink-600), var(--palette-pink-300));
+  --color-cool-down: light-dark(
+    var(--palette-blue-700),
+    var(--palette-blue-300)
+  );
+  --color-on-kind: light-dark(var(--palette-white), var(--palette-grey-900));
   --color-set: light-dark(var(--palette-red-600), var(--palette-red-500));
   --color-on-set: var(--palette-white);
   --color-muscle-main: var(--color-accent);

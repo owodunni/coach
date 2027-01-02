@@ -383,6 +383,9 @@ What we have decided but not built is at the end, under [Planned](#planned).
   before its exercise, as on the board: "4 Box jumps". It used to be in a green badge, where nobody could tell what the number meant,
   and then in a column of its own, where you wondered whether it belonged to the exercise. So the two are one text, and the names do not line up. Where rounds differ, "Rounds" is
   said once, above their numbers, because repeating it on every row hid what changes. Another warm-up is as open as the one before it.
+  Each kind has a colour of its own, the same in every theme. They used to share the accent and one yellow, which were hard to tell apart, most of all in the gold theme.
+  The kind, the time and the button of a card stay where they are when it unfolds, and are in the same place on every card: they used to move down
+  when the arrow after the name made it two lines, which was distracting.
   A block with your changes stays open, or you would not see them, and taking one back would no longer be one tap.
 - **Check**: `tests/Workouts/PrescriptionTest.elm`, `tests/Workouts/PageTest.elm`,
   `e2e/workouts.spec.ts`

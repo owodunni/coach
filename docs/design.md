@@ -181,8 +181,8 @@ chosen.
 To add a theme, make it with the builder, write a `[data-theme="..."]` block, and add it to `Settings/Look.elm` and
 `e2e/look.ts`, so that the tests check its contrast.
 
-- What says something with its colour is the same in every theme: `work`, `rest`, `warm-up`
-  and `set`. Do not make those from the theme.
+- What says something with its colour is the same in every theme: `work`, `rest`, `set` and the kinds of blocks:
+  `warm-up`, `skill`, `strength`, `metcon`, `flow` and `cool-down`. Do not make those from the theme.
 - Those are drawn on the wiki's hero. Look at `/wiki` in a new theme: where they do not
   stand out, the theme needs a darker `--theme-hero`: orange and blue have tone 20.
 - `sample-light`, `sample-dark` and `sample-theme` show in the settings what you can choose,

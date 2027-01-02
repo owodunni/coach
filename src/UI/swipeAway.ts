@@ -1,45 +1,42 @@
-/** Less than this is a tap with a finger that is not quite still. */
-const slop = 10;
-
-/** In pixels, and in pixels per millisecond. */
-const fling = { distance: 40, speed: 0.5 };
+const mostPixelsOfATap = 10;
+const fling = { pixels: 40, pixelsPerMillisecond: 0.5 };
 
 /** Tells when you swipe it off the screen to either side: `Workouts/BlockView.elm`. */
 class SwipeAway extends HTMLElement {
-  private finger: { id: number; x: number; at: number } | undefined;
+  private finger: PointerEvent | undefined;
   private distance = 0;
 
   private readonly touch = (event: PointerEvent): void => {
     // With a mouse you select text.
-    if (event.isPrimary && event.pointerType !== "mouse") {
-      this.finger = {
-        id: event.pointerId,
-        x: event.clientX,
-        at: event.timeStamp,
-      };
+    if (
+      event.isPrimary &&
+      event.pointerType !== "mouse" &&
+      this.distance === 0
+    ) {
+      this.finger = event;
     }
   };
 
   private readonly follow = (event: PointerEvent): void => {
-    if (this.finger?.id !== event.pointerId) {
+    if (this.finger?.pointerId !== event.pointerId) {
       return;
     }
-    const distance = event.clientX - this.finger.x;
-    if (this.distance !== 0 || Math.abs(distance) > slop) {
+    const distance = event.clientX - this.finger.clientX;
+    if (this.distance !== 0 || Math.abs(distance) > mostPixelsOfATap) {
       this.moveTo(distance);
     }
   };
 
   private readonly release = (event: PointerEvent): void => {
-    if (this.finger?.id !== event.pointerId) {
+    if (this.finger?.pointerId !== event.pointerId) {
       return;
     }
     const far = Math.abs(this.distance);
-    const speed = far / (event.timeStamp - this.finger.at);
+    const speed = far / (event.timeStamp - this.finger.timeStamp);
     this.finger = undefined;
     if (
       far > this.offsetWidth / 3 ||
-      (far > fling.distance && speed > fling.speed)
+      (far > fling.pixels && speed > fling.pixelsPerMillisecond)
     ) {
       void this.leave();
     } else {
@@ -89,10 +86,7 @@ class SwipeAway extends HTMLElement {
     this.distance = distance;
     this.style.transform =
       distance === 0 ? "" : `translateX(${String(distance)}px)`;
-    this.style.opacity =
-      distance === 0
-        ? ""
-        : String(Math.max(0, 1 - Math.abs(distance) / this.offsetWidth));
+    this.style.opacity = String(1 - Math.abs(distance) / this.offsetWidth);
   }
 }
 

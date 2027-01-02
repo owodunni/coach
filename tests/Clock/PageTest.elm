@@ -6,6 +6,7 @@ import Clock.Page as Page exposing (Effect(..), Model, Msg(..))
 import Clock.Timeline exposing (Cue(..))
 import Exercises.Exercise exposing (Exercise)
 import Exercises.Library as Exercises
+import Exercises.Video as Video
 import Expect
 import Fuzz exposing (Fuzzer)
 import Fuzzers
@@ -50,6 +51,24 @@ suite =
                     , \() -> playing |> press NextBlockPressed |> Expect.equal playing
                     , \() -> playing |> press VideoFailed |> shows [ "This video cannot play now.", "Next: Metcon" ]
                     , \() -> ( Clock.needsTicks playing, Clock.notification Nothing playing ) |> Expect.equal ( False, Nothing )
+                    ]
+                    ()
+        , Test.test "the clock waits for the video beside it, and then goes on by itself" <|
+            \() ->
+                let
+                    waiting : Model
+                    waiting =
+                        Clock.runBlocks { someWorkout | video = Video.fromId "LxzLP2GQjNQ" } ( amrap, [] )
+
+                    playing : Model
+                    playing =
+                        press (videoAt 0 VideoPlaying) waiting
+                in
+                Expect.all
+                    [ \() -> List.map Clock.needsTicks [ waiting, press (videoAt 0 VideoPaused) waiting ] |> Expect.equal [ False, False ]
+                    , \() -> List.map Clock.needsTicks [ playing, press ResumePressed waiting, press (videoAt 5 VideoPaused) playing ] |> Expect.equal [ True, True, True ]
+                    , \() -> playing |> press PausePressed |> press (videoAt 5 VideoPlaying) |> Clock.needsTicks |> Expect.equal False
+                    , \() -> waiting |> press VideoFailed |> shows [ "This video cannot play now.", "Pause" ]
                     ]
                     ()
         , Test.test "another clock may take its place only when nothing is lost" <|

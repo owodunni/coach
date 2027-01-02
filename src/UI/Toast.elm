@@ -50,7 +50,7 @@ view { onUndo, onEnd } (Toasts { number, shown }) =
                         [ Attr.class "flex items-center gap-2 material-toast rounded-card px-4 py-1 shows-for-a-while"
                         , Events.on "animationend" (Decode.succeed onEnd)
                         ]
-                        [ Html.p [ Attr.class "py-2" ] [ Html.text text ]
+                        [ Html.p [ Attr.class "flex-1 py-2" ] [ Html.text text ]
                         , Optional.view (\toUndo -> Html.span [ Attr.class "-mr-2" ] [ Button.quiet { label = "Undo", onPress = onUndo toUndo } ]) undo
                         ]
                   )

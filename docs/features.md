@@ -262,7 +262,7 @@ What we have decided but not built is at the end, under [Planned](#planned).
   Taps are not slower, and only the [whole list](#favourites-and-what-you-avoid) ignores a second one, as it has no "Undo". There is only one toast at a time: a new one takes the place of
   the old, so after a double tap "Undo" takes back the second tap, the accidental one. It puts back everything as it was before that tap, also today's workout.
   A press on a grey icon in the corner shows a toast without "Undo", which says why nothing happened.
-  It lies over the screen, so that no row moves, and above the wide button, so that you can still press that. It is only as wide as what it says, so that it hides little.
+  It lies over the screen, so that no row moves, and above the wide button, so that you can still press that. It is as wide as the screen, so that "Undo" is always in the same place. At first it was only as wide as what it says, to hide little.
   It goes when you open another screen or change something else, and it stays while you are on it with a keyboard.
 - **Check**: `e2e/exercises.spec.ts`, `e2e/today.spec.ts`, `e2e/remix.spec.ts`
 

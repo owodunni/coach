@@ -324,7 +324,7 @@ test("a swipe to the side removes a block, but not a short one or one that scrol
   await swipeAway(page, skill);
   await expect(skill).toBeHidden();
   await expect(blocks).toHaveCount(before.length - 1);
-  await page.getByRole("button", { name: "Undo" }).click();
+  await page.getByRole("button", { name: "Undo" }).tap();
   await expect(blocks).toHaveText(before);
 });
 

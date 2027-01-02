@@ -84,6 +84,9 @@
   [data-icon="play"] {
     --icon-image: url("../../node_modules/framework7-icons/svg/play_fill.svg");
   }
+  [data-icon="stop"] {
+    --icon-image: url("../../node_modules/framework7-icons/svg/stop_fill.svg");
+  }
   [data-icon="more"] {
     --icon-image: url("../../node_modules/framework7-icons/svg/plus.svg");
   }

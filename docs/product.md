@@ -95,7 +95,7 @@ does and why.
 - **Workout**: the same briefing for any other workout: every block before you start, with your best when you did it before, and your
   changes to it.
 - **Clock**, full screen, one block at a time, and your score at the end. In a follow-along, its video
-  takes the place of the clock. On other screens it is a bar above the tabs.
+  takes the place of the clock, and a workout with a video of its own has the clock above it. On other screens it is a bar above the tabs.
 - **Workouts**: all of them with your remixes, to search and filter, with your favourites and what you avoid. Leads to the blocks.
 - **Blocks**: what workouts are made of, each with its pairings and your results, to add to today's workout, star or avoid.
 - **Filters**, a sheet over Today and Workouts: your time, equipment, favourites, company and styles, and what comes besides the main blocks.

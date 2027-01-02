@@ -446,6 +446,10 @@ What we have decided but not built is at the end, under [Planned](#planned).
 - **How**: takes you through one block at a time, readable from the floor and by ear: large
   time, a colour for work and for rest, the round and its sets, and beeps before each phase
   ends.
+- **Beside a video**: a workout can have a video that shows its sets one by one, such as a push day. It fills the screen, and the clock is in a
+  bar above it, because YouTube allows nothing on top of its player. You pause the video during your sets, so the clock does not follow it. It only
+  waits for the video to begin, as loading and an advertisement take time that is not yours, and you can start it without. The player goes on from block to block. For only the video, without our clock, its player has YouTube's own button for the full screen. When the video
+  cannot play, the clock fills the screen and starts at once.
 - **On purpose**: ten seconds to get ready. It says "Round 2 of 3" and not the rounds left,
   which called the only round the last one. At your own pace, every round counts up from zero,
   as its split does. You tap for a round only when the clock cannot know that it is done. So in a block that asks for it, a round that is only a time, such as a
@@ -465,7 +469,7 @@ What we have decided but not built is at the end, under [Planned](#planned).
 
 - **Goal**: It coaches.
 - **Problem**: a flow with a macebell or a kettlebell is hard to follow from text, and the best ones are
-  on YouTube. A clock beside such a video only distracts.
+  on YouTube. A clock beside a video that says when to work only distracts.
 - **How**: a block can be a video that leads. It fills the screen in place of the clock, and its end ends the block. The briefing
   lists its exercises, to look them up before you start.
 - **On purpose**: during the video there is no clock, no beeps, and no list of rounds or exercises, to keep it simple for now.

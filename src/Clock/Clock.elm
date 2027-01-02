@@ -1,10 +1,11 @@
-module Clock.Clock exposing (Clock, State(..), Subject(..), VideoMoment, VideoState(..), askedInScore, blocksLeft, capText, catchUp, countRound, currentOrNextRound, currentSegment, doneBlock, fillIn, finishedWorkout, followVideo, formatOf, hasMoreToSave, interruptsRound, millisSinceStart, nameOf, needsTicks, nextBlock, notification, overTitle, pause, phaseName, resultsSoFar, resume, resumeAt, roundText, roundToEnd, roundsDone, roundsOutOfTotal, runBlocks, runTimer, secondsShown, secondsSinceStart, setsText, stopWithoutVideo, tick, twoRoundsToDo, wouldLoseSomething)
+module Clock.Clock exposing (Clock, State(..), Subject(..), VideoBeside(..), VideoMoment, VideoState(..), askedInScore, blocksLeft, capText, catchUp, countRound, currentOrNextRound, currentSegment, doneBlock, fillIn, finishedWorkout, followVideo, formatOf, hasMoreToSave, interruptsRound, millisSinceStart, nameOf, needsTicks, nextBlock, notification, overTitle, pause, phaseName, resultsSoFar, resume, resumeAt, roundText, roundToEnd, roundsDone, roundsOutOfTotal, runBlocks, runTimer, secondsShown, secondsSinceStart, setsText, stopWithoutVideo, tick, twoRoundsToDo, wouldLoseSomething)
 
 {-| The rules of a clock that runs: of a workout, or set by hand.
 -}
 
 import Clock.Notification as Notification exposing (Notification, Reading, RoundToEnd)
 import Clock.Timeline as Timeline exposing (Cue(..), Phase(..), Segment, Timeline)
+import Exercises.Video exposing (Video)
 import NonEmpty exposing (NonEmpty)
 import Time
 import Timer.Format as Format exposing (Format(..), TimedRounds(..))
@@ -24,6 +25,7 @@ type alias Clock =
     , startedAt : Maybe Time.Posix
     , elapsedMillis : Int
     , furthestInVideoMillis : Int
+    , videoBeside : VideoBeside
     , state : State
     , splits : List Int
     , typed : Maybe Float
@@ -35,8 +37,17 @@ type Subject
     | Blocks { workout : Workout, current : Attempt, later : List Attempt, results : List BlockResult }
 
 
+{-| The video of the whole workout, which plays beside the clock. It goes on from one block to the next.
+-}
+type VideoBeside
+    = NoVideo
+    | VideoAt { video : Video, seconds : Int }
+    | CannotPlayBeside
+
+
 type State
-    = WaitingForFirstTick
+    = WaitingForVideo
+    | WaitingForFirstTick
     | Running { lastTick : Time.Posix }
     | Paused
     | CannotPlay
@@ -60,7 +71,25 @@ runTimer format =
 
 runBlocks : Workout -> NonEmpty Attempt -> Clock
 runBlocks workout ( first, later ) =
-    runBlock workout first later []
+    let
+        clock : Clock
+        clock =
+            runBlock workout first later []
+    in
+    case workout.video of
+        Just video ->
+            { clock
+                | videoBeside = VideoAt { video = video, seconds = 0 }
+                , state =
+                    if clock.state == WaitingForFirstTick then
+                        WaitingForVideo
+
+                    else
+                        clock.state
+            }
+
+        Nothing ->
+            clock
 
 
 {-| A follow-along waits for its video.
@@ -87,6 +116,7 @@ init timeline subject =
     , startedAt = Nothing
     , elapsedMillis = 0
     , furthestInVideoMillis = 0
+    , videoBeside = NoVideo
     , state = WaitingForFirstTick
     , splits = []
     , typed = Nothing
@@ -111,6 +141,9 @@ needsTicks clock =
 isTicking : Clock -> Bool
 isTicking clock =
     case clock.state of
+        WaitingForVideo ->
+            False
+
         WaitingForFirstTick ->
             True
 
@@ -143,17 +176,17 @@ finishedWorkout clock =
 
 resume : Clock -> Clock
 resume =
-    ifPaused (\clock -> { clock | state = WaitingForFirstTick })
+    ifWaitingForAthlete (\clock -> { clock | state = WaitingForFirstTick })
 
 
 resumeAt : Time.Posix -> Clock -> Clock
 resumeAt now =
-    ifPaused (startAt now)
+    ifWaitingForAthlete (startAt now)
 
 
-ifPaused : (Clock -> Clock) -> Clock -> Clock
-ifPaused goOn clock =
-    if clock.state == Paused then
+ifWaitingForAthlete : (Clock -> Clock) -> Clock -> Clock
+ifWaitingForAthlete goOn clock =
+    if clock.state == Paused || clock.state == WaitingForVideo then
         goOn clock
 
     else
@@ -173,16 +206,31 @@ fillIn number clock =
 
 stopWithoutVideo : Clock -> Clock
 stopWithoutVideo clock =
-    if clock.state == Over then
+    if not (Format.isFollowAlong (formatOf clock)) then
+        resumeFromVideo { clock | videoBeside = CannotPlayBeside }
+
+    else if clock.state == Over then
         clock
 
     else
         { clock | state = CannotPlay }
 
 
+resumeFromVideo : Clock -> Clock
+resumeFromVideo clock =
+    if clock.state == WaitingForVideo then
+        resume clock
+
+    else
+        clock
+
+
 tick : Time.Posix -> Clock -> ( Clock, Maybe Cue )
 tick now clock =
     case clock.state of
+        WaitingForVideo ->
+            ( clock, Nothing )
+
         WaitingForFirstTick ->
             ( startAt now clock, Nothing )
 
@@ -200,15 +248,49 @@ tick now clock =
             ( clock, Nothing )
 
 
-{-| You can also move the video yourself, back or ahead. Going back takes nothing from your result.
+{-| You can also move the video yourself, back or ahead. Going back takes nothing from your result. A video beside the clock only starts it, because
+you pause that video during your sets.
 -}
 followVideo : VideoMoment -> Clock -> Clock
 followVideo moment clock =
-    if clock.state == Over then
+    if not (Format.isFollowAlong (formatOf clock)) then
+        keepPlace moment clock
+            |> (if moment.state == VideoPlaying then
+                    resumeFromVideo
+
+                else
+                    identity
+               )
+
+    else if clock.state == Over then
         clock
 
     else
         moveTo moment clock
+
+
+keepPlace : VideoMoment -> Clock -> Clock
+keepPlace { seconds, state } clock =
+    case clock.videoBeside of
+        VideoAt { video } ->
+            { clock
+                | videoBeside =
+                    VideoAt
+                        { video = video
+                        , seconds =
+                            if state == VideoEnded then
+                                0
+
+                            else
+                                floor seconds
+                        }
+            }
+
+        NoVideo ->
+            clock
+
+        CannotPlayBeside ->
+            clock
 
 
 moveTo : VideoMoment -> Clock -> Clock
@@ -262,7 +344,12 @@ nextBlock clock =
         ( False, Blocks { workout, later } ) ->
             case later of
                 next :: others ->
-                    Just { name = Block.kindName next.block.kind, start = runBlock workout next others (resultsSoFar clock) }
+                    let
+                        start : Clock
+                        start =
+                            runBlock workout next others (resultsSoFar clock)
+                    in
+                    Just { name = Block.kindName next.block.kind, start = { start | videoBeside = clock.videoBeside } }
 
                 [] ->
                     Nothing
@@ -533,6 +620,9 @@ isBeforeLastTick at clock =
         Running { lastTick } ->
             Time.posixToMillis at < Time.posixToMillis lastTick
 
+        WaitingForVideo ->
+            False
+
         WaitingForFirstTick ->
             False
 
@@ -648,6 +738,9 @@ notification before clock =
 clockNotification : Maybe Notification -> Clock -> Maybe Notification
 clockNotification before clock =
     case clock.state of
+        WaitingForVideo ->
+            Nothing
+
         WaitingForFirstTick ->
             before
 

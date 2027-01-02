@@ -313,7 +313,7 @@ What we have decided but not built is at the end, under [Planned](#planned).
 - **Goal**: No planning.
 - **Problem**: hardly any workout in the library has a warm-up, so you had to think of one yourself.
 - **How**: the workout of the day gets one by itself: one that is paired with its blocks, or else a
-  general one. A swipe removes it, and leaves a way to [add one](#adding-and-removing-blocks) in its place. Once you unfold it, it has a button for
+  general one. A swipe or its cross removes it, and leaves a way to [add one](#adding-and-removing-blocks) in its place. Once you unfold it, it has a button for
   another one.
 - **On purpose**: it is always there, without asking. It counts towards the time in your filter, so
   there is none when none fits, as when the workout leaves no time for it: leaving such workouts out would leave
@@ -331,13 +331,14 @@ What we have decided but not built is at the end, under [Planned](#planned).
 - **Goal**: It fits your situation.
 - **Problem**: today's workout can miss something you want to do, or have a block too many.
 - **How**: add a block to today's workout on its page, which then takes you to Today. It can be taken
-  out there again. Today ends with a way to the list of blocks, which has a search and a choice of kind. A swipe to either side removes a block in the briefing;
+  out there again. Today ends with a way to the list of blocks, which has a search and a choice of kind. A swipe to either side removes a block in the briefing, or its cross on a large screen;
   "Undo" in a [toast](#undo-in-a-toast) brings it back. The blocks below move up at once. Either makes a [remix](#remixes).
   When you changed today's workout and it has no warm-up, such as when you removed it, "Add a warm-up" is in its place, and leads to the warm-ups in the list of blocks.
 - **On purpose**: there was a cross on every block to remove it. The product owner said: "let's remove the X completely and only have the swipe to remove", because the cards
-  look better without. So without a finger, as with a mouse or a screen reader, you can only remove a block of today's workout, on the page of the block. Nothing on the screen says that you can swipe yet:
+  look better without. On a large screen it is still there, for a mouse, in the top right corner of every card. On a phone only a screen reader and a keyboard find it. Nothing on the screen of a phone says that you can swipe yet:
   hints are in [todo.md](todo.md). A swipe needs no question first, because of the undo. That was in the place of the block at first, where it was in the way,
-  so it went after two and a half seconds. Now every undo that goes away by itself is the same toast. The list of blocks only leads to them: a plus on every row was too much, and you see what a block is before you
+  so it went after two and a half seconds. Now every undo that goes away by itself is the same toast. "Add a warm-up" does nothing in the first moment, as a double click on the cross
+  would press it. The list of blocks only leads to them: a plus on every row was too much, and you see what a block is before you
   add it. You come back to Today to see it in its place. The list has a search and kinds because the cool-downs came after hundreds of metcons. A block goes where it belongs, so there is nothing to move. Only blocks can be
   added, not a whole workout: in a workout, the name of a block leads to its page, which has the button.
   A button on each block there seemed too much. It stays Rx, because every block is still done as written. The

@@ -328,6 +328,23 @@ test("a swipe to the side removes a block, but not a short one or one that scrol
   await expect(blocks).toHaveText(before);
 });
 
+test("only a large screen shows the cross of a block, and a double click on it presses nothing below", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const cross = page.getByRole("button", { name: /^Remove / }).first();
+  await expect(cross).toBeAttached();
+  await expect(cross).not.toBeInViewport({ ratio: 0.5 });
+
+  await page.setViewportSize({ width: 1000, height: 800 });
+  await expect(cross).toBeInViewport({ ratio: 1 });
+  await cross.dblclick({ delay: 50 });
+  await expect(
+    page.getByRole("button", { name: "Add a warm-up" }),
+  ).toBeVisible();
+  await expect(page).toHaveURL("/");
+});
+
 test("undoing the removal of a block leaves no remix behind", async ({
   page,
 }) => {
